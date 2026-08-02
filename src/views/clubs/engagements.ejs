@@ -1,0 +1,68 @@
+<%- include('../partials/entete', { titre, cheminActuel }) %>
+
+<h1>Suivi des engagements</h1>
+
+<% if (!phase) { %>
+  <div class="carte info-en-construction">Choisissez un tournoi actif (en haut de la page) pour voir le suivi des engagements de ce tour.</div>
+<% } else { %>
+
+  <div class="carte">
+    <h2 style="margin:0"><%= phase.competition_nom %> — <%= phase.nom %></h2>
+    <p>Fiche d'engagement = document déposé par le club (PDF, Word, image, ...) listant ses joueurs inscrits. Simple centralisation, sans analyse automatique du contenu.</p>
+  </div>
+
+  <div class="grille-cartes">
+    <div class="carte">
+      <h2>✅ Reçus (<%= clubsAvecEngagement.length %>)</h2>
+      <% if (!clubsAvecEngagement.length) { %>
+        <p><em>Aucun engagement reçu pour l'instant.</em></p>
+      <% } else { %>
+        <table>
+          <thead><tr><th>Club</th><th>Fichier</th><th>Déposé le</th><th></th></tr></thead>
+          <tbody>
+            <% clubsAvecEngagement.forEach(function(c) { %>
+              <tr>
+                <td><%= c.nom %></td>
+                <td><a href="/clubs/engagements/<%= c.id %>/<%= phase.id %>/telecharger"><%= c.engagement.nom_fichier_original %></a></td>
+                <td><%= c.engagement.date_depot %></td>
+                <td>
+                  <form method="post" action="/clubs/engagements/<%= c.id %>/<%= phase.id %>/supprimer"
+                        onsubmit="return confirm('Supprimer ce document déposé ?');">
+                    <button class="bouton petit danger" type="submit">Suppr.</button>
+                  </form>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      <% } %>
+    </div>
+
+    <div class="carte">
+      <h2>❌ Manquants (<%= clubsSansEngagement.length %>)</h2>
+      <% if (!clubsSansEngagement.length) { %>
+        <p><em>Tous les clubs concernés ont déposé leur engagement.</em></p>
+      <% } else { %>
+        <table>
+          <thead><tr><th>Club</th><th>Déposer</th></tr></thead>
+          <tbody>
+            <% clubsSansEngagement.forEach(function(c) { %>
+              <tr>
+                <td><%= c.nom %></td>
+                <td>
+                  <form method="post" action="/clubs/<%= c.id %>/engagements" enctype="multipart/form-data" style="display:flex; gap:0.4rem; align-items:center">
+                    <input type="file" name="fichier" required>
+                    <button class="bouton petit" type="submit">Déposer</button>
+                  </form>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      <% } %>
+    </div>
+  </div>
+
+<% } %>
+
+<%- include('../partials/pied') %>

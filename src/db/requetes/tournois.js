@@ -1,0 +1,90 @@
+// ============================================================================
+// Requetes SQL - Tournois (unite concrete = une phase x une categorie)
+// ============================================================================
+
+const db = require('../connexion');
+
+const SELECT_DETAILLE = `
+  SELECT t.*, p.nom AS phase_nom, p.ordre AS phase_ordre, p.competition_id,
+         p.phase_precedente_id, p.date AS phase_date, p.lieu AS phase_lieu,
+         c.nom AS categorie_nom, c.code AS categorie_code, c.type AS categorie_type,
+         co.nom AS competition_nom, co.saison_id
+  FROM tournois t
+  JOIN phases p ON p.id = t.phase_id
+  JOIN categories c ON c.id = t.categorie_id
+  JOIN competitions co ON co.id = p.competition_id
+`;
+
+function listerTournoisParCompetition(competitionId) {
+  return db
+    .prepare(`${SELECT_DETAILLE} WHERE p.competition_id = ? ORDER BY p.ordre, c.ordre`)
+    .all(competitionId);
+}
+
+// Tous les tournois, tous compétitions confondues — alimente le sélecteur
+// rapide de tournoi affiché en entête (cas d'usage "multi-catégories" :
+// switcher facilement entre catégories).
+function listerTousTournois() {
+  return db.prepare(`${SELECT_DETAILLE} ORDER BY co.nom, p.ordre, c.ordre`).all();
+}
+
+function listerTournoisParCategorie(categorieId) {
+  return db
+    .prepare(`${SELECT_DETAILLE} WHERE t.categorie_id = ? ORDER BY p.ordre`)
+    .all(categorieId);
+}
+
+// Tous les tournois d'une meme phase (utilise par tableService pour
+// l'attribution globale des tables, partagees entre toutes les categories).
+function listerTournoisParPhase(phaseId) {
+  return db.prepare(`${SELECT_DETAILLE} WHERE t.phase_id = ? ORDER BY c.ordre`).all(phaseId);
+}
+
+function obtenirTournoi(id) {
+  return db.prepare(`${SELECT_DETAILLE} WHERE t.id = ?`).get(id);
+}
+
+function obtenirTournoiParPhaseCategorie(phaseId, categorieId) {
+  return db
+    .prepare(`${SELECT_DETAILLE} WHERE t.phase_id = ? AND t.categorie_id = ?`)
+    .get(phaseId, categorieId);
+}
+
+function creerTournoi({ phaseId, categorieId, taillePouleCible, formatMatch }) {
+  const resultat = db
+    .prepare(
+      `INSERT INTO tournois (phase_id, categorie_id, taille_poule_cible, format_match)
+       VALUES (?, ?, ?, ?)`
+    )
+    .run(phaseId, categorieId, taillePouleCible || 4, formatMatch || '3 manches gagnantes sur 5');
+  return resultat.lastInsertRowid;
+}
+
+function modifierParametresTournoi(id, { taillePouleCible, formatMatch, baremePointsJson }) {
+  db.prepare(
+    `UPDATE tournois
+     SET taille_poule_cible = ?, format_match = ?, bareme_points_json = ?
+     WHERE id = ?`
+  ).run(taillePouleCible, formatMatch, baremePointsJson || null, id);
+}
+
+function modifierStatutTournoi(id, statut) {
+  db.prepare('UPDATE tournois SET statut = ? WHERE id = ?').run(statut, id);
+}
+
+function supprimerTournoi(id) {
+  db.prepare('DELETE FROM tournois WHERE id = ?').run(id);
+}
+
+module.exports = {
+  listerTournoisParCompetition,
+  listerTousTournois,
+  listerTournoisParCategorie,
+  listerTournoisParPhase,
+  obtenirTournoi,
+  obtenirTournoiParPhaseCategorie,
+  creerTournoi,
+  modifierParametresTournoi,
+  modifierStatutTournoi,
+  supprimerTournoi,
+};

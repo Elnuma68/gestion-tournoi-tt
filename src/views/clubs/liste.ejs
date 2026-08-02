@@ -1,0 +1,39 @@
+<%- include('../partials/entete', { titre, cheminActuel }) %>
+
+<h1>Clubs</h1>
+
+<div class="carte">
+  <div class="barre-actions">
+    <h2 style="margin:0">Liste des clubs</h2>
+    <a class="bouton secondaire" href="/clubs/engagements">📋 Suivi des engagements →</a>
+  </div>
+  <div style="overflow-x:auto">
+    <table>
+      <thead><tr><th>Nom</th><th>Joueurs</th><th></th></tr></thead>
+      <tbody>
+        <% clubs.forEach(function(club, index) { %>
+          <% const idf = 'form-club-' + index; %>
+          <tr>
+            <td style="min-width:220px"><input type="text" name="nom" form="<%= idf %>" value="<%= club.nom %>" required style="width:100%"></td>
+            <td><%= club.nbJoueurs %></td>
+            <td style="white-space:nowrap">
+              <button class="bouton petit" type="submit" form="<%= idf %>">Enregistrer</button>
+              <button class="bouton petit danger" type="submit" form="form-club-suppr-<%= index %>"
+                      onclick="return confirm('Supprimer ce club ?<%= club.nbJoueurs ? (' ' + club.nbJoueurs + ' joueur(s) seront detaches du club (club retire de leur fiche), pas supprimes.') : '' %>');">Suppr.</button>
+            </td>
+          </tr>
+          <form id="<%= idf %>" method="post" action="/clubs/<%= club.id %>"></form>
+          <form id="form-club-suppr-<%= index %>" method="post" action="/clubs/<%= club.id %>/supprimer"></form>
+        <% }) %>
+        <tr>
+          <td><input type="text" name="nom" form="form-club-nouveau" placeholder="ex. FSCF Nouveau Club" required style="width:100%"></td>
+          <td>—</td>
+          <td><button class="bouton petit succes" type="submit" form="form-club-nouveau">+ Ajouter</button></td>
+        </tr>
+        <form id="form-club-nouveau" method="post" action="/clubs"></form>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<%- include('../partials/pied') %>

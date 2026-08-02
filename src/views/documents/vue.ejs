@@ -1,0 +1,31 @@
+<%- include('../partials/entete', { titre, cheminActuel }) %>
+
+<h1>Documents PDF</h1>
+
+<% if (!tournoisDisponibles.length) { %>
+  <div class="carte info-en-construction">Aucun tournoi créé pour le moment. Rendez-vous dans le <a href="/parametrage">paramétrage</a>.</div>
+<% } else { %>
+  <div class="carte">
+    <p>Choisissez un tournoi pour générer ses documents :</p>
+    <table>
+      <thead><tr><th>Compétition</th><th>Phase</th><th>Catégorie</th><th>Documents</th></tr></thead>
+      <tbody>
+        <% tournoisDisponibles.forEach(function(t) { %>
+          <tr>
+            <td><%= t.competition_nom %></td>
+            <td><%= t.phase_nom %></td>
+            <td><%= t.categorie_nom %></td>
+            <td>
+              <a class="bouton petit secondaire" href="/documents/emargement/<%= t.id %>" target="_blank">Émargement</a>
+              <a class="bouton petit secondaire" href="/documents/feuilles-poules/<%= t.id %>" target="_blank">Feuilles de poules</a>
+              <a class="bouton petit secondaire" href="/documents/tableau/<%= t.id %>" target="_blank">Tableau</a>
+              <a class="bouton petit secondaire" href="/documents/classement/<%= t.id %>" target="_blank">Classement</a>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+<% } %>
+
+<%- include('../partials/pied') %>

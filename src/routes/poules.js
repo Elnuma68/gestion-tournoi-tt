@@ -1,0 +1,294 @@
+// ============================================================================
+// Route - Poules : prévision, tirage au sort, redistribution manuelle,
+// validation, saisie des résultats
+// (cas d'usage 2, 4 et 5-partiel : préparation, génération, résultats de poule)
+// ============================================================================
+
+const express = require('express');
+const router = express.Router();
+
+const tournoisDb = require('../db/requetes/tournois');
+const poulesDb = require('../db/requetes/poules');
+const presencesDb = require('../db/requetes/presences');
+const matchsPouleDb = require('../db/requetes/matchsPoule');
+const tableauxDb = require('../db/requetes/tableaux');
+const affectationsTableDb = require('../db/requetes/affectationsTable');
+const matchsTableauDb = require('../db/requetes/matchsTableau');
+const tirageService = require('../services/tirageService');
+const classementPouleService = require('../services/classementPouleService');
+const redistributionService = require('../services/redistributionService');
+const indicateursCategorieService = require('../services/indicateursCategorieService');
+const seedingService = require('../services/seedingService');
+const tableService = require('../services/tableService');
+
+const TYPE_PAR_GROUPE = { adultes: 'classement', jeunes: 'age' };
+
+// Construit toutes les donnees d'affichage/preparation des poules pour UN
+// tournoi (categorie) donne — reutilise pour chaque categorie du groupe
+// affiche (adultes ou jeunes) sur l'ecran principal.
+function construireBlocPoule(tournoi) {
+  const tournoiId = tournoi.id;
+  const estValide = poulesDb.tirageEstValide(tournoiId);
+  const presents = presencesDb.listerJoueursPresents(tournoiId, tournoi.competition_id, tournoi.categorie_id);
+  const poulesExistantes = poulesDb.listerPoulesAvecJoueursEtPresence(tournoiId);
+  const exceptions = poulesExistantes.length
+    ? tirageService.detecterExceptions(poulesExistantes.map((p) => p.joueurs))
+    : [];
+  const decompositions = tirageService.calculerDecompositionsPoules(presents.length);
+  // Par defaut, coche la repartition la plus proche de la taille de poule
+  // cible du tournoi (sans pour autant l'imposer : l'organisateur peut
+  // choisir une autre repartition valide, ou un nombre personnalise, en
+  // fonction des tables reellement disponibles ce jour-la).
+  const decompositionParDefaut = tirageService.choisirDecompositionParDefaut(decompositions, tournoi.taille_poule_cible);
+
+  const { pret, erreursTailles, avertissementsAbsents } = poulesExistantes.length
+    ? redistributionService.verifierPretPourValidation(poulesExistantes)
+    : { pret: false, erreursTailles: [], avertissementsAbsents: [] };
+
+  return {
+    tournoi,
+    estValide,
+    presents,
+    indicateurs: indicateursCategorieService.calculerIndicateursCategorie(presents),
+    poulesExistantes,
+    exceptions,
+    decompositions,
+    decompositionParDefaut,
+    pret,
+    erreursTailles,
+    avertissementsAbsents,
+    // Informatif seulement : indique si un tirage a venir (ou deja fait) se
+    // base sur le classement general du 1er tour plutot que sur le
+    // classement federal statique (cf. seedingService).
+    baseTirageSurTour1: Boolean(seedingService.construireOrdreSeedTour2(tournoi)),
+  };
+}
+
+// --- Écran principal : prévision puis brouillon de tirage, pour toutes les
+// catégories du tournoi actif (tour x groupe, completement scinde) -----------
+router.get('/', (req, res) => {
+  const phase = res.locals.phaseActif;
+  const groupe = res.locals.groupeActif;
+
+  if (!phase || !groupe) {
+    return res.render('poules/tirage', { titre: 'Poules', cheminActuel: '/poules', phase: null });
+  }
+
+  const typeGroupe = TYPE_PAR_GROUPE[groupe];
+  const tournoisDuGroupe = tournoisDb.listerTournoisParPhase(phase.id).filter((t) => t.categorie_type === typeGroupe);
+  const blocs = tournoisDuGroupe.map(construireBlocPoule);
+
+  res.render('poules/tirage', {
+    titre: 'Poules',
+    cheminActuel: '/poules',
+    phase,
+    groupe,
+    blocs,
+  });
+});
+
+// --- Génération / régénération du tirage (brouillon) -------------------------
+router.post('/:tournoiId/generer', (req, res) => {
+  const tournoiId = Number(req.params.tournoiId);
+  const tournoi = tournoisDb.obtenirTournoi(tournoiId);
+  if (!tournoi) return res.status(404).render('erreur', { message: 'Tournoi introuvable.' });
+
+  const presents = presencesDb.listerJoueursPresents(tournoiId, tournoi.competition_id, tournoi.categorie_id);
+  // Priorite au nombre personnalise s'il est renseigne, sinon la repartition
+  // choisie parmi les propositions (poules de 3/4 uniquement).
+  const nombrePoulesDemande = Number(req.body.nombrePoulesPersonnalise) || Number(req.body.nombrePoules) || 1;
+  const nombrePoules = Math.min(Math.max(nombrePoulesDemande, 1), Math.max(presents.length, 1));
+
+  const ordreSeedForce = seedingService.construireOrdreSeedTour2(tournoi);
+  const { poules } = tirageService.composerPoules(presents, nombrePoules, ordreSeedForce);
+
+  // Remplace le brouillon precedent (supprime aussi, par cascade, d'eventuels
+  // matchs si un tirage avait deja ete valide puis qu'on revient regenerer —
+  // ce cas est bloque cote UI mais la cascade protege quand meme les donnees).
+  poulesDb.supprimerPoulesTournoi(tournoiId);
+  poules.forEach((joueursPoule, index) => {
+    const pouleId = poulesDb.creerPoule(tournoiId, index + 1);
+    joueursPoule.forEach((joueur, position) => poulesDb.ajouterJoueurPoule(pouleId, joueur.id, position + 1));
+  });
+
+  res.redirect('/poules');
+});
+
+// --- Redistribution manuelle : déplace un joueur vers une autre poule -------
+// Un seul bouton "Déplacer le joueur" partagé par toute la catégorie (l'ID du
+// joueur vient d'un radio coché sur sa ligne) : la poule source est donc
+// retrouvée côté serveur plutôt que transmise par le formulaire. La poule
+// cible peut être une poule existante ou "nouvelle" (créée à la volée, pour
+// scinder une poule trop chargée sans avoir à tout régénérer).
+router.post('/:tournoiId/deplacer', (req, res) => {
+  const tournoiId = Number(req.params.tournoiId);
+  const joueurId = Number(req.body.joueurId);
+  if (!joueurId) return res.redirect('/poules');
+
+  const pouleSource = poulesDb.trouverPouleDuJoueur(tournoiId, joueurId);
+  if (!pouleSource) return res.redirect('/poules');
+
+  const pouleCibleId =
+    req.body.pouleCibleId === 'nouvelle'
+      ? poulesDb.creerPoule(tournoiId, poulesDb.prochainNumeroPoule(tournoiId))
+      : Number(req.body.pouleCibleId);
+
+  if (pouleSource.id !== pouleCibleId) {
+    poulesDb.deplacerJoueurVersPoule(joueurId, pouleSource.id, pouleCibleId);
+  }
+  res.redirect('/poules');
+});
+
+// --- Validation définitive du tirage (génère les matchs de poule) ------------
+router.post('/:tournoiId/valider', (req, res) => {
+  const tournoiId = Number(req.params.tournoiId);
+  const poules = poulesDb.listerPoulesAvecJoueursEtPresence(tournoiId);
+
+  const { pret } = redistributionService.verifierPretPourValidation(poules);
+  if (!pret) {
+    return res.status(400).render('erreur', {
+      message: 'Certaines poules ne contiennent pas 3 ou 4 joueurs. Corrigez la répartition avant de valider.',
+    });
+  }
+
+  poules.forEach((poule) => {
+    if (poule.joueurs.length >= 2) {
+      matchsPouleDb.genererMatchsPoule(poule.id, poule.joueurs.map((j) => j.id));
+    }
+  });
+
+  poulesDb.validerPoulesTournoi(tournoiId);
+  tournoisDb.modifierStatutTournoi(tournoiId, 'poules_en_cours');
+
+  res.redirect(`/poules/${tournoiId}/resultats`);
+});
+
+// --- Résultats de poule : saisie directe du classement final (1er/2e/3e/4e),
+// sans détail de score par match (suivi sur la feuille de poule papier,
+// cf. pdfService) -------------------------------------------------------------
+router.get('/:tournoiId/resultats', (req, res) => {
+  const tournoiId = Number(req.params.tournoiId);
+  const tournoi = tournoisDb.obtenirTournoi(tournoiId);
+  if (!tournoi) return res.status(404).render('erreur', { message: 'Tournoi introuvable.' });
+
+  // Autres categories du meme tour x groupe (meme categorie_type), pour
+  // permettre de changer de categorie sans repasser par /poules — derive du
+  // tournoi lui-meme (pas du cookie tournoi actif) pour rester coherent quel
+  // que soit le tournoi actif courant.
+  const tournoisDuGroupe = tournoisDb
+    .listerTournoisParPhase(tournoi.phase_id)
+    .filter((t) => t.categorie_type === tournoi.categorie_type);
+
+  const affectationsParPoule = new Map();
+  affectationsTableDb.listerAffectationsParTournoi(tournoiId).forEach((a) => {
+    const liste = affectationsParPoule.get(a.poule_id) || [];
+    liste.push(a);
+    affectationsParPoule.set(a.poule_id, liste);
+  });
+
+  const poules = poulesDb.listerPoulesAvecJoueursEtPresence(tournoiId).map((poule) => {
+    const { classement, pouleComplete } = classementPouleService.calculerClassementPoule(poule.joueurs);
+    return { ...poule, classement, pouleComplete, tables: affectationsParPoule.get(poule.id) || [] };
+  });
+
+  // Des la premiere elimination jouee (tableau final), corriger un classement
+  // de poule invaliderait ce qui a deja ete joue : la saisie se verrouille.
+  const verrouille = tableauxDb.tournoiAUneEliminationJouee(tournoiId);
+
+  res.render('poules/resultats', {
+    titre: 'Résultats de poule',
+    cheminActuel: '/poules',
+    tournoi,
+    tournoisDuGroupe,
+    poules,
+    verrouille,
+  });
+});
+
+// Fragment HTML d'UNE SEULE poule (sans layout ni page englobante) — utilise
+// par public/js/poulesResultats.js pour rafraichir la carte d'une poule en
+// AJAX apres un clic (rang, demarrer, retirer table), sans recharger toute
+// la page (meme principe que /tableaux/:id/fragment).
+router.get('/:tournoiId/resultats/poule/:pouleId/fragment', (req, res) => {
+  const tournoiId = Number(req.params.tournoiId);
+  const pouleId = Number(req.params.pouleId);
+  const tournoi = tournoisDb.obtenirTournoi(tournoiId);
+  if (!tournoi) return res.status(404).send('Tournoi introuvable.');
+
+  const pouleBrute = poulesDb.listerPoulesAvecJoueursEtPresence(tournoiId).find((p) => p.id === pouleId);
+  if (!pouleBrute) return res.status(404).send('Poule introuvable.');
+
+  const { classement, pouleComplete } = classementPouleService.calculerClassementPoule(pouleBrute.joueurs);
+  const tables = affectationsTableDb.listerAffectationsParTournoi(tournoiId).filter((a) => a.poule_id === pouleId);
+  const verrouille = tableauxDb.tournoiAUneEliminationJouee(tournoiId);
+
+  res.render('partials/carte_poule_resultats', {
+    tournoi,
+    poule: { ...pouleBrute, classement, pouleComplete, tables },
+    verrouille,
+  });
+});
+
+// Fixe le rang final d'un joueur dans sa poule (saisie au clic sur un
+// bouton de rang, sauvegarde immediate, cf. public/js/poulesResultats.js qui
+// rafraichit ensuite uniquement la carte de cette poule). Bloque des qu'une
+// elimination du tableau final a deja ete jouee (cf. GET /resultats).
+router.post('/:tournoiId/rang', (req, res) => {
+  const tournoiId = Number(req.params.tournoiId);
+  if (tableauxDb.tournoiAUneEliminationJouee(tournoiId)) {
+    return res.status(403).send('Le tableau final a deja commence : le classement des poules ne peut plus etre modifie.');
+  }
+
+  const pouleId = Number(req.body.pouleId);
+  const joueurId = Number(req.body.joueurId);
+  const rang = req.body.rang === '' || req.body.rang === null || req.body.rang === undefined ? null : Number(req.body.rang);
+
+  poulesDb.definirRangJoueurPoule(pouleId, joueurId, rang);
+
+  // Poule terminee (classement entierement saisi) -> libere automatiquement
+  // la ou les tables qu'elle occupait, meme principe que la liberation
+  // automatique d'un match de tableau des que son score est saisi.
+  const joueursPoule = poulesDb.listerJoueursPouleAvecPresence(pouleId, tournoiId);
+  const { pouleComplete } = classementPouleService.calculerClassementPoule(joueursPoule);
+  if (pouleComplete) affectationsTableDb.retirerAffectationsPoule(pouleId);
+
+  res.redirect(`/poules/${tournoiId}/resultats`);
+});
+
+// Attribution de table directement depuis la page resultats de poule
+// (equivalent au menu Tables global, cf. routes/tables.js, mais sans quitter
+// la categorie en cours). Purement indicatif/facultatif. Clic sur
+// "Demarrer" -> attribution entierement automatique (cf.
+// tableService.choisirTablePourPoule, qui gere aussi le repli "2 poules de 3
+// partagent 1 table" quand plus aucune table n'est libre).
+router.post('/:tournoiId/tables/assigner', (req, res) => {
+  const tournoiId = Number(req.params.tournoiId);
+  const pouleId = Number(req.body.pouleId);
+
+  if (!pouleId) return res.redirect(`/poules/${tournoiId}/resultats`);
+
+  const tournoi = tournoisDb.obtenirTournoi(tournoiId);
+  if (!tournoi) return res.redirect(`/poules/${tournoiId}/resultats`);
+
+  const typeGroupe = tournoi.categorie_type;
+  const tablesOccupees = tableService.calculerTablesOccupeesGroupe(tournoi.phase_id, typeGroupe);
+  const affectations = affectationsTableDb
+    .listerAffectationsParPhase(tournoi.phase_id)
+    .filter((a) => a.categorie_type === typeGroupe);
+  const matchsAvecTable = matchsTableauDb
+    .listerMatchsAvecTableParPhase(tournoi.phase_id)
+    .filter((m) => m.categorie_type === typeGroupe);
+  const tailleNouvellePoule = poulesDb.listerJoueursPoule(pouleId).length;
+
+  const table = tableService.choisirTablePourPoule(tablesOccupees, tailleNouvellePoule, affectations, matchsAvecTable);
+  if (table) affectationsTableDb.assignerTable(tournoiId, pouleId, table);
+
+  res.redirect(`/poules/${tournoiId}/resultats`);
+});
+
+router.post('/:tournoiId/tables/:affectationId/retirer', (req, res) => {
+  affectationsTableDb.retirerAffectation(req.params.affectationId);
+  res.redirect(`/poules/${req.params.tournoiId}/resultats`);
+});
+
+module.exports = router;

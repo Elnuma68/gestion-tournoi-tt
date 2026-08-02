@@ -1,0 +1,48 @@
+<%- include('../partials/entete', { titre, cheminActuel }) %>
+
+<h1>Confirmer l'import</h1>
+
+<div class="carte">
+  <p>
+    <strong><%= aCreer.length %></strong> joueur(s) seront créé(s), et
+    <strong><%= aModifier.length %></strong> joueur(s) existant(s) seront mis à jour.
+  </p>
+</div>
+
+<div class="carte">
+  <h2>⚠ <%= aSupprimer.length %> joueur(s) absent(s) du fichier</h2>
+  <p>Ces joueurs sont actuellement en base mais n'apparaissent pas dans le fichier importé. Voulez-vous les supprimer ?</p>
+  <table>
+    <thead><tr><th>N° licence</th><th>Nom</th><th>Prénom</th><th>Classement</th><th>Club</th></tr></thead>
+    <tbody>
+      <% aSupprimer.forEach(function(j) { %>
+        <tr>
+          <td><%= j.numero_licence %></td>
+          <td><%= j.nom %></td>
+          <td><%= j.prenom %></td>
+          <td><%= j.classement %></td>
+          <td><%= j.club_nom || '—' %></td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+
+  <div class="barre-actions">
+    <form method="post" action="/joueurs/import/confirmer" onsubmit="return confirm('Confirmer la suppression de ces joueurs ?');">
+      <input type="hidden" name="jeton" value="<%= jeton %>">
+      <input type="hidden" name="supprimer" value="oui">
+      <button class="bouton danger" type="submit">
+        Confirmer la suppression de ces <%= aSupprimer.length %> joueur(s)
+      </button>
+    </form>
+    <form method="post" action="/joueurs/import/confirmer">
+      <input type="hidden" name="jeton" value="<%= jeton %>">
+      <input type="hidden" name="supprimer" value="non">
+      <button class="bouton secondaire" type="submit">Conserver ces joueurs (ne rien supprimer)</button>
+    </form>
+  </div>
+</div>
+
+<p><a href="/joueurs">← Annuler et retourner à la liste des joueurs</a></p>
+
+<%- include('../partials/pied') %>

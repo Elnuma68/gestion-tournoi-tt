@@ -1,0 +1,217 @@
+// ============================================================================
+// Route - Paramétrage : compétitions, phases (tours), catégories, tournois
+// (cas d'usage 0 : créer les catégories, les tournois, les modalités)
+// ============================================================================
+
+const express = require('express');
+const router = express.Router();
+
+const competitionsDb = require('../db/requetes/competitions');
+const phasesDb = require('../db/requetes/phases');
+const categoriesDb = require('../db/requetes/categories');
+const tournoisDb = require('../db/requetes/tournois');
+const saisonsDb = require('../db/requetes/saisons');
+const saisonService = require('../services/saisonService');
+const sauvegardeService = require('../services/sauvegardeService');
+
+// --- Accueil du paramétrage : liste des compétitions et des catégories -----
+router.get('/', (req, res) => {
+  const competitions = competitionsDb.listerCompetitions();
+  const categories = categoriesDb.listerCategories();
+  res.render('parametrage/accueil', { titre: 'Paramétrage', cheminActuel: req.path, competitions, categories });
+});
+
+// --- Saisons (génère automatiquement la structure standard : 2 tours liés) --
+router.get('/saisons', (req, res) => {
+  const saisons = saisonsDb.listerSaisons().map((saison) => {
+    const competition = competitionsDb.listerCompetitions().find((c) => c.saison_id === saison.id);
+    const phases = competition ? phasesDb.listerPhasesParCompetition(competition.id) : [];
+    return { ...saison, phases };
+  });
+  const anneeSuivante = saisons.length ? Math.max(...saisons.map((s) => s.annee_debut)) + 1 : new Date().getFullYear();
+  res.render('parametrage/saisons', { titre: 'Saisons', cheminActuel: req.path, saisons, anneeSuivante });
+});
+
+router.post('/saisons', (req, res) => {
+  const { anneeDebut, dateTour1, lieuTour1, dateTour2, lieuTour2 } = req.body;
+  const annee = Number(anneeDebut);
+
+  if (saisonsDb.obtenirSaisonParAnnee(annee)) {
+    return res.status(400).render('erreur', { message: `La saison ${annee}-${annee + 1} existe déjà.` });
+  }
+
+  saisonService.genererSaisonTournoi({
+    anneeDebut: annee,
+    tour1: { date: dateTour1, lieu: lieuTour1 },
+    tour2: { date: dateTour2, lieu: lieuTour2 },
+  });
+
+  res.redirect('/parametrage/saisons');
+});
+
+// --- Catégories -------------------------------------------------------------
+router.post('/categories', (req, res) => {
+  const { code, nom, ordre, type, borneForte, borneFaible } = req.body;
+  if (code && nom) {
+    categoriesDb.creerCategorie({
+      code: code.trim(),
+      nom: nom.trim(),
+      ordre: Number(ordre) || 0,
+      type,
+      borneForte: borneForte ? Number(borneForte) : null,
+      borneFaible: borneFaible ? Number(borneFaible) : null,
+    });
+  }
+  res.redirect('/parametrage#categories');
+});
+
+router.post('/categories/:id', (req, res) => {
+  const { code, nom, ordre, type, borneForte, borneFaible } = req.body;
+  categoriesDb.modifierCategorie(req.params.id, {
+    code,
+    nom,
+    ordre: Number(ordre) || 0,
+    type,
+    borneForte: borneForte ? Number(borneForte) : null,
+    borneFaible: borneFaible ? Number(borneFaible) : null,
+  });
+  res.redirect('/parametrage#categories');
+});
+
+router.post('/categories/:id/supprimer', (req, res) => {
+  categoriesDb.supprimerCategorie(req.params.id);
+  res.redirect('/parametrage#categories');
+});
+
+// --- Compétitions -------------------------------------------------------------
+router.get('/competitions/nouvelle', (req, res) => {
+  res.render('parametrage/competition_formulaire', { titre: 'Nouvelle compétition', cheminActuel: req.path, competition: null });
+});
+
+router.post('/competitions', (req, res) => {
+  const { nom } = req.body;
+  const id = competitionsDb.creerCompetition({ nom });
+  res.redirect(`/parametrage/competitions/${id}`);
+});
+
+router.post('/competitions/:id/supprimer', (req, res) => {
+  competitionsDb.supprimerCompetition(req.params.id);
+  res.redirect('/parametrage');
+});
+
+// Détail d'une compétition : gestion des phases et des tournois (phase x catégorie)
+router.get('/competitions/:id', (req, res) => {
+  const competition = competitionsDb.obtenirCompetition(req.params.id);
+  if (!competition) return res.status(404).render('erreur', { message: 'Compétition introuvable.' });
+
+  const phases = phasesDb.listerPhasesParCompetition(competition.id);
+  const categories = categoriesDb.listerCategories();
+  const tournois = tournoisDb.listerTournoisParCompetition(competition.id);
+
+  // Construit une grille phase x catégorie indiquant si un tournoi existe déjà
+  const grille = phases.map((phase) => ({
+    phase,
+    cellules: categories.map((categorie) => ({
+      categorie,
+      tournoi: tournois.find((t) => t.phase_id === phase.id && t.categorie_id === categorie.id) || null,
+    })),
+  }));
+
+  res.render('parametrage/competition_detail', {
+    titre: competition.nom,
+    cheminActuel: req.path,
+    competition,
+    phases,
+    categories,
+    grille,
+  });
+});
+
+// --- Phases (tours) -----------------------------------------------------------
+router.post('/competitions/:id/phases', (req, res) => {
+  const { nom, ordre, phasePrecedenteId, date, lieu } = req.body;
+  phasesDb.creerPhase({
+    competitionId: req.params.id,
+    nom,
+    ordre: Number(ordre) || 0,
+    phasePrecedenteId: phasePrecedenteId || null,
+    date: date || null,
+    lieu: lieu || null,
+  });
+  res.redirect(`/parametrage/competitions/${req.params.id}`);
+});
+
+router.post('/phases/:id/supprimer', (req, res) => {
+  const phase = phasesDb.obtenirPhase(req.params.id);
+  phasesDb.supprimerPhase(req.params.id);
+  res.redirect(phase ? `/parametrage/competitions/${phase.competition_id}` : '/parametrage');
+});
+
+// --- Tournois (phase x catégorie) ---------------------------------------------
+router.post('/tournois', (req, res) => {
+  const { phaseId, categorieId, taillePouleCible, formatMatch } = req.body;
+  tournoisDb.creerTournoi({
+    phaseId,
+    categorieId,
+    taillePouleCible: Number(taillePouleCible) || 4,
+    formatMatch,
+  });
+  const phase = phasesDb.obtenirPhase(phaseId);
+  res.redirect(`/parametrage/competitions/${phase.competition_id}`);
+});
+
+router.get('/tournois/:id', (req, res) => {
+  const tournoi = tournoisDb.obtenirTournoi(req.params.id);
+  if (!tournoi) return res.status(404).render('erreur', { message: 'Tournoi introuvable.' });
+  res.render('parametrage/tournoi_formulaire', { titre: 'Paramètres du tournoi', cheminActuel: req.path, tournoi });
+});
+
+router.post('/tournois/:id', (req, res) => {
+  const { taillePouleCible, formatMatch } = req.body;
+  tournoisDb.modifierParametresTournoi(req.params.id, {
+    taillePouleCible: Number(taillePouleCible) || 4,
+    formatMatch,
+  });
+  const tournoi = tournoisDb.obtenirTournoi(req.params.id);
+  res.redirect(`/parametrage/competitions/${tournoi.competition_id}`);
+});
+
+router.post('/tournois/:id/supprimer', (req, res) => {
+  const tournoi = tournoisDb.obtenirTournoi(req.params.id);
+  tournoisDb.supprimerTournoi(req.params.id);
+  res.redirect(tournoi ? `/parametrage/competitions/${tournoi.competition_id}` : '/parametrage');
+});
+
+// --- Sauvegarde / restauration de la base de données ------------------------
+router.get('/sauvegardes', (req, res) => {
+  res.render('parametrage/sauvegardes', {
+    titre: 'Sauvegardes',
+    cheminActuel: req.path,
+    sauvegardes: sauvegardeService.listerSauvegardes(),
+  });
+});
+
+router.post('/sauvegardes', (req, res) => {
+  sauvegardeService.creerSauvegarde();
+  res.redirect('/parametrage/sauvegardes');
+});
+
+router.post('/sauvegardes/:nomFichier/restaurer', (req, res) => {
+  const ok = sauvegardeService.restaurerSauvegarde(req.params.nomFichier);
+  if (!ok) return res.status(400).render('erreur', { message: 'Sauvegarde introuvable.' });
+
+  // La reponse doit etre effectivement envoyee AVANT d'arreter le processus
+  // (la connexion db vient d'etre fermee par restaurerSauvegarde : impossible
+  // de continuer a servir des requetes normalement dans ce process).
+  res.render('parametrage/sauvegarde_restauree', { titre: 'Restauration' }, (erreur, html) => {
+    res.send(erreur ? 'Restauration effectuee. Fermez cette fenetre et relancez GestionTournoi.exe.' : html);
+    setTimeout(() => process.exit(0), 300);
+  });
+});
+
+router.post('/sauvegardes/:nomFichier/supprimer', (req, res) => {
+  sauvegardeService.supprimerSauvegarde(req.params.nomFichier);
+  res.redirect('/parametrage/sauvegardes');
+});
+
+module.exports = router;

@@ -1,0 +1,38 @@
+<%- include('../partials/entete', { titre, cheminActuel }) %>
+
+<h1>Résultats de poule</h1>
+
+<div class="carte">
+  <div class="barre-actions">
+    <a class="bouton petit secondaire" href="/poules">← Retour aux poules</a>
+    <div>
+      <a class="bouton secondaire" href="/documents/feuilles-poules/<%= tournoi.id %>" target="_blank">📄 Feuilles de matchs (PDF)</a>
+      <a class="bouton" href="/tableaux">Sortie de poules →</a>
+    </div>
+  </div>
+  <h2 style="margin:0.75rem 0 0"><%= tournoi.competition_nom %> — <%= tournoi.phase_nom %> — <%= tournoi.categorie_nom %></h2>
+
+  <%- include('../partials/onglets_categories', {
+    mode: 'lien',
+    hrefBase: '/poules/',
+    hrefSuffix: '/resultats',
+    categories: tournoisDuGroupe.map(function(t) { return { id: t.id, nom: t.categorie_nom, actif: t.id === tournoi.id }; }),
+  }) %>
+
+  <p class="sous-titre">Indiquez juste la place finale de chaque joueur présent (1er, 2e, 3e…) — les matchs se suivent sur la feuille de poule papier ci-dessus, pas besoin de ressaisir chaque score ici.</p>
+  <% if (verrouille) { %>
+    <p class="message-flash alerte">🔒 Le tableau final a commencé (au moins un résultat d'élimination a été saisi) : le classement des poules est désormais verrouillé pour ne pas invalider ce qui a déjà été joué.</p>
+  <% } %>
+</div>
+
+<div class="liste-resultats-poules">
+  <% poules.forEach(function(poule) { %>
+    <%- include('../partials/carte_poule_resultats', { tournoi, poule, verrouille }) %>
+  <% }) %>
+</div>
+
+<p><a class="bouton secondaire" href="/poules">← Retour aux poules</a></p>
+
+<script src="/js/poulesResultats.js" defer></script>
+
+<%- include('../partials/pied') %>

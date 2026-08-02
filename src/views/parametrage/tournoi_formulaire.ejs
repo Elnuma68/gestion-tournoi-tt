@@ -1,0 +1,33 @@
+<%- include('../partials/entete', { titre, cheminActuel }) %>
+
+<h1><%= tournoi.competition_nom %> — <%= tournoi.phase_nom %> — <%= tournoi.categorie_nom %></h1>
+<p><a href="/parametrage/competitions/<%= tournoi.competition_id %>">← Retour à la compétition</a></p>
+
+<form class="carte formulaire" method="post" action="/parametrage/tournois/<%= tournoi.id %>">
+  <div class="champ">
+    <label for="taillePouleCible">Taille de poule cible (3 ou 4 joueurs par poule)</label>
+    <input type="number" id="taillePouleCible" name="taillePouleCible" value="<%= tournoi.taille_poule_cible %>" min="3" max="4" required>
+  </div>
+  <div class="champ">
+    <label for="formatMatch">Format des matchs</label>
+    <input type="text" id="formatMatch" name="formatMatch" value="<%= tournoi.format_match %>">
+  </div>
+  <div>
+    <button class="bouton" type="submit">Enregistrer</button>
+  </div>
+</form>
+
+<% const groupeDuTournoi = tournoi.categorie_type === 'age' ? 'jeunes' : 'adultes'; %>
+<form method="post" action="/tournoi-actif/<%= tournoi.phase_id %>/<%= groupeDuTournoi %>">
+  <input type="hidden" name="retour" value="/poules">
+  <button class="bouton secondaire" type="submit">Choisir « <%= tournoi.phase_nom %> — <%= groupeDuTournoi === 'jeunes' ? 'Jeunes' : 'Adultes' %> » comme tournoi actif et aller aux poules →</button>
+</form>
+
+<div class="carte">
+  <form method="post" action="/parametrage/tournois/<%= tournoi.id %>/supprimer"
+        onsubmit="return confirm('Supprimer ce tournoi (poules, tableau et résultats associés) ?');">
+    <button class="bouton danger" type="submit">Supprimer ce tournoi</button>
+  </form>
+</div>
+
+<%- include('../partials/pied') %>

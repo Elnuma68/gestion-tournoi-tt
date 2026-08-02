@@ -1,0 +1,135 @@
+<%
+// Fragment de /tables (avertissements + liste "prets a demarrer" + grille
+// des 16 tables) — reutilise par la page complete ET par la route
+// GET /tables/fragment (rafraichissement AJAX apres un clic, cf.
+// public/js/tables.js, meme principe que /tableaux/:id/fragment).
+// Attend : avertissements, poulesNonAffectees, matchsPretsSansTable,
+// tablesLibres, grille.
+%>
+<div id="tables-fragment">
+  <% if (avertissements.length) { %>
+    <div class="message-flash alerte">
+      <strong>⚠ À éviter si possible (autorisé mais non recommandé) :</strong>
+      <ul>
+        <% avertissements.forEach(function(a) { %><li><%= a %></li><% }) %>
+      </ul>
+    </div>
+  <% } %>
+
+  <div class="carte">
+    <h2>Prochains matchs à démarrer</h2>
+    <% if (!poulesNonAffectees.length && !matchsPretsSansTable.length) { %>
+      <p><em>Aucune poule ni aucun match prêt à démarrer n'attend de table pour le moment.</em></p>
+    <% } else { %>
+      <% if (!tablesLibres.length) { %>
+        <p class="message-flash alerte"><strong>Les 16 tables sont actuellement occupées.</strong> Retirez une attribution ci-dessous, ou attendez qu'un match se termine.</p>
+      <% } %>
+      <% if (poulesNonAffectees.length) { %>
+        <h3 class="sous-titre">Poules en attente</h3>
+        <ul class="liste-attente">
+          <% poulesNonAffectees.forEach(function(p) { %>
+            <li class="ligne-attente">
+              <div class="ligne-attente-info">
+                <span class="badge badge-type-poule">Poule</span>
+                <strong><%= p.categorie_nom %> — Poule <%= p.numero %></strong>
+                <span class="sous-titre" style="font-size:0.75rem">(<%= p.taille_poule %> joueurs)</span>
+              </div>
+              <% if (tablesLibres.length) { %>
+                <form method="post" action="/tables/assigner">
+                  <input type="hidden" name="tournoiId" value="<%= p.tournoi_id %>">
+                  <input type="hidden" name="pouleId" value="<%= p.id %>">
+                  <button class="bouton petit" type="submit">▶ Démarrer</button>
+                </form>
+              <% } %>
+            </li>
+          <% }) %>
+        </ul>
+      <% } %>
+      <% if (matchsPretsSansTable.length) { %>
+        <h3 class="sous-titre">Matchs de tableau prêts à démarrer</h3>
+        <ul class="liste-attente">
+          <% matchsPretsSansTable.forEach(function(m) { %>
+            <li class="ligne-attente">
+              <div class="ligne-attente-info">
+                <span class="badge <%= m.type_bracket === 'haut' ? 'badge-type-haut' : 'badge-type-bas' %>"><%= m.type_bracket === 'haut' ? 'Haut' : 'Bas' %></span>
+                <strong><%= m.categorie_nom %> — <%= m.tourLabel %></strong>
+                <span class="sous-titre" style="font-size:0.75rem"><%= m.joueur1_nom %> <%= m.joueur1_prenom %> vs <%= m.joueur2_nom %> <%= m.joueur2_prenom %></span>
+              </div>
+              <% if (tablesLibres.length) { %>
+                <form method="post" action="/tableaux/<%= m.tournoi_id %>/matchs/<%= m.id %>/table">
+                  <button class="bouton petit" type="submit">▶ Démarrer</button>
+                </form>
+              <% } %>
+            </li>
+          <% }) %>
+        </ul>
+      <% } %>
+      <p><em>Pour partager volontairement une table (2 poules de 3, ou une poule de 4 sur 2 tables), utilisez le formulaire « + ajouter une poule ici… » directement sur la case occupée dans la grille ci-dessous.</em></p>
+    <% } %>
+  </div>
+
+  <div class="carte">
+    <h2>Grille des 16 tables</h2>
+    <p class="sous-titre">Poules ET matchs de tableau final confondus (tous deux partagent les mêmes 16 tables).</p>
+    <div class="grille-tables-conteneur">
+    <div class="grille-tables">
+      <% grille.forEach(function(t) { %>
+        <% const occupee = t.poules.length || t.matchs.length; %>
+        <div class="case-table <%= occupee ? 'occupee' : 'libre' %> <%= t.partagePoulesDe3 ? 'partage-poules-3' : '' %>">
+          <div class="case-table-numero">
+            Table <%= t.numero %>
+            <% if (t.partagePoulesDe3) { %><span class="badge alerte" title="2 poules de 3 partagent cette table">⚠ 2 poules de 3</span><% } %>
+          </div>
+          <% if (!occupee) { %>
+            <span class="badge neutre">Libre</span>
+          <% } else { %>
+            <% t.poules.forEach(function(p) { %>
+              <div class="case-table-poule">
+                <div>
+                  <div class="case-table-ligne-titre">
+                    <span class="badge badge-type-poule">Poule</span>
+                    <strong><%= p.categorie_nom %> — Poule <%= p.poule_numero %></strong>
+                  </div>
+                  <div class="sous-titre" style="font-size:0.72rem">
+                    <%= p.joueurs.map(function(j) { return j.nom + ' ' + j.prenom; }).join(', ') %>
+                  </div>
+                </div>
+                <form method="post" action="/tables/<%= p.id %>/retirer">
+                  <button class="bouton petit danger" type="submit" title="Retirer cette table">✕</button>
+                </form>
+              </div>
+            <% }) %>
+            <% t.matchs.forEach(function(m) { %>
+              <div class="case-table-poule">
+                <div>
+                  <div class="case-table-ligne-titre">
+                    <span class="badge <%= m.type_bracket === 'haut' ? 'badge-type-haut' : 'badge-type-bas' %>"><%= m.type_bracket === 'haut' ? 'Haut' : 'Bas' %></span>
+                    <strong><%= m.categorie_nom %> — <%= m.tourLabel %></strong>
+                  </div>
+                  <div class="sous-titre" style="font-size:0.72rem">
+                    <%= m.joueur1_nom %> <%= m.joueur1_prenom %> vs <%= m.joueur2_nom %> <%= m.joueur2_prenom %>
+                  </div>
+                </div>
+                <form method="post" action="/tableaux/<%= m.tournoi_id %>/matchs/<%= m.id %>/table/retirer">
+                  <button class="bouton petit danger" type="submit" title="Retirer cette table">✕</button>
+                </form>
+              </div>
+            <% }) %>
+            <form method="post" action="/tables/assigner" style="margin-top:0.3rem">
+              <input type="hidden" name="numeroTable" value="<%= t.numero %>">
+              <select name="pouleId" style="font-size:0.75rem; width:100%" onchange="this.form.tournoiId.value=this.selectedOptions[0].dataset.tournoi">
+                <option value="">+ ajouter une poule ici…</option>
+                <% poulesNonAffectees.forEach(function(p) { %>
+                  <option value="<%= p.id %>" data-tournoi="<%= p.tournoi_id %>"><%= p.categorie_nom %> — Poule <%= p.numero %></option>
+                <% }) %>
+              </select>
+              <input type="hidden" name="tournoiId" value="">
+              <button class="bouton petit secondaire" type="submit" style="margin-top:0.2rem">Ajouter</button>
+            </form>
+          <% } %>
+        </div>
+      <% }) %>
+    </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,78 @@
+<%- include('../partials/entete', { titre, cheminActuel }) %>
+
+<h1>Saisons</h1>
+<p><a href="/parametrage">← Retour au paramétrage</a></p>
+
+<div class="carte">
+  <h2>Créer une nouvelle saison</h2>
+  <p>Génère automatiquement un tournoi complet à 2 tours liés (1er tour, 2nd tour — les inscrits du 1er tour sont
+    reportés d'office au 2nd) et un tournoi par catégorie (8 catégories × 2 phases = 16 tournois).
+    Seuls la date et le lieu de chaque tour changent d'une saison à l'autre — le 1er tour et le 2nd tour n'ont
+    généralement pas lieu au même endroit.</p>
+  <form class="formulaire" method="post" action="/parametrage/saisons">
+    <div class="champ">
+      <label for="anneeDebut">Année de début (saison = 01/09/AAAA au 31/08/AAAA+1)</label>
+      <input type="number" id="anneeDebut" name="anneeDebut" value="<%= anneeSuivante %>" required>
+    </div>
+
+    <fieldset style="border:1px solid var(--couleur-bordure); border-radius:6px; padding:0.75rem">
+      <legend>1er tour</legend>
+      <div class="champ">
+        <label for="dateTour1">Date</label>
+        <input type="date" id="dateTour1" name="dateTour1">
+      </div>
+      <div class="champ">
+        <label for="lieuTour1">Lieu</label>
+        <input type="text" id="lieuTour1" name="lieuTour1" placeholder="ex. Salle omnisports de...">
+      </div>
+    </fieldset>
+
+    <fieldset style="border:1px solid var(--couleur-bordure); border-radius:6px; padding:0.75rem">
+      <legend>2nd tour</legend>
+      <div class="champ">
+        <label for="dateTour2">Date</label>
+        <input type="date" id="dateTour2" name="dateTour2">
+      </div>
+      <div class="champ">
+        <label for="lieuTour2">Lieu</label>
+        <input type="text" id="lieuTour2" name="lieuTour2" placeholder="ex. Salle omnisports de...">
+      </div>
+    </fieldset>
+
+    <div>
+      <button class="bouton" type="submit"
+              onclick="return confirm('Générer la saison ' + document.getElementById('anneeDebut').value + ' et ses 16 tournois ?');">
+        Créer la saison
+      </button>
+    </div>
+  </form>
+</div>
+
+<div class="carte">
+  <h2>Saisons existantes</h2>
+  <% if (!saisons.length) { %>
+    <p><em>Aucune saison créée pour le moment.</em></p>
+  <% } else { %>
+    <% saisons.forEach(function(s) { %>
+      <div class="barre-actions">
+        <h3 style="margin:0"><%= s.libelle %></h3>
+        <a class="bouton succes" href="/tournoi-actif?saison=<%= s.id %>&retour=%2Fjoueurs">🏓 Choisir un tournoi de cette saison</a>
+      </div>
+      <table>
+        <thead><tr><th>Phase</th><th>Date</th><th>Lieu</th></tr></thead>
+        <tbody>
+          <% s.phases.forEach(function(p) { %>
+            <tr>
+              <td><%= p.nom %></td>
+              <td><%= p.date || '—' %></td>
+              <td><%= p.lieu || '—' %></td>
+            </tr>
+          <% }) %>
+          <% if (!s.phases.length) { %><tr><td colspan="3"><em>Aucune phase.</em></td></tr><% } %>
+        </tbody>
+      </table>
+    <% }) %>
+  <% } %>
+</div>
+
+<%- include('../partials/pied') %>

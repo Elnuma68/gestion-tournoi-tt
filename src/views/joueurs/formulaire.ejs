@@ -1,0 +1,68 @@
+<%- include('../partials/entete', { titre, cheminActuel }) %>
+
+<h1><%= joueur ? 'Modifier' : 'Nouveau' %> joueur</h1>
+
+<% if (erreur) { %>
+  <div class="message-flash erreur"><%= erreur %></div>
+<% } %>
+
+<form class="carte formulaire" method="post" action="<%= joueur && joueur.id ? '/joueurs/' + joueur.id : '/joueurs' %>">
+  <div class="champ">
+    <label for="numeroLicence">Numéro de licence</label>
+    <input type="text" id="numeroLicence" name="numeroLicence" value="<%= joueur ? (joueur.numero_licence || '') : '' %>"
+           placeholder="Identifiant unique du joueur (deux joueurs peuvent avoir le même nom)" required autofocus>
+  </div>
+  <div class="champ">
+    <label for="nom">Nom</label>
+    <input type="text" id="nom" name="nom" value="<%= joueur ? joueur.nom : '' %>" required>
+  </div>
+  <div class="champ">
+    <label for="prenom">Prénom</label>
+    <input type="text" id="prenom" name="prenom" value="<%= joueur ? joueur.prenom : '' %>" required>
+  </div>
+  <div class="champ">
+    <label for="sexe">Sexe</label>
+    <select id="sexe" name="sexe" required>
+      <option value="H" <%= joueur && joueur.sexe === 'H' ? 'selected' : '' %>>Homme</option>
+      <option value="F" <%= joueur && joueur.sexe === 'F' ? 'selected' : '' %>>Femme</option>
+    </select>
+  </div>
+  <div class="champ">
+    <label for="classement">Classement (plus petit = plus fort)</label>
+    <select id="classement" name="classement" required>
+      <% classementsValides.forEach(function(valeur) { %>
+        <option value="<%= valeur %>" <%= (joueur ? joueur.classement : 95) === valeur ? 'selected' : '' %>>
+          <%= valeur %><%= valeur === 95 ? ' (NC)' : '' %>
+        </option>
+      <% }) %>
+    </select>
+  </div>
+  <div class="champ">
+    <label for="anneeNaissance">Année de naissance (pour les catégories jeunes)</label>
+    <input type="number" id="anneeNaissance" name="anneeNaissance" value="<%= joueur && joueur.annee_naissance ? joueur.annee_naissance : '' %>" placeholder="ex. 2014">
+  </div>
+  <div class="champ">
+    <label for="club">Club</label>
+    <select id="club" name="clubId" onchange="document.getElementById('nouveau-club-champ').hidden = this.value !== '__nouveau__'">
+      <option value="">— Aucun club —</option>
+      <% clubs.forEach(function(c) { %>
+        <option value="<%= c.id %>" <%= joueur && joueur.club_id === c.id ? 'selected' : '' %>><%= c.nom %></option>
+      <% }) %>
+      <option value="__nouveau__" <%= joueur && joueur.club_id === '__nouveau__' ? 'selected' : '' %>>+ Nouveau club…</option>
+    </select>
+    <input type="text" id="nouveau-club-champ" name="nouveauClubNom" placeholder="Nom du nouveau club"
+           value="<%= joueur && joueur.club_nom_nouveau ? joueur.club_nom_nouveau : '' %>"
+           style="margin-top:0.4rem" <%= !(joueur && joueur.club_id === '__nouveau__') ? 'hidden' : '' %>>
+  </div>
+  <div class="champ">
+    <label for="groupeFamilial">Groupe familial (optionnel)</label>
+    <input type="number" id="groupeFamilial" name="groupeFamilial" value="<%= joueur && joueur.groupe_familial ? joueur.groupe_familial : '' %>"
+           placeholder="Même numéro pour les membres d'une même famille">
+  </div>
+  <div>
+    <button class="bouton" type="submit">Enregistrer</button>
+    <a class="bouton secondaire" href="/joueurs">Annuler</a>
+  </div>
+</form>
+
+<%- include('../partials/pied') %>

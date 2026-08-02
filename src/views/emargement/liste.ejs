@@ -1,0 +1,183 @@
+<%- include('../partials/entete', { titre, cheminActuel }) %>
+
+<h1>Émargement</h1>
+
+<% if (!phase) { %>
+  <div class="carte info-en-construction">Choisissez un tournoi actif (en haut de la page) pour confirmer les présences du jour.</div>
+<% } else { %>
+  <div class="carte">
+    <div class="barre-actions">
+      <h2 style="margin:0"><%= phase.competition_nom %> — <%= phase.nom %> — <%= groupe === 'jeunes' ? 'Jeunes' : 'Adultes' %></h2>
+      <span class="badge info" id="compteur-presents"><%= nbPresents %> / <%= joueurs.length %> présents</span>
+    </div>
+    <p class="sous-titre">
+      Chaque case se sauvegarde immédiatement au clic, pas besoin de bouton "Enregistrer".
+      <strong>✓ Présent</strong> = confirmation du jour J.
+      <strong>⚠ Incertain</strong> = tag posé en amont, le joueur reste compté et tiré dans sa poule (juste distingué par une couleur sur l'écran Poules).
+      <strong>✗ Absent</strong> = confirmation définitive, le joueur est retiré de sa poule si elle n'est pas encore validée.
+      Toutes les catégories <%= groupe === 'jeunes' ? 'jeunes' : 'adultes' %> sont affichées ensemble ici (tournoi complètement distinct des <%= groupe === 'jeunes' ? 'adultes' : 'jeunes' %>).
+    </p>
+  </div>
+
+  <details class="carte" open>
+    <summary><span class="resume-titre">Aperçu par catégorie (avant émargement)</span></summary>
+    <p class="sous-titre" style="margin-top:0.85rem">En supposant que tous les inscrits viennent — la génération réelle des poules se fera avec les présents effectivement confirmés.</p>
+    <div style="overflow-x:auto">
+      <table>
+        <thead>
+          <tr><th>Catégorie</th><th>Inscrits</th><th>Hommes</th><th>Femmes</th><th>Max. même club</th><th>Max. même famille</th><th>Poules proposées</th></tr>
+        </thead>
+        <tbody>
+          <% categoriesApercu.forEach(function(a) { %>
+            <tr>
+              <td><%= a.categorieNom %></td>
+              <td><%= a.indicateurs.total %></td>
+              <td><%= a.indicateurs.nbHommes %></td>
+              <td><%= a.indicateurs.nbFemmes %></td>
+              <td><%= a.indicateurs.clubMax || '—' %></td>
+              <td><%= a.indicateurs.familleMax || '—' %></td>
+              <td>
+                <% if (!a.decompositionParDefaut) { %>
+                  <em><%= a.indicateurs.total ? 'aucune répartition standard' : '—' %></em>
+                <% } else { %>
+                  <%= a.decompositionParDefaut.totalPoules %> (<%= a.decompositionParDefaut.nbPoulesDe4 %> de 4<% if (a.decompositionParDefaut.nbPoulesDe3) { %> + <%= a.decompositionParDefaut.nbPoulesDe3 %> de 3<% } %>)
+                <% } %>
+              </td>
+            </tr>
+          <% }) %>
+          <% if (!categoriesApercu.length) { %><tr><td colspan="7"><em>Aucune catégorie <%= groupe === 'jeunes' ? 'jeune' : 'adulte' %> pour ce tour.</em></td></tr><% } %>
+        </tbody>
+      </table>
+    </div>
+  </details>
+
+  <div class="carte">
+    <%- include('../partials/onglets_categories', {
+      mode: 'lien',
+      hrefBase: '/emargement?clubId=' + (clubId || '') + '&categorieId=',
+      categories: [{ id: '', nom: 'Toutes catégories', actif: !categorieId }].concat(
+        categoriesGroupe.map(function(c) { return { id: c.id, nom: c.nom, actif: categorieId === c.id }; })
+      ),
+    }) %>
+
+    <form id="form-filtres" class="formulaire" method="get" action="/emargement" style="flex-direction:row; align-items:flex-end; flex-wrap:wrap; max-width:none">
+      <input type="hidden" name="categorieId" value="<%= categorieId || '' %>">
+      <div class="champ">
+        <label for="clubId">Club</label>
+        <select id="clubId" name="clubId" onchange="this.form.submit()">
+          <option value="">Tous les clubs</option>
+          <% clubs.forEach(function(c) { %>
+            <option value="<%= c.id %>" <%= clubId === c.id ? 'selected' : '' %>><%= c.nom %></option>
+          <% }) %>
+        </select>
+      </div>
+      <% if (clubId || categorieId) { %><div><a class="bouton petit secondaire" href="/emargement">Réinitialiser</a></div><% } %>
+      <div style="flex:1"></div>
+      <div><button type="button" id="bouton-tout-present" class="bouton petit">✓ Tout marquer présent</button></div>
+      <noscript><div><em>JavaScript désactivé : les cases à cocher classiques ne fonctionneront pas sur cet écran.</em></div></noscript>
+    </form>
+
+    <%
+      function lienTri(champ) {
+        const nouvelOrdre = (tri === champ && ordre === 'asc') ? 'desc' : 'asc';
+        const params = new URLSearchParams({ clubId: clubId || '', categorieId: categorieId || '', tri: champ, ordre: nouvelOrdre });
+        return '?' + params.toString();
+      }
+      function flecheTri(champ) {
+        if (tri !== champ) return '';
+        return ordre === 'asc' ? ' ▲' : ' ▼';
+      }
+    %>
+
+    <div class="conteneur-table-emargement">
+      <table class="table-emargement">
+        <thead>
+          <tr>
+            <th>Statut</th>
+            <th><a href="<%= lienTri('nom') %>">Nom<%= flecheTri('nom') %></a></th>
+            <th>Prénom</th><th>Classement</th><th>Sexe</th>
+            <th><a href="<%= lienTri('club') %>">Club<%= flecheTri('club') %></a></th>
+            <th><a href="<%= lienTri('categorie') %>">Catégorie<%= flecheTri('categorie') %></a></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% joueurs.forEach(function(j) { %>
+            <tr class="<%= j.absent ? 'ligne-absent' : (j.potentiellement_absent ? 'ligne-potentiel' : '') %>">
+              <td>
+                <div class="statut-toggle" data-tournoi-id="<%= j.tournoi_id %>" data-joueur-id="<%= j.joueur_id %>">
+                  <button type="button" class="pastille pastille-present <%= j.present ? 'actif' : '' %>" data-champ="present" title="Présent">✓</button>
+                  <button type="button" class="pastille pastille-potentiel <%= j.potentiellement_absent ? 'actif' : '' %>" data-champ="potentiel" title="Potentiellement absent">⚠</button>
+                  <button type="button" class="pastille pastille-absent <%= j.absent ? 'actif' : '' %>" data-champ="absent" title="Absent">✗</button>
+                </div>
+              </td>
+              <td><%= j.nom %></td>
+              <td><%= j.prenom %></td>
+              <td><%= j.classement %></td>
+              <td><%= j.sexe %></td>
+              <td><%= j.club_nom || '—' %></td>
+              <td><%= j.categorie_nom %></td>
+            </tr>
+          <% }) %>
+          <% if (!joueurs.length) { %>
+            <tr><td colspan="7"><em>Aucun joueur ne correspond à ce filtre.</em></td></tr>
+          <% } %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      function majLigne(groupe, etat) {
+        var boutons = groupe.querySelectorAll('.pastille');
+        boutons[0].classList.toggle('actif', etat.present);
+        boutons[1].classList.toggle('actif', etat.potentiellementAbsent);
+        boutons[2].classList.toggle('actif', etat.absent);
+        var ligne = groupe.closest('tr');
+        ligne.classList.toggle('ligne-absent', etat.absent);
+        ligne.classList.toggle('ligne-potentiel', etat.potentiellementAbsent && !etat.absent);
+      }
+
+      function majCompteur() {
+        var total = document.querySelectorAll('.statut-toggle').length;
+        var presents = document.querySelectorAll('.pastille-present.actif').length;
+        var badge = document.getElementById('compteur-presents');
+        if (badge) badge.textContent = presents + ' / ' + total + ' présents';
+      }
+
+      function basculer(bouton) {
+        var groupe = bouton.closest('.statut-toggle');
+        var champ = bouton.dataset.champ;
+        var nouvelleValeur = !bouton.classList.contains('actif');
+        return fetch('/emargement/statut', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            tournoiId: groupe.dataset.tournoiId,
+            joueurId: groupe.dataset.joueurId,
+            champ: champ,
+            valeur: nouvelleValeur,
+          }),
+        })
+          .then(function (r) { return r.json(); })
+          .then(function (etat) {
+            majLigne(groupe, etat);
+            majCompteur();
+          });
+      }
+
+      document.querySelectorAll('.pastille').forEach(function (bouton) {
+        bouton.addEventListener('click', function () { basculer(bouton); });
+      });
+
+      document.getElementById('bouton-tout-present').addEventListener('click', function (e) {
+        e.preventDefault();
+        document.querySelectorAll('.pastille-present').forEach(function (bouton) {
+          if (!bouton.classList.contains('actif')) basculer(bouton);
+        });
+      });
+    })();
+  </script>
+<% } %>
+
+<%- include('../partials/pied') %>

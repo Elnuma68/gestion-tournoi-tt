@@ -1,0 +1,32 @@
+<%
+// Partial partage : barre d'onglets pour changer de categorie (ou de sous-vue,
+// ex. Tableau Haut/Bas), en remplacement des mecanismes disparates utilises
+// auparavant (accordeons seuls, boutons + rechargement, <select>).
+//
+// Attend :
+//   categories : [{ id, nom, actif }]
+//   mode       : 'js'   -> <button> pilotes par categorieSwitcher.js (bascule
+//                          les panneaux [data-panneau-groupe=groupe] SANS
+//                          recharger la page — plusieurs groupes d'onglets
+//                          independants peuvent coexister sur la meme page,
+//                          ex. le switch de categorie ET, a l'interieur d'une
+//                          categorie, le switch Tableau Haut/Bas)
+//                'lien' -> <a href="hrefBase+id+hrefSuffix"> classique
+//                          (rechargement, cf. resultats/emargement/poules-
+//                          resultats qui ne calculent qu'UNE categorie par
+//                          requete)
+//   groupe     : identifiant du groupe d'onglets, mode 'js' uniquement
+//                (ex. 'categorie', ou 'bracket-12' pour une categorie donnee)
+//   hrefBase / hrefSuffix : mode 'lien' uniquement
+%>
+<% if (categories && categories.length) { %>
+  <div class="onglets-categories" role="tablist" <% if (mode === 'js') { %>data-groupe="<%= groupe %>"<% } %>>
+    <% categories.forEach(function(cat) { %>
+      <% if (mode === 'js') { %>
+        <button type="button" class="onglet <%= cat.actif ? 'actif' : '' %>" data-cible="<%= cat.id %>" role="tab" aria-selected="<%= cat.actif ? 'true' : 'false' %>"><%= cat.nom %></button>
+      <% } else { %>
+        <a class="onglet <%= cat.actif ? 'actif' : '' %>" href="<%= hrefBase %><%= cat.id %><%= typeof hrefSuffix !== 'undefined' ? hrefSuffix : '' %>" role="tab" aria-selected="<%= cat.actif ? 'true' : 'false' %>"><%= cat.nom %></a>
+      <% } %>
+    <% }) %>
+  </div>
+<% } %>

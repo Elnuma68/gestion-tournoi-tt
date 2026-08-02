@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= typeof titre !== 'undefined' ? titre : 'Gestion de tournois' %> - Gestion de tournois</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header class="entete">
+    <div class="entete-haut">
+      <a href="/" class="logo">🏓 Gestion de tournois</a>
+      <nav class="nav-principale">
+        <a href="/parametrage" class="<%= cheminActuel.startsWith('/parametrage') ? 'actif' : '' %>">⚙️ Paramétrage</a>
+        <a href="/joueurs" class="<%= cheminActuel.startsWith('/joueurs') ? 'actif' : '' %>">👥 Joueurs</a>
+        <a href="/clubs" class="<%= cheminActuel.startsWith('/clubs') ? 'actif' : '' %>">🏟️ Clubs</a>
+        <a href="/emargement" class="<%= cheminActuel.startsWith('/emargement') ? 'actif' : '' %>">✅ Émargement</a>
+        <a href="/poules" class="<%= cheminActuel.startsWith('/poules') ? 'actif' : '' %>">🎱 Poules</a>
+        <a href="/tables" class="<%= cheminActuel.startsWith('/tables') ? 'actif' : '' %>">🔢 Tables</a>
+        <a href="/tableaux" class="<%= cheminActuel.startsWith('/tableaux') ? 'actif' : '' %>">🏆 Tableaux</a>
+        <a href="/resultats" class="<%= cheminActuel.startsWith('/resultats') ? 'actif' : '' %>">📊 Résultats</a>
+        <a href="/documents" class="<%= cheminActuel.startsWith('/documents') ? 'actif' : '' %>">📄 Documents</a>
+      </nav>
+    </div>
+    <div class="barre-tournoi-actif">
+      <% if (phaseActif && groupeActif) { %>
+        <span class="tournoi-actif-libelle">
+          🏓 <strong><%= phaseActif.competition_nom %></strong> — <%= phaseActif.nom %> — <%= groupeActif === 'jeunes' ? 'Jeunes' : 'Adultes' %>
+          <% if (phaseActif.date || phaseActif.lieu) { %>
+            (<%= phaseActif.date || 'date ?' %><% if (phaseActif.lieu) { %> — <%= phaseActif.lieu %><% } %>)
+          <% } %>
+        </span>
+      <% } else { %>
+        <span class="tournoi-actif-libelle tournoi-actif-vide">Aucun tournoi actif sélectionné</span>
+      <% } %>
+      <% if (phaseActif && groupeActif) { %>
+        <div class="recherche-joueur">
+          <input type="search" id="recherche-joueur-champ" class="recherche-joueur-champ" placeholder="🔍 Chercher un joueur (où est-il ?)" autocomplete="off" aria-label="Chercher un joueur">
+          <div id="recherche-joueur-resultats" class="recherche-joueur-resultats" hidden></div>
+        </div>
+      <% } %>
+      <div class="barre-tournoi-actif-actions">
+        <% if (typeof groupesParCompetitionNav !== 'undefined' && groupesParCompetitionNav.length) { %>
+          <form method="post" action="/tournoi-actif/rapide">
+            <input type="hidden" name="retour" value="<%= cheminActuel %>">
+            <select name="choix" class="selecteur-rapide" onchange="this.form.submit()" aria-label="Changer rapidement de tournoi actif">
+              <option value="" <%= !(phaseActif && groupeActif) ? 'selected' : '' %> disabled>Changer de tournoi…</option>
+              <% groupesParCompetitionNav.forEach(function(entree) { %>
+                <% const nomCompetition = entree[0]; const options = entree[1]; %>
+                <optgroup label="<%= nomCompetition %>">
+                  <% options.forEach(function(o) { %>
+                    <% const selectionne = phaseActif && groupeActif && phaseActif.id === o.phase.id && groupeActif === o.groupe; %>
+                    <option value="<%= o.phase.id %>:<%= o.groupe %>" <%= selectionne ? 'selected' : '' %>><%= o.phase.nom %> — <%= o.libelleGroupe %></option>
+                  <% }) %>
+                </optgroup>
+              <% }) %>
+            </select>
+          </form>
+        <% } %>
+        <a class="bouton petit secondaire" href="/tournoi-actif?retour=<%= encodeURIComponent(cheminActuel) %>">
+          Autres options
+        </a>
+      </div>
+    </div>
+  </header>
+  <script src="/js/rechercheJoueur.js" defer></script>
+  <main class="contenu">
+    <% if (typeof messageFlash !== 'undefined' && messageFlash) { %>
+      <div class="message-flash <%= typeof messageFlashType !== 'undefined' ? messageFlashType : 'info' %>"><%= messageFlash %></div>
+    <% } %>

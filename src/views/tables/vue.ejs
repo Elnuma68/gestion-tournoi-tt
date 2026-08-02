@@ -1,0 +1,14 @@
+<%- include('../partials/entete', { titre, cheminActuel }) %>
+
+<h1>Tables de jeu</h1>
+<p>Les 16 tables sont partagées entre toutes les catégories <%= phase ? (groupe === 'jeunes' ? 'jeunes' : 'adultes') : '' %> jouées le même tour (<%= phase ? phase.nom : '' %>) — gérez vous-même le décalage horaire réel entre catégories en réattribuant une table libérée.</p>
+
+<% if (!phase) { %>
+  <div class="carte info-en-construction">Choisissez un tournoi actif (en haut de la page) pour gérer les tables de ce tour.</div>
+<% } else { %>
+  <%- include('../partials/tables_fragment', { avertissements, poulesNonAffectees, matchsPretsSansTable, tablesLibres, grille }) %>
+<% } %>
+
+<script src="/js/tables.js" defer></script>
+
+<%- include('../partials/pied') %>

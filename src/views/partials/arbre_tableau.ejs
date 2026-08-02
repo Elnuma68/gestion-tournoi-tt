@@ -1,0 +1,29 @@
+<%
+// Partial partage : dessine un tableau a elimination directe (Haut ou Bas).
+// Attend : bracket = { tableau, positions, tours }, tournoiId, titreBracket,
+// tablesLibres (numeros de table 1..16 actuellement libres, pour proposer
+// une attribution sur chaque case de match decidable).
+%>
+<div class="carte" style="overflow-x:auto">
+  <h3><%= titreBracket %> (<%= bracket.tableau.taille %> places)</h3>
+  <div class="arbre-tableau">
+    <% bracket.tours.forEach(function(t) { %>
+      <div class="colonne-tour">
+        <% if (t.numero === 0) { %>
+          <div class="sous-titre" style="margin-bottom:0.4rem">Avant-tour</div>
+          <% t.matchsAlignes.forEach(function(m) { %>
+            <% if (m) { %>
+              <%- include('case_match_tableau', { m, tournoiId, tablesLibres }) %>
+            <% } else { %>
+              <div class="case-match-vide" aria-hidden="true"></div>
+            <% } %>
+          <% }) %>
+        <% } else { %>
+          <% t.matchs.forEach(function(m) { %>
+            <%- include('case_match_tableau', { m, tournoiId }) %>
+          <% }) %>
+        <% } %>
+      </div>
+    <% }) %>
+  </div>
+</div>

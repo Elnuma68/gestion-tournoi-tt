@@ -1,0 +1,79 @@
+// ============================================================================
+// Service - Calcul automatique de la/des categorie(s) d'un joueur
+//
+// Les 8 categories du club sont fixes (parametrage) et unisexes : 4
+// categories adultes determinees par le classement (convention du club :
+// plus petit = plus fort), 4 categories jeunes determinees par l'age atteint
+// pendant la saison. L'organisateur ne choisit jamais la categorie a la
+// main : elle est toujours deduite du profil du joueur.
+//
+// Un jeune peut avoir DEUX categories valides simultanement : sa categorie
+// d'age ET sa categorie de classement adulte (double inscription possible
+// pour un meme tour) — SAUF Poussins et Benjamins, qui ne peuvent JAMAIS
+// participer aux tournois adultes, meme si leur classement correspondrait a
+// une categorie adulte (les tournois adultes et jeunes sont completement
+// scindes). Minimes et Cadets, eux, gardent la double eligibilite. Un adulte
+// n'a qu'une seule categorie (de classement).
+// ============================================================================
+
+// Categories d'age dont les joueurs ne sont jamais eligibles a une categorie
+// de classement adulte, quel que soit leur classement.
+const CODES_AGE_SANS_ADULTE = ['POUSSINS', 'BENJAMINS'];
+
+// Age "sportif" atteint pendant la saison : on utilise l'annee de debut de
+// saison (convention FFTT courante en septembre) moins l'annee de naissance.
+// Formule volontairement simple et ajustable via les bornes des categories
+// (parametrage) si la convention du club differe.
+function calculerAgeDansSaison(anneeNaissance, saison) {
+  if (!anneeNaissance || !saison) return null;
+  return saison.annee_debut - anneeNaissance;
+}
+
+function categorieCorrespond(categorie, joueur, age) {
+  const valeur = categorie.type === 'age' ? age : joueur.classement;
+  if (valeur === null || valeur === undefined) return false;
+
+  if (categorie.borne_forte !== null && categorie.borne_forte !== undefined && valeur < categorie.borne_forte) return false;
+  if (categorie.borne_faible !== null && categorie.borne_faible !== undefined && valeur > categorie.borne_faible) return false;
+  return true;
+}
+
+/**
+ * Determine toutes les categories valides d'un joueur pour une saison
+ * donnee (0, 1 ou 2 resultats : un jeune peut cumuler categorie d'age et
+ * categorie de classement).
+ * @param {Object} joueur - { classement, annee_naissance }
+ * @param {Object|null} saison - { annee_debut } (necessaire pour les jeunes)
+ * @param {Array} categories - liste complete des categories (categoriesDb.listerCategories())
+ * @returns {Array} les categories trouvees (peut etre vide)
+ */
+function calculerCategoriesJoueur(joueur, saison, categories) {
+  const age = calculerAgeDansSaison(joueur.annee_naissance, saison);
+  const correspondantes = categories.filter((c) => categorieCorrespond(c, joueur, age));
+
+  const categorieAge = correspondantes.find((c) => c.type === 'age');
+  if (categorieAge && CODES_AGE_SANS_ADULTE.includes(categorieAge.code)) {
+    return correspondantes.filter((c) => c.type !== 'classement');
+  }
+  return correspondantes;
+}
+
+const TYPE_PAR_GROUPE = { adultes: 'classement', jeunes: 'age' };
+
+/**
+ * Variante de calculerCategoriesJoueur restreinte a un groupe (Adultes ou
+ * Jeunes) : utilisee partout ou le tournoi actif est scinde par groupe
+ * (inscriptions, emargement, poules...), pour ne jamais proposer une
+ * categorie de l'autre groupe.
+ */
+function calculerCategoriesJoueurPourGroupe(joueur, saison, categories, groupe) {
+  const toutes = calculerCategoriesJoueur(joueur, saison, categories);
+  const type = TYPE_PAR_GROUPE[groupe];
+  return type ? toutes.filter((c) => c.type === type) : toutes;
+}
+
+module.exports = {
+  calculerAgeDansSaison,
+  calculerCategoriesJoueur,
+  calculerCategoriesJoueurPourGroupe,
+};

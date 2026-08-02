@@ -1,0 +1,73 @@
+// ============================================================================
+// Requetes SQL - Clubs
+// ============================================================================
+
+const db = require('../connexion');
+
+function listerClubs() {
+  return db.prepare('SELECT * FROM clubs ORDER BY nom').all();
+}
+
+function obtenirClub(id) {
+  return db.prepare('SELECT * FROM clubs WHERE id = ?').get(id);
+}
+
+// Retrouve un club par son nom ou le cree s'il n'existe pas encore.
+// Pratique pour la saisie rapide d'un joueur sans ecran de gestion separe.
+function obtenirOuCreerClubParNom(nom) {
+  const nomNettoye = (nom || '').trim();
+  if (!nomNettoye) return null;
+
+  const existant = db.prepare('SELECT * FROM clubs WHERE nom = ?').get(nomNettoye);
+  if (existant) return existant.id;
+
+  const resultat = db.prepare('INSERT INTO clubs (nom) VALUES (?)').run(nomNettoye);
+  return resultat.lastInsertRowid;
+}
+
+function creerClub(nom) {
+  const resultat = db.prepare('INSERT INTO clubs (nom) VALUES (?)').run((nom || '').trim());
+  return resultat.lastInsertRowid;
+}
+
+function modifierClub(id, nom) {
+  db.prepare('UPDATE clubs SET nom = ? WHERE id = ?').run((nom || '').trim(), id);
+}
+
+function supprimerClub(id) {
+  db.prepare('DELETE FROM clubs WHERE id = ?').run(id);
+}
+
+// Nombre de joueurs actuellement rattaches a ce club — affiche avant
+// suppression (la FK club_id est ON DELETE SET NULL : la suppression ne
+// bloque jamais, elle detache silencieusement ces joueurs, d'ou l'avertissement).
+function compterJoueursDuClub(id) {
+  return db.prepare('SELECT COUNT(*) AS n FROM joueurs WHERE club_id = ?').get(id).n;
+}
+
+// Clubs ayant au moins un joueur inscrit a cette competition (les deux
+// tours confondus, cf. inscriptions.competition_id) — definit le perimetre
+// "concerne par ce tournoi" pour le tableau de bord des engagements.
+function listerClubsAvecInscriptionCompetition(competitionId) {
+  return db
+    .prepare(
+      `SELECT DISTINCT cl.*
+       FROM clubs cl
+       JOIN joueurs j ON j.club_id = cl.id
+       JOIN inscriptions i ON i.joueur_id = j.id
+       WHERE i.competition_id = ?
+       ORDER BY cl.nom`
+    )
+    .all(competitionId);
+}
+
+module.exports = {
+  listerClubs,
+  obtenirClub,
+  obtenirOuCreerClubParNom,
+  creerClub,
+  modifierClub,
+  supprimerClub,
+  compterJoueursDuClub,
+  listerClubsAvecInscriptionCompetition,
+};

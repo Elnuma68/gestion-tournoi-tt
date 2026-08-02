@@ -1,0 +1,46 @@
+<%
+// Partial partage : contenu rafraichissable en AJAX apres un clic Gagne/
+// Annuler (cf. public/js/tableaux.js) — tout ce qui depend des resultats
+// d'un tournoi donne, SANS le <details> englobant (qui, lui, ne doit pas
+// etre recree pour ne pas perdre son etat ouvert/ferme).
+// Attend : tournoi, brackets = { haut, bas|null }, tablesLibres.
+//
+// Haut/Bas est affiche via le meme composant d'onglets que les categories
+// (evite d'avoir a defiler pour passer de l'un a l'autre) ; l'etat par
+// defaut (Haut visible, Bas cache) est ecrit directement dans le HTML
+// (attribut hidden), pas seulement pilote par categorieSwitcher.js — ce
+// fragment est aussi renvoye tel quel par /tableaux/:id/fragment (AJAX,
+// apres un score), qui ne redeclenche pas DOMContentLoaded.
+%>
+<div id="brackets-<%= tournoi.id %>">
+  <% if (brackets.bas) { %>
+    <%- include('onglets_categories', {
+      mode: 'js',
+      groupe: 'bracket-' + tournoi.id,
+      categories: [
+        { id: 'haut', nom: 'Tableau Haut', actif: true },
+        { id: 'bas', nom: 'Tableau Bas', actif: false },
+      ],
+    }) %>
+  <% } %>
+
+  <div data-panneau-groupe="bracket-<%= tournoi.id %>" data-panneau="haut">
+    <%- include('arbre_tableau', { bracket: brackets.haut, tournoiId: tournoi.id, titreBracket: 'Tableau Haut (1ers / 2èmes)', tablesLibres }) %>
+  </div>
+
+  <% if (brackets.bas) { %>
+    <div data-panneau-groupe="bracket-<%= tournoi.id %>" data-panneau="bas" hidden>
+      <%- include('arbre_tableau', { bracket: brackets.bas, tournoiId: tournoi.id, titreBracket: 'Tableau Bas (3èmes / 4èmes)', tablesLibres }) %>
+    </div>
+  <% } %>
+
+  <div class="barre-actions">
+    <a class="bouton" href="/resultats">Voir le classement et les points →</a>
+    <div>
+      <a class="bouton secondaire" href="/documents/tableau/<%= tournoi.id %>/haut" target="_blank">📄 Tableau Haut (PDF)</a>
+      <% if (brackets.bas) { %>
+        <a class="bouton secondaire" href="/documents/tableau/<%= tournoi.id %>/bas" target="_blank">📄 Tableau Bas (PDF)</a>
+      <% } %>
+    </div>
+  </div>
+</div>

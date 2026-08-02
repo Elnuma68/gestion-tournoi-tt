@@ -1,0 +1,76 @@
+<%- include('../partials/entete', { titre, cheminActuel }) %>
+
+<h1>Tableaux finaux</h1>
+
+<% if (!phase) { %>
+  <div class="carte info-en-construction">Choisissez un tournoi actif (en haut de la page) pour voir ou générer ses tableaux.</div>
+<% } else { %>
+
+  <div class="carte">
+    <h2><%= phase.competition_nom %> — <%= phase.nom %> — <%= groupe === 'jeunes' ? 'Jeunes' : 'Adultes' %></h2>
+  </div>
+
+  <% if (!blocs.length) { %>
+    <div class="carte info-en-construction">Aucune catégorie <%= groupe === 'jeunes' ? 'jeune' : 'adulte' %> pour ce tour.</div>
+  <% } %>
+
+  <%- include('../partials/onglets_categories', {
+    mode: 'js',
+    groupe: 'categorie',
+    categories: blocs.map(function(bloc, index) { return { id: bloc.tournoi.id, nom: bloc.tournoi.categorie_nom, actif: index === 0 }; }),
+  }) %>
+
+  <% blocs.forEach(function(bloc) { %>
+    <% const tournoi = bloc.tournoi; %>
+    <details class="carte" open data-panneau-groupe="categorie" data-panneau="<%= tournoi.id %>">
+      <summary>
+        <span class="resume-titre"><%= tournoi.categorie_nom %></span>
+      </summary>
+
+      <div style="margin-top:0.85rem">
+        <% if (!bloc.brackets) { %>
+
+          <% if (!bloc.resultatsPoules.length) { %>
+            <p><em>Aucune poule pour cette catégorie. <a href="/poules">Générer les poules d'abord</a>.</em></p>
+          <% } else { %>
+            <table>
+              <thead><tr><th>Poule</th><th>Statut</th><th>1er</th><th>2ème</th><th>3ème</th><th>4ème</th></tr></thead>
+              <tbody>
+                <% bloc.resultatsPoules.forEach(function(p) { %>
+                  <tr>
+                    <td>Poule <%= p.pouleNumero %></td>
+                    <td><span class="badge <%= p.pouleComplete ? 'succes' : 'alerte' %>"><%= p.pouleComplete ? 'Terminée' : 'En cours' %></span></td>
+                    <% for (let r = 0; r < 4; r++) { %>
+                      <td><%= p.classement[r] ? p.classement[r].joueur.nom + ' ' + p.classement[r].joueur.prenom : '—' %></td>
+                    <% } %>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+
+            <p><em>Sortie de poules : les 1ers/2èmes vont dans le tableau <strong>Haut</strong>, les 3èmes/4èmes dans le tableau <strong>Bas</strong>.</em></p>
+
+            <% if (!bloc.toutesPoulesTerminees) { %>
+              <p class="message-flash alerte">Toutes les poules doivent être terminées (tous les scores saisis) avant de générer les tableaux finaux.</p>
+            <% } else { %>
+              <form method="post" action="/tableaux/<%= tournoi.id %>/generer"
+                    onsubmit="return confirm('Générer les tableaux Haut et Bas à partir des classements de poule actuels ?');">
+                <button class="bouton succes" type="submit">🏆 Générer les tableaux finaux</button>
+              </form>
+            <% } %>
+          <% } %>
+
+        <% } else { %>
+
+          <%- include('../partials/brackets_fragment', { tournoi: tournoi, brackets: bloc.brackets }) %>
+
+        <% } %>
+      </div>
+    </details>
+  <% }) %>
+
+<% } %>
+
+<script src="/js/tableaux.js" defer></script>
+<script src="/js/categorieSwitcher.js" defer></script>
+<%- include('../partials/pied') %>

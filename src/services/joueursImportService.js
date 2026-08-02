@@ -1,0 +1,215 @@
+// ============================================================================
+// Service - Import en masse de la base de joueurs depuis un fichier
+// Excel/CSV (xls/xlsx/csv). Ecrase l'existant : les regles de rapprochement
+// et de calcul du diff (a creer / a modifier / a supprimer) vivent ici,
+// independamment d'Express et de la BDD (les suppressions ne sont jamais
+// appliquees directement par ce module, cf. routes/joueurs.js).
+// ============================================================================
+
+const XLSX = require('xlsx');
+const { CLASSEMENTS_VALIDES, CLASSEMENT_NC } = require('../db/classementsValides');
+
+const COLONNES_MODELE = ['Numero de licence', 'Nom', 'Prenom', 'Sexe (H/F)', 'Classement', 'Club', 'Groupe familial', 'Annee de naissance'];
+
+const LIGNE_EXEMPLE = ['1234567', 'Dupont', 'Marie', 'F', 65, 'TT Guebwiller', '', 2010];
+
+const INSTRUCTIONS = [
+  ['Colonne', 'Obligatoire', 'Valeurs acceptees'],
+  ['Numero de licence', 'Oui', 'Identifiant unique du joueur (deux joueurs peuvent partager le meme nom, jamais le meme numero de licence)'],
+  ['Nom', 'Oui', 'Texte libre'],
+  ['Prenom', 'Oui', 'Texte libre'],
+  ['Sexe (H/F)', 'Oui', 'H ou F'],
+  ['Classement', 'Non (vide = NC)', CLASSEMENTS_VALIDES.join(', ') + ' (ou "NC" pour 95)'],
+  ['Club', 'Non', 'Texte libre (cree automatiquement s\'il n\'existe pas encore)'],
+  ['Groupe familial', 'Non', 'Un nombre entier ; le meme numero pour deux joueurs = meme famille'],
+  ['Annee de naissance', 'Non', 'Une annee (ex. 2010), utile pour les categories jeunes'],
+  [],
+  ['Attention', '', 'Chaque import remplace la base : un joueur present en base mais absent du'],
+  ['', '', 'fichier sera propose a la suppression (confirmation demandee avant toute'],
+  ['', '', 'suppression, rien n\'est supprime sans validation explicite).'],
+  [],
+  ['Rapprochement', '', 'Un joueur du fichier est reconnu comme "deja existant" par son Numero de'],
+  ['', '', 'licence (jamais par le nom : deux joueurs peuvent etre homonymes). Une'],
+  ['', '', 'ligne sans correspondance cree un nouveau joueur ; une ligne qui'],
+  ['', '', 'correspond met a jour le joueur existant.'],
+];
+
+function genererClasseurModele() {
+  const feuilleJoueurs = XLSX.utils.aoa_to_sheet([COLONNES_MODELE, LIGNE_EXEMPLE]);
+  const feuilleInstructions = XLSX.utils.aoa_to_sheet(INSTRUCTIONS);
+
+  const classeur = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(classeur, feuilleJoueurs, 'Joueurs');
+  XLSX.utils.book_append_sheet(classeur, feuilleInstructions, 'Instructions');
+
+  return XLSX.write(classeur, { type: 'buffer', bookType: 'xlsx' });
+}
+
+function normaliserEntete(valeur) {
+  return String(valeur || '')
+    .split('(')[0]
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .trim()
+    .replace(/\s+/g, ' ');
+}
+
+const CHAMPS_PAR_ENTETE = {
+  'numero de licence': 'numeroLicence',
+  nom: 'nom',
+  prenom: 'prenom',
+  sexe: 'sexe',
+  classement: 'classement',
+  club: 'club',
+  'groupe familial': 'groupeFamilial',
+  'annee de naissance': 'anneeNaissance',
+};
+
+function normaliserTexte(valeur) {
+  return String(valeur == null ? '' : valeur).trim();
+}
+
+// Identifiant de rapprochement : le numero de licence, jamais le nom (deux
+// joueurs peuvent parfaitement etre homonymes).
+function normaliserCleJoueur(numeroLicence) {
+  return String(numeroLicence).trim().toLowerCase();
+}
+
+// Parse un classeur (buffer xls/xlsx/csv) et retourne soit des lignes
+// valides, soit la liste des erreurs de saisie (auquel cas rien ne doit etre
+// applique : on refuse un import partiellement invalide).
+function parserFichierJoueurs(buffer) {
+  let classeur;
+  try {
+    classeur = XLSX.read(buffer, { type: 'buffer', codepage: 65001 });
+  } catch (e) {
+    return { lignes: null, erreurs: [`Fichier illisible : ${e.message}`] };
+  }
+
+  const nomFeuille = classeur.SheetNames[0];
+  const feuille = classeur.Sheets[nomFeuille];
+  const grille = XLSX.utils.sheet_to_json(feuille, { header: 1, defval: '', raw: true });
+
+  const lignesNonVides = grille.filter((ligne) => ligne.some((cellule) => normaliserTexte(cellule) !== ''));
+  if (!lignesNonVides.length) {
+    return { lignes: null, erreurs: ['Le fichier est vide.'] };
+  }
+
+  const entetes = lignesNonVides[0].map(normaliserEntete);
+  const indexParChamp = {};
+  entetes.forEach((entete, index) => {
+    const champ = CHAMPS_PAR_ENTETE[entete];
+    if (champ) indexParChamp[champ] = index;
+  });
+
+  const champsManquants = ['numeroLicence', 'nom', 'prenom', 'sexe'].filter((champ) => indexParChamp[champ] === undefined);
+  if (champsManquants.length) {
+    return {
+      lignes: null,
+      erreurs: [`Colonnes manquantes dans le fichier : ${champsManquants.join(', ')}. Utilisez le modele fourni.`],
+    };
+  }
+
+  const erreurs = [];
+  const lignes = [];
+  const clesVues = new Map();
+
+  for (let i = 1; i < lignesNonVides.length; i += 1) {
+    const brute = lignesNonVides[i];
+    const numeroLigne = i + 1; // +1 pour compenser l'entete (numero visible dans Excel)
+
+    const lire = (champ) => (indexParChamp[champ] !== undefined ? brute[indexParChamp[champ]] : '');
+
+    const numeroLicence = normaliserTexte(lire('numeroLicence'));
+    const nom = normaliserTexte(lire('nom'));
+    const prenom = normaliserTexte(lire('prenom'));
+    const sexeBrut = normaliserTexte(lire('sexe')).toUpperCase();
+    const classementBrut = normaliserTexte(lire('classement')).toUpperCase();
+    const club = normaliserTexte(lire('club'));
+    const groupeFamilialBrut = normaliserTexte(lire('groupeFamilial'));
+    const anneeNaissanceBrut = normaliserTexte(lire('anneeNaissance'));
+
+    if (!numeroLicence) {
+      erreurs.push(`Ligne ${numeroLigne} (${nom} ${prenom}) : Numero de licence obligatoire.`);
+      continue;
+    }
+    if (!nom || !prenom) {
+      erreurs.push(`Ligne ${numeroLigne} : Nom et Prenom sont obligatoires.`);
+      continue;
+    }
+    if (sexeBrut !== 'H' && sexeBrut !== 'F') {
+      erreurs.push(`Ligne ${numeroLigne} (${nom} ${prenom}) : Sexe doit valoir "H" ou "F" (valeur lue : "${sexeBrut}").`);
+      continue;
+    }
+
+    let classement = CLASSEMENT_NC;
+    if (classementBrut && classementBrut !== 'NC') {
+      classement = Number(classementBrut);
+      if (!CLASSEMENTS_VALIDES.includes(classement)) {
+        erreurs.push(
+          `Ligne ${numeroLigne} (${nom} ${prenom}) : Classement invalide "${classementBrut}" (valeurs acceptees : ${CLASSEMENTS_VALIDES.join(', ')} ou NC).`
+        );
+        continue;
+      }
+    }
+
+    let groupeFamilial = null;
+    if (groupeFamilialBrut) {
+      groupeFamilial = Number(groupeFamilialBrut);
+      if (!Number.isInteger(groupeFamilial)) {
+        erreurs.push(`Ligne ${numeroLigne} (${nom} ${prenom}) : Groupe familial doit etre un nombre entier.`);
+        continue;
+      }
+    }
+
+    let anneeNaissance = null;
+    if (anneeNaissanceBrut) {
+      anneeNaissance = Number(anneeNaissanceBrut);
+      if (!Number.isInteger(anneeNaissance) || anneeNaissance < 1900 || anneeNaissance > 2100) {
+        erreurs.push(`Ligne ${numeroLigne} (${nom} ${prenom}) : Annee de naissance invalide ("${anneeNaissanceBrut}").`);
+        continue;
+      }
+    }
+
+    const cle = normaliserCleJoueur(numeroLicence);
+    if (clesVues.has(cle)) {
+      erreurs.push(`Ligne ${numeroLigne} : le numero de licence "${numeroLicence}" apparait plusieurs fois dans le fichier (deja en ligne ${clesVues.get(cle)}, pour ${nom} ${prenom}).`);
+      continue;
+    }
+    clesVues.set(cle, numeroLigne);
+
+    lignes.push({ numeroLicence, nom, prenom, sexe: sexeBrut, classement, club: club || null, groupeFamilial, anneeNaissance });
+  }
+
+  if (erreurs.length) return { lignes: null, erreurs };
+  return { lignes, erreurs: [] };
+}
+
+// Compare les lignes du fichier aux joueurs deja en base (rapprochement par
+// Numero de licence, jamais par le nom) pour determiner ce qu'un import va
+// creer / modifier / supprimer. Ne touche pas a la BDD.
+function calculerDiffImport(existants, lignes) {
+  const existantsParCle = new Map(existants.map((j) => [normaliserCleJoueur(j.numero_licence), j]));
+
+  const aCreer = [];
+  const aModifier = [];
+  const clesRencontrees = new Set();
+
+  lignes.forEach((ligne) => {
+    const cle = normaliserCleJoueur(ligne.numeroLicence);
+    clesRencontrees.add(cle);
+    const existant = existantsParCle.get(cle);
+    if (existant) {
+      aModifier.push({ id: existant.id, ...ligne });
+    } else {
+      aCreer.push(ligne);
+    }
+  });
+
+  const aSupprimer = existants.filter((j) => !clesRencontrees.has(normaliserCleJoueur(j.numero_licence)));
+
+  return { aCreer, aModifier, aSupprimer };
+}
+
+module.exports = { genererClasseurModele, parserFichierJoueurs, calculerDiffImport };

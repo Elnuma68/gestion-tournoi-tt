@@ -1,0 +1,222 @@
+// ============================================================================
+// Requetes SQL - Poules et composition des poules (joueurs affectes)
+// ============================================================================
+
+const db = require('../connexion');
+
+function listerPoulesTournoi(tournoiId) {
+  return db.prepare('SELECT * FROM poules WHERE tournoi_id = ? ORDER BY numero').all(tournoiId);
+}
+
+function obtenirPoule(id) {
+  return db.prepare('SELECT * FROM poules WHERE id = ?').get(id);
+}
+
+function creerPoule(tournoiId, numero) {
+  const resultat = db.prepare('INSERT INTO poules (tournoi_id, numero) VALUES (?, ?)').run(tournoiId, numero);
+  return resultat.lastInsertRowid;
+}
+
+// Supprime toutes les poules (et par cascade leurs joueurs/matchs) d'un
+// tournoi : utilise pour regenerer un tirage au sort tant qu'il n'est pas valide.
+function supprimerPoulesTournoi(tournoiId) {
+  db.prepare('DELETE FROM poules WHERE tournoi_id = ?').run(tournoiId);
+}
+
+function ajouterJoueurPoule(pouleId, joueurId, position) {
+  db.prepare('INSERT INTO poule_joueurs (poule_id, joueur_id, position) VALUES (?, ?, ?)').run(
+    pouleId,
+    joueurId,
+    position
+  );
+}
+
+function listerJoueursPoule(pouleId) {
+  return db
+    .prepare(
+      `SELECT j.*, cl.nom AS club_nom, pj.position, pj.rang
+       FROM poule_joueurs pj
+       JOIN joueurs j ON j.id = pj.joueur_id
+       LEFT JOIN clubs cl ON cl.id = j.club_id
+       WHERE pj.poule_id = ?
+       ORDER BY pj.position`
+    )
+    .all(pouleId);
+}
+
+// Joueurs d'une poule, avec leur statut de presence courant (peut avoir ete
+// modifie APRES le tirage : un joueur present au moment du tirage peut
+// s'averer absent le jour meme — `absent` sert alors a le classer forfait
+// sans avoir a regenerer le tirage, cf. classementPouleService/sortieService).
+function listerJoueursPouleAvecPresence(pouleId, tournoiId) {
+  return db
+    .prepare(
+      `SELECT j.*, cl.nom AS club_nom, pj.position, pj.rang,
+              COALESCE(pr.present, 0) = 0 AS absent,
+              COALESCE(pr.potentiellement_absent, 0) AS potentiellement_absent
+       FROM poule_joueurs pj
+       JOIN joueurs j ON j.id = pj.joueur_id
+       LEFT JOIN clubs cl ON cl.id = j.club_id
+       LEFT JOIN presences pr ON pr.joueur_id = j.id AND pr.tournoi_id = ?
+       WHERE pj.poule_id = ?
+       ORDER BY pj.position`
+    )
+    .all(tournoiId, pouleId)
+    .map((j) => ({ ...j, absent: Boolean(j.absent) }));
+}
+
+// Toutes les poules d'un tournoi avec leurs joueurs, en une seule structure
+// (evite le probleme des N+1 requetes sur les pages d'affichage).
+function listerPoulesAvecJoueurs(tournoiId) {
+  const poules = listerPoulesTournoi(tournoiId);
+  return poules.map((poule) => ({ ...poule, joueurs: listerJoueursPoule(poule.id) }));
+}
+
+// Variante avec statut de presence courant (resultats, tableaux, PDF).
+function listerPoulesAvecJoueursEtPresence(tournoiId) {
+  const poules = listerPoulesTournoi(tournoiId);
+  return poules.map((poule) => ({ ...poule, joueurs: listerJoueursPouleAvecPresence(poule.id, tournoiId) }));
+}
+
+// Renumerote une poule pour que les positions restent CONTIGUES 1..N (sans
+// trou), dans l'ordre actuel — indispensable pour la feuille de match PDF
+// (numeros de joueur 1..4 et ordre officiel des parties, cf. matchsPoule.js)
+// qui suppose des positions propres. A appeler apres tout depart d'un joueur
+// d'une poule (deplacement ou retrait), sinon un depart laisse un trou
+// (ex. 1, 2, 3, 5).
+function renumeroterPoule(pouleId) {
+  const joueurs = db.prepare('SELECT id FROM poule_joueurs WHERE poule_id = ? ORDER BY position').all(pouleId);
+  const maj = db.prepare('UPDATE poule_joueurs SET position = ? WHERE id = ?');
+  joueurs.forEach((j, index) => maj.run(index + 1, j.id));
+}
+
+// Deplace un joueur d'une poule vers une autre (redistribution manuelle :
+// echange = deux appels successifs, ajustement 3<->4 = un seul appel).
+// Le joueur est ajoute en fin de la poule cible (position = max+1), puis la
+// poule source est renumerotee pour ne pas laisser de trou.
+function deplacerJoueurVersPoule(joueurId, pouleSourceId, pouleCibleId) {
+  const transaction = db.transaction(() => {
+    const maxPosition = db
+      .prepare('SELECT COALESCE(MAX(position), 0) AS max FROM poule_joueurs WHERE poule_id = ?')
+      .get(pouleCibleId).max;
+
+    db.prepare('UPDATE poule_joueurs SET poule_id = ?, position = ? WHERE poule_id = ? AND joueur_id = ?').run(
+      pouleCibleId,
+      maxPosition + 1,
+      pouleSourceId,
+      joueurId
+    );
+
+    renumeroterPoule(pouleSourceId);
+  });
+  transaction();
+}
+
+// Retire un joueur de sa/ses poule(s) NON VALIDEES d'un tournoi (brouillon
+// encore modifiable). Utilise quand un joueur est marque "absent"
+// (confirmation definitive, cf. presencesDb.definirAbsent) : contrairement
+// au tag "potentiellement absent" qui garde sa place au cas ou, on la
+// libere vraiment. Les poules deja validees ne sont jamais touchees ici (le
+// forfait post-validation reste gere par le mecanisme existant present=0,
+// cf. listerJoueursPouleAvecPresence).
+function retirerJoueurDesPoulesNonValidees(tournoiId, joueurId) {
+  const transaction = db.transaction(() => {
+    const poulesTouchees = db
+      .prepare(
+        `SELECT DISTINCT poule_id FROM poule_joueurs
+         WHERE joueur_id = ?
+           AND poule_id IN (SELECT id FROM poules WHERE tournoi_id = ? AND valide = 0)`
+      )
+      .all(joueurId, tournoiId);
+
+    db.prepare(
+      `DELETE FROM poule_joueurs
+       WHERE joueur_id = ?
+         AND poule_id IN (SELECT id FROM poules WHERE tournoi_id = ? AND valide = 0)`
+    ).run(joueurId, tournoiId);
+
+    poulesTouchees.forEach((p) => renumeroterPoule(p.poule_id));
+  });
+  transaction();
+}
+
+// Fixe le rang final (1er/2e/3e/...) d'un joueur dans sa poule — saisie
+// directe du classement, sans passer par des scores de match individuels
+// (cf. classementPouleService). Si le rang demande est deja pris par un
+// autre joueur de la meme poule, on echange : l'autre joueur recupere
+// l'ancien rang de celui qu'on modifie (garantit qu'il n'y a jamais deux
+// joueurs avec le meme rang dans une poule, sans que l'organisateur ait a
+// gerer le conflit lui-meme).
+function definirRangJoueurPoule(pouleId, joueurId, rang) {
+  const transaction = db.transaction(() => {
+    const actuel = db.prepare('SELECT rang FROM poule_joueurs WHERE poule_id = ? AND joueur_id = ?').get(pouleId, joueurId);
+    const ancienRang = actuel ? actuel.rang : null;
+
+    if (rang !== null) {
+      const occupant = db
+        .prepare('SELECT joueur_id FROM poule_joueurs WHERE poule_id = ? AND rang = ? AND joueur_id != ?')
+        .get(pouleId, rang, joueurId);
+      if (occupant) {
+        db.prepare('UPDATE poule_joueurs SET rang = ? WHERE poule_id = ? AND joueur_id = ?').run(ancienRang, pouleId, occupant.joueur_id);
+      }
+    }
+
+    db.prepare('UPDATE poule_joueurs SET rang = ? WHERE poule_id = ? AND joueur_id = ?').run(rang, pouleId, joueurId);
+  });
+  transaction();
+}
+
+// Retrouve la poule (du tournoi donne) qui contient actuellement ce joueur —
+// utilise par la redistribution manuelle pour deduire la poule source sans
+// avoir a la faire remonter depuis le formulaire (un seul bouton "deplacer"
+// partage entre toutes les poules de la categorie, cf. routes/poules.js).
+function trouverPouleDuJoueur(tournoiId, joueurId) {
+  return db
+    .prepare(
+      `SELECT p.* FROM poules p
+       JOIN poule_joueurs pj ON pj.poule_id = p.id
+       WHERE p.tournoi_id = ? AND pj.joueur_id = ?`
+    )
+    .get(tournoiId, joueurId);
+}
+
+// Prochain numero de poule disponible pour un tournoi (utilise pour la
+// creation d'une nouvelle poule vide lors d'une redistribution manuelle).
+function prochainNumeroPoule(tournoiId) {
+  const max = db.prepare('SELECT COALESCE(MAX(numero), 0) AS max FROM poules WHERE tournoi_id = ?').get(tournoiId).max;
+  return max + 1;
+}
+
+function tournoiAUnTirage(tournoiId) {
+  const total = db.prepare('SELECT COUNT(*) AS total FROM poules WHERE tournoi_id = ?').get(tournoiId).total;
+  return total > 0;
+}
+
+function tirageEstValide(tournoiId) {
+  const poules = listerPoulesTournoi(tournoiId);
+  return poules.length > 0 && poules.every((p) => p.valide === 1);
+}
+
+function validerPoulesTournoi(tournoiId) {
+  db.prepare('UPDATE poules SET valide = 1 WHERE tournoi_id = ?').run(tournoiId);
+}
+
+module.exports = {
+  listerPoulesTournoi,
+  obtenirPoule,
+  creerPoule,
+  supprimerPoulesTournoi,
+  ajouterJoueurPoule,
+  listerJoueursPoule,
+  listerJoueursPouleAvecPresence,
+  listerPoulesAvecJoueurs,
+  listerPoulesAvecJoueursEtPresence,
+  deplacerJoueurVersPoule,
+  definirRangJoueurPoule,
+  trouverPouleDuJoueur,
+  prochainNumeroPoule,
+  retirerJoueurDesPoulesNonValidees,
+  tournoiAUnTirage,
+  tirageEstValide,
+  validerPoulesTournoi,
+};

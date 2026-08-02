@@ -1,0 +1,103 @@
+<%- include('../partials/entete', { titre, cheminActuel }) %>
+
+<h1><%= competition.nom %></h1>
+<p><a href="/parametrage">← Retour au paramétrage</a></p>
+
+<div class="carte">
+  <h2>Phases (tours)</h2>
+  <% if (!phases.length) { %>
+    <p><em>Aucune phase. Ajoutez par exemple "1er tour", "2nd tour" (lié au 1er).</em></p>
+  <% } else { %>
+    <table>
+      <thead><tr><th>Ordre</th><th>Nom</th><th>Date</th><th>Lieu</th><th>Phase précédente</th><th></th></tr></thead>
+      <tbody>
+        <% phases.forEach(function(p) { %>
+          <tr>
+            <td><%= p.ordre %></td>
+            <td><%= p.nom %></td>
+            <td><%= p.date || '—' %></td>
+            <td><%= p.lieu || '—' %></td>
+            <td><%= p.phase_precedente_id ? (phases.find(x => x.id === p.phase_precedente_id) || {}).nom : '—' %></td>
+            <td>
+              <form method="post" action="/parametrage/phases/<%= p.id %>/supprimer" style="display:inline"
+                    onsubmit="return confirm('Supprimer cette phase et son tournoi éventuel ?');">
+                <button class="bouton petit danger" type="submit">Supprimer</button>
+              </form>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  <% } %>
+
+  <h3>Ajouter une phase</h3>
+  <form class="formulaire" method="post" action="/parametrage/competitions/<%= competition.id %>/phases">
+    <div class="champ">
+      <label for="nom">Nom</label>
+      <input type="text" id="nom" name="nom" placeholder="ex. 1er tour" required>
+    </div>
+    <div class="champ">
+      <label for="ordre">Ordre</label>
+      <input type="number" id="ordre" name="ordre" value="<%= phases.length + 1 %>">
+    </div>
+    <div class="champ">
+      <label for="date">Date</label>
+      <input type="date" id="date" name="date">
+    </div>
+    <div class="champ">
+      <label for="lieu">Lieu</label>
+      <input type="text" id="lieu" name="lieu" placeholder="ex. Salle omnisports de...">
+    </div>
+    <div class="champ">
+      <label for="phasePrecedenteId">Phase précédente (liée)</label>
+      <select id="phasePrecedenteId" name="phasePrecedenteId">
+        <option value="">— Aucune (1er tour, Vétérans...) —</option>
+        <% phases.forEach(function(p) { %>
+          <option value="<%= p.id %>"><%= p.nom %></option>
+        <% }) %>
+      </select>
+    </div>
+    <div><button class="bouton" type="submit">Ajouter la phase</button></div>
+  </form>
+</div>
+
+<div class="carte">
+  <h2>Tournois (phase × catégorie)</h2>
+  <p>Cliquez sur une cellule pour créer le tournoi correspondant, ou sur son statut pour régler ses paramètres.</p>
+  <% if (!phases.length || !categories.length) { %>
+    <p><em>Créez au moins une phase et une catégorie pour générer la grille des tournois.</em></p>
+  <% } else { %>
+    <table>
+      <thead>
+        <tr>
+          <th>Phase</th>
+          <% categories.forEach(function(cat) { %><th><%= cat.nom %></th><% }) %>
+        </tr>
+      </thead>
+      <tbody>
+        <% grille.forEach(function(ligne) { %>
+          <tr>
+            <td><strong><%= ligne.phase.nom %></strong></td>
+            <% ligne.cellules.forEach(function(cellule) { %>
+              <td>
+                <% if (cellule.tournoi) { %>
+                  <a href="/parametrage/tournois/<%= cellule.tournoi.id %>">
+                    <span class="badge <%= cellule.tournoi.statut === 'termine' ? 'succes' : 'info' %>"><%= cellule.tournoi.statut %></span>
+                  </a>
+                <% } else { %>
+                  <form method="post" action="/parametrage/tournois">
+                    <input type="hidden" name="phaseId" value="<%= ligne.phase.id %>">
+                    <input type="hidden" name="categorieId" value="<%= cellule.categorie.id %>">
+                    <button class="bouton petit secondaire" type="submit">+ Créer</button>
+                  </form>
+                <% } %>
+              </td>
+            <% }) %>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  <% } %>
+</div>
+
+<%- include('../partials/pied') %>

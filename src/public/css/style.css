@@ -1,0 +1,668 @@
+/* ============================================================================
+   Feuille de style principale - Gestion de tournois de tennis de table
+   ============================================================================ */
+
+:root {
+  /* Palette adoucie, "passe-partout" : bleu ardoise desature plutot que bleu
+     vif, fond neutre chaud plutot que bleu-gris froid — garde la meme
+     structure de variables, juste moins saturee. */
+  --couleur-primaire: #3f5b8c;
+  --couleur-primaire-claire: #6b8cc4;
+  --couleur-primaire-fonce: #2c3f61;
+  --couleur-primaire-douce: rgba(63, 91, 140, 0.1);
+  --couleur-accent: #c1473f;
+  --couleur-fond: #f7f7f4;
+  --couleur-carte: #ffffff;
+  --couleur-bordure: #e5e3dc;
+  --couleur-texte: #2a2e35;
+  --couleur-texte-clair: #6b7076;
+  --couleur-succes: #3f8f5f;
+  --couleur-alerte: #c17a3f;
+  --rayon: 8px;
+  --rayon-grand: 14px;
+  --ombre: 0 1px 2px rgba(15, 23, 42, 0.06), 0 1px 1px rgba(15, 23, 42, 0.04);
+  --ombre-hover: 0 10px 24px rgba(15, 23, 42, 0.1), 0 2px 6px rgba(15, 23, 42, 0.06);
+  --transition: 160ms ease;
+}
+
+* { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  margin: 0;
+  font-family: "Segoe UI", Arial, sans-serif;
+  background: var(--couleur-fond);
+  color: var(--couleur-texte);
+}
+
+a { color: var(--couleur-primaire); text-decoration: none; transition: color var(--transition); }
+a:hover { text-decoration: underline; }
+
+.entete {
+  background: var(--couleur-carte);
+  color: var(--couleur-texte);
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  border-bottom: 1px solid var(--couleur-bordure);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+
+.entete-haut {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.7rem 1.5rem;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.logo { color: var(--couleur-primaire-fonce); font-weight: 700; font-size: 1.2rem; transition: opacity var(--transition); }
+.logo:hover { text-decoration: none; opacity: 0.75; }
+
+.nav-principale { display: flex; gap: 0.2rem; flex-wrap: wrap; }
+.nav-principale a {
+  color: var(--couleur-texte-clair);
+  padding: 0.4rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  transition: background-color var(--transition), color var(--transition);
+}
+.nav-principale a:hover { color: var(--couleur-primaire-fonce); text-decoration: none; background: var(--couleur-primaire-douce); }
+.nav-principale a.actif { color: var(--couleur-primaire-fonce); font-weight: 600; background: var(--couleur-primaire-douce); }
+
+/* Bandeau tournoi actif fusionne avec la nav (meme fond clair, juste separe
+   par une ligne fine) au lieu d'un 2e bandeau a fond sombre superpose. */
+.barre-tournoi-actif {
+  background: #fbfbf9;
+  padding: 0.5rem 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--couleur-bordure);
+}
+
+.tournoi-actif-libelle { color: var(--couleur-texte); font-size: 0.88rem; }
+.tournoi-actif-libelle.tournoi-actif-vide { color: var(--couleur-texte-clair); font-style: italic; }
+.tournoi-actif-libelle strong { color: var(--couleur-primaire-fonce); }
+
+.barre-tournoi-actif-actions { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+
+/* Selecteur rapide de tournoi actif (phase x groupe) directement dans le
+   bandeau : evite de quitter la page pour changer de tour, contrairement au
+   seul lien "Changer de tournoi" (garde en repli vers la page dediee). */
+.selecteur-rapide {
+  padding: 0.35rem 0.55rem;
+  border: 1px solid var(--couleur-bordure);
+  border-radius: 6px;
+  font-size: 0.85rem;
+  background: white;
+  color: var(--couleur-texte);
+  max-width: 260px;
+}
+
+/* Recherche rapide "ou est ce joueur ?" (cf. rechercheJoueur.js) : champ +
+   menu deroulant de resultats, positionne juste en dessous. */
+.recherche-joueur { position: relative; flex: 1 1 220px; max-width: 320px; }
+.recherche-joueur-champ {
+  width: 100%;
+  padding: 0.35rem 0.6rem;
+  border: 1px solid var(--couleur-bordure);
+  border-radius: 999px;
+  font-size: 0.85rem;
+  background: white;
+}
+.recherche-joueur-resultats {
+  position: absolute;
+  top: calc(100% + 0.3rem);
+  left: 0;
+  right: 0;
+  max-height: 60vh;
+  overflow-y: auto;
+  background: white;
+  border: 1px solid var(--couleur-bordure);
+  border-radius: var(--rayon);
+  box-shadow: var(--ombre-hover);
+  z-index: 30;
+  padding: 0.3rem;
+}
+.recherche-joueur-item { padding: 0.5rem 0.6rem; border-radius: 6px; }
+.recherche-joueur-item:hover { background: #f8fafc; }
+.recherche-joueur-item + .recherche-joueur-item { border-top: 1px solid var(--couleur-bordure); }
+.recherche-joueur-nom { font-weight: 600; font-size: 0.88rem; }
+.recherche-joueur-club { font-weight: 400; color: var(--couleur-texte-clair); }
+.recherche-joueur-loc { font-size: 0.8rem; color: var(--couleur-texte-clair); padding-left: 0.1rem; }
+.recherche-joueur-vide { padding: 0.6rem; font-size: 0.85rem; color: var(--couleur-texte-clair); text-align: center; }
+
+.contenu {
+  max-width: 1680px;
+  margin: 1.5rem auto;
+  padding: 0 2rem;
+  animation: apparition 220ms ease;
+}
+
+@keyframes apparition {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .contenu { animation: none; }
+  html { scroll-behavior: auto; }
+}
+
+.pied {
+  text-align: center;
+  color: var(--couleur-texte-clair);
+  font-size: 0.8rem;
+  padding: 2rem 1rem;
+}
+
+.carte {
+  background: var(--couleur-carte);
+  border: 1px solid var(--couleur-bordure);
+  border-radius: var(--rayon);
+  padding: 1.25rem;
+  margin-bottom: 1.25rem;
+  box-shadow: var(--ombre);
+  transition: box-shadow var(--transition), transform var(--transition);
+}
+
+.carte-lien {
+  display: block;
+  color: inherit;
+}
+.carte-lien:hover { text-decoration: none; }
+.carte-lien:hover .carte,
+.carte-lien:focus-visible .carte {
+  box-shadow: var(--ombre-hover);
+  transform: translateY(-2px);
+  border-color: var(--couleur-primaire-claire);
+}
+
+.poule-invalide {
+  border: 2px solid var(--couleur-accent);
+  background: #fef2f2;
+}
+
+.poule-a-risque {
+  border: 2px solid var(--couleur-alerte);
+  background: #fff7ed;
+}
+
+.grille-cartes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1rem;
+}
+
+/* Cartes de poule : plus larges que les cartes generiques pour laisser
+   respirer chaque ligne de joueur — la page etant plus large (.contenu),
+   plusieurs poules restent visibles simultanement "en un clin d'oeil". */
+.grille-cartes-poules {
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+}
+
+/* Carte de poule : en-tete numerote + liste de joueurs sous forme de lignes
+   (plutot qu'un tableau brut) pour une lecture rapide de la composition. */
+.carte-poule { display: flex; flex-direction: column; gap: 0.85rem; }
+
+.carte-poule-entete { display: flex; align-items: center; gap: 0.6rem; }
+.carte-poule-numero {
+  display: flex; align-items: center; justify-content: center;
+  width: 2.1rem; height: 2.1rem; flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--couleur-primaire-fonce);
+  color: white;
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+.poule-invalide .carte-poule-numero { background: var(--couleur-accent); }
+.poule-a-risque .carte-poule-numero { background: var(--couleur-alerte); }
+.carte-poule-titre { flex: 1; font-weight: 700; font-size: 1.02rem; }
+.carte-poule-titre small { display: block; font-weight: 400; color: var(--couleur-texte-clair); font-size: 0.78rem; }
+
+.liste-joueurs-poule { display: flex; flex-direction: column; gap: 0.5rem; }
+
+.joueur-poule {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.55rem 0.7rem;
+  background: #f8fafc;
+  border: 1px solid var(--couleur-bordure);
+  border-radius: var(--rayon);
+  cursor: grab;
+  transition: background-color var(--transition), border-color var(--transition), opacity var(--transition);
+}
+.joueur-poule:hover { border-color: var(--couleur-primaire-claire); }
+.joueur-poule.en-glissement { opacity: 0.35; }
+/* Joueur tague "potentiellement absent" : compte quand meme dans la poule
+   (cf. presencesDb.definirPotentiellementAbsent), mais distingue visuellement
+   par une teinte ambree pour que l'organisateur le repere en un coup d'oeil. */
+.joueur-poule.joueur-potentiel { background: #fff7ed; border-color: #fdba74; }
+.joueur-poule-position {
+  display: flex; align-items: center; justify-content: center;
+  width: 1.5rem; height: 1.5rem; flex-shrink: 0;
+  border-radius: 50%;
+  background: white;
+  border: 1.5px solid var(--couleur-primaire-claire);
+  color: var(--couleur-primaire-fonce);
+  font-weight: 700;
+  font-size: 0.75rem;
+}
+.joueur-poule-corps { flex: 1; min-width: 0; }
+.joueur-poule-nom { font-weight: 600; font-size: 0.93rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.joueur-poule-meta { font-size: 0.78rem; color: var(--couleur-texte-clair); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.joueur-poule-poignee { flex-shrink: 0; color: var(--couleur-texte-clair); cursor: grab; font-size: 0.95rem; }
+
+.aide-glisser { color: var(--couleur-texte-clair); font-size: 0.85rem; margin: -0.3rem 0 0.8rem; }
+.legende-potentiel { white-space: nowrap; }
+
+/* Zones de depot (cartes de poule + tuile "nouvelle poule") : retour visuel
+   pendant le glisser-deposer d'un joueur. */
+.zone-depot { transition: background-color var(--transition), outline-color var(--transition); }
+.zone-depot.survol { outline: 2px dashed var(--couleur-primaire); background: #dbeafe; }
+.carte-nouvelle-poule {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 120px;
+  border: 2px dashed var(--couleur-bordure);
+  color: var(--couleur-texte-clair);
+  font-size: 0.9rem;
+  text-align: center;
+  background: transparent;
+  box-shadow: none;
+}
+
+.sous-titre { color: var(--couleur-texte-clair); font-size: 0.88rem; }
+
+/* Émargement : tableau avec en-tete collant + zebra + pastilles de statut
+   cliquables (sauvegarde immediate, cf. script inline de la vue). */
+.conteneur-table-emargement {
+  overflow: auto;
+  max-height: 70vh;
+  border: 1px solid var(--couleur-bordure);
+  border-radius: var(--rayon);
+}
+.table-emargement { border-collapse: separate; border-spacing: 0; }
+.table-emargement th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  box-shadow: 0 1px 0 var(--couleur-bordure);
+}
+.table-emargement tbody tr:nth-child(even) td { background: #f8fafc; }
+.table-emargement tr.ligne-potentiel td { background: #fff7ed; }
+.table-emargement tr.ligne-absent td { background: #f1f5f9; color: var(--couleur-texte-clair); text-decoration: line-through; text-decoration-color: #cbd5e1; }
+.table-emargement tr.ligne-absent .statut-toggle { text-decoration: none; }
+.table-emargement td, .table-emargement th { border-bottom: 1px solid var(--couleur-bordure); }
+.table-emargement tr:last-child td { border-bottom: none; }
+
+.statut-toggle { display: flex; gap: 0.3rem; }
+.pastille {
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 50%;
+  border: 1.5px solid var(--couleur-bordure);
+  background: white;
+  color: var(--couleur-texte-clair);
+  font-size: 0.85rem;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color var(--transition), border-color var(--transition), color var(--transition), transform var(--transition);
+}
+.pastille:hover { transform: scale(1.1); border-color: var(--couleur-primaire-claire); }
+.pastille-present.actif { background: var(--couleur-succes); border-color: var(--couleur-succes); color: white; }
+.pastille-potentiel.actif { background: var(--couleur-alerte); border-color: var(--couleur-alerte); color: white; }
+.pastille-absent.actif { background: var(--couleur-accent); border-color: var(--couleur-accent); color: white; }
+
+/* Sections repliables (<details>/<summary>) : la carte reste le conteneur,
+   le sommaire fait office d'en-tete cliquable (chevron maison a la place du
+   triangle natif, pour un alignement propre avec le titre et les badges). */
+details.carte { padding: 1.25rem; }
+details.carte > summary {
+  cursor: pointer;
+  list-style: none;
+  margin: -1.25rem -1.25rem 0;
+  padding: 1.25rem;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+details.carte > summary::-webkit-details-marker { display: none; }
+details.carte > summary::before {
+  content: '▶';
+  font-size: 0.7rem;
+  color: var(--couleur-texte-clair);
+  transition: transform var(--transition);
+  flex-shrink: 0;
+}
+details.carte[open] > summary::before { transform: rotate(90deg); }
+details.carte[open] > summary { margin-bottom: 0; border-bottom: 1px solid var(--couleur-bordure); }
+details.carte > summary:hover { background: #f8fafc; }
+details.carte > summary .resume-titre { font-size: 1.25rem; font-weight: 600; flex: 1; }
+
+/* Sélecteur de catégorie unifié (onglets) — remplace les 3 mécanismes
+   différents utilisés auparavant (accordéons seuls, boutons + rechargement,
+   <select>) par un seul composant visuel, reutilise avec ou sans JS
+   (cf. categorieSwitcher.js) selon que la page a deja toutes les categories
+   chargees (Poules/Tableaux) ou une seule par requete (Resultats/Emargement). */
+.onglets-categories {
+  display: flex;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.1rem;
+  padding-bottom: 0.6rem;
+  border-bottom: 1px solid var(--couleur-bordure);
+}
+.onglet {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.45rem 0.9rem;
+  border-radius: 999px;
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: var(--couleur-texte-clair);
+  background: transparent;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: background-color var(--transition), color var(--transition), border-color var(--transition);
+}
+.onglet:hover { color: var(--couleur-primaire-fonce); text-decoration: none; background: var(--couleur-primaire-douce); }
+.onglet.actif { color: white; font-weight: 600; background: var(--couleur-primaire); }
+.onglet.actif:hover { color: white; background: var(--couleur-primaire-fonce); }
+
+h1 { font-size: 1.6rem; margin-top: 0; }
+h2 { font-size: 1.25rem; }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--couleur-carte);
+}
+th, td {
+  padding: 0.5rem 0.65rem;
+  border-bottom: 1px solid var(--couleur-bordure);
+  text-align: left;
+  font-size: 0.92rem;
+}
+th { background: #f1f5f9; font-weight: 600; }
+tr:hover td { background: #f8fafc; }
+
+.formulaire { display: flex; flex-direction: column; gap: 0.75rem; max-width: 480px; }
+.champ { display: flex; flex-direction: column; gap: 0.25rem; }
+.champ label { font-size: 0.85rem; font-weight: 600; color: var(--couleur-texte-clair); }
+input, select, textarea {
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--couleur-bordure);
+  border-radius: 6px;
+  font-size: 0.95rem;
+  font-family: inherit;
+  transition: border-color var(--transition), box-shadow var(--transition);
+}
+input:focus, select:focus, textarea:focus {
+  outline: none;
+  border-color: var(--couleur-primaire-claire);
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+}
+
+.bouton {
+  display: inline-block;
+  background: var(--couleur-primaire);
+  color: white;
+  border: none;
+  padding: 0.55rem 1.1rem;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.92rem;
+  text-decoration: none;
+  transition: background-color var(--transition), transform var(--transition), box-shadow var(--transition);
+}
+.bouton:hover { background: var(--couleur-primaire-fonce); text-decoration: none; transform: translateY(-1px); box-shadow: 0 4px 10px rgba(29, 78, 216, 0.25); }
+.bouton:active { transform: translateY(0); box-shadow: none; }
+.bouton.secondaire { background: #64748b; }
+.bouton.secondaire:hover { background: #475569; box-shadow: 0 4px 10px rgba(71, 85, 105, 0.25); }
+.bouton.danger { background: var(--couleur-accent); }
+.bouton.danger:hover { box-shadow: 0 4px 10px rgba(220, 38, 38, 0.25); }
+.bouton.succes { background: var(--couleur-succes); }
+.bouton.succes:hover { box-shadow: 0 4px 10px rgba(22, 163, 74, 0.25); }
+.bouton.petit { padding: 0.3rem 0.65rem; font-size: 0.8rem; }
+.bouton:disabled { background: #94a3b8; cursor: not-allowed; box-shadow: none; transform: none; }
+
+.badge {
+  display: inline-block;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.badge.info { background: #dbeafe; color: #1e3a8a; }
+.badge.succes { background: #dcfce7; color: #166534; }
+.badge.alerte { background: #ffedd5; color: #9a3412; }
+.badge.neutre { background: #e2e8f0; color: #334155; }
+
+.message-flash {
+  padding: 0.6rem 1rem;
+  border-radius: 6px;
+  margin-bottom: 1rem;
+  font-size: 0.92rem;
+}
+.message-flash.info { background: #dbeafe; color: #1e3a8a; }
+.message-flash.succes { background: #dcfce7; color: #166534; }
+.message-flash.erreur { background: #fee2e2; color: #991b1b; }
+.message-flash.alerte { background: #ffedd5; color: #9a3412; }
+
+/* Resultats de poule : nom d'un joueur "potentiellement absent" distingue en
+   orange partout ou il apparait (matchs, classement), + banniere de
+   resolution obligeant a trancher present/absent avant de finaliser la poule. */
+.nom-potentiel { color: #c2410c; font-weight: 600; }
+.resolution-incertains { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.5rem; }
+.ligne-resolution { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+
+/* Resultats de poule : une carte PLEINE LARGEUR par poule (pas de grille
+   multi-colonnes) pour que le select de rang ne soit jamais a l'etroit /
+   tronque par une poule voisine — chaque poule occupe sa propre ligne. */
+.liste-resultats-poules { display: flex; flex-direction: column; gap: 1.1rem; }
+
+/* Saisie du classement final de poule : une ligne par joueur present, un
+   badge de rang (mis a jour en direct) + un select — pas de detail de match.
+   Les lignes se repartissent en largeur (flex-wrap) puisque la carte est
+   maintenant pleine largeur : plusieurs joueurs cote a cote sur un ecran
+   large, une seule colonne sur un ecran etroit. */
+.liste-classement-poule { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.85rem; }
+.ligne-classement {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.5rem 0.7rem;
+  background: #f8fafc;
+  border: 1px solid var(--couleur-bordure);
+  border-radius: var(--rayon);
+  flex: 1 1 280px;
+  min-width: 280px;
+}
+.ligne-classement-absent { opacity: 0.65; }
+.rang-badge {
+  display: flex; align-items: center; justify-content: center;
+  width: 1.9rem; height: 1.9rem; flex-shrink: 0;
+  border-radius: 50%;
+  background: white;
+  border: 1.5px solid var(--couleur-primaire-claire);
+  color: var(--couleur-primaire-fonce);
+  font-weight: 700;
+  font-size: 0.8rem;
+}
+.ligne-classement .nom-joueur {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  font-size: 0.93rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Boutons de rang (remplacent l'ancien select) : un bouton par rang possible,
+   mis en evidence (vert) quand c'est le rang actuel du joueur — recliquer
+   dessus le desactive (retour a "non classe"), cf. carte_poule_resultats.ejs. */
+.boutons-rang { display: flex; gap: 0.3rem; flex-wrap: wrap; flex-shrink: 0; }
+.boutons-rang form { display: inline-flex; }
+
+/* Attribution de table directement sur la carte de poule (resultats.ejs) —
+   memes badges/formulaires qu'un match de tableau final, cf. case-table-*. */
+.table-poule-attribution { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.7rem; }
+
+.barre-actions { display: flex; gap: 0.5rem; margin-bottom: 1rem; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+
+/* Plan physique fixe (4 lignes de 4 tables, numerotees 1-16 dans l'ordre de
+   lecture) : conteneur scrollable plutot que de reduire le nombre de
+   colonnes sur un ecran etroit, ce qui mentirait sur la disposition reelle. */
+.grille-tables-conteneur { overflow-x: auto; }
+.grille-tables {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(150px, 1fr));
+  gap: 0.75rem;
+  max-width: 760px;
+}
+
+/* Liste consolidee "Prochains matchs a demarrer" (poules + matchs de
+   tableau confondus) : une ligne par entree en attente, bouton "Demarrer"
+   unique a droite (attribution automatique, pas de choix de numero). */
+.liste-attente { list-style: none; padding: 0; margin: 0 0 1rem; display: flex; flex-direction: column; gap: 0.4rem; }
+.ligne-attente { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; flex-wrap: wrap; padding: 0.5rem 0.7rem; border: 1px solid var(--couleur-bordure); border-radius: 6px; background: #f8fafc; }
+.ligne-attente-info { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
+.case-table {
+  border: 1px solid var(--couleur-bordure);
+  border-radius: 6px;
+  padding: 0.6rem;
+  font-size: 0.82rem;
+}
+.case-table.libre { background: #f8fafc; }
+.case-table.occupee { background: #eff6ff; border-color: var(--couleur-primaire); }
+/* Cas particulier autorise mais a eviter si possible : 2 poules de 3 sur la
+   meme table — fond distinct (ambre) pour le reperer d'un coup d'oeil dans
+   la grille, sans que ce soit une vraie erreur (juste une attention). */
+.case-table.partage-poules-3 { background: #fffbeb; border-color: #d97706; }
+.case-table-numero { font-weight: 700; margin-bottom: 0.35rem; display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
+.case-table-poule { display: flex; align-items: center; justify-content: space-between; gap: 0.3rem; margin-bottom: 0.25rem; }
+.case-table-ligne-titre { display: flex; align-items: center; gap: 0.35rem; flex-wrap: wrap; }
+
+/* Distingue le type d'occupant d'une table : poule (bleu), tableau Haut
+   (violet), tableau Bas (sarcelle) — memes teintes reutilisees partout ou
+   cette distinction apparait (grille /tables, cartes de poule). */
+.badge-type-poule { background: #dbeafe; color: #1e3a8a; }
+.badge-type-haut { background: #ede9fe; color: #5b21b6; }
+.badge-type-bas { background: #ccfbf1; color: #0f766e; }
+
+.info-en-construction {
+  padding: 2rem;
+  text-align: center;
+  color: var(--couleur-texte-clair);
+}
+
+/* Tableau final en arbre */
+.arbre-tableau { display: flex; gap: 2rem; overflow-x: auto; padding: 1rem 0; }
+.colonne-tour { display: flex; flex-direction: column; justify-content: space-around; gap: 1rem; min-width: 210px; }
+.case-match { border: 1px solid var(--couleur-bordure); border-radius: 6px; background: white; font-size: 0.82rem; overflow: hidden; }
+/* Resultat integre directement dans la ligne du joueur (Gagne/Perdu au clic,
+   pas de detail de score — une seule rencontre a trancher, contrairement aux
+   poules) plutot qu'un formulaire de score separe sous la case. */
+.ligne-adversaire {
+  padding: 0.35rem 0.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.ligne-adversaire:first-child { border-bottom: 1px solid var(--couleur-bordure); }
+.ligne-adversaire.vainqueur { font-weight: 700; background: #f0fdf4; }
+.ligne-adversaire.perdant { color: var(--couleur-texte-clair); }
+.nom-adversaire { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Case vide dans la colonne "Avant-tour" : comble l'absence d'avant-tour pour
+   un match du 1er tour donne, afin que les cases restantes de la colonne
+   restent en face du match qu'elles alimentent (cf. alignerAvantToursSurTour1). */
+.case-match-vide { min-height: 3.7rem; }
+
+/* Attribution de table facultative sur une case de match (cf.
+   case_match_tableau.ejs) — purement indicatif, sous la case, distinct des
+   boutons Gagne/Annuler. */
+.table-match-attribuee, .table-match-form { display: flex; align-items: center; gap: 0.3rem; margin-top: 0.25rem; }
+.table-match-form select { padding: 0.15rem 0.3rem; border-radius: 6px; border: 1px solid var(--couleur-bordure); }
+
+/* Tableau de bord (accueil) */
+.grille-kpi {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+.kpi {
+  background: var(--couleur-carte);
+  border: 1px solid var(--couleur-bordure);
+  border-radius: var(--rayon-grand);
+  padding: 1.1rem 1.25rem;
+  box-shadow: var(--ombre);
+}
+.kpi-valeur { font-size: 1.9rem; font-weight: 700; color: var(--couleur-primaire-fonce); line-height: 1.1; }
+.kpi-label { color: var(--couleur-texte-clair); font-size: 0.85rem; margin-top: 0.25rem; }
+
+.grille-menus {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+.carte-menu {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 1.1rem 1.25rem;
+}
+.carte-menu-icone { font-size: 1.6rem; line-height: 1; }
+.carte-menu h3 { margin: 0 0 0.2rem; font-size: 1.02rem; color: var(--couleur-texte); }
+.carte-menu p { margin: 0; font-size: 0.85rem; color: var(--couleur-texte-clair); }
+
+.section-titre {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin: 2rem 0 0.75rem;
+  flex-wrap: wrap;
+}
+.section-titre h2 { margin: 0; }
+.section-titre .sous-titre { color: var(--couleur-texte-clair); font-size: 0.88rem; }
+
+.tableau-stats-categorie { display: flex; flex-direction: column; gap: 0.4rem; }
+.barre-progression {
+  position: relative;
+  background: #eef2f9;
+  border-radius: 999px;
+  height: 0.55rem;
+  overflow: hidden;
+  min-width: 80px;
+}
+.barre-progression > span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--couleur-primaire-claire), var(--couleur-primaire));
+  border-radius: 999px;
+  transition: width 300ms ease;
+}
+.barre-progression-legende { font-size: 0.78rem; color: var(--couleur-texte-clair); white-space: nowrap; }
+
+table tr { transition: background-color var(--transition); }
+
+@media print {
+  .entete, .pied, .barre-actions, .nav-principale, .onglets-categories { display: none !important; }
+  body { background: white; }
+}

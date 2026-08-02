@@ -1,0 +1,301 @@
+// ============================================================================
+// Requetes SQL - Matchs du tableau final + propagation des vainqueurs
+//
+// Tous les matchs de tous les tours sont crees a l'avance (joueurs a null
+// sauf au 1er tour et aux eventuels avant-tours). Apres chaque saisie ou
+// annulation de score, `recalculerTableau` reparcourt tour par tour et
+// propage les vainqueurs vers le tour suivant. Cette approche "recalcul
+// complet, idempotent" evite les incoherences d'etat plutot qu'une mise a
+// jour incrementale fragile.
+//
+// Tour 0 = "avant-tour" (match preliminaire, cf. placementQualifiesReference) :
+// necessaire quand le nombre de qualifies ne correspond pas exactement a une
+// puissance de 2 et que le club prefere un match preliminaire plutot qu'un
+// exempt direct. Le vainqueur d'un match de tour 0 occupe une place precise
+// du tour 1 (slot_cible), en plus des positions de depart habituelles.
+// ============================================================================
+
+const db = require('../connexion');
+
+const insererMatch = db.prepare(
+  `INSERT INTO matchs_tableau (tableau_id, tour, position_dans_tour, slot_a, slot_b)
+   VALUES (?, ?, ?, ?, ?)`
+);
+
+function creerMatchsVides(tableauId, taille) {
+  const nbTours = Math.log2(taille);
+
+  const transaction = db.transaction(() => {
+    for (let tour = 1; tour <= nbTours; tour += 1) {
+      const nbMatchs = taille / 2 ** tour;
+      for (let position = 1; position <= nbMatchs; position += 1) {
+        const slotA = tour === 1 ? (position - 1) * 2 + 1 : null;
+        const slotB = tour === 1 ? (position - 1) * 2 + 2 : null;
+        insererMatch.run(tableauId, tour, position, slotA, slotB);
+      }
+    }
+  });
+  transaction();
+}
+
+// Cree les matchs preliminaires ("avant-tours", tour 0) — cf. entete du
+// fichier. `avantTours` : [{ cible, a: {joueur}|null, b: {joueur}|null }].
+// Resout immediatement les exempts (un seul candidat present) : le
+// "vainqueur" est alors connu sans qu'aucun match n'ait a etre joue.
+function creerMatchsAvantTour(tableauId, avantTours) {
+  const inserer = db.prepare(
+    `INSERT INTO matchs_tableau (tableau_id, tour, position_dans_tour, slot_cible, joueur1_id, joueur2_id, vainqueur_id)
+     VALUES (?, 0, ?, ?, ?, ?, ?)`
+  );
+  const transaction = db.transaction(() => {
+    avantTours.forEach((at, index) => {
+      const joueur1Id = at.a ? at.a.joueur.id : null;
+      const joueur2Id = at.b ? at.b.joueur.id : null;
+      let vainqueurId = null;
+      if (joueur1Id && !joueur2Id) vainqueurId = joueur1Id;
+      else if (!joueur1Id && joueur2Id) vainqueurId = joueur2Id;
+      inserer.run(tableauId, index + 1, at.cible, joueur1Id, joueur2Id, vainqueurId);
+    });
+  });
+  transaction();
+}
+
+function listerMatchs(tableauId) {
+  return db
+    .prepare(
+      `SELECT m.*, j1.nom AS joueur1_nom, j1.prenom AS joueur1_prenom,
+              j2.nom AS joueur2_nom, j2.prenom AS joueur2_prenom
+       FROM matchs_tableau m
+       LEFT JOIN joueurs j1 ON j1.id = m.joueur1_id
+       LEFT JOIN joueurs j2 ON j2.id = m.joueur2_id
+       WHERE m.tableau_id = ?
+       ORDER BY m.tour, m.position_dans_tour`
+    )
+    .all(tableauId);
+}
+
+function obtenirTableauIdDuMatch(matchId) {
+  const match = db.prepare('SELECT tableau_id FROM matchs_tableau WHERE id = ?').get(matchId);
+  return match ? match.tableau_id : null;
+}
+
+function enregistrerScoreMatch(matchId, score1, score2, manches) {
+  const vainqueurId = score1 > score2 ? 'joueur1_id' : score2 > score1 ? 'joueur2_id' : null;
+  const match = db.prepare('SELECT * FROM matchs_tableau WHERE id = ?').get(matchId);
+  const vainqueur = vainqueurId ? match[vainqueurId] : null;
+
+  // numero_table remis a NULL : le match est tranche, sa table est
+  // immediatement libre pour le suivant (liberation automatique, pas besoin
+  // d'un retrait manuel).
+  db.prepare('UPDATE matchs_tableau SET score1 = ?, score2 = ?, manches = ?, vainqueur_id = ?, numero_table = NULL WHERE id = ?').run(
+    score1,
+    score2,
+    manches || null,
+    vainqueur,
+    matchId
+  );
+}
+
+// Attribution de table a un match de tableau (purement indicative/facultative
+// — independante de la saisie du resultat, cf. entete du fichier).
+function assignerTable(matchId, numeroTable) {
+  db.prepare('UPDATE matchs_tableau SET numero_table = ? WHERE id = ?').run(numeroTable, matchId);
+}
+
+function retirerTable(matchId) {
+  db.prepare('UPDATE matchs_tableau SET numero_table = NULL WHERE id = ?').run(matchId);
+}
+
+// Tous les matchs de tableau ayant une table attribuee, pour une phase
+// donnee (toutes categories) — utilise par le calcul des tables occupees
+// (cf. tableService.calculerTablesOccupeesGroupe) et par la vue globale /tables.
+function listerMatchsAvecTableParPhase(phaseId) {
+  return db
+    .prepare(
+      `SELECT m.id, m.tour, m.numero_table, m.joueur1_id, m.joueur2_id,
+              j1.nom AS joueur1_nom, j1.prenom AS joueur1_prenom,
+              j2.nom AS joueur2_nom, j2.prenom AS joueur2_prenom,
+              t.id AS tableau_id, t.tournoi_id, t.taille, t.type_bracket,
+              c.nom AS categorie_nom, c.type AS categorie_type
+       FROM matchs_tableau m
+       JOIN tableaux t ON t.id = m.tableau_id
+       JOIN tournois tn ON tn.id = t.tournoi_id
+       JOIN categories c ON c.id = tn.categorie_id
+       LEFT JOIN joueurs j1 ON j1.id = m.joueur1_id
+       LEFT JOIN joueurs j2 ON j2.id = m.joueur2_id
+       WHERE tn.phase_id = ? AND m.numero_table IS NOT NULL`
+    )
+    .all(phaseId);
+}
+
+// Matchs de tableau "prets a demarrer" (joueurs connus, pas encore de
+// vainqueur) mais SANS table attribuee, pour une phase donnee (toutes
+// categories) — pendant complementaire de listerMatchsAvecTableParPhase,
+// utilise par la vue globale /tables pour lister ce qui attend une table.
+function listerMatchsPretsSansTableParPhase(phaseId) {
+  return db
+    .prepare(
+      `SELECT m.id, m.tour, m.joueur1_id, m.joueur2_id,
+              j1.nom AS joueur1_nom, j1.prenom AS joueur1_prenom,
+              j2.nom AS joueur2_nom, j2.prenom AS joueur2_prenom,
+              t.id AS tableau_id, t.tournoi_id, t.taille, t.type_bracket,
+              c.nom AS categorie_nom, c.type AS categorie_type
+       FROM matchs_tableau m
+       JOIN tableaux t ON t.id = m.tableau_id
+       JOIN tournois tn ON tn.id = t.tournoi_id
+       JOIN categories c ON c.id = tn.categorie_id
+       JOIN joueurs j1 ON j1.id = m.joueur1_id
+       JOIN joueurs j2 ON j2.id = m.joueur2_id
+       WHERE tn.phase_id = ?
+         AND m.joueur1_id IS NOT NULL AND m.joueur2_id IS NOT NULL
+         AND m.vainqueur_id IS NULL
+         AND m.numero_table IS NULL
+       ORDER BY c.ordre, t.type_bracket, m.tour, m.position_dans_tour`
+    )
+    .all(phaseId);
+}
+
+// Annule le score d'un match (erreur de saisie) : efface aussi, en cascade,
+// tous les matchs des tours SUIVANTS qui en dependaient directement (leur
+// resultat n'a plus de sens puisque les joueurs qualifies pour ces tours-la
+// changent). Un avant-tour (tour 0) se propage d'abord dans le match du
+// tour 1 qui porte son slot_cible, puis remonte normalement de tour en tour.
+function annulerScoreMatch(matchId) {
+  const match = db.prepare('SELECT * FROM matchs_tableau WHERE id = ?').get(matchId);
+  if (!match) return;
+
+  const effacer = db.prepare(
+    'UPDATE matchs_tableau SET score1 = NULL, score2 = NULL, manches = NULL, vainqueur_id = NULL WHERE id = ?'
+  );
+
+  const transaction = db.transaction(() => {
+    effacer.run(match.id);
+
+    let tour = match.tour;
+    let position = match.position_dans_tour;
+
+    if (tour === 0) {
+      const matchTour1 = db
+        .prepare('SELECT * FROM matchs_tableau WHERE tableau_id = ? AND tour = 1 AND (slot_a = ? OR slot_b = ?)')
+        .get(match.tableau_id, match.slot_cible, match.slot_cible);
+      if (!matchTour1) return;
+      effacer.run(matchTour1.id);
+      tour = matchTour1.tour;
+      position = matchTour1.position_dans_tour;
+    }
+
+    // Remonte l'arbre : le match du tour suivant qui recevait le vainqueur
+    // de celui-ci doit lui aussi etre efface, et ainsi de suite.
+    for (;;) {
+      const tourSuivant = tour + 1;
+      const positionSuivante = Math.ceil(position / 2);
+      const matchSuivant = db
+        .prepare('SELECT * FROM matchs_tableau WHERE tableau_id = ? AND tour = ? AND position_dans_tour = ?')
+        .get(match.tableau_id, tourSuivant, positionSuivante);
+      if (!matchSuivant) break;
+      effacer.run(matchSuivant.id);
+      tour = tourSuivant;
+      position = positionSuivante;
+    }
+  });
+  transaction();
+}
+
+// Reparcourt le tableau tour par tour : remplit le 1er tour depuis les
+// positions de depart ET les vainqueurs d'avant-tour, puis propage les
+// vainqueurs connus vers les tours suivants.
+//
+// Distinction cle entre deux etats qui ressemblent tous deux a "vainqueur_id
+// = null" mais n'ont RIEN a voir : un slot "vide" (exempt reglementaire,
+// personne n'occupera jamais cette place — cf. placementQualifiesReference)
+// doit faire gagner l'adversaire automatiquement (bye), alors qu'un slot "en
+// attente" (avant-tour pas encore joue, ou tour precedent pas encore
+// termine) ne doit JAMAIS declencher de victoire automatique : quelqu'un y
+// arrivera, on ne sait juste pas encore qui. Sans cette distinction, un
+// adversaire "en attente" est pris pour un exempt et declare vainqueur
+// avant meme d'avoir joue — le bug se propage ensuite de tour en tour.
+function recalculerTableau(tableauId, positions) {
+  const matchs = listerMatchs(tableauId);
+  const parTour = new Map();
+  matchs.forEach((m) => {
+    if (!parTour.has(m.tour)) parTour.set(m.tour, []);
+    parTour.get(m.tour).push(m);
+  });
+
+  const nbTours = Math.max(...[...parTour.keys()].filter((t) => t >= 1));
+  const positionsParSlot = new Map(positions.map((p) => [p.slot, p.joueur_id]));
+  const tour0 = (parTour.get(0) || []).filter((m) => m.slot_cible !== null);
+  // Un avant-tour dont les DEUX candidats etaient deja absents au moment de
+  // la generation (cf. sortieService.trouverQualifie, qui exclut un absent
+  // plutot que de le placer) n'a jamais de joueur1_id/joueur2_id : personne
+  // ne viendra jamais l'y jouer, ce n'est donc pas "en attente" mais bien
+  // "vide" des le depart (meme traitement qu'un exempt reglementaire).
+  const preliminaireParSlot = new Map(
+    tour0.map((m) => [m.slot_cible, { vainqueurId: m.vainqueur_id, videDesLeDepart: !m.joueur1_id && !m.joueur2_id }])
+  );
+
+  const majJoueurs = db.prepare(
+    'UPDATE matchs_tableau SET joueur1_id = ?, joueur2_id = ?, vainqueur_id = ? WHERE id = ?'
+  );
+
+  // Etat d'une position de depart (tour 1) : soit issue d'un avant-tour (vide
+  // uniquement si aucun des deux candidats d'origine n'existait — sinon
+  // "en attente", quelqu'un y arrivera forcement, connu ou pas encore), soit
+  // une position directe (vide si aucun qualifie n'y a ete place — exempt
+  // reglementaire).
+  function etatPositionDepart(slot) {
+    if (slot === null) return { joueurId: null, vide: true };
+    if (preliminaireParSlot.has(slot)) {
+      const prelim = preliminaireParSlot.get(slot);
+      return { joueurId: prelim.vainqueurId || null, vide: prelim.videDesLeDepart };
+    }
+    const joueurId = positionsParSlot.get(slot) ?? null;
+    return { joueurId, vide: joueurId === null };
+  }
+
+  function resoudreMatch(m, etatA, etatB) {
+    let vainqueurId = null;
+    if (etatA.joueurId && etatB.vide) vainqueurId = etatA.joueurId; // exempt
+    else if (etatB.joueurId && etatA.vide) vainqueurId = etatB.joueurId; // exempt
+    else if (etatA.joueurId && etatB.joueurId && m.score1 !== null && m.score2 !== null) {
+      vainqueurId = m.score1 > m.score2 ? etatA.joueurId : m.score2 > m.score1 ? etatB.joueurId : null;
+    }
+    majJoueurs.run(etatA.joueurId, etatB.joueurId, vainqueurId, m.id);
+    // Etat transmis au tour suivant : vide seulement si les DEUX cotes
+    // etaient vides (aucun qualifie possible des le depart) — sinon, tant
+    // que ce n'est pas tranche, c'est "en attente", jamais "vide".
+    return { joueurId: vainqueurId, vide: !vainqueurId && etatA.vide && etatB.vide };
+  }
+
+  const tour1 = (parTour.get(1) || []).sort((a, b) => a.position_dans_tour - b.position_dans_tour);
+  let etatParPosition = new Map();
+  tour1.forEach((m) => {
+    const etat = resoudreMatch(m, etatPositionDepart(m.slot_a), etatPositionDepart(m.slot_b));
+    etatParPosition.set(m.position_dans_tour, etat);
+  });
+
+  for (let tour = 2; tour <= nbTours; tour += 1) {
+    const matchsCourants = (parTour.get(tour) || []).sort((a, b) => a.position_dans_tour - b.position_dans_tour);
+    const etatSuivant = new Map();
+    matchsCourants.forEach((m) => {
+      const etatA = etatParPosition.get(2 * m.position_dans_tour - 1) || { joueurId: null, vide: true };
+      const etatB = etatParPosition.get(2 * m.position_dans_tour) || { joueurId: null, vide: true };
+      etatSuivant.set(m.position_dans_tour, resoudreMatch(m, etatA, etatB));
+    });
+    etatParPosition = etatSuivant;
+  }
+}
+
+module.exports = {
+  creerMatchsVides,
+  creerMatchsAvantTour,
+  listerMatchs,
+  obtenirTableauIdDuMatch,
+  enregistrerScoreMatch,
+  annulerScoreMatch,
+  recalculerTableau,
+  assignerTable,
+  retirerTable,
+  listerMatchsAvecTableParPhase,
+  listerMatchsPretsSansTableParPhase,
+};

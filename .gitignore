@@ -1,0 +1,24 @@
+# Dependencies
+node_modules/
+
+# Build output (executable + bundled production data)
+dist/
+
+# Local databases (contain real player data - never commit)
+data/*.sqlite
+data/*.sqlite-wal
+data/*.sqlite-shm
+data/backup_*/
+
+# Scratch/temp files used during development sessions
+scratch_*.js
+scratch_*.log
+*.log
+
+# Editor/tooling local config
+.claude/
+.vscode/
+
+# OS
+Thumbs.db
+.DS_Store

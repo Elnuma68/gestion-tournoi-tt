@@ -1,0 +1,16 @@
+<%- include('../partials/entete', { titre, cheminActuel }) %>
+
+<h1>Nouvelle compétition</h1>
+
+<form class="carte formulaire" method="post" action="/parametrage/competitions">
+  <div class="champ">
+    <label for="nom">Nom de la compétition</label>
+    <input type="text" id="nom" name="nom" placeholder="ex. Individuels départementaux" required autofocus>
+  </div>
+  <div>
+    <button class="bouton" type="submit">Créer</button>
+    <a class="bouton secondaire" href="/parametrage">Annuler</a>
+  </div>
+</form>
+
+<%- include('../partials/pied') %>

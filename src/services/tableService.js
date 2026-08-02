@@ -1,0 +1,175 @@
+// ============================================================================
+// Service - Attribution des poules ET des matchs de tableau final aux 16
+// tables de jeu.
+//
+// Les tables sont partagees entre toutes les categories jouees le meme tour,
+// poules ET tableaux confondus (l'organisateur gere lui-meme le decalage
+// horaire reel entre categories : quand une categorie passe aux tableaux,
+// ses tables se liberent pour une autre catégorie encore en poules, ou pour
+// un autre match de tableau). Deux cas "a eviter" mais autorises pour les
+// poules :
+//   - deux poules de 3 sur la meme table,
+//   - une poule de 4 sur une seule table (recommande : 2 tables si la place
+//     le permet).
+// Un match de tableau n'occupe jamais qu'une seule table a la fois (cf.
+// matchs_tableau.numero_table), et la libere automatiquement des que son
+// resultat est saisi (cf. matchsTableauDb.enregistrerScoreMatch).
+// ============================================================================
+
+const affectationsTableDb = require('../db/requetes/affectationsTable');
+const matchsTableauDb = require('../db/requetes/matchsTableau');
+const poulesDb = require('../db/requetes/poules');
+const classementPouleService = require('./classementPouleService');
+
+const NB_TABLES = 16;
+
+// Ensemble des numeros de table actuellement occupes (poules + matchs de
+// tableau), pour un groupe (adultes/jeunes) d'une phase donnee — utilise
+// pour ne proposer que les tables reellement libres lors d'une attribution.
+function calculerTablesOccupeesGroupe(phaseId, typeGroupe) {
+  const occupees = new Set();
+  affectationsTableDb
+    .listerAffectationsParPhase(phaseId)
+    .filter((a) => a.categorie_type === typeGroupe)
+    .forEach((a) => occupees.add(a.numero_table));
+  matchsTableauDb
+    .listerMatchsAvecTableParPhase(phaseId)
+    .filter((m) => m.categorie_type === typeGroupe)
+    .forEach((m) => occupees.add(m.numero_table));
+  return occupees;
+}
+
+// Numeros de table (1..16) non occupes, tous statuts/categories du groupe
+// confondus (poules ET matchs de tableau).
+function calculerTablesLibres(phaseId, typeGroupe) {
+  const tablesOccupees = calculerTablesOccupeesGroupe(phaseId, typeGroupe);
+  const tablesLibres = [];
+  for (let n = 1; n <= NB_TABLES; n += 1) {
+    if (!tablesOccupees.has(n)) tablesLibres.push(n);
+  }
+  return tablesLibres;
+}
+
+// Ne garde, parmi des poules sans table assignee (cf.
+// affectationsTableDb.listerPoulesNonAffecteesPhase), que celles qui ne sont
+// pas encore terminees (classement pas entierement saisi) — une poule
+// validee n'a plus besoin de table, inutile de continuer a la proposer dans
+// les listes d'attribution.
+function filtrerPoulesEnCours(poules) {
+  return poules.filter((p) => {
+    const joueurs = poulesDb.listerJoueursPouleAvecPresence(p.id, p.tournoi_id);
+    return !classementPouleService.calculerClassementPoule(joueurs).pouleComplete;
+  });
+}
+
+// Construit la grille des 16 tables a partir des affectations de poules ET
+// des matchs de tableau assignes. `partagePoulesDe3` distingue le cas
+// particulier ou 2 poules de 3 partagent la meme table (autorise mais a
+// signaler visuellement, cf. detecterAvertissements).
+function construireGrilleTables(affectations, matchsTableau) {
+  const grille = Array.from({ length: NB_TABLES }, (_, i) => ({ numero: i + 1, poules: [], matchs: [], partagePoulesDe3: false }));
+  affectations.forEach((a) => {
+    const table = grille[a.numero_table - 1];
+    if (table) table.poules.push(a);
+  });
+  (matchsTableau || []).forEach((m) => {
+    const table = grille[m.numero_table - 1];
+    if (table) table.matchs.push(m);
+  });
+  grille.forEach((table) => {
+    table.partagePoulesDe3 = table.poules.length >= 2 && table.poules.every((p) => p.taille_poule === 3);
+  });
+  return grille;
+}
+
+// Avertissements non bloquants (cas "a eviter" mais autorises) — uniquement
+// pour les poules, un match de tableau n'ayant pas d'equivalent (un seul
+// match par table a la fois, impose par le formulaire d'attribution).
+function detecterAvertissements(grille) {
+  const avertissements = [];
+  grille.forEach((table) => {
+    if (table.poules.length >= 2) {
+      const toutesDeTrois = table.poules.every((p) => p.taille_poule === 3);
+      avertissements.push(
+        `Table ${table.numero} : ${table.poules.length} poules partagent la même table${
+          toutesDeTrois ? ' (poules de 3 — à éviter si possible)' : ''
+        }.`
+      );
+    }
+  });
+  return avertissements;
+}
+
+// Choix automatique de la table a attribuer quand l'organisateur "demarre"
+// une poule/un match (plutot que de choisir un numero a la main) : la salle
+// est disposee en 4 lignes de 4 tables (table 1 = ligne 1 colonne 1 ... table
+// 16 = ligne 4 colonne 4, dans l'ordre de lecture — meme ordre que
+// construireGrilleTables). Priorite aux 2 lignes centrales (2 et 3, tables
+// 5-12), puis a l'espacement (eviter une table directement voisine, meme
+// ligne, d'une table deja occupee) pour laisser de la place autour de chaque
+// match, puis au numero le plus bas pour rester previsible.
+function choisirMeilleureTableLibre(tablesOccupees) {
+  const libres = [];
+  for (let n = 1; n <= NB_TABLES; n += 1) if (!tablesOccupees.has(n)) libres.push(n);
+  if (!libres.length) return null;
+
+  const ligne = (n) => Math.floor((n - 1) / 4);
+  const colonne = (n) => (n - 1) % 4;
+  const estLigneCentrale = (n) => ligne(n) === 1 || ligne(n) === 2;
+  const voisinsOccupes = (n) => {
+    const l = ligne(n);
+    const c = colonne(n);
+    let compte = 0;
+    if (c > 0 && tablesOccupees.has(l * 4 + c)) compte += 1;
+    if (c < 3 && tablesOccupees.has(l * 4 + c + 2)) compte += 1;
+    return compte;
+  };
+
+  return [...libres].sort((a, b) => {
+    const scoreA = [estLigneCentrale(a) ? 0 : 1, voisinsOccupes(a), a];
+    const scoreB = [estLigneCentrale(b) ? 0 : 1, voisinsOccupes(b), b];
+    for (let i = 0; i < scoreA.length; i += 1) if (scoreA[i] !== scoreB[i]) return scoreA[i] - scoreB[i];
+    return 0;
+  })[0];
+}
+
+// Tables occupees par UNE SEULE poule de 3 (et rien d'autre) : seules
+// candidates au partage volontaire (regle club : 2 poules de 3 peuvent jouer
+// sur 1 table) quand plus aucune table n'est entierement libre.
+// `taille_poule` n'existe que sur les affectations de poule, donc une table
+// occupee par un seul match de tableau est naturellement exclue
+// (occupants[0].taille_poule est undefined, jamais 3).
+function trouverTablesPartageablesPoulesDe3(affectations, matchsTableau) {
+  const parTable = new Map();
+  affectations.forEach((a) => parTable.set(a.numero_table, [...(parTable.get(a.numero_table) || []), a]));
+  (matchsTableau || []).forEach((m) => parTable.set(m.numero_table, [...(parTable.get(m.numero_table) || []), m]));
+
+  const partageables = [];
+  parTable.forEach((occupants, numero) => {
+    if (occupants.length === 1 && occupants[0].taille_poule === 3) partageables.push(numero);
+  });
+  return partageables;
+}
+
+// Chooser complet pour demarrer une poule : une table libre en priorite,
+// sinon (poule de 3 uniquement) le partage avec une poule de 3 deja seule
+// sur sa table. Retourne null si vraiment aucune option n'existe.
+function choisirTablePourPoule(tablesOccupees, tailleNouvellePoule, affectations, matchsTableau) {
+  const libre = choisirMeilleureTableLibre(tablesOccupees);
+  if (libre) return libre;
+  if (tailleNouvellePoule !== 3) return null;
+  const partageables = trouverTablesPartageablesPoulesDe3(affectations, matchsTableau);
+  return partageables.length ? Math.min(...partageables) : null;
+}
+
+module.exports = {
+  NB_TABLES,
+  calculerTablesOccupeesGroupe,
+  calculerTablesLibres,
+  filtrerPoulesEnCours,
+  construireGrilleTables,
+  detecterAvertissements,
+  choisirMeilleureTableLibre,
+  trouverTablesPartageablesPoulesDe3,
+  choisirTablePourPoule,
+};

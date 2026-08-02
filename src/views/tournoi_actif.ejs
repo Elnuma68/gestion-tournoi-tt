@@ -1,0 +1,34 @@
+<%- include('partials/entete', { titre, cheminActuel }) %>
+
+<h1>Choisir le tournoi actif</h1>
+<p>Le tournoi adulte et le tournoi jeune d'un même tour sont complètement distincts (jours et joueurs différents) :
+  choisissez l'un des 4 tournois ci-dessous. Ce choix s'applique ensuite automatiquement à toutes les pages
+  (Émargement, Poules, Tableaux, Résultats, Documents).</p>
+
+<% if (saisonId) { %>
+  <p><span class="badge info">Filtré sur cette saison</span> <a href="/tournoi-actif?retour=<%= encodeURIComponent(retour) %>">Voir toutes les saisons →</a></p>
+<% } %>
+
+<% if (!groupesParCompetition.length) { %>
+  <div class="carte info-en-construction">Aucune compétition créée. Rendez-vous dans le <a href="/parametrage">paramétrage</a> pour créer une saison.</div>
+<% } else { %>
+  <% groupesParCompetition.forEach(function(entry) { %>
+    <% const [nomCompetition, options] = entry; %>
+    <div class="carte">
+      <h2><%= nomCompetition %></h2>
+      <div class="grille-cartes">
+        <% options.forEach(function(o) { %>
+          <form method="post" action="/tournoi-actif/<%= o.phase.id %>/<%= o.groupe %>">
+            <input type="hidden" name="retour" value="<%= retour %>">
+            <button class="bouton secondaire" type="submit" style="width:100%; text-align:left">
+              <%= o.phase.nom %> — <%= o.libelleGroupe %>
+              <% if (o.phase.date || o.phase.lieu) { %><br><small><%= o.phase.date || 'date ?' %><% if (o.phase.lieu) { %> — <%= o.phase.lieu %><% } %></small><% } %>
+            </button>
+          </form>
+        <% }) %>
+      </div>
+    </div>
+  <% }) %>
+<% } %>
+
+<%- include('partials/pied') %>

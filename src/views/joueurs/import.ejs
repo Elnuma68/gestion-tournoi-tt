@@ -1,0 +1,37 @@
+<%- include('../partials/entete', { titre, cheminActuel }) %>
+
+<h1>Importer des joueurs</h1>
+
+<div class="carte">
+  <h2>1. Télécharger le modèle</h2>
+  <p>Remplissez une ligne par joueur dans le fichier ci-dessous (feuille "Instructions" incluse pour le détail des colonnes).</p>
+  <a class="bouton secondaire" href="/joueurs/import/modele.xlsx">Télécharger le modèle Excel</a>
+</div>
+
+<div class="carte">
+  <h2>2. Importer le fichier rempli</h2>
+  <p><em>Attention : l'import remplace la base. Un joueur déjà enregistré mais absent du fichier sera proposé à la
+    suppression — rien n'est supprimé sans votre confirmation explicite à l'écran suivant. Le rapprochement entre le
+    fichier et la base se fait par <strong>numéro de licence</strong>, jamais par le nom (deux joueurs peuvent être homonymes).</em></p>
+
+  <% if (erreurs && erreurs.length) { %>
+    <div class="message-flash erreur">
+      <strong>Le fichier contient des erreurs, rien n'a été importé :</strong>
+      <ul>
+        <% erreurs.forEach(function(e) { %><li><%= e %></li><% }) %>
+      </ul>
+    </div>
+  <% } %>
+
+  <form class="formulaire" method="post" action="/joueurs/import" enctype="multipart/form-data">
+    <div class="champ">
+      <label for="fichier">Fichier (.xlsx, .xls ou .csv)</label>
+      <input type="file" id="fichier" name="fichier" accept=".xlsx,.xls,.csv" required>
+    </div>
+    <div><button class="bouton" type="submit">Importer</button></div>
+  </form>
+</div>
+
+<p><a href="/joueurs">← Retour à la liste des joueurs</a></p>
+
+<%- include('../partials/pied') %>

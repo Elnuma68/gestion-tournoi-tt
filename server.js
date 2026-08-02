@@ -1,0 +1,80 @@
+// ============================================================================
+// Point d'entree de l'application de gestion de tournois de tennis de table.
+// Demarre le serveur Express sur http://localhost:3001 et ouvre le
+// navigateur par defaut automatiquement.
+// ============================================================================
+
+const path = require('path');
+const express = require('express');
+const cookieParser = require('cookie-parser');
+const { exec } = require('child_process');
+
+const PORT = 3001;
+
+const app = express();
+
+app.set('view engine', 'ejs');
+app.set('views', path.join(__dirname, 'src', 'views'));
+
+app.use(express.urlencoded({ extended: true }));
+app.use(express.json());
+app.use(cookieParser());
+app.use(express.static(path.join(__dirname, 'src', 'public')));
+
+// Tournoi actif = un tour (1er/2nd) x un groupe (Adultes/Jeunes), choisi en
+// une seule fois par l'organisateur (2 cookies), puis applique automatiquement
+// a toutes les pages sans avoir a le reselectionner. Le tournoi adulte et le
+// tournoi jeune d'un meme tour sont completement scindes : un benjamin/
+// poussin ne peut de toute facon jamais participer aux tournois adultes
+// (cf. categorieService), donc il n'y a aucune raison de melanger les deux
+// groupes sur un meme ecran.
+const { obtenirPhaseDetaillee } = require('./src/db/requetes/phases');
+const tournoiActifService = require('./src/services/tournoiActifService');
+const GROUPES_VALIDES = ['adultes', 'jeunes'];
+app.use((req, res, next) => {
+  const phaseActifId = req.cookies.phaseActifId ? Number(req.cookies.phaseActifId) : null;
+  const groupeActif = GROUPES_VALIDES.includes(req.cookies.groupeActif) ? req.cookies.groupeActif : null;
+  // Les deux cookies sont toujours poses ensemble (cf. tournoiActif.js) : si
+  // l'un des deux manque (ex. ancien cookie residuel d'une version
+  // precedente), on considere qu'aucun tournoi n'est actif plutot que de
+  // deviner un groupe par defaut.
+  if (phaseActifId && groupeActif) {
+    res.locals.phaseActif = obtenirPhaseDetaillee(phaseActifId);
+    res.locals.groupeActif = groupeActif;
+  } else {
+    res.locals.phaseActif = null;
+    res.locals.groupeActif = null;
+  }
+  res.locals.cheminActuel = req.path;
+  // Options du selecteur rapide de tournoi actif, dans le bandeau de nav
+  // (cf. entete.ejs) — memes donnees que la page dediee /tournoi-actif.
+  res.locals.groupesParCompetitionNav = tournoiActifService.construireGroupesParCompetition(null);
+  next();
+});
+
+app.use('/', require('./src/routes/accueil'));
+app.use('/tournoi-actif', require('./src/routes/tournoiActif'));
+app.use('/parametrage', require('./src/routes/parametrage'));
+app.use('/joueurs', require('./src/routes/joueurs'));
+app.use('/clubs', require('./src/routes/clubs'));
+app.use('/emargement', require('./src/routes/emargement'));
+app.use('/poules', require('./src/routes/poules'));
+app.use('/tables', require('./src/routes/tables'));
+app.use('/tableaux', require('./src/routes/tableaux'));
+app.use('/resultats', require('./src/routes/resultats'));
+app.use('/documents', require('./src/routes/documents'));
+
+// Page d'erreur generique (FR)
+app.use((err, req, res, next) => {
+  console.error(err);
+  res.status(500).render('erreur', { message: err.message });
+});
+
+app.listen(PORT, () => {
+  const url = `http://localhost:${PORT}`;
+  console.log(`Application de gestion de tournois demarree sur ${url}`);
+
+  const commandeOuverture =
+    process.platform === 'win32' ? `start ${url}` : process.platform === 'darwin' ? `open ${url}` : `xdg-open ${url}`;
+  exec(commandeOuverture, () => {});
+});

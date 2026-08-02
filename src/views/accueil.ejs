@@ -1,0 +1,108 @@
+<%- include('partials/entete', { titre, cheminActuel }) %>
+
+<h1>Tableau de bord</h1>
+
+<div class="grille-kpi">
+  <div class="kpi">
+    <div class="kpi-valeur"><%= kpis.joueurs %></div>
+    <div class="kpi-label">Joueurs enregistrés</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-valeur"><%= kpis.clubs %></div>
+    <div class="kpi-label">Clubs</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-valeur"><%= kpis.competitions %></div>
+    <div class="kpi-label">Compétitions</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-valeur"><%= kpis.saisons %></div>
+    <div class="kpi-label">Saisons</div>
+  </div>
+</div>
+
+<div class="carte">
+  <div class="barre-actions">
+    <p style="margin:0">Sélectionnez le tournoi sur lequel travailler : ce choix s'applique ensuite à toutes les pages.</p>
+    <a class="bouton succes" href="/tournoi-actif">🏓 Choisir le tournoi actif</a>
+  </div>
+</div>
+
+<div class="section-titre"><h2>Accès rapide</h2></div>
+<div class="grille-menus">
+  <% menus.forEach(function(m) { %>
+    <a class="carte-lien" href="<%= m.lien %>">
+      <div class="carte carte-menu">
+        <div class="carte-menu-icone"><%= m.icone %></div>
+        <div>
+          <h3><%= m.titre %></h3>
+          <p><%= m.description %></p>
+        </div>
+      </div>
+    </a>
+  <% }) %>
+</div>
+
+<% if (competitionReference && statsParCategorie.length) { %>
+  <div class="section-titre">
+    <h2>Inscrits par catégorie — <%= competitionReference.nom %></h2>
+    <span class="sous-titre">Nombre d'inscrits et de présents (émargement) par tour</span>
+  </div>
+  <div class="carte" style="overflow-x:auto">
+    <table>
+      <thead>
+        <tr>
+          <th>Catégorie</th>
+          <% statsParCategorie[0].tours.forEach(function(tour) { %>
+            <th><%= tour.phase_nom %></th>
+          <% }) %>
+        </tr>
+      </thead>
+      <tbody>
+        <% statsParCategorie.forEach(function(cat) { %>
+          <tr>
+            <td><%= cat.categorieNom %></td>
+            <% cat.tours.forEach(function(tour) { %>
+              <td>
+                <div class="tableau-stats-categorie">
+                  <div class="barre-progression-legende">
+                    <%= tour.nb_inscrits %> inscrit(s)<% if (tour.nb_inscrits) { %> · <%= tour.nb_presents %> présent(s)<% } %>
+                  </div>
+                  <div class="barre-progression">
+                    <span style="width: <%= tour.nb_inscrits ? Math.round((tour.nb_presents / tour.nb_inscrits) * 100) : 0 %>%"></span>
+                  </div>
+                </div>
+              </td>
+            <% }) %>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+<% } %>
+
+<div class="section-titre">
+  <h2>Compétitions</h2>
+  <div>
+    <a class="bouton" href="/parametrage/saisons">+ Nouvelle saison</a>
+    <a class="bouton secondaire" href="/parametrage/competitions/nouvelle">+ Compétition manuelle</a>
+  </div>
+</div>
+
+<% if (!competitions.length) { %>
+  <div class="carte info-en-construction">Aucune compétition créée pour le moment. Commencez par créer une <a href="/parametrage/saisons">saison</a>.</div>
+<% } %>
+
+<div class="grille-cartes">
+  <% competitions.forEach(function(competition) { %>
+    <a class="carte-lien" href="/parametrage/competitions/<%= competition.id %>">
+      <div class="carte">
+        <h2><%= competition.nom %></h2>
+        <p><%= competition.nbTermines %> / <%= competition.nbTournois %> tournois terminés</p>
+        <p>Gérer les phases et tournois →</p>
+      </div>
+    </a>
+  <% }) %>
+</div>
+
+<%- include('partials/pied') %>

@@ -1,0 +1,426 @@
+// ============================================================================
+// Service - Tirage au sort des poules
+//
+// Regles appliquees (cf. specification du club) :
+//   D) Les joueurs presents sont regroupes par classement (plus petit
+//      classement = plus fort), chaque groupe tire au sort separement
+//      (egalites departagees aleatoirement) puis concatenes du plus fort au
+//      plus faible : ce classement global (rang 1..N) est ensuite reparti
+//      en poules selon la technique du SERPENT (boustrophedon) — la ligne 0
+//      (rangs 1..nombrePoules) remplit la position 1 de chaque poule dans
+//      l'ordre, la ligne 1 (rangs suivants) remplit la position 2 en ordre
+//      INVERSE, la ligne 2 repart dans l'ordre normal, etc. C'est ce
+//      va-et-vient qui garantit un niveau equilibre entre poules (contrairement
+//      a un simple remplissage modulo, toujours dans le meme sens).
+//   A) Pas deux joueurs de la meme famille dans la meme poule.
+//   B) Pas deux joueurs du meme club dans la meme poule (dans la mesure du
+//      possible). Quand c'est vraiment impossible a eviter, les deux
+//      joueurs du meme club sont places en positions 1/2 de la poule pour
+//      s'affronter en tout premier (cf. placerConflitsClubEnPremier).
+//   C) Pas deux femmes dans la meme poule.
+//   E) Les joueurs de meme club/famille repartis dans des poules dont les
+//      NUMEROS sont aussi eloignes que possible dans l'arborescence du
+//      tableau final, pour se rencontrer le plus tard possible s'ils
+//      terminent tous deux 1er de leur poule (finale pour 2 joueurs,
+//      demi-finale pour 4, etc.) — reutilise le meme algorithme de
+//      repartition en groupes de puissance de 2 que le tableau final.
+//
+// Les violations qui n'ont pas pu etre reparees (cas d'exception, ex. plus de
+// joueuses que de poules) sont retournees pour etre affichees a
+// l'organisateur, qui peut ensuite ajuster manuellement (redistributionService).
+// ============================================================================
+
+// Melange une portion de tableau (Fisher-Yates) - utilise uniquement pour
+// departager aleatoirement les joueurs de meme classement.
+function melanger(tableau) {
+  const copie = [...tableau];
+  for (let i = copie.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copie[i], copie[j]] = [copie[j], copie[i]];
+  }
+  return copie;
+}
+
+// Trie les joueurs du plus fort au plus faible (convention du club : plus le
+// classement est petit, plus le joueur est fort) ; les joueurs de meme
+// classement sont melanges aleatoirement entre eux.
+function trierAvecAleaSurEgalite(joueurs) {
+  const groupes = new Map();
+  joueurs.forEach((j) => {
+    const liste = groupes.get(j.classement) || [];
+    liste.push(j);
+    groupes.set(j.classement, liste);
+  });
+
+  const classementsDuPlusFortAuPlusFaible = [...groupes.keys()].sort((a, b) => a - b);
+  return classementsDuPlusFortAuPlusFaible.flatMap((classement) => melanger(groupes.get(classement)));
+}
+
+// Regle D : remplissage en serpent (boustrophedon). Le rang k (0-indexe) est
+// place a la "ligne" floor(k / nombrePoules) ; les lignes paires se
+// remplissent poule 1 -> poule N, les lignes impaires en sens inverse
+// (poule N -> poule 1). Exemple pour 20 joueurs / 5 poules :
+//   Poule 1 : rangs 1, 10, 11, 20 — Poule 2 : rangs 2, 9, 12, 19 — etc.
+//
+// La derniere "ligne" (partielle, quand nombreJoueurs n'est pas un multiple
+// exact de nombrePoules) est traitee a part : elle est TOUJOURS affectee aux
+// PREMIERES poules (numero le plus petit d'abord), quel que soit le sens
+// (aller/retour) ou le serpent en serait arrive — c'est ce qui donne les
+// poules de 4 en tete de liste et les poules de 3 en fin (convention du
+// club), au lieu de dependre de la parite du nombre de lignes completes.
+function remplirEnSerpent(joueursTries, nombrePoules) {
+  const total = joueursTries.length;
+  const lignesCompletes = Math.floor(total / nombrePoules);
+  const reste = total % nombrePoules;
+  const poules = Array.from({ length: nombrePoules }, () => []);
+
+  for (let index = 0; index < lignesCompletes * nombrePoules; index += 1) {
+    const ligne = Math.floor(index / nombrePoules);
+    const positionDansLigne = index % nombrePoules;
+    const numeroPoule = ligne % 2 === 0 ? positionDansLigne : nombrePoules - 1 - positionDansLigne;
+    poules[numeroPoule].push(joueursTries[index]);
+  }
+
+  for (let i = 0; i < reste; i += 1) {
+    poules[i].push(joueursTries[lignesCompletes * nombrePoules + i]);
+  }
+
+  return poules;
+}
+
+// Determine si l'ajout/presence de `joueur` dans `poule` (en excluant
+// eventuellement `idExclu`, utile pour tester un echange) cree un conflit.
+function listerConflitsDuJoueurDansPoule(poule, joueur, idExclu) {
+  const autres = poule.filter((j) => j.id !== joueur.id && j.id !== idExclu);
+  const conflits = [];
+
+  if (joueur.sexe === 'F' && autres.some((j) => j.sexe === 'F')) {
+    conflits.push('sexe');
+  }
+  if (joueur.club_id && autres.some((j) => j.club_id === joueur.club_id)) {
+    conflits.push('club');
+  }
+  if (joueur.groupe_familial && autres.some((j) => j.groupe_familial === joueur.groupe_familial)) {
+    conflits.push('famille');
+  }
+  return conflits;
+}
+
+function listerToutesLesViolations(poules) {
+  const violations = [];
+  poules.forEach((poule, indexPoule) => {
+    poule.forEach((joueur) => {
+      const conflits = listerConflitsDuJoueurDansPoule(poule, joueur, null);
+      conflits.forEach((type) => {
+        violations.push({ indexPoule, joueur, type });
+      });
+    });
+  });
+  return violations;
+}
+
+// Tente de resoudre une violation en echangeant le joueur concerne avec un
+// joueur d'une autre poule, sans creer de nouvelle violation. Retourne true
+// si un echange valide a ete applique.
+function tenterEchangePourResoudre(poules, indexPouleSource, joueur) {
+  for (let indexCible = 0; indexCible < poules.length; indexCible += 1) {
+    if (indexCible === indexPouleSource) continue;
+
+    const pouleCible = poules[indexCible];
+    for (const candidat of pouleCible) {
+      const pouleSource = poules[indexPouleSource];
+
+      const conflitsCandidatDansSource = listerConflitsDuJoueurDansPoule(pouleSource, candidat, joueur.id);
+      const conflitsJoueurDansCible = listerConflitsDuJoueurDansPoule(pouleCible, joueur, candidat.id);
+
+      if (conflitsCandidatDansSource.length === 0 && conflitsJoueurDansCible.length === 0) {
+        const posSource = pouleSource.findIndex((j) => j.id === joueur.id);
+        const posCible = pouleCible.findIndex((j) => j.id === candidat.id);
+        pouleSource[posSource] = candidat;
+        pouleCible[posCible] = joueur;
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+// Passe de reparation (regles A/B/C) : tente de resoudre chaque violation
+// detectee par un echange. S'arrete quand plus aucune violation n'est
+// reparable (cas d'exception, ex. plus de joueuses que de poules).
+function reparerViolations(poules) {
+  let violations = listerToutesLesViolations(poules);
+  let progressePendantPasse = true;
+
+  while (violations.length > 0 && progressePendantPasse) {
+    progressePendantPasse = false;
+    for (const violation of violations) {
+      const reussi = tenterEchangePourResoudre(poules, violation.indexPoule, violation.joueur);
+      if (reussi) {
+        progressePendantPasse = true;
+        break;
+      }
+    }
+    violations = listerToutesLesViolations(poules);
+  }
+
+  return violations;
+}
+
+function prochainePuissanceDeDeux(n) {
+  let puissance = 1;
+  while (puissance < n) puissance *= 2;
+  return puissance;
+}
+
+// Ordre standard de placement des têtes de série dans un tableau à
+// élimination directe (les meilleures têtes de série se rencontrent le plus
+// tard possible). ordre[slot0based] = numero de seed (1..taille).
+function ordreSeedsDansTableau(taille) {
+  if (taille === 1) return [1];
+  const precedent = ordreSeedsDansTableau(taille / 2);
+  const resultat = [];
+  precedent.forEach((seed) => {
+    resultat.push(seed);
+    resultat.push(taille + 1 - seed);
+  });
+  return resultat;
+}
+
+// Regle E : ordre des numeros de poule (1..nombrePoules) du plus "isole" au
+// moins isole les uns des autres dans l'arborescence du tableau final —
+// reutilise l'algorithme de seeding classique : les seeds 1, 2, 3, 4... sont
+// par construction repartis dans des branches differentes (seed1/seed2 en
+// demi-tableaux opposes, seeds 1-4 dans les 4 quarts, etc.).
+function ordrePoulesIsolees(nombrePoules) {
+  const taille = prochainePuissanceDeDeux(nombrePoules);
+  const ordre = ordreSeedsDansTableau(taille);
+  const slotDuSeed = new Array(taille + 1);
+  ordre.forEach((seed, slot0based) => { slotDuSeed[seed] = slot0based; });
+
+  const poulesIsolees = [];
+  for (let seed = 1; seed <= taille; seed += 1) {
+    const slot = slotDuSeed[seed];
+    if (slot < nombrePoules) poulesIsolees.push(slot + 1); // numero de poule 1-indexe
+  }
+  return poulesIsolees;
+}
+
+// Regroupe les joueurs par club et par famille (groupes de taille >= 2).
+function trouverGroupesLies(joueurs) {
+  const groupes = [];
+  const parClub = new Map();
+  const parFamille = new Map();
+
+  joueurs.forEach((j) => {
+    if (j.club_id) {
+      const liste = parClub.get(j.club_id) || [];
+      liste.push(j);
+      parClub.set(j.club_id, liste);
+    }
+    if (j.groupe_familial) {
+      const liste = parFamille.get(j.groupe_familial) || [];
+      liste.push(j);
+      parFamille.set(j.groupe_familial, liste);
+    }
+  });
+
+  parClub.forEach((liste) => { if (liste.length >= 2) groupes.push(liste); });
+  parFamille.forEach((liste) => { if (liste.length >= 2) groupes.push(liste); });
+  return groupes;
+}
+
+function numeroPouleDuJoueur(poules, joueurId) {
+  for (let i = 0; i < poules.length; i += 1) {
+    if (poules[i].some((j) => j.id === joueurId)) return i + 1;
+  }
+  return null;
+}
+
+// Passe de reparation (regle E) : pour chaque groupe de joueurs lies
+// (club/famille) deja separes en poules differentes (regles A/B), tente de
+// les rapprocher des numeros de poule les plus "isoles" possibles via des
+// echanges qui ne cassent pas les regles A/B/C. Best-effort : si aucun
+// echange valide n'est trouve, le joueur reste ou il est.
+function reparerSeparationClubFamille(poules, nombrePoules) {
+  const tousJoueurs = poules.flat();
+  const groupesLies = trouverGroupesLies(tousJoueurs);
+  const ordrePoules = ordrePoulesIsolees(nombrePoules);
+
+  groupesLies.forEach((groupe) => {
+    const groupeTrie = [...groupe].sort((a, b) => a.classement - b.classement);
+    const poulesCibles = ordrePoules.slice(0, groupeTrie.length);
+
+    groupeTrie.forEach((joueur, index) => {
+      // Groupe plus grand que le nombre de poules (ex. 3 joueurs lies pour 2
+      // poules) : impossible d'isoler tout le monde, on laisse ce joueur ou
+      // il est plutot que de planter sur un index hors bornes.
+      if (index >= poulesCibles.length) return;
+
+      const poolCibleIndex = poulesCibles[index] - 1;
+      const poolActuelIndex = numeroPouleDuJoueur(poules, joueur.id) - 1;
+      if (poolActuelIndex === poolCibleIndex) return;
+
+      const pouleCible = poules[poolCibleIndex];
+      const pouleActuelle = poules[poolActuelIndex];
+
+      for (const candidat of pouleCible) {
+        const conflitsCandidatDansActuelle = listerConflitsDuJoueurDansPoule(pouleActuelle, candidat, joueur.id);
+        const conflitsJoueurDansCible = listerConflitsDuJoueurDansPoule(pouleCible, joueur, candidat.id);
+
+        if (conflitsCandidatDansActuelle.length === 0 && conflitsJoueurDansCible.length === 0) {
+          const posActuelle = pouleActuelle.findIndex((j) => j.id === joueur.id);
+          const posCible = pouleCible.findIndex((j) => j.id === candidat.id);
+          pouleActuelle[posActuelle] = candidat;
+          pouleCible[posCible] = joueur;
+          break;
+        }
+      }
+    });
+  });
+}
+
+// Quand deux joueurs du meme club n'ont pas pu etre separes (regle B), ils
+// doivent s'affronter en tout premier. L'ordre officiel des rencontres (cf.
+// matchsPoule.ordreRencontres, aligne sur la feuille de match de la
+// federation) joue 1 vs 4 en premier pour une poule de 4 (PAS 1 vs 2) — il
+// suffit donc de placer la paire en positions 1/4 (poule de 4) ou 1/2 (poule
+// de 3, ou 1v2 est le premier match faute d'equivalent officiel documente).
+function placerConflitsClubEnPremier(poules) {
+  poules.forEach((poule) => {
+    for (let i = 0; i < poule.length; i += 1) {
+      const conflit = poule
+        .slice(i + 1)
+        .find((autre) => poule[i].club_id && autre.club_id === poule[i].club_id);
+      if (conflit) {
+        const indexA = 0;
+        const indexB = poule.length === 4 ? 3 : 1;
+        const joueurA = poule[i];
+        const joueurB = conflit;
+        if (poule[indexA] !== joueurA && poule[indexA] !== joueurB) {
+          [poule[i], poule[indexA]] = [poule[indexA], poule[i]];
+        }
+        const indexActuelB = poule.indexOf(joueurB);
+        if (indexActuelB !== indexB) {
+          [poule[indexActuelB], poule[indexB]] = [poule[indexB], poule[indexActuelB]];
+        }
+        break;
+      }
+    }
+  });
+}
+
+const LIBELLES_CONFLIT = {
+  sexe: 'deux joueuses dans la même poule',
+  club: 'deux joueurs du même club dans la même poule',
+  famille: 'deux joueurs de la même famille dans la même poule',
+};
+
+// Trie les joueurs presents selon un ordre de tete de serie impose de
+// l'exterieur (ex. classement general du tour precedent, cf. seedingService)
+// plutot que par leur classement federal statique. Les joueurs absents de
+// cet ordre (nouveaux inscrits au tour, ou absents au tour precedent) sont
+// ajoutes a la suite, triees par leur propre classement (meme repli que pour
+// le tirage classique) — ils n'ont simplement aucune "tete de serie" connue.
+function trierSelonOrdreForce(joueursPresents, ordreSeedForce) {
+  const parId = new Map(joueursPresents.map((j) => [j.id, j]));
+  const partieOrdonnee = ordreSeedForce.map((id) => parId.get(id)).filter(Boolean);
+  const idsPlaces = new Set(partieOrdonnee.map((j) => j.id));
+  const restants = joueursPresents.filter((j) => !idsPlaces.has(j.id));
+  return [...partieOrdonnee, ...trierAvecAleaSurEgalite(restants)];
+}
+
+/**
+ * Compose les poules d'un tournoi a partir des joueurs presents.
+ * @param {Array} joueursPresents - joueurs (id, nom, prenom, sexe, classement, club_id, groupe_familial)
+ * @param {number} nombrePoules
+ * @param {Array<number>|null} ordreSeedForce - ids de joueurs, du plus fort
+ *   au plus faible, pour imposer l'ordre de tete de serie (2nd tour : classement
+ *   general du tour precedent) au lieu du classement federal statique. Absent
+ *   ou vide -> comportement habituel (regle D, tri par classement).
+ * @returns {{ poules: Array<Array>, exceptions: Array<string> }}
+ */
+function composerPoules(joueursPresents, nombrePoules, ordreSeedForce = null) {
+  if (nombrePoules < 1) {
+    throw new Error('Le nombre de poules doit être au moins 1.');
+  }
+
+  const joueursTries =
+    ordreSeedForce && ordreSeedForce.length
+      ? trierSelonOrdreForce(joueursPresents, ordreSeedForce)
+      : trierAvecAleaSurEgalite(joueursPresents);
+  const poules = remplirEnSerpent(joueursTries, nombrePoules);
+  reparerViolations(poules);
+  reparerSeparationClubFamille(poules, nombrePoules);
+  const violationsRestantes = reparerViolations(poules); // filet de securite apres les echanges de la regle E
+  placerConflitsClubEnPremier(poules); // regle B (exception) : les 2 joueurs du meme club s'affrontent en 1er
+
+  const exceptions = violationsRestantes.map(
+    (v) => `Poule ${v.indexPoule + 1} : ${v.joueur.prenom} ${v.joueur.nom} — ${LIBELLES_CONFLIT[v.type]} (exception liée au nombre de joueurs).`
+  );
+
+  return { poules, exceptions };
+}
+
+// Calcule toutes les repartitions valides d'un nombre de joueurs en poules
+// de 3 et/ou 4 UNIQUEMENT (jamais de poule de 2 ni de 5+). Pour un total de
+// poules P donne, x poules de 4 + (P-x) poules de 3 = 3P + x joueurs : donc
+// x = nombreJoueurs - 3P doit etre compris entre 0 et P. On explore P de
+// ceil(n/4) a floor(n/3) (bornes theoriques d'une poule moyenne entre 3 et 4).
+// Ne choisit PAS automatiquement "le plus de poules de 4 possible" : quand
+// plusieurs repartitions existent (nombre total de poules different), elles
+// sont TOUTES retournees pour que l'organisateur tranche lui-meme (le nombre
+// de tables reellement disponibles, qui peut varier, n'est pas connu de
+// l'application).
+function calculerDecompositionsPoules(nombreJoueurs) {
+  if (nombreJoueurs < 3) return [];
+
+  const options = [];
+  const pMin = Math.ceil(nombreJoueurs / 4);
+  const pMax = Math.floor(nombreJoueurs / 3);
+
+  for (let totalPoules = pMin; totalPoules <= pMax; totalPoules += 1) {
+    const nbPoulesDe4 = nombreJoueurs - 3 * totalPoules;
+    const nbPoulesDe3 = totalPoules - nbPoulesDe4;
+    if (nbPoulesDe4 >= 0 && nbPoulesDe3 >= 0) {
+      options.push({ totalPoules, nbPoulesDe3, nbPoulesDe4 });
+    }
+  }
+  return options;
+}
+
+// Parmi les repartitions valides (cf. calculerDecompositionsPoules), choisit
+// celle la plus proche de la taille de poule cible du tournoi — sans pour
+// autant l'imposer : uniquement une proposition par defaut, l'organisateur
+// reste libre de choisir une autre repartition valide selon les tables
+// reellement disponibles. Reutilise a la fois pour la generation reelle
+// (poules.js) et pour l'apercu avant emargement (emargement.js, sur la base
+// du nombre total d'inscrits en supposant que tout le monde vient).
+function choisirDecompositionParDefaut(decompositions, taillePouleCible) {
+  if (!decompositions.length) return null;
+  const cible = taillePouleCible === 3 ? 3 : 4;
+  return [...decompositions].sort((a, b) => {
+    const scoreA = cible === 4 ? a.nbPoulesDe4 : a.nbPoulesDe3;
+    const scoreB = cible === 4 ? b.nbPoulesDe4 : b.nbPoulesDe3;
+    return scoreB - scoreA || a.totalPoules - b.totalPoules;
+  })[0];
+}
+
+// Redetecte les violations non reparees a partir d'une composition de poules
+// deja persistee (utilise pour reafficher les exceptions sur la page de
+// tirage sans avoir a regenerer le tirage a chaque affichage).
+function detecterExceptions(poules) {
+  const violations = listerToutesLesViolations(poules);
+  return violations.map(
+    (v) => `Poule ${v.indexPoule + 1} : ${v.joueur.prenom} ${v.joueur.nom} — ${LIBELLES_CONFLIT[v.type]} (exception liée au nombre de joueurs).`
+  );
+}
+
+module.exports = {
+  composerPoules,
+  calculerDecompositionsPoules,
+  choisirDecompositionParDefaut,
+  detecterExceptions,
+  ordreSeedsDansTableau,
+  prochainePuissanceDeDeux,
+};

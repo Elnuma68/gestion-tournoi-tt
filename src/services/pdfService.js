@@ -1,0 +1,595 @@
+// ============================================================================
+// Service - Génération des documents PDF (pdfkit, pur JS, sans dépendance
+// externe — important pour la portabilité clé USB).
+//
+// Chaque fonction écrit directement dans la réponse HTTP (res) : elle règle
+// les en-têtes, crée le document, le remplit puis le termine.
+// ============================================================================
+
+const PDFDocument = require('pdfkit');
+
+function demarrerDocument(res, nomFichier) {
+  res.setHeader('Content-Type', 'application/pdf');
+  res.setHeader('Content-Disposition', `inline; filename="${nomFichier}"`);
+  const doc = new PDFDocument({ size: 'A4', margin: 40 });
+  doc.pipe(res);
+  return doc;
+}
+
+function entete(doc, titre, sousTitre) {
+  doc.fontSize(16).font('Helvetica-Bold').text(titre, { align: 'center' });
+  if (sousTitre) {
+    doc.moveDown(0.2);
+    doc.fontSize(11).font('Helvetica').fillColor('#555').text(sousTitre, { align: 'center' });
+    doc.fillColor('black');
+  }
+  doc.moveDown(1);
+}
+
+// Dessine une table simple (largeurs de colonnes fixes, une ligne par
+// entrée). Une colonne peut avoir `type: 'case'` pour dessiner une case a
+// cocher (rectangle vide) au lieu de texte. `options.afficherEntete: false`
+// saute la ligne d'entete initiale (utile quand plusieurs tables partagent
+// un seul en-tete de colonnes deja affiche plus haut, cf. emargement par
+// club) — l'en-tete reapparait quand meme automatiquement a chaque saut de
+// page, pour que les colonnes restent lisibles en cours de liste.
+function tableauSimple(doc, colonnes, lignes, options = {}) {
+  const { afficherEntete = true } = options;
+  const largeurPage = doc.page.width - doc.page.margins.left - doc.page.margins.right;
+  const largeurs = colonnes.map((c) => (c.largeur ? c.largeur : largeurPage / colonnes.length));
+
+  function ligneEntete() {
+    doc.font('Helvetica-Bold').fontSize(9.5);
+    let x = doc.page.margins.left;
+    const y = doc.y;
+    colonnes.forEach((c, i) => {
+      doc.text(c.titre, x, y, { width: largeurs[i] });
+      x += largeurs[i];
+    });
+    doc.moveDown(0.4);
+    doc.moveTo(doc.page.margins.left, doc.y).lineTo(doc.page.width - doc.page.margins.right, doc.y).strokeColor('#ccc').stroke();
+    doc.moveDown(0.3);
+  }
+
+  if (afficherEntete) ligneEntete();
+  doc.font('Helvetica').fontSize(9.5);
+
+  lignes.forEach((ligne) => {
+    if (doc.y > doc.page.height - doc.page.margins.bottom - 40) {
+      doc.addPage();
+      ligneEntete();
+      doc.font('Helvetica').fontSize(9.5);
+    }
+    let x = doc.page.margins.left;
+    const yDepart = doc.y;
+    colonnes.forEach((c, i) => {
+      if (c.type === 'case') {
+        const cote = 10;
+        doc.rect(x + 2, yDepart, cote, cote).lineWidth(0.75).strokeColor('#333').stroke();
+        doc.strokeColor('black');
+      } else {
+        doc.text(String(ligne[c.champ] ?? ''), x, yDepart, { width: largeurs[i] });
+      }
+      x += largeurs[i];
+    });
+    doc.moveDown(0.6);
+  });
+}
+
+// --- 1. Liste d'émargement ---------------------------------------------------
+// Joueurs tries par club (ordre alphabetique) puis nom de famille au sein du
+// club (cf. presencesDb.listerPresencesTournoiParClub) — une case a cocher
+// remplace la signature pour un pointage rapide le jour J.
+function genererListeEmargement(res, tournoi, joueurs) {
+  const doc = demarrerDocument(res, `emargement-${tournoi.id}.pdf`);
+  entete(doc, 'Liste d\'émargement', `${tournoi.competition_nom} — ${tournoi.phase_nom} — ${tournoi.categorie_nom}`);
+
+  const largeurPage = doc.page.width - doc.page.margins.left - doc.page.margins.right;
+  const colonnes = [
+    { titre: 'Nom', champ: 'nom', largeur: 160 },
+    { titre: 'Prénom', champ: 'prenom', largeur: 140 },
+    { titre: 'Cl.', champ: 'classement', largeur: 50 },
+    { titre: 'Sexe', champ: 'sexe', largeur: 45 },
+    { titre: 'Présent', champ: null, largeur: 120, type: 'case' },
+  ];
+
+  // Regroupe les joueurs (deja tries club puis nom, cf.
+  // presencesDb.listerPresencesTournoiParClub) par club consecutif — chaque
+  // groupe est precede du nom du club en grand et centre, avec de l'espace
+  // avant/apres, pour le reperer d'un coup d'oeil en tournant les pages.
+  const groupes = [];
+  joueurs.forEach((j) => {
+    const dernier = groupes[groupes.length - 1];
+    if (dernier && dernier.club === j.club_nom) dernier.joueurs.push(j);
+    else groupes.push({ club: j.club_nom, joueurs: [j] });
+  });
+
+  groupes.forEach((groupe, index) => {
+    // Assez de place pour le nom du club + l'entete + au moins une ligne,
+    // sinon nouvelle page (evite un petit tableau de club coupe en deux).
+    if (doc.y > doc.page.height - doc.page.margins.bottom - 115) doc.addPage();
+    else if (index > 0) doc.moveDown(1);
+
+    doc.x = doc.page.margins.left;
+    doc.font('Helvetica-Bold').fontSize(13.5).fillColor('#1d4ed8').text(groupe.club || 'Sans club', { align: 'center', width: largeurPage });
+    doc.fillColor('black');
+    doc.moveDown(0.4);
+
+    // Chaque club forme son propre petit tableau (entete de colonnes
+    // repetee + cadre), plutot qu'une liste continue sous un entete unique —
+    // plus facile a distinguer visuellement club par club.
+    const yAvant = doc.y;
+    tableauSimple(doc, colonnes, groupe.joueurs, { afficherEntete: true });
+    const yApres = doc.y;
+    if (yApres > yAvant) {
+      doc.rect(doc.page.margins.left - 6, yAvant - 4, largeurPage + 12, yApres - yAvant - 6)
+        .strokeColor('#cbd5e1').lineWidth(0.75).stroke();
+      doc.strokeColor('black');
+    }
+  });
+
+  doc.end();
+}
+
+// --- 2. Feuilles de matchs de poule (norme du club, cf. template/feuille_de_match_poules.pdf) --
+// Grille dessinee "a la main" (rectangles + texte positionnes) plutot que le
+// flux automatique de pdfkit : necessaire pour reproduire fidelement la
+// feuille officielle (entete, tableau des joueurs, grille des rencontres
+// adaptee 3/4 joueurs avec cases grisees, lignes Victoires/Classement,
+// classement final, cadre juge-arbitre).
+
+// Dessine une cellule bordee (rectangle + texte centre verticalement),
+// eventuellement remplie d'une couleur de fond.
+function cellule(doc, texte, x, y, largeur, hauteur, options = {}) {
+  const { gras, fond, align = 'left', taille = 8.5 } = options;
+  if (fond) {
+    doc.rect(x, y, largeur, hauteur).fill(fond);
+  }
+  doc.rect(x, y, largeur, hauteur).strokeColor('black').lineWidth(0.75).stroke();
+  if (texte !== null && texte !== undefined && texte !== '') {
+    doc.fillColor('black').font(gras ? 'Helvetica-Bold' : 'Helvetica').fontSize(taille);
+    const hauteurTexte = doc.heightOfString(String(texte), { width: largeur - 6, align });
+    doc.text(String(texte), x + 3, y + Math.max(2, (hauteur - hauteurTexte) / 2), { width: largeur - 6, align });
+  }
+  doc.fillColor('black');
+}
+
+// Descripteur complet d'un joueur tel qu'affiche sur la feuille officielle :
+// "NOM Prenom Club Classement".
+function descripteurJoueur(j) {
+  return `${j.nom} ${j.prenom} ${j.club_nom || ''} ${j.classement}`.replace(/\s+/g, ' ').trim();
+}
+
+function dateFr(iso) {
+  if (!iso) return '';
+  const [annee, mois, jour] = iso.split('-');
+  if (!annee || !mois || !jour) return iso;
+  return `${jour}.${mois}.${annee}`;
+}
+
+function genererFeuillesPoules(res, tournoi, poules) {
+  const doc = demarrerDocument(res, `feuilles-poules-${tournoi.id}.pdf`);
+  const xGauche = doc.page.margins.left;
+  const largeurPage = doc.page.width - doc.page.margins.left - doc.page.margins.right;
+
+  poules.forEach((poule, indexPoule) => {
+    if (indexPoule > 0) doc.addPage();
+    const nombreJoueurs = poule.joueurs.length;
+    let y = doc.page.margins.top;
+
+    // --- Titre --------------------------------------------------------------
+    cellule(doc, null, xGauche, y, largeurPage, 22, { fond: 'black' });
+    doc.fillColor('white');
+    doc.font('Helvetica-Bold').fontSize(12).text('Individuels FSCF-AGR', xGauche, y + 5, { width: largeurPage, align: 'center' });
+    doc.fillColor('black');
+    y += 22 + 14;
+
+    // --- Bloc entete (Tour / Poule / Echelon, puis Date / Lieu / Categorie) --
+    const largeursEntete = [70, 88, 45, 145, 58, largeurPage - 70 - 88 - 45 - 145 - 58];
+    const ligneEntete = (cellules, yLigne) => {
+      let x = xGauche;
+      cellules.forEach((c, i) => {
+        cellule(doc, c.texte, x, yLigne, largeursEntete[i], 22, { gras: c.gras, fond: c.fond, align: c.align || 'left', taille: 9 });
+        x += largeursEntete[i];
+      });
+    };
+    ligneEntete(
+      [
+        { texte: 'Tour n°', gras: true, fond: '#d9d9d9' },
+        { texte: tournoi.phase_ordre, align: 'center' },
+        { texte: 'Poule', gras: true, fond: '#d9d9d9' },
+        { texte: `Poule ${poule.numero}`, align: 'center' },
+        { texte: 'Echelon', gras: true, fond: '#d9d9d9' },
+        { texte: tournoi.echelon, align: 'center' },
+      ],
+      y
+    );
+    y += 22;
+    ligneEntete(
+      [
+        { texte: 'Date', gras: true, fond: '#d9d9d9' },
+        { texte: dateFr(tournoi.phase_date), align: 'center' },
+        { texte: 'Lieu', gras: true, fond: '#d9d9d9' },
+        { texte: tournoi.phase_lieu, align: 'center' },
+        { texte: 'Catégorie', gras: true, fond: '#d9d9d9' },
+        { texte: tournoi.categorieLabel, align: 'center' },
+      ],
+      y
+    );
+    y += 22 + 18;
+
+    // --- Tableau des joueurs de la poule (N° / NOM Prenom, Association, Classement) --
+    const largeurNumero = 26;
+    cellule(doc, 'N°', xGauche, y, largeurNumero, 18, { gras: true, fond: '#d9d9d9', align: 'center' });
+    cellule(doc, 'NOM Prénom, Association, Classement', xGauche + largeurNumero, y, largeurPage - largeurNumero, 18, {
+      gras: true,
+      fond: '#d9d9d9',
+      align: 'center',
+    });
+    y += 18;
+    poule.joueurs.forEach((j) => {
+      cellule(doc, j.position, xGauche, y, largeurNumero, 20, { fond: '#d9d9d9', align: 'center' });
+      cellule(doc, descripteurJoueur(j), xGauche + largeurNumero, y, largeurPage - largeurNumero, 20, { align: 'center' });
+      y += 20;
+    });
+    y += 18;
+
+    // --- Grille des rencontres (adaptee au nombre de joueurs de la poule) ----
+    const positionDuJoueur = new Map(poule.joueurs.map((j) => [j.id, j.position]));
+    const joueurParId = new Map(poule.joueurs.map((j) => [j.id, j]));
+    const largeurTable = 32;
+    const largeurPartie = 16; // x2 sous-colonnes
+    const largeurJoueur = 138; // x2 sous-colonnes
+    const largeurPos = 18;
+    const largeurResultats = largeurPage - largeurTable - largeurPartie * 2 - largeurJoueur * 2 - largeurPos * nombreJoueurs;
+
+    let x = xGauche;
+    cellule(doc, 'Table', x, y, largeurTable, 24, { gras: true, fond: '#d9d9d9', align: 'center', taille: 7.5 });
+    x += largeurTable;
+    cellule(doc, 'Parties', x, y, largeurPartie * 2, 24, { gras: true, fond: '#d9d9d9', align: 'center', taille: 7.5 });
+    x += largeurPartie * 2;
+    cellule(doc, 'Joueurs', x, y, largeurJoueur * 2, 24, { gras: true, fond: '#d9d9d9', align: 'center' });
+    x += largeurJoueur * 2;
+    cellule(doc, 'Résultats', x, y, largeurResultats, 24, { gras: true, fond: '#d9d9d9', align: 'center' });
+    x += largeurResultats;
+    for (let p = 1; p <= nombreJoueurs; p += 1) {
+      cellule(doc, String(p), x, y, largeurPos, 24, { gras: true, fond: '#d9d9d9', align: 'center' });
+      x += largeurPos;
+    }
+    y += 24;
+
+    const hauteurLigneMatch = 24;
+    poule.matchs.forEach((m, indexMatch) => {
+      const posA = positionDuJoueur.get(m.joueur1_id);
+      const posB = positionDuJoueur.get(m.joueur2_id);
+      let xx = xGauche;
+
+      cellule(doc, indexMatch === 0 && poule.tables.length ? poule.tables.join(' et ') : '', xx, y, largeurTable, hauteurLigneMatch, {
+        align: 'center',
+        taille: 8,
+      });
+      xx += largeurTable;
+      cellule(doc, posA, xx, y, largeurPartie, hauteurLigneMatch, { align: 'center' });
+      xx += largeurPartie;
+      cellule(doc, posB, xx, y, largeurPartie, hauteurLigneMatch, { align: 'center' });
+      xx += largeurPartie;
+      cellule(doc, descripteurJoueur(joueurParId.get(m.joueur1_id)), xx, y, largeurJoueur, hauteurLigneMatch, { taille: 8 });
+      xx += largeurJoueur;
+      cellule(doc, descripteurJoueur(joueurParId.get(m.joueur2_id)), xx, y, largeurJoueur, hauteurLigneMatch, { taille: 8 });
+      xx += largeurJoueur;
+      cellule(doc, '', xx, y, largeurResultats, hauteurLigneMatch);
+      xx += largeurResultats;
+
+      for (let p = 1; p <= nombreJoueurs; p += 1) {
+        const concerne = p === posA || p === posB;
+        cellule(doc, '', xx, y, largeurPos, hauteurLigneMatch, { fond: concerne ? null : '#d9d9d9' });
+        xx += largeurPos;
+      }
+      y += hauteurLigneMatch;
+    });
+
+    // --- Total Victoires / Classement (a completer par le juge-arbitre) -----
+    const largeurLabelBas = largeurTable + largeurPartie * 2 + largeurJoueur * 2 + largeurResultats;
+    ['Total Victoires', 'Classement'].forEach((libelle) => {
+      cellule(doc, libelle, xGauche, y, largeurLabelBas, 20, { gras: true, fond: '#d9d9d9', align: 'center', taille: 8 });
+      let xp = xGauche + largeurLabelBas;
+      for (let p = 1; p <= nombreJoueurs; p += 1) {
+        cellule(doc, '', xp, y, largeurPos, 20);
+        xp += largeurPos;
+      }
+      y += 20;
+    });
+    y += 20;
+
+    // --- Classement final (a completer) + cadre juge-arbitre ----------------
+    const largeurClassementFinal = 220;
+    cellule(doc, null, xGauche, y, largeurClassementFinal, 16, { fond: 'black' });
+    doc.fillColor('white').font('Helvetica-Bold').fontSize(9).text('Classement Final', xGauche, y + 3.5, { width: largeurClassementFinal, align: 'center' });
+    doc.fillColor('black');
+    let yClassement = y + 16;
+    cellule(doc, 'N°', xGauche, yClassement, 26, 16, { gras: true, fond: '#d9d9d9', align: 'center', taille: 8 });
+    cellule(doc, 'Nom Prénom', xGauche + 26, yClassement, largeurClassementFinal - 26, 16, { gras: true, fond: '#d9d9d9', align: 'center', taille: 8 });
+    yClassement += 16;
+    for (let p = 1; p <= nombreJoueurs; p += 1) {
+      cellule(doc, p, xGauche, yClassement, 26, 16, { align: 'center' });
+      cellule(doc, '', xGauche + 26, yClassement, largeurClassementFinal - 26, 16);
+      yClassement += 16;
+    }
+
+    const xJugeArbitre = xGauche + largeurPage - 220;
+    const yJugeArbitre = y;
+    cellule(doc, 'NOM et Prénom du Juge-Arbitre', xJugeArbitre, yJugeArbitre, 220, 16, { gras: true, fond: '#d9d9d9', align: 'center', taille: 8 });
+    cellule(doc, '', xJugeArbitre, yJugeArbitre + 16, 220, 24);
+    cellule(doc, 'Signature', xJugeArbitre, yJugeArbitre + 40, 220, 16, { gras: true, fond: '#d9d9d9', align: 'center', taille: 8 });
+    cellule(doc, '', xJugeArbitre, yJugeArbitre + 56, 220, 40);
+  });
+
+  doc.end();
+}
+
+// Le tour 0 (avant-tour, s'il existe) ne compte pas dans le decompte
+// "Finale / Demi-finales / ..." des tours d'elimination directe.
+function nomTour(numero, totalToursElimination) {
+  if (numero === 0) return 'Avant-tour';
+  const restant = totalToursElimination - numero;
+  if (restant === 0) return 'Finale';
+  if (restant === 1) return 'Demi-finales';
+  if (restant === 2) return 'Quarts de finale';
+  return `Tour ${numero}`;
+}
+
+// Case d'un match dans l'arborescence dessinee : 2 lignes joueur (nom du
+// vainqueur en gras plutot qu'un marqueur textuel), separees par un filet.
+function dessinerCaseMatch(doc, x, yCentre, largeur, hauteur, m) {
+  const y = yCentre - hauteur / 2;
+  doc.rect(x, y, largeur, hauteur).strokeColor('#aaa').lineWidth(0.75).stroke();
+  doc.moveTo(x, yCentre).lineTo(x + largeur, yCentre).strokeColor('#ddd').stroke();
+
+  [1, 2].forEach((n) => {
+    const joueurId = n === 1 ? m.joueur1_id : m.joueur2_id;
+    const autreId = n === 1 ? m.joueur2_id : m.joueur1_id;
+    const nom = joueurId
+      ? `${n === 1 ? m.joueur1_nom : m.joueur2_nom} ${n === 1 ? m.joueur1_prenom : m.joueur2_prenom}`
+      : autreId
+        ? '—'
+        : 'En attente';
+    const estGagnant = Boolean(m.vainqueur_id && m.vainqueur_id === joueurId);
+    doc
+      .font(estGagnant ? 'Helvetica-Bold' : 'Helvetica')
+      .fontSize(7.5)
+      .fillColor('black')
+      .text(nom, x + 3, y + (n === 1 ? 2 : hauteur / 2 + 2), { width: largeur - 6, height: hauteur / 2 - 3, ellipsis: true });
+  });
+}
+
+// Connecteur "en U" classique entre deux cases d'un tour et la case du tour
+// suivant qu'elles alimentent (branche coudee, comme un vrai bracket imprime).
+function dessinerConnecteur(doc, xGauche, yA, yB, xDroite) {
+  const xMid = (xGauche + xDroite) / 2;
+  doc.strokeColor('#aaa').lineWidth(0.75);
+  doc.moveTo(xGauche, yA).lineTo(xMid, yA).stroke();
+  doc.moveTo(xGauche, yB).lineTo(xMid, yB).stroke();
+  doc.moveTo(xMid, yA).lineTo(xMid, yB).stroke();
+  doc.moveTo(xMid, (yA + yB) / 2).lineTo(xDroite, (yA + yB) / 2).stroke();
+}
+
+// Dessine l'arborescence complete d'un tableau (Haut ou Bas) sur une page
+// dediee au format paysage (plus de place en largeur pour les colonnes de
+// tours, et en hauteur pour un 1er tour a 16 matchs) — demande explicite :
+// une vue "en arbre" du tableau, en plus de la liste textuelle.
+function dessinerArborescence(doc, titre, tours) {
+  const tourAvant = tours.find((t) => t.numero === 0);
+  const toursElimination = tours.filter((t) => t.numero >= 1).sort((a, b) => a.numero - b.numero);
+  if (!toursElimination.length) return;
+
+  doc.addPage({ size: 'A4', layout: 'landscape', margin: 30 });
+  doc.font('Helvetica-Bold').fontSize(13).fillColor('#1d4ed8').text(titre);
+  doc.fillColor('black');
+  doc.moveDown(0.3);
+
+  const margeGauche = doc.page.margins.left;
+  const largeurDispo = doc.page.width - doc.page.margins.left - doc.page.margins.right;
+  const yDepart = doc.y + 4;
+  const hauteurDispo = doc.page.height - doc.page.margins.bottom - yDepart;
+
+  const hauteurCase = 24;
+  const decalageAvantTour = tourAvant ? 1 : 0;
+  const nbColonnes = toursElimination.length + decalageAvantTour;
+  const largeurColonne = largeurDispo / nbColonnes;
+  const largeurCase = Math.min(largeurColonne - 16, 130);
+
+  const tour1 = toursElimination[0];
+  const nbMatchsTour1 = tour1.matchs.length;
+  const espacement = hauteurDispo / nbMatchsTour1;
+
+  // Positions verticales (centre de case) du 1er tour, reparties
+  // uniformement — conservees a part pour pouvoir aligner l'avant-tour
+  // dessus une fois les tours suivants traites.
+  const positionsTour1 = new Map();
+  tour1.matchs
+    .slice()
+    .sort((a, b) => a.position_dans_tour - b.position_dans_tour)
+    .forEach((m, i) => {
+      positionsTour1.set(m.position_dans_tour, yDepart + espacement * i + espacement / 2);
+    });
+
+  let positionsCourantes = positionsTour1;
+  toursElimination.forEach((tour, indexTour) => {
+    const x = margeGauche + largeurColonne * (indexTour + decalageAvantTour);
+    const positionsSuivantes = new Map();
+    tour.matchs
+      .slice()
+      .sort((a, b) => a.position_dans_tour - b.position_dans_tour)
+      .forEach((m) => {
+        let yCentre;
+        if (indexTour === 0) {
+          yCentre = positionsCourantes.get(m.position_dans_tour);
+        } else {
+          const yA = positionsCourantes.get(2 * m.position_dans_tour - 1);
+          const yB = positionsCourantes.get(2 * m.position_dans_tour);
+          yCentre = (yA + yB) / 2;
+          dessinerConnecteur(doc, x - (largeurColonne - largeurCase), yA, yB, x);
+        }
+        dessinerCaseMatch(doc, x, yCentre, largeurCase, hauteurCase, m);
+        positionsSuivantes.set(m.position_dans_tour, yCentre);
+      });
+    positionsCourantes = positionsSuivantes;
+  });
+
+  // Avant-tour : une case par match preliminaire, alignee verticalement sur
+  // la case du 1er tour qu'elle alimente (slot_cible), avec une ligne de
+  // connexion — les matchs du 1er tour sans avant-tour n'ont simplement
+  // aucune case en face.
+  if (tourAvant) {
+    const xAT = margeGauche;
+    const xTour1 = margeGauche + largeurColonne * decalageAvantTour;
+    tourAvant.matchs.forEach((mAT) => {
+      const m1 = tour1.matchs.find((m) => m.slot_a === mAT.slot_cible || m.slot_b === mAT.slot_cible);
+      if (!m1) return;
+      const yCentre = positionsTour1.get(m1.position_dans_tour);
+      dessinerConnecteur(doc, xAT + largeurCase, yCentre, yCentre, xTour1);
+      dessinerCaseMatch(doc, xAT, yCentre, largeurCase, hauteurCase, mAT);
+    });
+  }
+
+  // Libelles des tours en tete de colonne.
+  const totalToursElimination = toursElimination.length;
+  doc.font('Helvetica-Bold').fontSize(8).fillColor('#555');
+  if (tourAvant) doc.text('Avant-tour', margeGauche, yDepart - 12, { width: largeurCase, align: 'center' });
+  toursElimination.forEach((tour, indexTour) => {
+    const x = margeGauche + largeurColonne * (indexTour + decalageAvantTour);
+    doc.text(nomTour(tour.numero, totalToursElimination), x, yDepart - 12, { width: largeurCase, align: 'center' });
+  });
+  doc.fillColor('black');
+}
+
+// --- 3. Tableaux finaux Haut/Bas (liste par tour + arborescence, imprimable) --
+// haut/bas sont chacun optionnels : permet d'imprimer les deux tableaux
+// separement (cf. routes/documents.js) ou ensemble (page separee pour
+// chacun) selon ce qui est fourni. Chaque tableau fourni produit : 1) la
+// liste textuelle par tour (facile a lire/annoter match par match), avec
+// l'entete general en tete de la toute premiere page ; 2) l'arbre complet
+// (vue d'ensemble) sur sa propre page paysage. Liste avant arbre et entete
+// fusionnee dans la 1ere page (plutot qu'une page de garde separee) : 2
+// pages par tableau au lieu de 3 — moins de papier a l'impression.
+function genererTableauxPdf(res, tournoi, { haut, bas }) {
+  const doc = demarrerDocument(res, `tableaux-${tournoi.id}.pdf`);
+  let enteteGeneraleEcrite = false;
+
+  function ecrireBracket(titre, tours) {
+    if (!enteteGeneraleEcrite) {
+      entete(doc, 'Tableaux finaux', `${tournoi.competition_nom} — ${tournoi.phase_nom} — ${tournoi.categorie_nom}`);
+      enteteGeneraleEcrite = true;
+    } else {
+      doc.addPage();
+    }
+
+    doc.font('Helvetica-Bold').fontSize(13).fillColor('#1d4ed8').text(titre);
+    doc.fillColor('black');
+    doc.moveDown(0.4);
+
+    const totalToursElimination = tours.filter((t) => t.numero >= 1).length;
+    tours.forEach((tour) => {
+      doc.font('Helvetica-Bold').fontSize(11).text(nomTour(tour.numero, totalToursElimination));
+      doc.moveDown(0.2);
+      doc.font('Helvetica').fontSize(10.5);
+      tour.matchs.forEach((m) => {
+        const estGagnant = (id) => Boolean(m.vainqueur_id && m.vainqueur_id === id);
+        const nom1 = m.joueur1_id ? `${m.joueur1_nom} ${m.joueur1_prenom}` : 'En attente';
+        const nom2 = m.joueur2_id ? `${m.joueur2_nom} ${m.joueur2_prenom}` : 'En attente';
+        doc.font(estGagnant(m.joueur1_id) ? 'Helvetica-Bold' : 'Helvetica').text(nom1, { continued: true });
+        doc.font('Helvetica').text('  vs  ', { continued: true });
+        doc.font(estGagnant(m.joueur2_id) ? 'Helvetica-Bold' : 'Helvetica').text(nom2);
+        doc.moveDown(0.3);
+      });
+      doc.moveDown(0.5);
+    });
+  }
+
+  function ecrireTableauComplet(titre, tours) {
+    ecrireBracket(titre, tours);
+    // dessinerArborescence demarre elle-meme une nouvelle page (paysage).
+    dessinerArborescence(doc, `${titre} — arborescence`, tours);
+  }
+
+  if (haut) ecrireTableauComplet('Tableau Haut (1ers / 2èmes)', haut);
+  if (bas) ecrireTableauComplet('Tableau Bas (3èmes / 4èmes)', bas);
+
+  doc.end();
+}
+
+// --- 4. Classement (masculin / feminin uniquement, pas de general) -----------
+// Chaque sexe a son propre bareme de points (100 au 1er homme ET a la 1ere
+// femme, 99 aux 2emes, etc.) — cf. pointsService.calculerClassementTournoi.
+function genererClassementPdf(res, tournoi, classementHommes, classementFemmes, classementCumuleHommes, classementCumuleFemmes) {
+  const doc = demarrerDocument(res, `classement-${tournoi.id}.pdf`);
+  entete(doc, 'Classement', `${tournoi.competition_nom} — ${tournoi.phase_nom} — ${tournoi.categorie_nom}`);
+
+  function ecrireListe(titre, liste) {
+    const lignes = liste.map((c) => ({
+      rang: c.rang !== null ? c.rang : '—',
+      joueur: `${c.joueur.nom} ${c.joueur.prenom}${!c.present ? ' (absent)' : ''}`,
+      points: c.points,
+    }));
+    doc.font('Helvetica-Bold').fontSize(12).text(titre);
+    doc.moveDown(0.3);
+    tableauSimple(
+      doc,
+      [
+        { titre: 'Rang', champ: 'rang', largeur: 50 },
+        { titre: 'Joueur', champ: 'joueur', largeur: 260 },
+        { titre: 'Points', champ: 'points', largeur: 60 },
+      ],
+      lignes
+    );
+    doc.moveDown(0.6);
+  }
+
+  ecrireListe('Classement masculin', classementHommes);
+  ecrireListe('Classement féminin', classementFemmes);
+
+  if (classementCumuleHommes && classementCumuleFemmes) {
+    // Nouvelle page seulement si la suite ne tient vraiment plus (entete +
+    // au moins une ligne) — pas systematiquement, pour limiter le nombre de
+    // pages a l'impression.
+    if (doc.y > doc.page.height - doc.page.margins.bottom - 90) doc.addPage();
+    doc.font('Helvetica-Bold').fontSize(13).fillColor('#1d4ed8').text('Classement cumulé — 1er + 2nd tour');
+    doc.fillColor('black');
+    doc.moveDown(0.4);
+
+    function ecrireListeCumule(titre, liste) {
+      const lignes = liste.map((c) => ({
+        rang: c.rang,
+        joueur: `${c.joueur.nom} ${c.joueur.prenom}`,
+        detail: c.details.map((d) => `${d.phaseNom}: ${d.points}`).join(' + '),
+        total: c.total,
+      }));
+      doc.font('Helvetica-Bold').fontSize(12).text(titre);
+      doc.moveDown(0.3);
+      tableauSimple(
+        doc,
+        [
+          { titre: 'Rang', champ: 'rang', largeur: 40 },
+          { titre: 'Joueur', champ: 'joueur', largeur: 160 },
+          { titre: 'Détail', champ: 'detail', largeur: 180 },
+          { titre: 'Total', champ: 'total', largeur: 50 },
+        ],
+        lignes
+      );
+      doc.moveDown(0.6);
+    }
+
+    ecrireListeCumule('Masculin', classementCumuleHommes);
+    ecrireListeCumule('Féminin', classementCumuleFemmes);
+  }
+
+  doc.end();
+}
+
+module.exports = {
+  genererListeEmargement,
+  genererFeuillesPoules,
+  genererTableauxPdf,
+  genererClassementPdf,
+  nomTour,
+};
