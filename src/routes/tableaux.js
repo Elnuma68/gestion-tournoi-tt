@@ -111,12 +111,12 @@ router.get('/:tournoiId/fragment', (req, res) => {
 router.post('/:tournoiId/generer', (req, res) => {
   const tournoiId = Number(req.params.tournoiId);
   const tournoi = tournoisDb.obtenirTournoi(tournoiId);
-  if (!tournoi) return res.status(404).render('erreur', { message: 'Tournoi introuvable.' });
+  if (!tournoi) return res.render('erreur', { message: 'Tournoi introuvable.', cheminActuel: req.path });
 
   const resultatsPoules = calculerResultatsPoules(tournoiId);
   const toutesPoulesTerminees = resultatsPoules.length > 0 && resultatsPoules.every((p) => p.pouleComplete);
   if (!toutesPoulesTerminees) {
-    return res.status(400).render('erreur', { message: 'Toutes les poules doivent être terminées avant de générer les tableaux finaux.' });
+    return res.render('erreur', { message: 'Toutes les poules doivent être terminées avant de générer les tableaux finaux.', cheminActuel: req.path });
   }
 
   let haut;
@@ -124,7 +124,7 @@ router.post('/:tournoiId/generer', (req, res) => {
   try {
     ({ haut, bas } = sortieService.genererTableauxHautBas(resultatsPoules));
   } catch (erreur) {
-    return res.status(400).render('erreur', { message: erreur.message });
+    return res.render('erreur', { message: erreur.message, cheminActuel: req.path });
   }
 
   function persister(typeBracket, placement) {
@@ -161,7 +161,7 @@ router.post('/:tournoiId/generer', (req, res) => {
 router.post('/:tournoiId/matchs/:matchId/gagnant', (req, res) => {
   const gagnant = req.body.gagnant; // 'joueur1' | 'joueur2'
   if (gagnant !== 'joueur1' && gagnant !== 'joueur2') {
-    return res.status(400).render('erreur', { message: 'Requete invalide : vainqueur non precise.' });
+    return res.render('erreur', { message: 'Requete invalide : vainqueur non precise.', cheminActuel: req.path });
   }
   const score1 = gagnant === 'joueur1' ? 1 : 0;
   const score2 = gagnant === 'joueur2' ? 1 : 0;

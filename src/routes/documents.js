@@ -43,7 +43,7 @@ function formaterEchelon(tournoi) {
 function chargerTournoi(req, res) {
   const tournoi = tournoisDb.obtenirTournoi(req.params.tournoiId);
   if (!tournoi) {
-    res.status(404).render('erreur', { message: 'Tournoi introuvable.' });
+    res.render('erreur', { message: 'Tournoi introuvable.', cheminActuel: req.path });
     return null;
   }
   return tournoi;
@@ -108,7 +108,7 @@ router.get('/tableau/:tournoiId', (req, res) => {
   const tournoi = chargerTournoi(req, res);
   if (!tournoi) return;
   const tableauHaut = tableauxDb.obtenirTableau(tournoi.id, 'haut');
-  if (!tableauHaut) return res.status(400).render('erreur', { message: 'Les tableaux finaux n\'ont pas encore été générés.' });
+  if (!tableauHaut) return res.render('erreur', { message: 'Les tableaux finaux n\'ont pas encore été générés.', cheminActuel: req.path });
   const tableauBas = tableauxDb.obtenirTableau(tournoi.id, 'bas');
 
   pdfService.genererTableauxPdf(res, tournoi, {
@@ -122,7 +122,7 @@ router.get('/tableau/:tournoiId/haut', (req, res) => {
   const tournoi = chargerTournoi(req, res);
   if (!tournoi) return;
   const tableauHaut = tableauxDb.obtenirTableau(tournoi.id, 'haut');
-  if (!tableauHaut) return res.status(400).render('erreur', { message: 'Le tableau Haut n\'a pas encore été généré.' });
+  if (!tableauHaut) return res.render('erreur', { message: 'Le tableau Haut n\'a pas encore été généré.', cheminActuel: req.path });
 
   pdfService.genererTableauxPdf(res, tournoi, { haut: construireTours(tableauHaut), bas: null });
 });
@@ -132,7 +132,7 @@ router.get('/tableau/:tournoiId/bas', (req, res) => {
   const tournoi = chargerTournoi(req, res);
   if (!tournoi) return;
   const tableauBas = tableauxDb.obtenirTableau(tournoi.id, 'bas');
-  if (!tableauBas) return res.status(400).render('erreur', { message: 'Le tableau Bas n\'a pas encore été généré (poules de 3 uniquement, ou pas encore généré).' });
+  if (!tableauBas) return res.render('erreur', { message: 'Le tableau Bas n\'a pas encore été généré (poules de 3 uniquement, ou pas encore généré).', cheminActuel: req.path });
 
   pdfService.genererTableauxPdf(res, tournoi, { haut: null, bas: construireTours(tableauBas) });
 });

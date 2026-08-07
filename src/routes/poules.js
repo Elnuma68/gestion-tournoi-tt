@@ -91,7 +91,7 @@ router.get('/', (req, res) => {
 router.post('/:tournoiId/generer', (req, res) => {
   const tournoiId = Number(req.params.tournoiId);
   const tournoi = tournoisDb.obtenirTournoi(tournoiId);
-  if (!tournoi) return res.status(404).render('erreur', { message: 'Tournoi introuvable.' });
+  if (!tournoi) return res.render('erreur', { message: 'Tournoi introuvable.', cheminActuel: req.path });
 
   const presents = presencesDb.listerJoueursPresents(tournoiId, tournoi.competition_id, tournoi.categorie_id);
   // Priorite au nombre personnalise s'il est renseigne, sinon la repartition
@@ -146,8 +146,9 @@ router.post('/:tournoiId/valider', (req, res) => {
 
   const { pret } = redistributionService.verifierPretPourValidation(poules);
   if (!pret) {
-    return res.status(400).render('erreur', {
+    return res.render('erreur', {
       message: 'Certaines poules ne contiennent pas 3 ou 4 joueurs. Corrigez la répartition avant de valider.',
+      cheminActuel: req.path,
     });
   }
 
@@ -169,7 +170,7 @@ router.post('/:tournoiId/valider', (req, res) => {
 router.get('/:tournoiId/resultats', (req, res) => {
   const tournoiId = Number(req.params.tournoiId);
   const tournoi = tournoisDb.obtenirTournoi(tournoiId);
-  if (!tournoi) return res.status(404).render('erreur', { message: 'Tournoi introuvable.' });
+  if (!tournoi) return res.render('erreur', { message: 'Tournoi introuvable.', cheminActuel: req.path });
 
   // Autres categories du meme tour x groupe (meme categorie_type), pour
   // permettre de changer de categorie sans repasser par /poules — derive du
@@ -236,7 +237,14 @@ router.get('/:tournoiId/resultats/poule/:pouleId/fragment', (req, res) => {
 router.post('/:tournoiId/rang', (req, res) => {
   const tournoiId = Number(req.params.tournoiId);
   if (tableauxDb.tournoiAUneEliminationJouee(tournoiId)) {
-    return res.status(403).send('Le tableau final a deja commence : le classement des poules ne peut plus etre modifie.');
+    // Pas de page d'erreur ici : cette route est ciblee par un echange
+    // htmx surgical (une seule carte de poule, cf. carte_poule_resultats.ejs)
+    // qui ne trouverait rien a extraire d'une page d'erreur generique. On
+    // redirige plutot vers la page resultats normale — les boutons de rang y
+    // sont deja rendus desactives des que verrouille est vrai, donc l'etat
+    // affiche apres coup est correct sans avoir besoin d'un message dedie
+    // (cas rare : la page etait ouverte avant que le tableau final ne demarre).
+    return res.redirect(`/poules/${tournoiId}/resultats`);
   }
 
   const pouleId = Number(req.body.pouleId);

@@ -65,10 +65,13 @@ app.use('/resultats', require('./src/routes/resultats'));
 app.use('/documents', require('./src/routes/documents'));
 app.use('/aide', require('./src/routes/aide'));
 
-// Page d'erreur generique (FR)
+// Page d'erreur generique (FR). Pas de code HTTP d'erreur volontairement :
+// htmx n'echange le contenu que sur une reponse 2xx/3xx par defaut, un code
+// 4xx/5xx ne s'afficherait jamais (silencieux) — sans navigateur/outil
+// externe consommant ces codes, ce choix est sans risque.
 app.use((err, req, res, next) => {
   console.error(err);
-  res.status(500).render('erreur', { message: err.message });
+  res.render('erreur', { message: err.message, cheminActuel: req.path });
 });
 
 app.listen(PORT, () => {
