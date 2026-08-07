@@ -1,8 +1,11 @@
 <%
 // Fragment de /tables (avertissements + liste "prets a demarrer" + grille
-// des 16 tables) — reutilise par la page complete ET par la route
-// GET /tables/fragment (rafraichissement AJAX apres un clic, cf.
-// public/js/tables.js, meme principe que /tableaux/:id/fragment).
+// des 16 tables). Tous ses formulaires ciblent #tables-fragment en htmx
+// (echange chirurgical, ne recharge pas toute la page) — y compris ceux qui
+// pointent vers des routes du fichier tableaux.js (demarrer/retirer un match
+// de tableau depuis ici plutot que depuis /tableaux) : cible differente de
+// case_match_tableau.ejs (#brackets-<id>), meme URL d'action, sans lien entre
+// les deux.
 // Attend : avertissements, poulesNonAffectees, matchsPretsSansTable,
 // tablesLibres, grille.
 %>
@@ -35,7 +38,8 @@
                 <span class="sous-titre" style="font-size:0.75rem">(<%= p.taille_poule %> joueurs)</span>
               </div>
               <% if (tablesLibres.length) { %>
-                <form method="post" action="/tables/assigner">
+                <form method="post" action="/tables/assigner"
+                      hx-post="/tables/assigner" hx-target="#tables-fragment" hx-select="#tables-fragment" hx-swap="outerHTML">
                   <input type="hidden" name="tournoiId" value="<%= p.tournoi_id %>">
                   <input type="hidden" name="pouleId" value="<%= p.id %>">
                   <button class="bouton petit" type="submit">▶ Démarrer</button>
@@ -56,7 +60,8 @@
                 <span class="sous-titre" style="font-size:0.75rem"><%= m.joueur1_nom %> <%= m.joueur1_prenom %> vs <%= m.joueur2_nom %> <%= m.joueur2_prenom %></span>
               </div>
               <% if (tablesLibres.length) { %>
-                <form method="post" action="/tableaux/<%= m.tournoi_id %>/matchs/<%= m.id %>/table">
+                <form method="post" action="/tableaux/<%= m.tournoi_id %>/matchs/<%= m.id %>/table"
+                      hx-post="/tableaux/<%= m.tournoi_id %>/matchs/<%= m.id %>/table" hx-target="#tables-fragment" hx-select="#tables-fragment" hx-swap="outerHTML">
                   <button class="bouton petit" type="submit">▶ Démarrer</button>
                 </form>
               <% } %>
@@ -94,7 +99,8 @@
                     <%= p.joueurs.map(function(j) { return j.nom + ' ' + j.prenom; }).join(', ') %>
                   </div>
                 </div>
-                <form method="post" action="/tables/<%= p.id %>/retirer">
+                <form method="post" action="/tables/<%= p.id %>/retirer"
+                      hx-post="/tables/<%= p.id %>/retirer" hx-target="#tables-fragment" hx-select="#tables-fragment" hx-swap="outerHTML">
                   <button class="bouton petit danger" type="submit" title="Retirer cette table">✕</button>
                 </form>
               </div>
@@ -110,12 +116,14 @@
                     <%= m.joueur1_nom %> <%= m.joueur1_prenom %> vs <%= m.joueur2_nom %> <%= m.joueur2_prenom %>
                   </div>
                 </div>
-                <form method="post" action="/tableaux/<%= m.tournoi_id %>/matchs/<%= m.id %>/table/retirer">
+                <form method="post" action="/tableaux/<%= m.tournoi_id %>/matchs/<%= m.id %>/table/retirer"
+                      hx-post="/tableaux/<%= m.tournoi_id %>/matchs/<%= m.id %>/table/retirer" hx-target="#tables-fragment" hx-select="#tables-fragment" hx-swap="outerHTML">
                   <button class="bouton petit danger" type="submit" title="Retirer cette table">✕</button>
                 </form>
               </div>
             <% }) %>
-            <form method="post" action="/tables/assigner" style="margin-top:0.3rem">
+            <form method="post" action="/tables/assigner" style="margin-top:0.3rem"
+                  hx-post="/tables/assigner" hx-target="#tables-fragment" hx-select="#tables-fragment" hx-swap="outerHTML">
               <input type="hidden" name="numeroTable" value="<%= t.numero %>">
               <select name="pouleId" style="font-size:0.75rem; width:100%" onchange="this.form.tournoiId.value=this.selectedOptions[0].dataset.tournoi">
                 <option value="">+ ajouter une poule ici…</option>
