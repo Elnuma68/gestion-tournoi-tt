@@ -90,6 +90,13 @@ function definirPresence(tournoiId, joueurId, present) {
   ).run(tournoiId, joueurId, present ? 1 : 0);
 }
 
+// Marque plusieurs joueurs presents en une seule transaction (bouton "Tout
+// marquer present", cf. routes/emargement.js) — evite une ecriture separee
+// par joueur au clic.
+const definirPresenceMasse = db.transaction((tournoiId, joueurIds) => {
+  joueurIds.forEach((joueurId) => definirPresence(tournoiId, joueurId, true));
+});
+
 // Taguer un joueur "potentiellement absent" ne doit JAMAIS le sortir du
 // comptage des presents : c'est un simple avertissement pose en amont, le
 // joueur reste tire au sort et visible dans sa poule (juste distingue par une
@@ -162,6 +169,7 @@ module.exports = {
   listerPresencesTournoiParClub,
   listerPresencesPhase,
   definirPresence,
+  definirPresenceMasse,
   definirPotentiellementAbsent,
   definirAbsent,
   obtenirPresenceJoueur,

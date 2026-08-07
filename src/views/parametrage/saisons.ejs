@@ -9,7 +9,8 @@
     reportés d'office au 2nd) et un tournoi par catégorie (8 catégories × 2 phases = 16 tournois).
     Seuls la date et le lieu de chaque tour changent d'une saison à l'autre — le 1er tour et le 2nd tour n'ont
     généralement pas lieu au même endroit.</p>
-  <form class="formulaire" method="post" action="/parametrage/saisons">
+  <form class="formulaire" method="post" action="/parametrage/saisons"
+        hx-post="/parametrage/saisons" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML" hx-push-url="true">
     <div class="champ">
       <label for="anneeDebut">Année de début (saison = 01/09/AAAA au 31/08/AAAA+1)</label>
       <input type="number" id="anneeDebut" name="anneeDebut" value="<%= anneeSuivante %>" required>

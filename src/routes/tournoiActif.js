@@ -34,8 +34,8 @@ router.get('/', (req, res) => {
 
 router.post('/:phaseId/:groupe', (req, res) => {
   const phase = phasesDb.obtenirPhaseDetaillee(req.params.phaseId);
-  if (!phase) return res.status(404).render('erreur', { message: 'Tour introuvable.' });
-  if (!LIBELLE_GROUPE[req.params.groupe]) return res.status(400).render('erreur', { message: 'Groupe invalide.' });
+  if (!phase) return res.render('erreur', { message: 'Tour introuvable.', cheminActuel: req.path });
+  if (!LIBELLE_GROUPE[req.params.groupe]) return res.render('erreur', { message: 'Groupe invalide.', cheminActuel: req.path });
 
   res.cookie('phaseActifId', String(phase.id), COOKIE_OPTIONS);
   res.cookie('groupeActif', req.params.groupe, COOKIE_OPTIONS);

@@ -6,6 +6,7 @@
 // les en-têtes, crée le document, le remplit puis le termine.
 // ============================================================================
 
+const fs = require('fs');
 const PDFDocument = require('pdfkit');
 
 function demarrerDocument(res, nomFichier) {
@@ -521,8 +522,12 @@ function genererTableauxPdf(res, tournoi, { haut, bas }) {
 // --- 4. Classement (masculin / feminin uniquement, pas de general) -----------
 // Chaque sexe a son propre bareme de points (100 au 1er homme ET a la 1ere
 // femme, 99 aux 2emes, etc.) — cf. pointsService.calculerClassementTournoi.
-function genererClassementPdf(res, tournoi, classementHommes, classementFemmes, classementCumuleHommes, classementCumuleFemmes) {
-  const doc = demarrerDocument(res, `classement-${tournoi.id}.pdf`);
+// Remplit un document PDF deja cree (doc) avec le contenu du classement —
+// separee de genererClassementPdf pour etre reutilisable que la destination
+// soit une reponse HTTP (telechargement depuis /documents) ou un fichier sur
+// disque (export groupe vers le dossier de restitution, cf.
+// genererClassementPdfVersFichier ci-dessous).
+function remplirClassementPdf(doc, tournoi, classementHommes, classementFemmes, classementCumuleHommes, classementCumuleFemmes) {
   entete(doc, 'Classement', `${tournoi.competition_nom} — ${tournoi.phase_nom} — ${tournoi.categorie_nom}`);
 
   function ecrireListe(titre, liste) {
@@ -582,8 +587,29 @@ function genererClassementPdf(res, tournoi, classementHommes, classementFemmes, 
     ecrireListeCumule('Masculin', classementCumuleHommes);
     ecrireListeCumule('Féminin', classementCumuleFemmes);
   }
+}
 
+function genererClassementPdf(res, tournoi, classementHommes, classementFemmes, classementCumuleHommes, classementCumuleFemmes) {
+  const doc = demarrerDocument(res, `classement-${tournoi.id}.pdf`);
+  remplirClassementPdf(doc, tournoi, classementHommes, classementFemmes, classementCumuleHommes, classementCumuleFemmes);
   doc.end();
+}
+
+// Variante fichier (pas de reponse HTTP) — utilisee par l'export groupe des
+// classements vers le dossier de restitution (cf. routes/documents.js,
+// POST /export-tout). L'ecriture sur disque etant asynchrone, on attend la
+// fin effective du flux avant de resoudre, pour que l'appelant sache que le
+// fichier est bien complet avant de passer a la categorie suivante.
+function genererClassementPdfVersFichier(cheminFichier, tournoi, classementHommes, classementFemmes, classementCumuleHommes, classementCumuleFemmes) {
+  return new Promise((resolve, reject) => {
+    const doc = new PDFDocument({ size: 'A4', margin: 40 });
+    const flux = fs.createWriteStream(cheminFichier);
+    flux.on('finish', resolve);
+    flux.on('error', reject);
+    doc.pipe(flux);
+    remplirClassementPdf(doc, tournoi, classementHommes, classementFemmes, classementCumuleHommes, classementCumuleFemmes);
+    doc.end();
+  });
 }
 
 module.exports = {
@@ -591,5 +617,6 @@ module.exports = {
   genererFeuillesPoules,
   genererTableauxPdf,
   genererClassementPdf,
+  genererClassementPdfVersFichier,
   nomTour,
 };

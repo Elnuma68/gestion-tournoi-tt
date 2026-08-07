@@ -23,7 +23,8 @@
     </div>
   <% } %>
 
-  <form class="formulaire" method="post" action="/joueurs/import" enctype="multipart/form-data">
+  <form class="formulaire" method="post" action="/joueurs/import" enctype="multipart/form-data"
+        hx-post="/joueurs/import" hx-encoding="multipart/form-data" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML" hx-push-url="true">
     <div class="champ">
       <label for="fichier">Fichier (.xlsx, .xls ou .csv)</label>
       <input type="file" id="fichier" name="fichier" accept=".xlsx,.xls,.csv" required>

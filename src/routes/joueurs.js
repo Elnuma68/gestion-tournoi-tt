@@ -458,7 +458,7 @@ router.post('/desinscriptions/masse', (req, res) => {
 
 router.get('/:id/modifier', (req, res) => {
   const joueur = joueursDb.obtenirJoueur(req.params.id);
-  if (!joueur) return res.status(404).render('erreur', { message: 'Joueur introuvable.' });
+  if (!joueur) return res.render('erreur', { message: 'Joueur introuvable.', cheminActuel: req.path });
   const clubs = clubsDb.listerClubs();
   res.render('joueurs/formulaire', { titre: 'Modifier un joueur', cheminActuel: req.path, joueur, clubs, classementsValides: CLASSEMENTS_VALIDES, erreur: null });
 });
@@ -468,7 +468,7 @@ router.post('/:id', (req, res) => {
   const numeroLicenceNettoye = (numeroLicence || '').trim();
   const clubs = clubsDb.listerClubs();
   const joueurExistant = joueursDb.obtenirJoueur(req.params.id);
-  if (!joueurExistant) return res.status(404).render('erreur', { message: 'Joueur introuvable.' });
+  if (!joueurExistant) return res.render('erreur', { message: 'Joueur introuvable.', cheminActuel: req.path });
 
   if (!numeroLicenceNettoye) {
     return res.render('joueurs/formulaire', {

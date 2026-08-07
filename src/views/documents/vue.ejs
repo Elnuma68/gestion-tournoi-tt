@@ -2,6 +2,16 @@
 
 <h1>Documents PDF</h1>
 
+<% if (phaseActif && groupeActif) { %>
+  <div class="carte">
+    <h2>Export groupé</h2>
+    <p class="sous-titre">Génère le classement de toutes les catégories du tournoi actif (<%= phaseActif.nom %> — <%= groupeActif === 'jeunes' ? 'Jeunes' : 'Adultes' %>) et l'enregistre dans le dossier <code>restitution</code>, à côté de l'application.</p>
+    <form method="post" action="/documents/export-tout">
+      <button class="bouton" type="submit">📦 Exporter tous les résultats de ce tour</button>
+    </form>
+  </div>
+<% } %>
+
 <% if (!tournoisDisponibles.length) { %>
   <div class="carte info-en-construction">Aucun tournoi créé pour le moment. Rendez-vous dans le <a href="/parametrage">paramétrage</a>.</div>
 <% } else { %>

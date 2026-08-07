@@ -76,7 +76,7 @@ router.post('/:clubId/engagements', (req, res) => {
 
 router.get('/engagements/:clubId/:phaseId/telecharger', (req, res) => {
   const engagement = engagementsClubsDb.obtenirEngagement(req.params.clubId, req.params.phaseId);
-  if (!engagement) return res.status(404).render('erreur', { message: 'Document introuvable.' });
+  if (!engagement) return res.render('erreur', { message: 'Document introuvable.', cheminActuel: req.path });
   res.download(engagementsClubsService.cheminComplet(req.params.clubId, engagement.nom_fichier_stocke), engagement.nom_fichier_original);
 });
 

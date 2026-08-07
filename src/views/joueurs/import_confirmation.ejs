@@ -28,14 +28,17 @@
   </table>
 
   <div class="barre-actions">
-    <form method="post" action="/joueurs/import/confirmer" onsubmit="return confirm('Confirmer la suppression de ces joueurs ?');">
+    <form method="post" action="/joueurs/import/confirmer"
+          hx-post="/joueurs/import/confirmer" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML" hx-push-url="true"
+          onsubmit="return confirm('Confirmer la suppression de ces joueurs ?');">
       <input type="hidden" name="jeton" value="<%= jeton %>">
       <input type="hidden" name="supprimer" value="oui">
       <button class="bouton danger" type="submit">
         Confirmer la suppression de ces <%= aSupprimer.length %> joueur(s)
       </button>
     </form>
-    <form method="post" action="/joueurs/import/confirmer">
+    <form method="post" action="/joueurs/import/confirmer"
+          hx-post="/joueurs/import/confirmer" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML" hx-push-url="true">
       <input type="hidden" name="jeton" value="<%= jeton %>">
       <input type="hidden" name="supprimer" value="non">
       <button class="bouton secondaire" type="submit">Conserver ces joueurs (ne rien supprimer)</button>

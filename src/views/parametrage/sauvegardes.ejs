@@ -5,7 +5,8 @@
 <div class="carte">
   <div class="barre-actions">
     <h2 style="margin:0">Sauvegardes de la base de données</h2>
-    <form method="post" action="/parametrage/sauvegardes">
+    <form method="post" action="/parametrage/sauvegardes"
+          hx-post="/parametrage/sauvegardes" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML" hx-push-url="true">
       <button class="bouton succes" type="submit">💾 Créer une sauvegarde maintenant</button>
     </form>
   </div>
@@ -23,11 +24,14 @@
             <td><%= new Date(s.dateCreation).toLocaleString('fr-FR') %></td>
             <td><%= (s.tailleOctets / 1024).toFixed(0) %> Ko</td>
             <td style="white-space:nowrap">
+              <%# Volontairement SANS attributs htmx : le processus s'arrete (process.exit) apres reponse, incompatible avec un echange en page. %>
               <form method="post" action="/parametrage/sauvegardes/<%= encodeURIComponent(s.nom) %>/restaurer" style="display:inline"
                     onsubmit="return confirm('Restaurer cette sauvegarde ? Toute modification faite depuis le ' + '<%= new Date(s.dateCreation).toLocaleString('fr-FR') %>' + ' sera définitivement perdue, et l\'application va s\'arrêter (à relancer manuellement ensuite). Continuer ?');">
                 <button class="bouton petit danger" type="submit">Restaurer</button>
               </form>
-              <form method="post" action="/parametrage/sauvegardes/<%= encodeURIComponent(s.nom) %>/supprimer" style="display:inline"
+              <form method="post" action="/parametrage/sauvegardes/<%= encodeURIComponent(s.nom) %>/supprimer"
+                    hx-post="/parametrage/sauvegardes/<%= encodeURIComponent(s.nom) %>/supprimer" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML" hx-push-url="true"
+                    style="display:inline"
                     onsubmit="return confirm('Supprimer cette sauvegarde ?');">
                 <button class="bouton petit secondaire" type="submit">Suppr.</button>
               </form>

@@ -6,20 +6,27 @@
   <title><%= typeof titre !== 'undefined' ? titre : 'Gestion de tournois' %> - Gestion de tournois</title>
   <link rel="stylesheet" href="/css/style.css">
 </head>
+<%
+  // Repli defensif : une page qui oublierait de passer cheminActuel (ex. un
+  // rendu d'erreur) ne doit jamais faire planter la nav plutot que d'afficher
+  // l'erreur elle-meme.
+  const cheminActuelSur = typeof cheminActuel !== 'undefined' ? cheminActuel : '';
+%>
 <body>
   <header class="entete">
     <div class="entete-haut">
       <a href="/" class="logo">🏓 Gestion de tournois</a>
       <nav class="nav-principale">
-        <a href="/parametrage" class="<%= cheminActuel.startsWith('/parametrage') ? 'actif' : '' %>">⚙️ Paramétrage</a>
-        <a href="/joueurs" class="<%= cheminActuel.startsWith('/joueurs') ? 'actif' : '' %>">👥 Joueurs</a>
-        <a href="/clubs" class="<%= cheminActuel.startsWith('/clubs') ? 'actif' : '' %>">🏟️ Clubs</a>
-        <a href="/emargement" class="<%= cheminActuel.startsWith('/emargement') ? 'actif' : '' %>">✅ Émargement</a>
-        <a href="/poules" class="<%= cheminActuel.startsWith('/poules') ? 'actif' : '' %>">🎱 Poules</a>
-        <a href="/tables" class="<%= cheminActuel.startsWith('/tables') ? 'actif' : '' %>">🔢 Tables</a>
-        <a href="/tableaux" class="<%= cheminActuel.startsWith('/tableaux') ? 'actif' : '' %>">🏆 Tableaux</a>
-        <a href="/resultats" class="<%= cheminActuel.startsWith('/resultats') ? 'actif' : '' %>">📊 Résultats</a>
-        <a href="/documents" class="<%= cheminActuel.startsWith('/documents') ? 'actif' : '' %>">📄 Documents</a>
+        <a href="/parametrage" class="<%= cheminActuelSur.startsWith('/parametrage') ? 'actif' : '' %>">⚙️ Paramétrage</a>
+        <a href="/joueurs" class="<%= cheminActuelSur.startsWith('/joueurs') ? 'actif' : '' %>">👥 Joueurs</a>
+        <a href="/clubs" class="<%= cheminActuelSur.startsWith('/clubs') ? 'actif' : '' %>">🏟️ Clubs</a>
+        <a href="/emargement" class="<%= cheminActuelSur.startsWith('/emargement') ? 'actif' : '' %>">✅ Émargement</a>
+        <a href="/poules" class="<%= cheminActuelSur.startsWith('/poules') ? 'actif' : '' %>">🎱 Poules</a>
+        <a href="/tables" class="<%= cheminActuelSur.startsWith('/tables') ? 'actif' : '' %>">🔢 Tables</a>
+        <a href="/tableaux" class="<%= cheminActuelSur.startsWith('/tableaux') ? 'actif' : '' %>">🏆 Tableaux</a>
+        <a href="/resultats" class="<%= cheminActuelSur.startsWith('/resultats') ? 'actif' : '' %>">📊 Résultats</a>
+        <a href="/documents" class="<%= cheminActuelSur.startsWith('/documents') ? 'actif' : '' %>">📄 Documents</a>
+        <a href="/aide" class="<%= cheminActuelSur.startsWith('/aide') ? 'actif' : '' %>">❓ Aide</a>
       </nav>
     </div>
     <div class="barre-tournoi-actif">
@@ -63,8 +70,9 @@
       </div>
     </div>
   </header>
+  <script src="/js/htmx.min.js"></script>
   <script src="/js/rechercheJoueur.js" defer></script>
-  <main class="contenu">
+  <main class="contenu" id="contenu">
     <% if (typeof messageFlash !== 'undefined' && messageFlash) { %>
       <div class="message-flash <%= typeof messageFlashType !== 'undefined' ? messageFlashType : 'info' %>"><%= messageFlash %></div>
     <% } %>

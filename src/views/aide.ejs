@@ -1,0 +1,102 @@
+<%- include('partials/entete', { titre, cheminActuel }) %>
+
+<h1>Aide — comment utiliser l'application</h1>
+<p class="sous-titre">Ce guide suit l'ordre dans lequel vous utilisez réellement l'application, de la préparation de la saison jusqu'aux documents à imprimer le jour du tournoi.</p>
+
+<div class="carte">
+  <h2>Sommaire</h2>
+  <ul>
+    <li><a href="#parametrage">1. Paramétrage : préparer une saison</a></li>
+    <li><a href="#joueurs">2. Inscrire les joueurs</a></li>
+    <li><a href="#tournoi-actif">3. Choisir le tournoi actif</a></li>
+    <li><a href="#emargement">4. Émargement le jour J</a></li>
+    <li><a href="#poules">5. Poules : tirage, validation, résultats</a></li>
+    <li><a href="#tables">6. Attribuer les tables de jeu</a></li>
+    <li><a href="#tableaux">7. Tableaux finaux (élimination directe)</a></li>
+    <li><a href="#resultats-documents">8. Résultats et documents à imprimer</a></li>
+    <li><a href="#sauvegardes">9. Sauvegarder / restaurer la base</a></li>
+    <li><a href="#clubs">10. Gérer les clubs</a></li>
+  </ul>
+</div>
+
+<div class="carte" id="parametrage">
+  <h2>1. Paramétrage : préparer une saison</h2>
+  <p>Avant toute chose, il faut créer la structure de la saison dans <strong>Paramétrage</strong> :</p>
+  <ul>
+    <li><strong>Saisons</strong> : une saison couvre une année sportive (ex. 2025-2026). En créer une génère automatiquement les compétitions/catégories standards du club.</li>
+    <li><strong>Compétitions</strong> : chaque compétition (ex. "Tournoi 2025-2026") contient des <strong>phases</strong> — un "1er tour" et un "2nd tour" en général. Chaque phase a une date et un lieu.</li>
+    <li><strong>Catégories</strong> : les catégories adultes (par classement : 95-90-85, 80-75-70…) et jeunes (par âge : Poussins, Benjamins…) sont fixes et communes à toutes les compétitions.</li>
+    <li>Dans chaque phase, un <strong>tournoi</strong> est créé automatiquement par catégorie — c'est l'unité de travail que vous retrouverez partout ailleurs dans l'application (poules, tableaux, résultats…).</li>
+  </ul>
+  <p class="sous-titre">Vous n'avez besoin de revenir dans Paramétrage qu'en début de saison, ou pour corriger une date/un lieu.</p>
+</div>
+
+<div class="carte" id="joueurs">
+  <h2>2. Inscrire les joueurs</h2>
+  <p>Le menu <strong>Joueurs</strong> gère la base de tous les joueurs du club (indépendante des compétitions) et leurs inscriptions :</p>
+  <ul>
+    <li><strong>Ajouter un joueur</strong> au coup par coup, ou <strong>Importer</strong> une liste (fichier Excel) — pratique en début de saison pour aller vite.</li>
+    <li><strong>Inscrire</strong> un ou plusieurs joueurs à une catégorie d'une compétition (inscription en masse possible depuis la liste, en cochant plusieurs joueurs).</li>
+    <li>Un joueur inscrit au 1er tour apparaît automatiquement comme inscrit au 2nd tour de la même catégorie — pas besoin de le réinscrire.</li>
+  </ul>
+</div>
+
+<div class="carte" id="tournoi-actif">
+  <h2>3. Choisir le tournoi actif</h2>
+  <p>La plupart des écrans (Émargement, Poules, Tables, Tableaux) affichent les données d'<strong>un seul tour × un seul groupe</strong> (Adultes ou Jeunes) à la fois — c'est le <strong>tournoi actif</strong>, visible en haut de chaque page.</p>
+  <p>Changez-le à tout moment via le menu déroulant en haut à droite, ou le bouton "Autres options" pour plus de détails. Le tournoi actif reste mémorisé tant que vous ne le changez pas.</p>
+</div>
+
+<div class="carte" id="emargement">
+  <h2>4. Émargement le jour J</h2>
+  <p>Le menu <strong>Émargement</strong> liste tous les inscrits du groupe actif, toutes catégories confondues. Cochez chaque joueur présent au fur et à mesure de son arrivée.</p>
+  <ul>
+    <li>Un joueur non coché n'est pas tiré au sort dans les poules.</li>
+    <li>"Potentiellement absent" sert à signaler un doute (ex. deux joueurs en retard dans la même poule) sans le retirer — un avertissement apparaîtra sur la page Poules tant que ce n'est pas confirmé.</li>
+  </ul>
+</div>
+
+<div class="carte" id="poules">
+  <h2>5. Poules : tirage, validation, résultats</h2>
+  <p>Le menu <strong>Poules</strong> propose, pour chaque catégorie du groupe actif :</p>
+  <ol>
+    <li><strong>Tirage au sort</strong> : génère une proposition de répartition en poules (respecte les contraintes du club — clubs différents, familles séparées, pas deux femmes dans la même poule autant que possible). Vous pouvez régénérer, ou déplacer un joueur à la main d'une poule à l'autre.</li>
+    <li><strong>Validation</strong> : une fois satisfait de la répartition, validez-la — les poules sont figées et les feuilles de match peuvent être imprimées.</li>
+    <li><strong>Résultats</strong> : indiquez juste la place finale de chaque joueur (1er, 2e, 3e…) au clic — pas besoin de ressaisir chaque score, vous suivez les matchs sur la feuille de poule papier. Dès qu'une poule est entièrement classée, sa table se libère automatiquement.</li>
+  </ol>
+</div>
+
+<div class="carte" id="tables">
+  <h2>6. Attribuer les tables de jeu</h2>
+  <p>Le club dispose de 16 tables, partagées entre toutes les catégories jouées le même jour. Le menu <strong>Tables</strong> affiche le plan de la salle (4 lignes de 4) et la liste des poules/matchs prêts à démarrer.</p>
+  <p>Cliquez simplement sur <strong>"▶ Démarrer"</strong> à côté d'une poule ou d'un match : la meilleure table libre est attribuée automatiquement (les tables centrales sont privilégiées, avec de l'espace entre deux matchs actifs). Vous pouvez aussi attribuer une table directement depuis les pages Poules ou Tableaux, sans repasser par ce menu.</p>
+  <p class="sous-titre">Retirer une table (bouton ✕) la rend immédiatement disponible pour un autre match.</p>
+</div>
+
+<div class="carte" id="tableaux">
+  <h2>7. Tableaux finaux (élimination directe)</h2>
+  <p>Une fois <strong>toutes</strong> les poules d'une catégorie terminées, le menu <strong>Tableaux</strong> permet de générer les tableaux à élimination directe :</p>
+  <ul>
+    <li><strong>Tableau Haut</strong> : les 1ers et 2e de chaque poule.</li>
+    <li><strong>Tableau Bas</strong> : les 3e et 4e de chaque poule (uniquement s'il y a des poules de 4).</li>
+  </ul>
+  <p>Pour chaque match, cliquez sur le nom du vainqueur pour valider le résultat — le tableau se met à jour automatiquement. "▶ Démarrer" attribue une table comme pour les poules. Un match annulé par erreur peut être repris via le bouton "Annuler".</p>
+</div>
+
+<div class="carte" id="resultats-documents">
+  <h2>8. Résultats et documents à imprimer</h2>
+  <p>Le menu <strong>Résultats</strong> affiche le classement final (hommes et femmes séparément) d'une catégorie, avec cumul sur les deux tours si applicable.</p>
+  <p>Le menu <strong>Documents</strong> regroupe tous les PDF imprimables pour un tournoi : liste d'émargement, feuilles de match de poule, tableaux, classement. Le bouton <strong>"📦 Exporter tous les résultats"</strong> génère en un clic le classement de toutes les catégories du tour actif et les enregistre dans le dossier <code>restitution</code>, à côté de l'application — pratique pour garder une trace de chaque tournoi sans avoir à télécharger chaque PDF un par un.</p>
+</div>
+
+<div class="carte" id="sauvegardes">
+  <h2>9. Sauvegarder / restaurer la base</h2>
+  <p>Dans <strong>Paramétrage → Sauvegardes</strong>, vous pouvez créer une copie complète de la base de données à tout moment (avant une opération risquée, ou simplement en fin de journée). En cas de besoin, une sauvegarde peut être restaurée — l'application redémarre automatiquement après la restauration.</p>
+</div>
+
+<div class="carte" id="clubs">
+  <h2>10. Gérer les clubs</h2>
+  <p>Le menu <strong>Clubs</strong> liste les clubs connus (renommer un club met à jour son nom partout où il apparaît, automatiquement). La page <strong>Engagements</strong> centralise les documents d'engagement envoyés par chaque club pour la compétition en cours.</p>
+</div>
+
+<%- include('partials/pied') %>

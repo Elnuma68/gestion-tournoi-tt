@@ -21,157 +21,36 @@
   }) %>
 
   <% blocs.forEach(function(bloc) { %>
-    <% const tournoi = bloc.tournoi; %>
-    <details class="carte" open data-panneau-groupe="categorie" data-panneau="<%= tournoi.id %>">
-      <summary>
-        <span class="resume-titre"><%= tournoi.categorie_nom %></span>
-        <% if (bloc.estValide) { %><span class="badge succes">Tirage validé</span><% } %>
-        <% if (bloc.baseTirageSurTour1) { %><span class="badge info" title="La tête de série n°1 est le 1er du classement général (tous sexes) du 1er tour">Basé sur le classement du 1er tour</span><% } %>
-      </summary>
-
-      <div style="margin-top:0.85rem">
-        <p>
-          <strong><%= bloc.presents.length %></strong> joueur(s) confirmé(s) présent(s)
-          (taille de poule cible : <%= tournoi.taille_poule_cible %>).
-          <% if (!bloc.presents.length) { %>
-            <a href="/emargement">→ Confirmer les présences d'abord</a>
-          <% } %>
-        </p>
-        <% if (bloc.presents.length) { %>
-          <p class="sous-titre">
-            <strong><%= bloc.indicateurs.nbHommes %></strong> homme(s) / <strong><%= bloc.indicateurs.nbFemmes %></strong> femme(s)
-            — plus gros club : <strong><%= bloc.indicateurs.clubMax || '—' %></strong> joueur(s)
-            — plus grosse famille : <strong><%= bloc.indicateurs.familleMax || '—' %></strong> joueur(s)
-          </p>
-        <% } %>
-
-        <% if (bloc.estValide) { %>
-          <p><a class="bouton" href="/poules/<%= tournoi.id %>/resultats">Voir les résultats / saisir les scores →</a></p>
-        <% } else { %>
-
-          <% if (bloc.presents.length) { %>
-            <form class="formulaire" method="post" action="/poules/<%= tournoi.id %>/generer"
-                  onsubmit="return <%= bloc.poulesExistantes.length ? 'confirm(\'Cela va remplacer le tirage actuel par un nouveau tirage aléatoire (la redistribution manuelle sera perdue). Continuer ?\')' : 'true' %>;">
-              <% if (bloc.decompositions.length) { %>
-                <p>Répartitions possibles avec des poules de 3 et/ou 4 uniquement (16 tables au maximum, pas toujours toutes disponibles — à vous de choisir selon les tables réellement libres) :</p>
-                <div class="champ">
-                  <% bloc.decompositions.forEach(function(d) { %>
-                    <label style="display:flex; align-items:center; gap:0.4rem; font-weight:normal">
-                      <input type="radio" name="nombrePoules" value="<%= d.totalPoules %>"
-                             <%= (bloc.poulesExistantes.length ? bloc.poulesExistantes.length === d.totalPoules : d.totalPoules === bloc.decompositionParDefaut.totalPoules) ? 'checked' : '' %>>
-                      <strong><%= d.totalPoules %> poule(s)</strong>
-                      — <%= d.nbPoulesDe4 %> de 4<% if (d.nbPoulesDe3) { %> + <%= d.nbPoulesDe3 %> de 3<% } %>
-                    </label>
-                  <% }) %>
-                </div>
-              <% } else { %>
-                <div class="message-flash alerte">Aucune répartition standard (poules de 3/4 uniquement) n'existe pour <%= bloc.presents.length %> joueur(s) présent(s). Indiquez un nombre de poules personnalisé ci-dessous puis corrigez manuellement les tailles après tirage.</div>
-              <% } %>
-              <div class="champ">
-                <label for="nombrePoulesPersonnalise-<%= tournoi.id %>">Ou nombre de poules personnalisé (remplace le choix ci-dessus)</label>
-                <input type="number" id="nombrePoulesPersonnalise-<%= tournoi.id %>" name="nombrePoulesPersonnalise" min="1" max="<%= bloc.presents.length %>"
-                       placeholder="ex. <%= bloc.decompositionParDefaut ? bloc.decompositionParDefaut.totalPoules : '' %>">
-              </div>
-              <div>
-                <button class="bouton" type="submit"><%= bloc.poulesExistantes.length ? '🔄 Regénérer le tirage' : '🎲 Générer le tirage' %></button>
-              </div>
-            </form>
-          <% } %>
-
-          <% if (bloc.poulesExistantes.length) { %>
-            <div class="barre-actions" style="margin-top:1rem">
-              <h3 style="margin:0">Brouillon du tirage (non validé)</h3>
-              <form method="post" action="/poules/<%= tournoi.id %>/valider"
-                    onsubmit="return confirm('Valider définitivement ce tirage ? Les feuilles de matchs de poule seront générées et le tirage ne sera plus modifiable.');">
-                <button class="bouton succes" type="submit" <%- !bloc.pret ? 'disabled title="Corrigez les poules invalides ci-dessous avant de valider."' : '' %>>
-                  ✅ Valider ce tirage
-                </button>
-              </form>
-            </div>
-
-            <% if (bloc.erreursTailles.length) { %>
-              <div class="message-flash erreur">
-                <strong>🚫 Blocage — le lancement du tournoi est impossible tant que ces poules ne sont pas corrigées :</strong>
-                <ul>
-                  <% bloc.erreursTailles.forEach(function(e) { %><li><%= e.message %></li><% }) %>
-                </ul>
-              </div>
-            <% } %>
-
-            <% if (bloc.avertissementsAbsents.length) { %>
-              <div class="message-flash alerte">
-                <strong>⚠ À vérifier avant le jour J :</strong>
-                <ul>
-                  <% bloc.avertissementsAbsents.forEach(function(a) { %><li><%= a.message %></li><% }) %>
-                </ul>
-              </div>
-            <% } %>
-
-            <% if (bloc.exceptions.length) { %>
-              <div class="message-flash alerte">
-                <strong>Exceptions constatées (contraintes non respectées faute de place) :</strong>
-                <ul>
-                  <% bloc.exceptions.forEach(function(e) { %><li><%= e %></li><% }) %>
-                </ul>
-              </div>
-            <% } %>
-
-            <p class="aide-glisser">🖱️ Glissez-déposez un joueur d'une poule à l'autre pour le redistribuer (ou vers « + Nouvelle poule » pour en créer une). <span class="legende-potentiel">⚠ = potentiellement absent (compte quand même dans la poule).</span></p>
-
-            <div class="grille-cartes grille-cartes-poules" data-tournoi-id="<%= tournoi.id %>">
-              <% bloc.poulesExistantes.forEach(function(poule) { %>
-                <% const tailleInvalide = poule.joueurs.length < 3 || poule.joueurs.length > 4; %>
-                <% const risqueAbsences = bloc.avertissementsAbsents.some(function(a) { return a.pouleId === poule.id; }); %>
-                <div class="carte carte-poule zone-depot <%= tailleInvalide ? 'poule-invalide' : (risqueAbsences ? 'poule-a-risque' : '') %>" data-poule-id="<%= poule.id %>">
-                  <div class="carte-poule-entete">
-                    <span class="carte-poule-numero"><%= poule.numero %></span>
-                    <span class="carte-poule-titre">
-                      Poule <%= poule.numero %>
-                      <small><%= poule.joueurs.length %> joueur(s)</small>
-                    </span>
-                    <% if (tailleInvalide) { %><span class="badge alerte">🚫 invalide</span><% } %>
-                    <% if (!tailleInvalide && risqueAbsences) { %><span class="badge alerte">⚠ à risque</span><% } %>
-                  </div>
-                  <div class="liste-joueurs-poule">
-                    <% poule.joueurs.forEach(function(j) { %>
-                      <div class="joueur-poule <%= j.potentiellement_absent ? 'joueur-potentiel' : '' %>" draggable="true" data-joueur-id="<%= j.id %>">
-                        <span class="joueur-poule-position"><%= j.position %></span>
-                        <div class="joueur-poule-corps">
-                          <div class="joueur-poule-nom">
-                            <%= j.nom %> <%= j.prenom %>
-                            <% if (j.potentiellement_absent) { %><span title="Potentiellement absent">⚠</span><% } %>
-                          </div>
-                          <div class="joueur-poule-meta"><%= j.classement %> · <%= j.sexe %> · <%= j.club_nom || 'sans club' %></div>
-                        </div>
-                        <span class="joueur-poule-poignee" title="Glisser pour déplacer">⠿</span>
-                      </div>
-                    <% }) %>
-                  </div>
-                </div>
-              <% }) %>
-              <div class="carte carte-poule carte-nouvelle-poule zone-depot" data-poule-id="nouvelle">
-                <span>➕ Déposer ici pour créer une nouvelle poule</span>
-              </div>
-            </div>
-          <% } %>
-        <% } %>
-      </div>
-    </details>
+    <%- include('../partials/bloc_poule', { bloc }) %>
   <% }) %>
 
   <script>
-    (function () {
+    // Attache le glisser-deposer via htmx:load plutot qu'au chargement de la
+    // page uniquement : cet evenement se declenche aussi bien au chargement
+    // initial que sur chaque fragment nouvellement insere par un echange htmx
+    // (ex. apres "Regenerer le tirage", qui remplace tout le bloc de la
+    // categorie) — sans ca, les nouveaux elements glissables n'auraient
+    // aucun ecouteur apres un echange, puisque ceux de l'ancien DOM disparaissent
+    // avec lui.
+    document.body.addEventListener('htmx:load', function (evenement) {
+      var racine = evenement.detail.elt;
       var joueurSource = null;
 
+      // htmx.ajax (plutot qu'un fetch + rechargement complet) : ne rafraichit
+      // que le bloc de cette categorie, comme les formulaires generer/valider
+      // (meme id cible) — preserve l'etat ouvert/ferme des autres categories
+      // affichees sur la meme page.
       function envoyerDeplacement(tournoiId, joueurId, pouleCibleId) {
-        fetch('/poules/' + tournoiId + '/deplacer', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          body: 'joueurId=' + encodeURIComponent(joueurId) + '&pouleCibleId=' + encodeURIComponent(pouleCibleId),
-        }).then(function () { window.location.reload(); });
+        var idBloc = '#bloc-poule-' + tournoiId;
+        htmx.ajax('POST', '/poules/' + tournoiId + '/deplacer', {
+          target: idBloc,
+          select: idBloc,
+          swap: 'outerHTML',
+          values: { joueurId: joueurId, pouleCibleId: pouleCibleId },
+        });
       }
 
-      document.querySelectorAll('.joueur-poule[draggable]').forEach(function (ligne) {
+      racine.querySelectorAll('.joueur-poule[draggable]').forEach(function (ligne) {
         ligne.addEventListener('dragstart', function () {
           var grille = ligne.closest('.grille-cartes-poules');
           joueurSource = {
@@ -186,7 +65,7 @@
         });
       });
 
-      document.querySelectorAll('.zone-depot').forEach(function (zone) {
+      racine.querySelectorAll('.zone-depot').forEach(function (zone) {
         zone.addEventListener('dragover', function (e) {
           if (!joueurSource) return;
           e.preventDefault();
@@ -206,7 +85,7 @@
           joueurSource = null;
         });
       });
-    })();
+    });
   </script>
 <% } %>
 

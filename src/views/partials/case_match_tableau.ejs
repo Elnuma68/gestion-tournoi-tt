@@ -20,7 +20,9 @@ const listeTablesLibres = typeof tablesLibres !== 'undefined' && tablesLibres ? 
       <% } else if (aPerdu) { %>
         <span class="badge neutre">Perdu</span>
       <% } else if (decidable && joueurId) { %>
-        <form method="post" action="/tableaux/<%= tournoiId %>/matchs/<%= m.id %>/gagnant" style="display:inline">
+        <form method="post" action="/tableaux/<%= tournoiId %>/matchs/<%= m.id %>/gagnant"
+              hx-post="/tableaux/<%= tournoiId %>/matchs/<%= m.id %>/gagnant" hx-target="#brackets-<%= tournoiId %>" hx-select="#brackets-<%= tournoiId %>" hx-swap="outerHTML"
+              style="display:inline">
           <input type="hidden" name="gagnant" value="joueur<%= n %>">
           <button class="bouton petit succes" type="submit">✓ Gagné</button>
         </form>
@@ -29,7 +31,9 @@ const listeTablesLibres = typeof tablesLibres !== 'undefined' && tablesLibres ? 
   <% }) %>
 </div>
 <% if (m.score1 !== null && m.score2 !== null) { %>
-  <form method="post" action="/tableaux/<%= tournoiId %>/matchs/<%= m.id %>/annuler" style="margin-top:0.2rem"
+  <form method="post" action="/tableaux/<%= tournoiId %>/matchs/<%= m.id %>/annuler"
+        hx-post="/tableaux/<%= tournoiId %>/matchs/<%= m.id %>/annuler" hx-target="#brackets-<%= tournoiId %>" hx-select="#brackets-<%= tournoiId %>" hx-swap="outerHTML"
+        style="margin-top:0.2rem"
         onsubmit="return confirm('Annuler ce resultat ? Les tours suivants qui en dependent seront aussi reinitialises.');">
     <button class="bouton petit danger" type="submit">✗ Annuler</button>
   </form>
@@ -38,12 +42,16 @@ const listeTablesLibres = typeof tablesLibres !== 'undefined' && tablesLibres ? 
   <% if (m.numero_table) { %>
     <div class="table-match-attribuee">
       <span class="badge info">🔢 Table <%= m.numero_table %></span>
-      <form method="post" action="/tableaux/<%= tournoiId %>/matchs/<%= m.id %>/table/retirer" style="display:inline">
+      <form method="post" action="/tableaux/<%= tournoiId %>/matchs/<%= m.id %>/table/retirer"
+            hx-post="/tableaux/<%= tournoiId %>/matchs/<%= m.id %>/table/retirer" hx-target="#brackets-<%= tournoiId %>" hx-select="#brackets-<%= tournoiId %>" hx-swap="outerHTML"
+            style="display:inline">
         <button class="bouton petit secondaire" type="submit" title="Retirer l'attribution de table">✕</button>
       </form>
     </div>
   <% } else if (listeTablesLibres.length) { %>
-    <form method="post" action="/tableaux/<%= tournoiId %>/matchs/<%= m.id %>/table" class="table-match-form">
+    <form method="post" action="/tableaux/<%= tournoiId %>/matchs/<%= m.id %>/table"
+          hx-post="/tableaux/<%= tournoiId %>/matchs/<%= m.id %>/table" hx-target="#brackets-<%= tournoiId %>" hx-select="#brackets-<%= tournoiId %>" hx-swap="outerHTML"
+          class="table-match-form">
       <button class="bouton petit secondaire" type="submit">▶ Démarrer</button>
     </form>
   <% } %>

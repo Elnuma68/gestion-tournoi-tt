@@ -2,7 +2,8 @@
 
 <h1>Nouvelle compétition</h1>
 
-<form class="carte formulaire" method="post" action="/parametrage/competitions">
+<form class="carte formulaire" method="post" action="/parametrage/competitions"
+      hx-post="/parametrage/competitions" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML" hx-push-url="true">
   <div class="champ">
     <label for="nom">Nom de la compétition</label>
     <input type="text" id="nom" name="nom" placeholder="ex. Individuels départementaux" required autofocus>

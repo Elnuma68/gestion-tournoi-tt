@@ -17,9 +17,7 @@ const { nomTour } = require('../services/pdfService');
 const TYPE_PAR_GROUPE = { adultes: 'classement', jeunes: 'age' };
 
 // Construit toutes les donnees d'affichage de /tables (grille + liste
-// "prets a demarrer") pour un groupe (adultes/jeunes) d'une phase donnee —
-// reutilise par la page complete ET par la route fragment (rafraichissement
-// AJAX, cf. public/js/tables.js).
+// "prets a demarrer") pour un groupe (adultes/jeunes) d'une phase donnee.
 function construireDonneesTables(phaseId, typeGroupe) {
   const affectations = affectationsTableDb
     .listerAffectationsParPhase(phaseId)
@@ -60,18 +58,6 @@ router.get('/', (req, res) => {
     groupe,
     ...donnees,
   });
-});
-
-// Fragment HTML seul (sans layout) — utilise par public/js/tables.js pour
-// rafraichir la page en AJAX apres un clic (demarrer/retirer), sans
-// recharger toute la page (meme principe que /tableaux/:id/fragment).
-router.get('/fragment', (req, res) => {
-  const phase = res.locals.phaseActif;
-  const groupe = res.locals.groupeActif;
-  if (!phase || !groupe) return res.status(409).send('Aucun tournoi actif.');
-
-  const donnees = construireDonneesTables(phase.id, TYPE_PAR_GROUPE[groupe]);
-  res.render('partials/tables_fragment', donnees);
 });
 
 // Attribue une table a une poule. Deux modes : `numeroTable` fourni ->

@@ -60,11 +60,13 @@
       ),
     }) %>
 
-    <form id="form-filtres" class="formulaire" method="get" action="/emargement" style="flex-direction:row; align-items:flex-end; flex-wrap:wrap; max-width:none">
+    <form id="form-filtres" class="formulaire" method="get" action="/emargement"
+          hx-get="/emargement" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML" hx-push-url="true"
+          style="flex-direction:row; align-items:flex-end; flex-wrap:wrap; max-width:none">
       <input type="hidden" name="categorieId" value="<%= categorieId || '' %>">
       <div class="champ">
         <label for="clubId">Club</label>
-        <select id="clubId" name="clubId" onchange="this.form.submit()">
+        <select id="clubId" name="clubId" onchange="this.form.requestSubmit()">
           <option value="">Tous les clubs</option>
           <% clubs.forEach(function(c) { %>
             <option value="<%= c.id %>" <%= clubId === c.id ? 'selected' : '' %>><%= c.nom %></option>
@@ -72,9 +74,15 @@
         </select>
       </div>
       <% if (clubId || categorieId) { %><div><a class="bouton petit secondaire" href="/emargement">Réinitialiser</a></div><% } %>
-      <div style="flex:1"></div>
-      <div><button type="button" id="bouton-tout-present" class="bouton petit">✓ Tout marquer présent</button></div>
-      <noscript><div><em>JavaScript désactivé : les cases à cocher classiques ne fonctionneront pas sur cet écran.</em></div></noscript>
+    </form>
+
+    <form method="post" action="/emargement/tout-present"
+          hx-post="/emargement/tout-present" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML"
+          style="margin-top:0.5rem">
+      <input type="hidden" name="clubId" value="<%= clubId || '' %>">
+      <input type="hidden" name="categorieId" value="<%= categorieId || '' %>">
+      <input type="hidden" name="retour" value="<%= urlActuelle %>">
+      <button type="submit" class="bouton petit">✓ Tout marquer présent</button>
     </form>
 
     <%
@@ -104,10 +112,23 @@
           <% joueurs.forEach(function(j) { %>
             <tr class="<%= j.absent ? 'ligne-absent' : (j.potentiellement_absent ? 'ligne-potentiel' : '') %>">
               <td>
-                <div class="statut-toggle" data-tournoi-id="<%= j.tournoi_id %>" data-joueur-id="<%= j.joueur_id %>">
-                  <button type="button" class="pastille pastille-present <%= j.present ? 'actif' : '' %>" data-champ="present" title="Présent">✓</button>
-                  <button type="button" class="pastille pastille-potentiel <%= j.potentiellement_absent ? 'actif' : '' %>" data-champ="potentiel" title="Potentiellement absent">⚠</button>
-                  <button type="button" class="pastille pastille-absent <%= j.absent ? 'actif' : '' %>" data-champ="absent" title="Absent">✗</button>
+                <div class="statut-toggle">
+                  <% [
+                    { champ: 'present', classe: 'pastille-present', actif: j.present, titre: 'Présent', symbole: '✓' },
+                    { champ: 'potentiel', classe: 'pastille-potentiel', actif: j.potentiellement_absent, titre: 'Potentiellement absent', symbole: '⚠' },
+                    { champ: 'absent', classe: 'pastille-absent', actif: j.absent, titre: 'Absent', symbole: '✗' },
+                  ].forEach(function(p) { %>
+                    <form method="post" action="/emargement/statut"
+                          hx-post="/emargement/statut" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML"
+                          style="display:inline">
+                      <input type="hidden" name="tournoiId" value="<%= j.tournoi_id %>">
+                      <input type="hidden" name="joueurId" value="<%= j.joueur_id %>">
+                      <input type="hidden" name="champ" value="<%= p.champ %>">
+                      <input type="hidden" name="valeur" value="<%= p.actif ? '0' : '1' %>">
+                      <input type="hidden" name="retour" value="<%= urlActuelle %>">
+                      <button type="submit" class="pastille <%= p.classe %> <%= p.actif ? 'actif' : '' %>" title="<%= p.titre %>"><%= p.symbole %></button>
+                    </form>
+                  <% }) %>
                 </div>
               </td>
               <td><%= j.nom %></td>
@@ -126,58 +147,6 @@
     </div>
   </div>
 
-  <script>
-    (function () {
-      function majLigne(groupe, etat) {
-        var boutons = groupe.querySelectorAll('.pastille');
-        boutons[0].classList.toggle('actif', etat.present);
-        boutons[1].classList.toggle('actif', etat.potentiellementAbsent);
-        boutons[2].classList.toggle('actif', etat.absent);
-        var ligne = groupe.closest('tr');
-        ligne.classList.toggle('ligne-absent', etat.absent);
-        ligne.classList.toggle('ligne-potentiel', etat.potentiellementAbsent && !etat.absent);
-      }
-
-      function majCompteur() {
-        var total = document.querySelectorAll('.statut-toggle').length;
-        var presents = document.querySelectorAll('.pastille-present.actif').length;
-        var badge = document.getElementById('compteur-presents');
-        if (badge) badge.textContent = presents + ' / ' + total + ' présents';
-      }
-
-      function basculer(bouton) {
-        var groupe = bouton.closest('.statut-toggle');
-        var champ = bouton.dataset.champ;
-        var nouvelleValeur = !bouton.classList.contains('actif');
-        return fetch('/emargement/statut', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            tournoiId: groupe.dataset.tournoiId,
-            joueurId: groupe.dataset.joueurId,
-            champ: champ,
-            valeur: nouvelleValeur,
-          }),
-        })
-          .then(function (r) { return r.json(); })
-          .then(function (etat) {
-            majLigne(groupe, etat);
-            majCompteur();
-          });
-      }
-
-      document.querySelectorAll('.pastille').forEach(function (bouton) {
-        bouton.addEventListener('click', function () { basculer(bouton); });
-      });
-
-      document.getElementById('bouton-tout-present').addEventListener('click', function (e) {
-        e.preventDefault();
-        document.querySelectorAll('.pastille-present').forEach(function (bouton) {
-          if (!bouton.classList.contains('actif')) basculer(bouton);
-        });
-      });
-    })();
-  </script>
 <% } %>
 
 <%- include('../partials/pied') %>

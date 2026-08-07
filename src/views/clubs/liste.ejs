@@ -22,15 +22,15 @@
                       onclick="return confirm('Supprimer ce club ?<%= club.nbJoueurs ? (' ' + club.nbJoueurs + ' joueur(s) seront detaches du club (club retire de leur fiche), pas supprimes.') : '' %>');">Suppr.</button>
             </td>
           </tr>
-          <form id="<%= idf %>" method="post" action="/clubs/<%= club.id %>"></form>
-          <form id="form-club-suppr-<%= index %>" method="post" action="/clubs/<%= club.id %>/supprimer"></form>
+          <form id="<%= idf %>" method="post" action="/clubs/<%= club.id %>" hx-post="/clubs/<%= club.id %>" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML" hx-push-url="true"></form>
+          <form id="form-club-suppr-<%= index %>" method="post" action="/clubs/<%= club.id %>/supprimer" hx-post="/clubs/<%= club.id %>/supprimer" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML" hx-push-url="true"></form>
         <% }) %>
         <tr>
           <td><input type="text" name="nom" form="form-club-nouveau" placeholder="ex. FSCF Nouveau Club" required style="width:100%"></td>
           <td>—</td>
           <td><button class="bouton petit succes" type="submit" form="form-club-nouveau">+ Ajouter</button></td>
         </tr>
-        <form id="form-club-nouveau" method="post" action="/clubs"></form>
+        <form id="form-club-nouveau" method="post" action="/clubs" hx-post="/clubs" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML" hx-push-url="true"></form>
       </tbody>
     </table>
   </div>

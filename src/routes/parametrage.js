@@ -37,7 +37,7 @@ router.post('/saisons', (req, res) => {
   const annee = Number(anneeDebut);
 
   if (saisonsDb.obtenirSaisonParAnnee(annee)) {
-    return res.status(400).render('erreur', { message: `La saison ${annee}-${annee + 1} existe déjà.` });
+    return res.render('erreur', { message: `La saison ${annee}-${annee + 1} existe déjà.`, cheminActuel: req.path });
   }
 
   saisonService.genererSaisonTournoi({
@@ -102,7 +102,7 @@ router.post('/competitions/:id/supprimer', (req, res) => {
 // Détail d'une compétition : gestion des phases et des tournois (phase x catégorie)
 router.get('/competitions/:id', (req, res) => {
   const competition = competitionsDb.obtenirCompetition(req.params.id);
-  if (!competition) return res.status(404).render('erreur', { message: 'Compétition introuvable.' });
+  if (!competition) return res.render('erreur', { message: 'Compétition introuvable.', cheminActuel: req.path });
 
   const phases = phasesDb.listerPhasesParCompetition(competition.id);
   const categories = categoriesDb.listerCategories();
@@ -162,7 +162,7 @@ router.post('/tournois', (req, res) => {
 
 router.get('/tournois/:id', (req, res) => {
   const tournoi = tournoisDb.obtenirTournoi(req.params.id);
-  if (!tournoi) return res.status(404).render('erreur', { message: 'Tournoi introuvable.' });
+  if (!tournoi) return res.render('erreur', { message: 'Tournoi introuvable.', cheminActuel: req.path });
   res.render('parametrage/tournoi_formulaire', { titre: 'Paramètres du tournoi', cheminActuel: req.path, tournoi });
 });
 
@@ -198,7 +198,7 @@ router.post('/sauvegardes', (req, res) => {
 
 router.post('/sauvegardes/:nomFichier/restaurer', (req, res) => {
   const ok = sauvegardeService.restaurerSauvegarde(req.params.nomFichier);
-  if (!ok) return res.status(400).render('erreur', { message: 'Sauvegarde introuvable.' });
+  if (!ok) return res.render('erreur', { message: 'Sauvegarde introuvable.', cheminActuel: req.path });
 
   // La reponse doit etre effectivement envoyee AVANT d'arreter le processus
   // (la connexion db vient d'etre fermee par restaurerSauvegarde : impossible

@@ -34,7 +34,9 @@
             <td><a href="/parametrage/competitions/<%= c.id %>"><%= c.nom %></a></td>
             <td><%= c.saison_libelle || '—' %></td>
             <td>
-              <form method="post" action="/parametrage/competitions/<%= c.id %>/supprimer" style="display:inline"
+              <form method="post" action="/parametrage/competitions/<%= c.id %>/supprimer"
+                    hx-post="/parametrage/competitions/<%= c.id %>/supprimer" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML" hx-push-url="true"
+                    style="display:inline"
                     onsubmit="return confirm('Supprimer cette compétition et toutes ses phases/tournois ?');">
                 <button class="bouton petit danger" type="submit">Supprimer</button>
               </form>
@@ -78,8 +80,10 @@
                     onclick="return confirm('Supprimer cette catégorie ?');">Suppr.</button>
           </td>
         </tr>
-        <form id="<%= idf %>" method="post" action="/parametrage/categories/<%= cat.id %>"></form>
-        <form id="form-cat-suppr-<%= index %>" method="post" action="/parametrage/categories/<%= cat.id %>/supprimer"></form>
+        <form id="<%= idf %>" method="post" action="/parametrage/categories/<%= cat.id %>"
+              hx-post="/parametrage/categories/<%= cat.id %>" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML show:#categories:top" hx-push-url="true"></form>
+        <form id="form-cat-suppr-<%= index %>" method="post" action="/parametrage/categories/<%= cat.id %>/supprimer"
+              hx-post="/parametrage/categories/<%= cat.id %>/supprimer" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML show:#categories:top" hx-push-url="true"></form>
       <% }) %>
       <tr>
         <td><input type="number" name="ordre" form="form-cat-nouvelle" value="<%= categories.length + 1 %>" style="width:55px"></td>
@@ -92,7 +96,8 @@
         <td><input type="number" name="borneFaible" form="form-cat-nouvelle" style="width:70px" placeholder="illimité"></td>
         <td><button class="bouton petit succes" type="submit" form="form-cat-nouvelle">+ Ajouter</button></td>
       </tr>
-      <form id="form-cat-nouvelle" method="post" action="/parametrage/categories"></form>
+      <form id="form-cat-nouvelle" method="post" action="/parametrage/categories"
+            hx-post="/parametrage/categories" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML show:#categories:top" hx-push-url="true"></form>
     </tbody>
   </table>
   </div>

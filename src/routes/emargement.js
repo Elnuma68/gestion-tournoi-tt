@@ -87,6 +87,7 @@ router.get('/', (req, res) => {
   res.render('emargement/liste', {
     titre: 'Émargement',
     cheminActuel: req.path,
+    urlActuelle: req.originalUrl,
     phase,
     groupe,
     joueurs,
@@ -103,15 +104,17 @@ router.get('/', (req, res) => {
 
 // Sauvegarde immediate au clic d'un seul signal (present / potentiel /
 // absent) pour un seul joueur — remplace l'ancienne saisie groupee avec
-// bouton "Enregistrer" en bas de page (gênant sur une longue liste). Repond
-// en JSON avec l'etat exact des 3 signaux apres ecriture : une action peut en
-// affecter une autre cote base (ex. taguer "potentiellement absent" force
-// present=1, cf. presencesDb), le client doit donc relire plutot que deviner.
+// bouton "Enregistrer" en bas de page (gênant sur une longue liste).
+// Formulaire classique (pas de JSON) : appele aussi bien depuis les
+// pastilles d'emargement/liste.ejs que depuis les boutons de resolution
+// "potentiellement absent" de carte_poule_resultats.ejs — chacun renvoie son
+// propre champ "retour" pour revenir sur la bonne page, dont htmx extrait
+// ensuite (hx-select) uniquement le fragment qui le concerne.
 router.post('/statut', (req, res) => {
   const tournoiId = Number(req.body.tournoiId);
   const joueurId = Number(req.body.joueurId);
   const champ = req.body.champ;
-  const valeur = Boolean(req.body.valeur);
+  const valeur = req.body.valeur === '1';
 
   if (champ === 'present') {
     presencesDb.definirPresence(tournoiId, joueurId, valeur);
@@ -121,10 +124,41 @@ router.post('/statut', (req, res) => {
     presencesDb.definirAbsent(tournoiId, joueurId, valeur);
     if (valeur) poulesDb.retirerJoueurDesPoulesNonValidees(tournoiId, joueurId);
   } else {
-    return res.status(400).json({ erreur: 'Champ inconnu.' });
+    return res.render('erreur', { message: 'Champ inconnu.', cheminActuel: req.path });
   }
 
-  res.json(presencesDb.obtenirPresenceJoueur(tournoiId, joueurId));
+  res.redirect(req.body.retour || '/emargement');
+});
+
+// Bouton "Tout marquer present" : marque present tous les joueurs
+// actuellement affiches (donc filtres par club/categorie comme la liste
+// elle-meme) en une seule ecriture, plutot que l'ancienne boucle de clics
+// simules cote client.
+router.post('/tout-present', (req, res) => {
+  const phase = res.locals.phaseActif;
+  const groupe = res.locals.groupeActif;
+  if (!phase || !groupe) return res.redirect('/emargement');
+
+  const typeGroupe = TYPE_PAR_GROUPE[groupe];
+  const clubId = req.body.clubId ? Number(req.body.clubId) : null;
+  const categorieId = req.body.categorieId ? Number(req.body.categorieId) : null;
+
+  let joueurs = presencesDb.listerPresencesPhase(phase.id).filter((j) => j.categorie_type === typeGroupe);
+  if (clubId) joueurs = joueurs.filter((j) => j.club_id === clubId);
+  if (categorieId) joueurs = joueurs.filter((j) => j.categorie_id === categorieId);
+
+  // Regroupe par tournoi (une categorie peut avoir un tournoi_id different
+  // des autres si jamais elles ne sont pas toutes rattachees a la meme
+  // phase — ici toujours la meme, mais on reste generique).
+  const joueursParTournoi = new Map();
+  joueurs.forEach((j) => {
+    const liste = joueursParTournoi.get(j.tournoi_id) || [];
+    liste.push(j.joueur_id);
+    joueursParTournoi.set(j.tournoi_id, liste);
+  });
+  joueursParTournoi.forEach((joueurIds, tournoiId) => presencesDb.definirPresenceMasse(tournoiId, joueurIds));
+
+  res.redirect(req.body.retour || '/emargement');
 });
 
 module.exports = router;

@@ -27,6 +27,7 @@
                 <td><%= c.engagement.date_depot %></td>
                 <td>
                   <form method="post" action="/clubs/engagements/<%= c.id %>/<%= phase.id %>/supprimer"
+                        hx-post="/clubs/engagements/<%= c.id %>/<%= phase.id %>/supprimer" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML" hx-push-url="true"
                         onsubmit="return confirm('Supprimer ce document déposé ?');">
                     <button class="bouton petit danger" type="submit">Suppr.</button>
                   </form>
@@ -50,7 +51,9 @@
               <tr>
                 <td><%= c.nom %></td>
                 <td>
-                  <form method="post" action="/clubs/<%= c.id %>/engagements" enctype="multipart/form-data" style="display:flex; gap:0.4rem; align-items:center">
+                  <form method="post" action="/clubs/<%= c.id %>/engagements" enctype="multipart/form-data"
+                        hx-post="/clubs/<%= c.id %>/engagements" hx-encoding="multipart/form-data" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML" hx-push-url="true"
+                        style="display:flex; gap:0.4rem; align-items:center">
                     <input type="file" name="fichier" required>
                     <button class="bouton petit" type="submit">Déposer</button>
                   </form>
