@@ -4,6 +4,8 @@ Ce fichier résume les évolutions apportées à l'application, dans un langage 
 
 ## Non publié (en cours)
 
+## 1.3.0 — 2026-08-07
+
 - **Plus aucun rechargement de page dans toute l'application** : chaque bouton, chaque formulaire (paramétrage, joueurs, clubs, émargement, poules, tableaux, tables) ne met désormais à jour que la portion d'écran concernée, comme c'était déjà le cas sur Tables/Tableaux/Résultats de poule depuis la version précédente. Navigation plus fluide, position de défilement conservée, aucune installation supplémentaire requise pour les postes utilisateurs.
 - Mise en place d'un journal des évolutions (ce fichier) et d'une page d'aide fonctionnelle dans l'application (`/aide`).
 - Dossier de restitution (`restitution/`, à côté de l'exécutable) + bouton pour exporter en un clic le classement de toutes les catégories d'un tour.
