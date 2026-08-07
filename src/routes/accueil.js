@@ -19,6 +19,7 @@ const MENUS = [
   { icone: '🏆', titre: 'Tableaux', description: 'Tableaux finaux Haut / Bas', lien: '/tableaux' },
   { icone: '📊', titre: 'Résultats', description: 'Classements par tour et cumulés', lien: '/resultats' },
   { icone: '📄', titre: 'Documents', description: 'PDF à imprimer (poules, tableaux…)', lien: '/documents' },
+  { icone: '❓', titre: 'Aide', description: 'Guide d\'utilisation de l\'application', lien: '/aide' },
 ];
 
 router.get('/', (req, res) => {

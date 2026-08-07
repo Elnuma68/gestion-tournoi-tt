@@ -63,6 +63,7 @@ app.use('/tables', require('./src/routes/tables'));
 app.use('/tableaux', require('./src/routes/tableaux'));
 app.use('/resultats', require('./src/routes/resultats'));
 app.use('/documents', require('./src/routes/documents'));
+app.use('/aide', require('./src/routes/aide'));
 
 // Page d'erreur generique (FR)
 app.use((err, req, res, next) => {
