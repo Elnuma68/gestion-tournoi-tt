@@ -3,7 +3,8 @@
 <h1><%= tournoi.competition_nom %> — <%= tournoi.phase_nom %> — <%= tournoi.categorie_nom %></h1>
 <p><a href="/parametrage/competitions/<%= tournoi.competition_id %>">← Retour à la compétition</a></p>
 
-<form class="carte formulaire" method="post" action="/parametrage/tournois/<%= tournoi.id %>">
+<form class="carte formulaire" method="post" action="/parametrage/tournois/<%= tournoi.id %>"
+      hx-post="/parametrage/tournois/<%= tournoi.id %>" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML" hx-push-url="true">
   <div class="champ">
     <label for="taillePouleCible">Taille de poule cible (3 ou 4 joueurs par poule)</label>
     <input type="number" id="taillePouleCible" name="taillePouleCible" value="<%= tournoi.taille_poule_cible %>" min="3" max="4" required>
@@ -18,6 +19,9 @@
 </form>
 
 <% const groupeDuTournoi = tournoi.categorie_type === 'age' ? 'jeunes' : 'adultes'; %>
+<%# Volontairement SANS attributs htmx : change le tournoi actif, qui affecte
+    aussi le bandeau d'en-tete (hors #contenu) — un echange partiel le
+    laisserait desynchronise. %>
 <form method="post" action="/tournoi-actif/<%= tournoi.phase_id %>/<%= groupeDuTournoi %>">
   <input type="hidden" name="retour" value="/poules">
   <button class="bouton secondaire" type="submit">Choisir « <%= tournoi.phase_nom %> — <%= groupeDuTournoi === 'jeunes' ? 'Jeunes' : 'Adultes' %> » comme tournoi actif et aller aux poules →</button>
@@ -25,6 +29,7 @@
 
 <div class="carte">
   <form method="post" action="/parametrage/tournois/<%= tournoi.id %>/supprimer"
+        hx-post="/parametrage/tournois/<%= tournoi.id %>/supprimer" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML" hx-push-url="true"
         onsubmit="return confirm('Supprimer ce tournoi (poules, tableau et résultats associés) ?');">
     <button class="bouton danger" type="submit">Supprimer ce tournoi</button>
   </form>

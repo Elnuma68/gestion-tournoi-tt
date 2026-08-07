@@ -11,15 +11,17 @@
     </div>
   </div>
 
-  <form id="form-filtres" class="formulaire" method="get" action="/joueurs" style="flex-direction:row; align-items:flex-end; flex-wrap:wrap; max-width:none">
+  <form id="form-filtres" class="formulaire" method="get" action="/joueurs"
+        hx-get="/joueurs" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML" hx-push-url="true"
+        style="flex-direction:row; align-items:flex-end; flex-wrap:wrap; max-width:none">
     <div class="champ">
       <label for="recherche">Nom / prénom</label>
       <input type="text" id="recherche" name="recherche" value="<%= recherche %>" placeholder="ex. Dupont"
-             oninput="clearTimeout(window.__filtreTimer); window.__filtreTimer = setTimeout(function(){ document.getElementById('form-filtres').submit(); }, 400);">
+             oninput="clearTimeout(window.__filtreTimer); window.__filtreTimer = setTimeout(function(){ document.getElementById('form-filtres').requestSubmit(); }, 400);">
     </div>
     <div class="champ">
       <label for="clubId">Club</label>
-      <select id="clubId" name="clubId" onchange="this.form.submit()">
+      <select id="clubId" name="clubId" onchange="this.form.requestSubmit()">
         <option value="">Tous les clubs</option>
         <% clubs.forEach(function(c) { %>
           <option value="<%= c.id %>" <%= clubId === c.id ? 'selected' : '' %>><%= c.nom %></option>
@@ -28,7 +30,7 @@
     </div>
     <div class="champ">
       <label for="categorieInscriteId">Déjà inscrit</label>
-      <select id="categorieInscriteId" name="categorieInscriteId" onchange="this.form.submit()"
+      <select id="categorieInscriteId" name="categorieInscriteId" onchange="this.form.requestSubmit()"
               <%- !phase ? 'disabled title="Sélectionnez un tournoi actif pour filtrer sur l\'inscription"' : '' %>>
         <option value="">Toutes catégories</option>
         <option value="aucune" <%= categorieInscriteId === 'aucune' ? 'selected' : '' %>>Non inscrit(e)</option>
@@ -50,7 +52,8 @@
       dans la compétition <strong><%= phase.competition_nom %></strong>.</em></p>
   <% } %>
 
-  <form id="form-inscription-masse" method="post" action="/joueurs/inscriptions/masse">
+  <form id="form-inscription-masse" method="post" action="/joueurs/inscriptions/masse"
+        hx-post="/joueurs/inscriptions/masse" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML" hx-push-url="true">
     <input type="hidden" name="recherche" value="<%= recherche %>">
     <input type="hidden" name="clubId" value="<%= clubId || '' %>">
     <input type="hidden" name="categorieInscriteId" value="<%= categorieInscriteId || '' %>">
@@ -60,6 +63,7 @@
     <span></span>
     <div>
       <button class="bouton danger" type="submit" form="form-inscription-masse" formaction="/joueurs/desinscriptions/masse"
+              hx-post="/joueurs/desinscriptions/masse" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML" hx-push-url="true"
               onclick="return confirm('Désinscrire les joueurs sélectionnés de leurs catégories du groupe actif ?');"
               <%- (!phase || !groupe) ? 'disabled title="Sélectionnez un tournoi actif d\'abord"' : '' %>>
         🗑 Désinscrire la sélection
@@ -113,7 +117,9 @@
               <% j.categoriesInscrites.forEach(function(insc) { %>
                 <span class="badge info" style="display:inline-flex; align-items:center; gap:0.3rem; margin:0.1rem">
                   <%= insc.code %>
-                  <form method="post" action="/joueurs/inscriptions/<%= insc.inscriptionId %>/supprimer" style="display:inline"
+                  <form method="post" action="/joueurs/inscriptions/<%= insc.inscriptionId %>/supprimer"
+                        hx-post="/joueurs/inscriptions/<%= insc.inscriptionId %>/supprimer" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML" hx-push-url="true"
+                        style="display:inline"
                         onsubmit="return confirm('Retirer cette inscription (<%= insc.code %>) ?');">
                     <input type="hidden" name="recherche" value="<%= recherche %>">
                     <input type="hidden" name="clubId" value="<%= clubId || '' %>">
@@ -126,7 +132,9 @@
           </td>
           <td>
             <a class="bouton petit" href="/joueurs/<%= j.id %>/modifier">Modifier</a>
-            <form method="post" action="/joueurs/<%= j.id %>/supprimer" style="display:inline"
+            <form method="post" action="/joueurs/<%= j.id %>/supprimer"
+                  hx-post="/joueurs/<%= j.id %>/supprimer" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML" hx-push-url="true"
+                  style="display:inline"
                   onsubmit="return confirm('Supprimer ce joueur ?');">
               <input type="hidden" name="recherche" value="<%= recherche %>">
               <input type="hidden" name="clubId" value="<%= clubId || '' %>">

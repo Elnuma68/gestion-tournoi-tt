@@ -60,11 +60,13 @@
       ),
     }) %>
 
-    <form id="form-filtres" class="formulaire" method="get" action="/emargement" style="flex-direction:row; align-items:flex-end; flex-wrap:wrap; max-width:none">
+    <form id="form-filtres" class="formulaire" method="get" action="/emargement"
+          hx-get="/emargement" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML" hx-push-url="true"
+          style="flex-direction:row; align-items:flex-end; flex-wrap:wrap; max-width:none">
       <input type="hidden" name="categorieId" value="<%= categorieId || '' %>">
       <div class="champ">
         <label for="clubId">Club</label>
-        <select id="clubId" name="clubId" onchange="this.form.submit()">
+        <select id="clubId" name="clubId" onchange="this.form.requestSubmit()">
           <option value="">Tous les clubs</option>
           <% clubs.forEach(function(c) { %>
             <option value="<%= c.id %>" <%= clubId === c.id ? 'selected' : '' %>><%= c.nom %></option>

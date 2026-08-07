@@ -6,7 +6,9 @@
   <div class="message-flash erreur"><%= erreur %></div>
 <% } %>
 
-<form class="carte formulaire" method="post" action="<%= joueur && joueur.id ? '/joueurs/' + joueur.id : '/joueurs' %>">
+<% const actionFormulaireJoueur = joueur && joueur.id ? '/joueurs/' + joueur.id : '/joueurs'; %>
+<form class="carte formulaire" method="post" action="<%= actionFormulaireJoueur %>"
+      hx-post="<%= actionFormulaireJoueur %>" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML" hx-push-url="true">
   <div class="champ">
     <label for="numeroLicence">Numéro de licence</label>
     <input type="text" id="numeroLicence" name="numeroLicence" value="<%= joueur ? (joueur.numero_licence || '') : '' %>"
