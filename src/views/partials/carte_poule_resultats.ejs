@@ -1,8 +1,9 @@
 <%
-// Carte d'une poule sur la page resultats de poule — partial reutilise par
-// la page complete (une carte par poule) ET par la route fragment
-// /poules/:tournoiId/resultats/poule/:pouleId/fragment (une seule carte,
-// rafraichie en AJAX apres un clic, cf. public/js/poulesResultats.js).
+// Carte d'une poule sur la page resultats de poule (une carte par poule).
+// Ses formulaires (rang, table, resolution "potentiellement absent") ciblent
+// #carte-poule-<id> en htmx : un clic ne rafraichit que cette seule carte,
+// pas toute la page (hx-sync="closest .carte-poule:replace" remplace une
+// requete encore en vol par la plus recente en cas de clics rapproches).
 // Attend : tournoi, poule (avec joueurs/classement/pouleComplete/tables),
 // verrouille.
 //
@@ -18,8 +19,9 @@ function libelleRang(r) {
 const presentsPoule = poule.joueurs.filter(function (j) { return !j.absent; });
 const absentsPoule = poule.joueurs.filter(function (j) { return j.absent; });
 const joueursIncertains = poule.joueurs.filter(function (j) { return j.potentiellement_absent; });
+const cibleCarte = '#carte-poule-' + poule.id;
 %>
-<div class="carte carte-poule" data-poule-id="<%= poule.id %>">
+<div class="carte carte-poule" data-poule-id="<%= poule.id %>" id="carte-poule-<%= poule.id %>">
   <h3>
     Poule <%= poule.numero %>
     <span class="badge badge-statut-poule <%= poule.pouleComplete ? 'succes' : 'alerte' %>"><%= poule.pouleComplete ? 'Terminée' : 'En cours' %></span>
@@ -29,10 +31,28 @@ const joueursIncertains = poule.joueurs.filter(function (j) { return j.potentiel
     <div class="message-flash alerte resolution-incertains">
       <strong>⚠ À confirmer avant de finaliser cette poule :</strong>
       <% joueursIncertains.forEach(function(j) { %>
-        <div class="ligne-resolution" data-tournoi-id="<%= tournoi.id %>" data-joueur-id="<%= j.id %>">
+        <div class="ligne-resolution">
           <span><%= j.nom %> <%= j.prenom %> était marqué potentiellement absent.</span>
-          <button type="button" class="bouton petit succes" data-resolution="present">✓ A joué, marquer présent</button>
-          <button type="button" class="bouton petit danger" data-resolution="absent">✗ Finalement absent</button>
+          <form method="post" action="/emargement/statut"
+                hx-post="/emargement/statut" hx-target="<%= cibleCarte %>" hx-select="<%= cibleCarte %>" hx-swap="outerHTML" hx-sync="closest .carte-poule:replace"
+                style="display:inline">
+            <input type="hidden" name="tournoiId" value="<%= tournoi.id %>">
+            <input type="hidden" name="joueurId" value="<%= j.id %>">
+            <input type="hidden" name="champ" value="potentiel">
+            <input type="hidden" name="valeur" value="0">
+            <input type="hidden" name="retour" value="/poules/<%= tournoi.id %>/resultats">
+            <button type="submit" class="bouton petit succes">✓ A joué, marquer présent</button>
+          </form>
+          <form method="post" action="/emargement/statut"
+                hx-post="/emargement/statut" hx-target="<%= cibleCarte %>" hx-select="<%= cibleCarte %>" hx-swap="outerHTML" hx-sync="closest .carte-poule:replace"
+                style="display:inline">
+            <input type="hidden" name="tournoiId" value="<%= tournoi.id %>">
+            <input type="hidden" name="joueurId" value="<%= j.id %>">
+            <input type="hidden" name="champ" value="absent">
+            <input type="hidden" name="valeur" value="1">
+            <input type="hidden" name="retour" value="/poules/<%= tournoi.id %>/resultats">
+            <button type="submit" class="bouton petit danger">✗ Finalement absent</button>
+          </form>
         </div>
       <% }) %>
     </div>
@@ -46,7 +66,8 @@ const joueursIncertains = poule.joueurs.filter(function (j) { return j.potentiel
         <div class="boutons-rang">
           <% for (let r = 1; r <= presentsPoule.length; r++) { %>
             <% const actif = j.rang === r; %>
-            <form method="post" action="/poules/<%= tournoi.id %>/rang" class="form-rang">
+            <form method="post" action="/poules/<%= tournoi.id %>/rang" class="form-rang"
+                  hx-post="/poules/<%= tournoi.id %>/rang" hx-target="<%= cibleCarte %>" hx-select="<%= cibleCarte %>" hx-swap="outerHTML" hx-sync="closest .carte-poule:replace">
               <input type="hidden" name="pouleId" value="<%= poule.id %>">
               <input type="hidden" name="joueurId" value="<%= j.id %>">
               <input type="hidden" name="rang" value="<%= actif ? '' : r %>">
@@ -69,12 +90,16 @@ const joueursIncertains = poule.joueurs.filter(function (j) { return j.potentiel
   <div class="table-poule-attribution">
     <% poule.tables.forEach(function(a) { %>
       <span class="badge badge-type-poule">🔢 Table <%= a.numero_table %></span>
-      <form method="post" action="/poules/<%= tournoi.id %>/tables/<%= a.id %>/retirer" style="display:inline">
+      <form method="post" action="/poules/<%= tournoi.id %>/tables/<%= a.id %>/retirer"
+            hx-post="/poules/<%= tournoi.id %>/tables/<%= a.id %>/retirer" hx-target="<%= cibleCarte %>" hx-select="<%= cibleCarte %>" hx-swap="outerHTML" hx-sync="closest .carte-poule:replace"
+            style="display:inline">
         <button class="bouton petit secondaire" type="submit" title="Retirer cette table">✕</button>
       </form>
     <% }) %>
     <% if (!poule.tables.length && !poule.pouleComplete) { %>
-      <form method="post" action="/poules/<%= tournoi.id %>/tables/assigner" style="display:inline">
+      <form method="post" action="/poules/<%= tournoi.id %>/tables/assigner"
+            hx-post="/poules/<%= tournoi.id %>/tables/assigner" hx-target="<%= cibleCarte %>" hx-select="<%= cibleCarte %>" hx-swap="outerHTML" hx-sync="closest .carte-poule:replace"
+            style="display:inline">
         <input type="hidden" name="pouleId" value="<%= poule.id %>">
         <button class="bouton petit secondaire" type="submit">▶ Démarrer</button>
       </form>

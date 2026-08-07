@@ -206,33 +206,10 @@ router.get('/:tournoiId/resultats', (req, res) => {
   });
 });
 
-// Fragment HTML d'UNE SEULE poule (sans layout ni page englobante) — utilise
-// par public/js/poulesResultats.js pour rafraichir la carte d'une poule en
-// AJAX apres un clic (rang, demarrer, retirer table), sans recharger toute
-// la page (meme principe que /tableaux/:id/fragment).
-router.get('/:tournoiId/resultats/poule/:pouleId/fragment', (req, res) => {
-  const tournoiId = Number(req.params.tournoiId);
-  const pouleId = Number(req.params.pouleId);
-  const tournoi = tournoisDb.obtenirTournoi(tournoiId);
-  if (!tournoi) return res.status(404).send('Tournoi introuvable.');
-
-  const pouleBrute = poulesDb.listerPoulesAvecJoueursEtPresence(tournoiId).find((p) => p.id === pouleId);
-  if (!pouleBrute) return res.status(404).send('Poule introuvable.');
-
-  const { classement, pouleComplete } = classementPouleService.calculerClassementPoule(pouleBrute.joueurs);
-  const tables = affectationsTableDb.listerAffectationsParTournoi(tournoiId).filter((a) => a.poule_id === pouleId);
-  const verrouille = tableauxDb.tournoiAUneEliminationJouee(tournoiId);
-
-  res.render('partials/carte_poule_resultats', {
-    tournoi,
-    poule: { ...pouleBrute, classement, pouleComplete, tables },
-    verrouille,
-  });
-});
-
 // Fixe le rang final d'un joueur dans sa poule (saisie au clic sur un
-// bouton de rang, sauvegarde immediate, cf. public/js/poulesResultats.js qui
-// rafraichit ensuite uniquement la carte de cette poule). Bloque des qu'une
+// bouton de rang, sauvegarde immediate — l'echange htmx cible sur cette
+// route rafraichit ensuite uniquement la carte de cette poule, cf.
+// carte_poule_resultats.ejs). Bloque des qu'une
 // elimination du tableau final a deja ete jouee (cf. GET /resultats).
 router.post('/:tournoiId/rang', (req, res) => {
   const tournoiId = Number(req.params.tournoiId);
