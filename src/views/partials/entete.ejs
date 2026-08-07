@@ -5,6 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title><%= typeof titre !== 'undefined' ? titre : 'Gestion de tournois' %> - Gestion de tournois</title>
   <link rel="stylesheet" href="/css/style.css">
+  <script>
+    // Applique le theme AVANT le premier rendu (script bloquant, pas defer)
+    // pour eviter un flash de theme clair suivi d'un bascule vers le sombre.
+    // Preference explicite de l'utilisateur (localStorage) sinon preference
+    // systeme (prefers-color-scheme), sinon clair.
+    (function () {
+      var stocke = localStorage.getItem('theme');
+      var theme = stocke || (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      document.documentElement.dataset.theme = theme;
+    })();
+  </script>
 </head>
 <%
   // Repli defensif : une page qui oublierait de passer cheminActuel (ex. un
@@ -28,6 +39,7 @@
         <a href="/documents" class="<%= cheminActuelSur.startsWith('/documents') ? 'actif' : '' %>">📄 Documents</a>
         <a href="/aide" class="<%= cheminActuelSur.startsWith('/aide') ? 'actif' : '' %>">❓ Aide</a>
       </nav>
+      <button type="button" id="bouton-mode-sombre" class="bouton petit secondaire">🌙 Mode sombre</button>
     </div>
     <div class="barre-tournoi-actif">
       <% if (phaseActif && groupeActif) { %>
@@ -72,6 +84,7 @@
   </header>
   <script src="/js/htmx.min.js"></script>
   <script src="/js/rechercheJoueur.js" defer></script>
+  <script src="/js/modeSombre.js" defer></script>
   <main class="contenu" id="contenu">
     <% if (typeof messageFlash !== 'undefined' && messageFlash) { %>
       <div class="message-flash <%= typeof messageFlashType !== 'undefined' ? messageFlashType : 'info' %>"><%= messageFlash %></div>

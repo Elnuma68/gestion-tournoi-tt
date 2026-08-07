@@ -23,6 +23,30 @@
   --ombre: 0 1px 2px rgba(15, 23, 42, 0.06), 0 1px 1px rgba(15, 23, 42, 0.04);
   --ombre-hover: 0 10px 24px rgba(15, 23, 42, 0.1), 0 2px 6px rgba(15, 23, 42, 0.06);
   --transition: 160ms ease;
+  color-scheme: light;
+}
+
+/* Mode sombre : bascule via l'attribut data-theme pose sur <html> (cf. script
+   inline dans entete.ejs, applique avant le premier rendu pour eviter un
+   flash de theme clair, puis boutonModeSombre.js pour le bouton lui-meme).
+   Redefinit uniquement les variables ci-dessus : tout le reste du fichier
+   qui s'appuie sur var(--couleur-...) s'adapte automatiquement. */
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --couleur-primaire: #7ea6e0;
+  --couleur-primaire-claire: #a3c2ed;
+  --couleur-primaire-fonce: #4f76ad;
+  --couleur-primaire-douce: rgba(126, 166, 224, 0.16);
+  --couleur-accent: #e0645c;
+  --couleur-fond: #1a1c20;
+  --couleur-carte: #24262b;
+  --couleur-bordure: #3a3d44;
+  --couleur-texte: #e6e6e4;
+  --couleur-texte-clair: #9aa0a8;
+  --couleur-succes: #5cb37d;
+  --couleur-alerte: #d99a5c;
+  --ombre: 0 1px 2px rgba(0, 0, 0, 0.45), 0 1px 1px rgba(0, 0, 0, 0.3);
+  --ombre-hover: 0 10px 24px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.4);
 }
 
 * { box-sizing: border-box; }
@@ -661,6 +685,71 @@ input:focus, select:focus, textarea:focus {
 .barre-progression-legende { font-size: 0.78rem; color: var(--couleur-texte-clair); white-space: nowrap; }
 
 table tr { transition: background-color var(--transition); }
+
+/* Mode sombre (suite) : ajustements complementaires pour les couleurs ecrites
+   en dur dans les regles ci-dessus (pas via var(--couleur-...)) — fonds
+   "doux" (#f8fafc et proches), fonds "blanc" litteraux, et les paires
+   pastel-clair/texte-fonce (badges, message-flash, alertes) qui ont besoin
+   d'un vrai equivalent sombre plutot que de rester tels quels. */
+html[data-theme="dark"] {
+  --sombre-surface-douce: #2c2f36;
+}
+html[data-theme="dark"] .barre-tournoi-actif,
+html[data-theme="dark"] .selecteur-rapide,
+html[data-theme="dark"] .recherche-joueur-champ,
+html[data-theme="dark"] .recherche-joueur-resultats,
+html[data-theme="dark"] .joueur-poule-position,
+html[data-theme="dark"] .pastille,
+html[data-theme="dark"] .rang-badge,
+html[data-theme="dark"] .case-match {
+  background: var(--couleur-carte);
+}
+html[data-theme="dark"] .recherche-joueur-item:hover,
+html[data-theme="dark"] .joueur-poule,
+html[data-theme="dark"] .table-emargement tbody tr:nth-child(even) td,
+html[data-theme="dark"] details.carte > summary:hover,
+html[data-theme="dark"] th,
+html[data-theme="dark"] tr:hover td,
+html[data-theme="dark"] .ligne-classement,
+html[data-theme="dark"] .ligne-attente,
+html[data-theme="dark"] .case-table.libre {
+  background: var(--sombre-surface-douce);
+}
+html[data-theme="dark"] input,
+html[data-theme="dark"] select,
+html[data-theme="dark"] textarea {
+  background: var(--couleur-carte);
+  color: var(--couleur-texte);
+}
+html[data-theme="dark"] .poule-invalide { background: rgba(224, 100, 92, 0.14); }
+html[data-theme="dark"] .case-table.occupee { background: rgba(126, 166, 224, 0.14); }
+html[data-theme="dark"] .poule-a-risque,
+html[data-theme="dark"] .joueur-poule.joueur-potentiel,
+html[data-theme="dark"] .table-emargement tr.ligne-potentiel td,
+html[data-theme="dark"] .case-table.partage-poules-3 {
+  background: rgba(217, 154, 92, 0.16);
+  border-color: #c17a3f;
+}
+html[data-theme="dark"] .table-emargement tr.ligne-absent td {
+  background: rgba(154, 160, 168, 0.12);
+  text-decoration-color: var(--couleur-texte-clair);
+}
+html[data-theme="dark"] .zone-depot.survol { background: rgba(126, 166, 224, 0.18); }
+html[data-theme="dark"] .ligne-adversaire.vainqueur { background: rgba(92, 179, 125, 0.16); }
+html[data-theme="dark"] .barre-progression { background: rgba(255, 255, 255, 0.06); }
+html[data-theme="dark"] .nom-potentiel { color: #e8a06a; }
+
+html[data-theme="dark"] .badge.info, html[data-theme="dark"] .badge-type-poule { background: rgba(126, 166, 224, 0.2); color: #bcd3f2; }
+html[data-theme="dark"] .badge.succes { background: rgba(92, 179, 125, 0.2); color: #a8dfbc; }
+html[data-theme="dark"] .badge.alerte { background: rgba(217, 154, 92, 0.2); color: #edc198; }
+html[data-theme="dark"] .badge.neutre { background: rgba(154, 160, 168, 0.2); color: #c7cbd1; }
+html[data-theme="dark"] .badge-type-haut { background: rgba(167, 139, 250, 0.22); color: #cbb8f9; }
+html[data-theme="dark"] .badge-type-bas { background: rgba(45, 212, 191, 0.2); color: #8fe4d8; }
+
+html[data-theme="dark"] .message-flash.info { background: rgba(126, 166, 224, 0.16); color: #bcd3f2; }
+html[data-theme="dark"] .message-flash.succes { background: rgba(92, 179, 125, 0.16); color: #a8dfbc; }
+html[data-theme="dark"] .message-flash.erreur { background: rgba(224, 100, 92, 0.18); color: #f3b3ae; }
+html[data-theme="dark"] .message-flash.alerte { background: rgba(217, 154, 92, 0.16); color: #edc198; }
 
 @media print {
   .entete, .pied, .barre-actions, .nav-principale, .onglets-categories { display: none !important; }
