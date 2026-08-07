@@ -10,6 +10,9 @@ data/*.sqlite-wal
 data/*.sqlite-shm
 data/backup_*/
 
+# Exported documents (contain real player data - never commit)
+restitution/
+
 # Scratch/temp files used during development sessions
 scratch_*.js
 scratch_*.log

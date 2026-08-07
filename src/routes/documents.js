@@ -3,9 +3,12 @@
 // (liste d'émargement, feuilles de matchs, tableaux, classement)
 // ============================================================================
 
+const fs = require('fs');
+const path = require('path');
 const express = require('express');
 const router = express.Router();
 
+const { dossierRestitution } = require('../db/cheminsBase');
 const tournoisDb = require('../db/requetes/tournois');
 const presencesDb = require('../db/requetes/presences');
 const poulesDb = require('../db/requetes/poules');
@@ -48,7 +51,16 @@ function chargerTournoi(req, res) {
 
 router.get('/', (req, res) => {
   const tournoisDisponibles = tournoisDb.listerTousTournois();
-  res.render('documents/vue', { titre: 'Documents', cheminActuel: req.path, tournoisDisponibles });
+  const messageFlash = req.query.exportTout === 'ok'
+    ? `${req.query.nombre} classement(s) exporté(s) dans ${req.query.dossier}.`
+    : null;
+  res.render('documents/vue', {
+    titre: 'Documents',
+    cheminActuel: req.path,
+    tournoisDisponibles,
+    messageFlash,
+    messageFlashType: 'succes',
+  });
 });
 
 // --- Liste d'émargement -------------------------------------------------------
@@ -126,10 +138,12 @@ router.get('/tableau/:tournoiId/bas', (req, res) => {
 });
 
 // --- Classement -------------------------------------------------------------------
-router.get('/classement/:tournoiId', (req, res) => {
-  const tournoi = chargerTournoi(req, res);
-  if (!tournoi) return;
 
+// Calcule (et persiste, cf. resultatsPointsDb) le classement complet d'un
+// tournoi (hommes/femmes + cumul inter-tours) — extrait de la route
+// GET /classement/:tournoiId pour etre reutilisee par l'export groupe
+// (POST /export-tout) sans dupliquer cette logique par categorie.
+function construireClassementTournoi(tournoi) {
   const inscritsAvecPresence = presencesDb.listerPresencesTournoi(tournoi.id, tournoi.competition_id, tournoi.categorie_id);
   const poulesAvecResultats = poulesDb.listerPoulesAvecJoueursEtPresence(tournoi.id).map((poule) => {
     const { classement } = classementPouleService.calculerClassementPoule(poule.joueurs);
@@ -162,14 +176,51 @@ router.get('/classement/:tournoiId', (req, res) => {
     classementCumule = pointsService.calculerClassementCumule(tournoisAvecPoints);
   }
 
-  pdfService.genererClassementPdf(
-    res,
-    tournoi,
-    classement.filter((c) => c.joueur.sexe === 'H'),
-    classement.filter((c) => c.joueur.sexe === 'F'),
-    classementCumule ? classementCumule.filter((c) => c.joueur.sexe === 'H') : null,
-    classementCumule ? classementCumule.filter((c) => c.joueur.sexe === 'F') : null
-  );
+  return {
+    classementHommes: classement.filter((c) => c.joueur.sexe === 'H'),
+    classementFemmes: classement.filter((c) => c.joueur.sexe === 'F'),
+    classementCumuleHommes: classementCumule ? classementCumule.filter((c) => c.joueur.sexe === 'H') : null,
+    classementCumuleFemmes: classementCumule ? classementCumule.filter((c) => c.joueur.sexe === 'F') : null,
+  };
+}
+
+router.get('/classement/:tournoiId', (req, res) => {
+  const tournoi = chargerTournoi(req, res);
+  if (!tournoi) return;
+
+  const { classementHommes, classementFemmes, classementCumuleHommes, classementCumuleFemmes } = construireClassementTournoi(tournoi);
+
+  pdfService.genererClassementPdf(res, tournoi, classementHommes, classementFemmes, classementCumuleHommes, classementCumuleFemmes);
+});
+
+// --- Export groupe des classements (dossier de restitution) -----------------------
+// Enleve tout caractere non sur pour un nom de fichier/dossier Windows.
+function assainirNomFichier(nom) {
+  return String(nom).replace(/[\\/:*?"<>|]/g, '-').trim();
+}
+
+const TYPE_PAR_GROUPE = { adultes: 'classement', jeunes: 'age' };
+
+router.post('/export-tout', async (req, res) => {
+  const phase = res.locals.phaseActif;
+  const groupe = res.locals.groupeActif;
+  if (!phase || !groupe) return res.redirect('/documents');
+
+  const typeGroupe = TYPE_PAR_GROUPE[groupe];
+  const tournoisDuGroupe = tournoisDb.listerTournoisParPhase(phase.id).filter((t) => t.categorie_type === typeGroupe);
+  if (!tournoisDuGroupe.length) return res.redirect('/documents');
+
+  const sousDossier = assainirNomFichier(`${tournoisDuGroupe[0].competition_nom} - ${phase.nom} - ${groupe}`);
+  const dossierCible = path.join(dossierRestitution, sousDossier);
+  fs.mkdirSync(dossierCible, { recursive: true });
+
+  for (const tournoi of tournoisDuGroupe) {
+    const { classementHommes, classementFemmes, classementCumuleHommes, classementCumuleFemmes } = construireClassementTournoi(tournoi);
+    const cheminFichier = path.join(dossierCible, `classement-${assainirNomFichier(tournoi.categorie_nom)}.pdf`);
+    await pdfService.genererClassementPdfVersFichier(cheminFichier, tournoi, classementHommes, classementFemmes, classementCumuleHommes, classementCumuleFemmes);
+  }
+
+  res.redirect(`/documents?exportTout=ok&nombre=${tournoisDuGroupe.length}&dossier=${encodeURIComponent(dossierCible)}`);
 });
 
 module.exports = router;
