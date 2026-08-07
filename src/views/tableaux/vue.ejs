@@ -22,7 +22,7 @@
 
   <% blocs.forEach(function(bloc) { %>
     <% const tournoi = bloc.tournoi; %>
-    <details class="carte" open data-panneau-groupe="categorie" data-panneau="<%= tournoi.id %>">
+    <details class="carte" open data-panneau-groupe="categorie" data-panneau="<%= tournoi.id %>" id="bloc-tableau-<%= tournoi.id %>">
       <summary>
         <span class="resume-titre"><%= tournoi.categorie_nom %></span>
       </summary>
@@ -54,6 +54,7 @@
               <p class="message-flash alerte">Toutes les poules doivent être terminées (tous les scores saisis) avant de générer les tableaux finaux.</p>
             <% } else { %>
               <form method="post" action="/tableaux/<%= tournoi.id %>/generer"
+                    hx-post="/tableaux/<%= tournoi.id %>/generer" hx-target="#bloc-tableau-<%= tournoi.id %>" hx-select="#bloc-tableau-<%= tournoi.id %>" hx-swap="outerHTML"
                     onsubmit="return confirm('Générer les tableaux Haut et Bas à partir des classements de poule actuels ?');">
                 <button class="bouton succes" type="submit">🏆 Générer les tableaux finaux</button>
               </form>
@@ -71,6 +72,6 @@
 
 <% } %>
 
-<script src="/js/tableaux.js" defer></script>
+<script src="/js/tableauxHtmx.js" defer></script>
 <script src="/js/categorieSwitcher.js" defer></script>
 <%- include('../partials/pied') %>
