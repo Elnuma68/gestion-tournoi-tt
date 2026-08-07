@@ -92,22 +92,6 @@ router.get('/', (req, res) => {
   });
 });
 
-// Fragment HTML seul (sans layout ni <details> englobant) pour un tournoi
-// donne — utilise par public/js/tableaux.js pour rafraichir un tableau en
-// AJAX apres un clic Gagne/Annuler, sans recharger toute la page (cf. demande
-// : le rechargement complet a chaque clic est genant).
-router.get('/:tournoiId/fragment', (req, res) => {
-  const tournoiId = Number(req.params.tournoiId);
-  const tournoi = tournoisDb.obtenirTournoi(tournoiId);
-  if (!tournoi) return res.status(404).send('Tournoi introuvable.');
-
-  const bloc = construireBlocTableau(tournoi);
-  if (!bloc.brackets) return res.status(409).send('Tableaux non generes pour ce tournoi.');
-
-  const tablesLibres = tableService.calculerTablesLibres(tournoi.phase_id, tournoi.categorie_type);
-  res.render('partials/brackets_fragment', { tournoi, brackets: bloc.brackets, tablesLibres });
-});
-
 router.post('/:tournoiId/generer', (req, res) => {
   const tournoiId = Number(req.params.tournoiId);
   const tournoi = tournoisDb.obtenirTournoi(tournoiId);

@@ -1,16 +1,18 @@
 <%
-// Partial partage : contenu rafraichissable en AJAX apres un clic Gagne/
-// Annuler (cf. public/js/tableaux.js) — tout ce qui depend des resultats
-// d'un tournoi donne, SANS le <details> englobant (qui, lui, ne doit pas
-// etre recree pour ne pas perdre son etat ouvert/ferme).
+// Partial partage : contenu echange par htmx apres un clic Gagne/Annuler/
+// Table (cf. case_match_tableau.ejs, cible #brackets-<tournoiId>) — tout ce
+// qui depend des resultats d'un tournoi donne, SANS le <details> englobant
+// (qui, lui, ne doit pas etre recree pour ne pas perdre son etat
+// ouvert/ferme).
 // Attend : tournoi, brackets = { haut, bas|null }, tablesLibres.
 //
 // Haut/Bas est affiche via le meme composant d'onglets que les categories
 // (evite d'avoir a defiler pour passer de l'un a l'autre) ; l'etat par
 // defaut (Haut visible, Bas cache) est ecrit directement dans le HTML
-// (attribut hidden), pas seulement pilote par categorieSwitcher.js — ce
-// fragment est aussi renvoye tel quel par /tableaux/:id/fragment (AJAX,
-// apres un score), qui ne redeclenche pas DOMContentLoaded.
+// (attribut hidden), pas seulement pilote par categorieSwitcher.js — apres
+// un echange htmx, public/js/tableauxHtmx.js restaure l'onglet Bas s'il
+// etait actif avant (le fragment renvoye par le serveur retombe toujours
+// sur Haut par defaut).
 %>
 <div id="brackets-<%= tournoi.id %>">
   <% if (brackets.bas) { %>
