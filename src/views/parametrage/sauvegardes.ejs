@@ -43,4 +43,14 @@
   <% } %>
 </div>
 
+<div class="carte">
+  <h2 style="margin-top:0">⚠ Zone à risque</h2>
+  <p>Vide entièrement la base de données <strong>sauf les clubs et la structure des tournois</strong> (saisons, compétitions, tours, catégories, tournois — leurs libellés restent, prêts à réutiliser). Tout le reste disparaît : joueurs, inscriptions, présences, poules, tableaux, résultats, documents d'engagement de club. Pensez à créer une sauvegarde ci-dessus avant de continuer si vous n'êtes pas sûr.</p>
+  <form method="post" action="/parametrage/reinitialiser"
+        hx-post="/parametrage/reinitialiser" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML" hx-push-url="true"
+        onsubmit="return confirm('Vider TOUTE la base de données, sauf les clubs et les tournois (leurs libellés) ? Tous les joueurs, inscriptions, présences, poules, tableaux et résultats seront définitivement supprimés. Cette action est irréversible. Continuer ?');">
+    <button class="bouton danger" type="submit">🗑️ Vider toute la base (sauf clubs et tournois)</button>
+  </form>
+</div>
+
 <%- include('../partials/pied') %>

@@ -13,6 +13,7 @@ const tournoisDb = require('../db/requetes/tournois');
 const saisonsDb = require('../db/requetes/saisons');
 const saisonService = require('../services/saisonService');
 const sauvegardeService = require('../services/sauvegardeService');
+const reinitialisationDb = require('../db/requetes/reinitialisation');
 
 // --- Accueil du paramétrage : liste des compétitions et des catégories -----
 router.get('/', (req, res) => {
@@ -188,6 +189,8 @@ router.get('/sauvegardes', (req, res) => {
     titre: 'Sauvegardes',
     cheminActuel: req.path,
     sauvegardes: sauvegardeService.listerSauvegardes(),
+    messageFlash: req.query.reinitialisation === 'ok' ? 'Base de données réinitialisée : clubs et tournois conservés, tout le reste a été vidé.' : null,
+    messageFlashType: 'succes',
   });
 });
 
@@ -212,6 +215,22 @@ router.post('/sauvegardes/:nomFichier/restaurer', (req, res) => {
 router.post('/sauvegardes/:nomFichier/supprimer', (req, res) => {
   sauvegardeService.supprimerSauvegarde(req.params.nomFichier);
   res.redirect('/parametrage/sauvegardes');
+});
+
+// --- Reinitialisation complete (garde-fou : confirmation cote vue) ----------
+router.post('/reinitialiser', (req, res) => {
+  try {
+    reinitialisationDb.viderDonneesSaufClubsEtTournois();
+  } catch (erreur) {
+    if (erreur.code && erreur.code.startsWith('SQLITE_CONSTRAINT')) {
+      return res.render('erreur', {
+        message: "Impossible de réinitialiser : une donnée bloque encore la suppression. Aucune modification n'a été appliquée.",
+        cheminActuel: req.path,
+      });
+    }
+    throw erreur;
+  }
+  res.redirect('/parametrage/sauvegardes?reinitialisation=ok');
 });
 
 module.exports = router;
