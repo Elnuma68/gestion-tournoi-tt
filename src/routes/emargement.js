@@ -69,13 +69,24 @@ router.get('/', (req, res) => {
   if (clubId) joueurs = joueurs.filter((j) => j.club_id === clubId);
   if (categorieId) joueurs = joueurs.filter((j) => j.categorie_id === categorieId);
 
-  // Tri (nom, club ou catégorie), ascendant/descendant — par defaut par
-  // catégorie (regroupe les lignes d'une meme catégorie, comme avant).
-  const tri = ['nom', 'club', 'categorie'].includes(req.query.tri) ? req.query.tri : 'categorie';
+  // Tri (nom, club, catégorie ou statut de présence), ascendant/descendant —
+  // par defaut par catégorie (regroupe les lignes d'une meme catégorie,
+  // comme avant). Le tri par statut regroupe d'abord les non-renseignes puis
+  // les potentiellement absents (les deux cas qui demandent une action de
+  // l'organisateur), avant les absents et enfin les presents confirmes.
+  const tri = ['nom', 'club', 'categorie', 'statut'].includes(req.query.tri) ? req.query.tri : 'categorie';
   const ordre = req.query.ordre === 'desc' ? 'desc' : 'asc';
+  const RANG_STATUT = { nonRenseigne: 0, potentiel: 1, absent: 2, present: 3 };
+  const rangStatut = (j) => {
+    if (j.potentiellement_absent) return RANG_STATUT.potentiel;
+    if (j.absent) return RANG_STATUT.absent;
+    if (j.present) return RANG_STATUT.present;
+    return RANG_STATUT.nonRenseigne;
+  };
   const cleTri = (j) => {
     if (tri === 'club') return (j.club_nom || '').toLowerCase();
     if (tri === 'categorie') return j.categorie_ordre;
+    if (tri === 'statut') return rangStatut(j);
     return `${j.nom} ${j.prenom}`.toLowerCase();
   };
   joueurs.sort((a, b) => {

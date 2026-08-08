@@ -120,29 +120,43 @@ function listerToutesLesViolations(poules) {
 }
 
 // Tente de resoudre une violation en echangeant le joueur concerne avec un
-// joueur d'une autre poule, sans creer de nouvelle violation. Retourne true
-// si un echange valide a ete applique.
+// joueur d'une autre poule, sans creer de nouvelle violation. Parmi tous les
+// echanges valides possibles, retient celui dont le classement est le plus
+// PROCHE de celui du joueur deplace (ecart minimal) — sans cette preference,
+// le premier echange valide trouve pouvait etre avec n'importe quel
+// classement, ce qui cassait au fil des reparations l'equilibre du tirage en
+// serpent (regle D) et pouvait regrouper plusieurs joueurs de meme classement
+// dans une seule poule pendant qu'une autre n'en avait aucun. Retourne true
+// si un echange a ete applique.
 function tenterEchangePourResoudre(poules, indexPouleSource, joueur) {
+  const pouleSource = poules[indexPouleSource];
+  let meilleur = null; // { indexCible, candidat, ecart }
+
   for (let indexCible = 0; indexCible < poules.length; indexCible += 1) {
     if (indexCible === indexPouleSource) continue;
 
     const pouleCible = poules[indexCible];
     for (const candidat of pouleCible) {
-      const pouleSource = poules[indexPouleSource];
-
       const conflitsCandidatDansSource = listerConflitsDuJoueurDansPoule(pouleSource, candidat, joueur.id);
       const conflitsJoueurDansCible = listerConflitsDuJoueurDansPoule(pouleCible, joueur, candidat.id);
 
       if (conflitsCandidatDansSource.length === 0 && conflitsJoueurDansCible.length === 0) {
-        const posSource = pouleSource.findIndex((j) => j.id === joueur.id);
-        const posCible = pouleCible.findIndex((j) => j.id === candidat.id);
-        pouleSource[posSource] = candidat;
-        pouleCible[posCible] = joueur;
-        return true;
+        const ecart = Math.abs(candidat.classement - joueur.classement);
+        if (!meilleur || ecart < meilleur.ecart) {
+          meilleur = { indexCible, candidat, ecart };
+        }
       }
     }
   }
-  return false;
+
+  if (!meilleur) return false;
+
+  const pouleCible = poules[meilleur.indexCible];
+  const posSource = pouleSource.findIndex((j) => j.id === joueur.id);
+  const posCible = pouleCible.findIndex((j) => j.id === meilleur.candidat.id);
+  pouleSource[posSource] = meilleur.candidat;
+  pouleCible[posCible] = joueur;
+  return true;
 }
 
 // Passe de reparation (regles A/B/C) : tente de resoudre chaque violation
@@ -264,17 +278,30 @@ function reparerSeparationClubFamille(poules, nombrePoules) {
       const pouleCible = poules[poolCibleIndex];
       const pouleActuelle = poules[poolActuelIndex];
 
+      // Meme preference "classement le plus proche" que tenterEchangePourResoudre
+      // (regle D) : sans elle, isoler ce joueur (regle E) pouvait echanger sa
+      // place avec un candidat de classement tres different et desequilibrer
+      // le tirage.
+      let meilleurCandidat = null;
+      let meilleurEcart = Infinity;
       for (const candidat of pouleCible) {
         const conflitsCandidatDansActuelle = listerConflitsDuJoueurDansPoule(pouleActuelle, candidat, joueur.id);
         const conflitsJoueurDansCible = listerConflitsDuJoueurDansPoule(pouleCible, joueur, candidat.id);
 
         if (conflitsCandidatDansActuelle.length === 0 && conflitsJoueurDansCible.length === 0) {
-          const posActuelle = pouleActuelle.findIndex((j) => j.id === joueur.id);
-          const posCible = pouleCible.findIndex((j) => j.id === candidat.id);
-          pouleActuelle[posActuelle] = candidat;
-          pouleCible[posCible] = joueur;
-          break;
+          const ecart = Math.abs(candidat.classement - joueur.classement);
+          if (ecart < meilleurEcart) {
+            meilleurEcart = ecart;
+            meilleurCandidat = candidat;
+          }
         }
+      }
+
+      if (meilleurCandidat) {
+        const posActuelle = pouleActuelle.findIndex((j) => j.id === joueur.id);
+        const posCible = pouleCible.findIndex((j) => j.id === meilleurCandidat.id);
+        pouleActuelle[posActuelle] = meilleurCandidat;
+        pouleCible[posCible] = joueur;
       }
     });
   });
