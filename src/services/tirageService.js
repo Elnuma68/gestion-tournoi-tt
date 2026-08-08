@@ -307,6 +307,18 @@ function reparerSeparationClubFamille(poules, nombrePoules) {
   });
 }
 
+// Remet chaque poule dans l'ordre position 1 = joueur le plus fort, position
+// 2 = 2e plus fort, etc. — invariant attendu par l'organisateur (feuille de
+// poule papier), mais que les echanges de reparerViolations/
+// reparerSeparationClubFamille cassent forcement : un echange remplace un
+// joueur par un autre A SA PLACE (meme position), sans egard a son
+// classement relatif aux autres membres de la poule. A appliquer apres tous
+// les echanges, juste avant placerConflitsClubEnPremier (seule exception
+// volontaire a cet ordre, cf. plus bas).
+function trierPoulesParClassement(poules) {
+  poules.forEach((poule) => poule.sort((a, b) => a.classement - b.classement));
+}
+
 // Quand deux joueurs du meme club n'ont pas pu etre separes (regle B), ils
 // doivent s'affronter en tout premier. L'ordre officiel des rencontres (cf.
 // matchsPoule.ordreRencontres, aligne sur la feuille de match de la
@@ -380,7 +392,8 @@ function composerPoules(joueursPresents, nombrePoules, ordreSeedForce = null) {
   reparerViolations(poules);
   reparerSeparationClubFamille(poules, nombrePoules);
   const violationsRestantes = reparerViolations(poules); // filet de securite apres les echanges de la regle E
-  placerConflitsClubEnPremier(poules); // regle B (exception) : les 2 joueurs du meme club s'affrontent en 1er
+  trierPoulesParClassement(poules); // position 1 = plus fort, 2 = 2e plus fort, etc.
+  placerConflitsClubEnPremier(poules); // regle B (exception) : les 2 joueurs du meme club s'affrontent en 1er (positions 1/4)
 
   const exceptions = violationsRestantes.map(
     (v) => `Poule ${v.indexPoule + 1} : ${v.joueur.prenom} ${v.joueur.nom} — ${LIBELLES_CONFLIT[v.type]} (exception liée au nombre de joueurs).`
