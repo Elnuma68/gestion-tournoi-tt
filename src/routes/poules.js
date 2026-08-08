@@ -139,6 +139,19 @@ router.post('/:tournoiId/deplacer', (req, res) => {
   res.redirect('/poules');
 });
 
+// --- Reordonner manuellement la position d'un joueur au sein de SA poule ----
+// (correction manuelle de l'ordre de force propose par le tirage
+// automatique — position 1 = joueur le plus fort, cf. tirageService).
+router.post('/:tournoiId/positions/deplacer', (req, res) => {
+  const pouleId = Number(req.body.pouleId);
+  const joueurId = Number(req.body.joueurId);
+  const direction = req.body.direction === 'haut' ? 'haut' : 'bas';
+  if (pouleId && joueurId) {
+    poulesDb.deplacerPositionPoule(pouleId, joueurId, direction);
+  }
+  res.redirect('/poules');
+});
+
 // --- Validation définitive du tirage (génère les matchs de poule) ------------
 router.post('/:tournoiId/valider', (req, res) => {
   const tournoiId = Number(req.params.tournoiId);

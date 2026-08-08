@@ -283,6 +283,30 @@ a:hover { text-decoration: underline; }
 .joueur-poule-meta { font-size: 0.78rem; color: var(--couleur-texte-clair); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .joueur-poule-poignee { flex-shrink: 0; color: var(--couleur-texte-clair); cursor: grab; font-size: 0.95rem; }
 
+/* Boutons monter/descendre : correction manuelle de l'ordre de force (cf.
+   deplacerPositionPoule) — a cote de la poignee de glisser-deposer (qui,
+   elle, deplace un joueur vers une AUTRE poule), pas de confusion possible
+   entre les deux actions grace a l'icone et au regroupement visuel distinct. */
+.joueur-poule-positionner { display: flex; flex-direction: column; gap: 0.15rem; flex-shrink: 0; }
+.bouton-positionner {
+  width: 1.4rem;
+  height: 1.1rem;
+  padding: 0;
+  border: 1px solid var(--couleur-bordure);
+  border-radius: 4px;
+  background: var(--couleur-carte);
+  color: var(--couleur-texte-clair);
+  font-size: 0.65rem;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color var(--transition), border-color var(--transition), color var(--transition);
+}
+.bouton-positionner:hover:not(:disabled) { border-color: var(--couleur-primaire-claire); color: var(--couleur-primaire-fonce); }
+.bouton-positionner:disabled { opacity: 0.3; cursor: default; }
+
 .aide-glisser { color: var(--couleur-texte-clair); font-size: 0.85rem; margin: -0.3rem 0 0.8rem; }
 .legende-potentiel { white-space: nowrap; }
 

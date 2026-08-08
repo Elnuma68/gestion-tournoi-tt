@@ -130,6 +130,24 @@ const tournoi = bloc.tournoi;
                       </div>
                       <div class="joueur-poule-meta"><%= j.classement %> · <%= j.sexe %> · <%= j.club_nom || 'sans club' %></div>
                     </div>
+                    <div class="joueur-poule-positionner">
+                      <form method="post" action="/poules/<%= tournoi.id %>/positions/deplacer"
+                            hx-post="/poules/<%= tournoi.id %>/positions/deplacer" hx-target="#bloc-poule-<%= tournoi.id %>" hx-select="#bloc-poule-<%= tournoi.id %>" hx-swap="outerHTML"
+                            style="display:inline">
+                        <input type="hidden" name="pouleId" value="<%= poule.id %>">
+                        <input type="hidden" name="joueurId" value="<%= j.id %>">
+                        <input type="hidden" name="direction" value="haut">
+                        <button class="bouton-positionner" type="submit" title="Monter d'une position" <%= j.position === 1 ? 'disabled' : '' %>>▲</button>
+                      </form>
+                      <form method="post" action="/poules/<%= tournoi.id %>/positions/deplacer"
+                            hx-post="/poules/<%= tournoi.id %>/positions/deplacer" hx-target="#bloc-poule-<%= tournoi.id %>" hx-select="#bloc-poule-<%= tournoi.id %>" hx-swap="outerHTML"
+                            style="display:inline">
+                        <input type="hidden" name="pouleId" value="<%= poule.id %>">
+                        <input type="hidden" name="joueurId" value="<%= j.id %>">
+                        <input type="hidden" name="direction" value="bas">
+                        <button class="bouton-positionner" type="submit" title="Descendre d'une position" <%= j.position === poule.joueurs.length ? 'disabled' : '' %>>▼</button>
+                      </form>
+                    </div>
                     <span class="joueur-poule-poignee" title="Glisser pour déplacer">⠿</span>
                   </div>
                 <% }) %>

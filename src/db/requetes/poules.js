@@ -112,6 +112,30 @@ function deplacerJoueurVersPoule(joueurId, pouleSourceId, pouleCibleId) {
   transaction();
 }
 
+// Echange la position d'un joueur avec son voisin immediat (haut = position
+// -1, bas = position +1) — corrige manuellement l'ordre de force propose par
+// le tirage automatique (position 1 = joueur le plus fort, cf.
+// tirageService.trierPoulesParClassement), important pour l'impression des
+// feuilles de poule. Sans effet si le joueur est deja en bout (1ere/derniere
+// position).
+function deplacerPositionPoule(pouleId, joueurId, direction) {
+  const transaction = db.transaction(() => {
+    const lignes = db.prepare('SELECT id, joueur_id, position FROM poule_joueurs WHERE poule_id = ? ORDER BY position').all(pouleId);
+    const index = lignes.findIndex((l) => l.joueur_id === Number(joueurId));
+    if (index === -1) return;
+
+    const indexVoisin = direction === 'haut' ? index - 1 : index + 1;
+    if (indexVoisin < 0 || indexVoisin >= lignes.length) return;
+
+    const ligne = lignes[index];
+    const voisin = lignes[indexVoisin];
+    const maj = db.prepare('UPDATE poule_joueurs SET position = ? WHERE id = ?');
+    maj.run(voisin.position, ligne.id);
+    maj.run(ligne.position, voisin.id);
+  });
+  transaction();
+}
+
 // Retire un joueur de sa/ses poule(s) NON VALIDEES d'un tournoi (brouillon
 // encore modifiable). Utilise quand un joueur est marque "absent"
 // (confirmation definitive, cf. presencesDb.definirAbsent) : contrairement
@@ -212,6 +236,7 @@ module.exports = {
   listerPoulesAvecJoueurs,
   listerPoulesAvecJoueursEtPresence,
   deplacerJoueurVersPoule,
+  deplacerPositionPoule,
   definirRangJoueurPoule,
   trouverPouleDuJoueur,
   prochainNumeroPoule,

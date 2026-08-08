@@ -162,13 +162,24 @@ function tenterEchangePourResoudre(poules, indexPouleSource, joueur) {
 // Passe de reparation (regles A/B/C) : tente de resoudre chaque violation
 // detectee par un echange. S'arrete quand plus aucune violation n'est
 // reparable (cas d'exception, ex. plus de joueuses que de poules).
+//
+// Une meme paire en conflit (ex. deux joueurs du meme club) apparait TOUJOURS
+// deux fois dans `violations` (une fois pour chacun des deux) : echanger
+// n'importe lequel des deux resout le conflit, mais echanger le plus FAIBLE
+// des deux preserve le plus fort a sa place (souvent la position 1, cf.
+// trierPoulesParClassement) — sans ce tri, la violation trouvee en premier
+// (ordre des poules puis des positions) etait arbitrairement echangee, ce
+// qui pouvait deplacer un tete de serie hors de la position 1 pendant qu'un
+// joueur plus faible restait, alors qu'un autre choix aurait tout aussi bien
+// resolu le conflit sans ce cout.
 function reparerViolations(poules) {
   let violations = listerToutesLesViolations(poules);
   let progressePendantPasse = true;
 
   while (violations.length > 0 && progressePendantPasse) {
     progressePendantPasse = false;
-    for (const violation of violations) {
+    const violationsParFaiblesseDecroissante = [...violations].sort((a, b) => b.joueur.classement - a.joueur.classement);
+    for (const violation of violationsParFaiblesseDecroissante) {
       const reussi = tenterEchangePourResoudre(poules, violation.indexPoule, violation.joueur);
       if (reussi) {
         progressePendantPasse = true;
@@ -278,6 +289,15 @@ function reparerSeparationClubFamille(poules, nombrePoules) {
       const pouleCible = poules[poolCibleIndex];
       const pouleActuelle = poules[poolActuelIndex];
 
+      // Garde-fou dans les deux sens : ni pouleActuelle (que `joueur` quitte)
+      // ni pouleCible (dont `candidat` part) ne doivent voir leur meilleur
+      // classement se degrader — l'isolement bracket (regle E) est purement
+      // cosmetique, il ne doit jamais couter la position 1 (regle D) d'UNE
+      // SEULE poule, meme si l'autre y gagne.
+      const autresDePouleActuelle = pouleActuelle.filter((j) => j.id !== joueur.id);
+      const meilleurClassementActuelAvant = Math.min(...pouleActuelle.map((j) => j.classement));
+      const meilleurClassementCibleAvant = Math.min(...pouleCible.map((j) => j.classement));
+
       // Meme preference "classement le plus proche" que tenterEchangePourResoudre
       // (regle D) : sans elle, isoler ce joueur (regle E) pouvait echanger sa
       // place avec un candidat de classement tres different et desequilibrer
@@ -287,13 +307,25 @@ function reparerSeparationClubFamille(poules, nombrePoules) {
       for (const candidat of pouleCible) {
         const conflitsCandidatDansActuelle = listerConflitsDuJoueurDansPoule(pouleActuelle, candidat, joueur.id);
         const conflitsJoueurDansCible = listerConflitsDuJoueurDansPoule(pouleCible, joueur, candidat.id);
+        if (conflitsCandidatDansActuelle.length > 0 || conflitsJoueurDansCible.length > 0) continue;
 
-        if (conflitsCandidatDansActuelle.length === 0 && conflitsJoueurDansCible.length === 0) {
-          const ecart = Math.abs(candidat.classement - joueur.classement);
-          if (ecart < meilleurEcart) {
-            meilleurEcart = ecart;
-            meilleurCandidat = candidat;
-          }
+        // Garde-fou pouleActuelle : si `joueur` est le SEUL representant de
+        // son niveau, l'echanger contre un `candidat` plus faible ferait
+        // perdre la position 1 a pouleActuelle.
+        const meilleurActuelApres = Math.min(candidat.classement, ...autresDePouleActuelle.map((j) => j.classement));
+        if (meilleurActuelApres > meilleurClassementActuelAvant) continue;
+
+        // Garde-fou pouleCible (symetrique) : si `candidat` est le SEUL
+        // representant de son niveau dans pouleCible, le remplacer par un
+        // `joueur` plus faible lui ferait perdre SA position 1.
+        const autresDePouleCible = pouleCible.filter((j) => j.id !== candidat.id);
+        const meilleurCibleApres = Math.min(joueur.classement, ...autresDePouleCible.map((j) => j.classement));
+        if (meilleurCibleApres > meilleurClassementCibleAvant) continue;
+
+        const ecart = Math.abs(candidat.classement - joueur.classement);
+        if (ecart < meilleurEcart) {
+          meilleurEcart = ecart;
+          meilleurCandidat = candidat;
         }
       }
 
