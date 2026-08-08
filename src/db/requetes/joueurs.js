@@ -46,6 +46,18 @@ function supprimerJoueur(id) {
   db.prepare('DELETE FROM joueurs WHERE id = ?').run(id);
 }
 
+// Supprime TOUS les joueurs (bouton "Vider la base des joueurs", en debut de
+// saison avant un nouvel import). Les inscriptions/presences/poule_joueurs/
+// resultats_points partent en cascade (ON DELETE CASCADE, cf. schema.sql) ;
+// en revanche un joueur encore reference dans un tableau final (matchs_tableau,
+// positions_tableau, aucun cascade defini volontairement pour ne jamais
+// effacer silencieusement un resultat deja saisi) fait echouer TOUTE la
+// suppression (un seul DELETE, donc SQLite annule tout si une seule ligne
+// viole la contrainte) — a la charge de l'appelant de l'expliquer clairement.
+function viderBaseJoueurs() {
+  db.prepare('DELETE FROM joueurs').run();
+}
+
 // Joueurs inscrits a une categorie donnee d'une competition, avec leur statut
 // d'inscription (utilise pour l'ecran d'inscription et l'emargement).
 function listerJoueursInscritsCategorie(competitionId, categorieId) {
@@ -68,5 +80,6 @@ module.exports = {
   creerJoueur,
   modifierJoueur,
   supprimerJoueur,
+  viderBaseJoueurs,
   listerJoueursInscritsCategorie,
 };

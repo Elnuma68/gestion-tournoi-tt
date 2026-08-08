@@ -172,6 +172,7 @@ function construireMessageFlash(query) {
   if (query.import === 'ok') return construireMessageImport(query);
   if (query.inscriptionMasse === 'ok') return construireMessageInscriptionMasse(query);
   if (query.desinscriptionMasse === 'ok') return construireMessageDesinscriptionMasse(query);
+  if (query.viderBase === 'ok') return `Base des joueurs vidée : ${Number(query.nombre || 0)} joueur(s) supprimé(s).`;
   return null;
 }
 
@@ -454,6 +455,27 @@ router.post('/desinscriptions/masse', (req, res) => {
   res.redirect(
     `/joueurs?${parametresRetour}&desinscriptionMasse=ok&joueurs=${joueursTouches.size}&inscriptions=${inscriptionsASupprimer.length}`
   );
+});
+
+// --- Vider entierement la base des joueurs (garde-fou : confirmation cote
+// vue avant l'envoi) -----------------------------------------------------
+// IMPORTANT : cette route doit rester declaree AVANT '/:id' ci-dessous,
+// sinon Express matcherait '/:id' avec id="vider" en premier.
+router.post('/vider', (req, res) => {
+  const nombreAvant = joueursDb.listerJoueurs().length;
+  try {
+    joueursDb.viderBaseJoueurs();
+  } catch (erreur) {
+    if (erreur.code && erreur.code.startsWith('SQLITE_CONSTRAINT')) {
+      return res.render('erreur', {
+        message:
+          "Impossible de vider la base : au moins un joueur est encore référencé dans des résultats de poule ou de tableau final déjà enregistrés (dans le tournoi actif ou un tournoi précédent). Aucun joueur n'a été supprimé. Cette opération n'est possible qu'avant que le moindre résultat n'ait été saisi (typiquement en tout début de saison, avant le premier tirage de poules).",
+        cheminActuel: req.path,
+      });
+    }
+    throw erreur;
+  }
+  res.redirect(`/joueurs?viderBase=ok&nombre=${nombreAvant}`);
 });
 
 router.get('/:id/modifier', (req, res) => {
