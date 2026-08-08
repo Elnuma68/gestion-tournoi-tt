@@ -26,10 +26,6 @@ function creerCompetition({ nom, saisonId }) {
   return resultat.lastInsertRowid;
 }
 
-function modifierCompetition(id, { nom }) {
-  db.prepare('UPDATE competitions SET nom = ? WHERE id = ?').run(nom, id);
-}
-
 function supprimerCompetition(id) {
   db.prepare('DELETE FROM competitions WHERE id = ?').run(id);
 }
@@ -38,6 +34,5 @@ module.exports = {
   listerCompetitions,
   obtenirCompetition,
   creerCompetition,
-  modifierCompetition,
   supprimerCompetition,
 };

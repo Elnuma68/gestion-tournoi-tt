@@ -8,10 +8,6 @@ function listerClubs() {
   return db.prepare('SELECT * FROM clubs ORDER BY nom').all();
 }
 
-function obtenirClub(id) {
-  return db.prepare('SELECT * FROM clubs WHERE id = ?').get(id);
-}
-
 // Retrouve un club par son nom ou le cree s'il n'existe pas encore.
 // Pratique pour la saisie rapide d'un joueur sans ecran de gestion separe.
 function obtenirOuCreerClubParNom(nom) {
@@ -63,7 +59,6 @@ function listerClubsAvecInscriptionCompetition(competitionId) {
 
 module.exports = {
   listerClubs,
-  obtenirClub,
   obtenirOuCreerClubParNom,
   creerClub,
   modifierClub,

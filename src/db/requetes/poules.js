@@ -8,10 +8,6 @@ function listerPoulesTournoi(tournoiId) {
   return db.prepare('SELECT * FROM poules WHERE tournoi_id = ? ORDER BY numero').all(tournoiId);
 }
 
-function obtenirPoule(id) {
-  return db.prepare('SELECT * FROM poules WHERE id = ?').get(id);
-}
-
 function creerPoule(tournoiId, numero) {
   const resultat = db.prepare('INSERT INTO poules (tournoi_id, numero) VALUES (?, ?)').run(tournoiId, numero);
   return resultat.lastInsertRowid;
@@ -211,11 +207,6 @@ function prochainNumeroPoule(tournoiId) {
   return max + 1;
 }
 
-function tournoiAUnTirage(tournoiId) {
-  const total = db.prepare('SELECT COUNT(*) AS total FROM poules WHERE tournoi_id = ?').get(tournoiId).total;
-  return total > 0;
-}
-
 function tirageEstValide(tournoiId) {
   const poules = listerPoulesTournoi(tournoiId);
   return poules.length > 0 && poules.every((p) => p.valide === 1);
@@ -227,7 +218,6 @@ function validerPoulesTournoi(tournoiId) {
 
 module.exports = {
   listerPoulesTournoi,
-  obtenirPoule,
   creerPoule,
   supprimerPoulesTournoi,
   ajouterJoueurPoule,
@@ -241,7 +231,6 @@ module.exports = {
   trouverPouleDuJoueur,
   prochainNumeroPoule,
   retirerJoueurDesPoulesNonValidees,
-  tournoiAUnTirage,
   tirageEstValide,
   validerPoulesTournoi,
 };

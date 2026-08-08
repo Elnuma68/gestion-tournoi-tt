@@ -21,18 +21,6 @@ function desinscrireJoueur(inscriptionId) {
   db.prepare('DELETE FROM inscriptions WHERE id = ?').run(inscriptionId);
 }
 
-function listerInscriptionsCategorie(competitionId, categorieId) {
-  return db
-    .prepare('SELECT * FROM inscriptions WHERE competition_id = ? AND categorie_id = ?')
-    .all(competitionId, categorieId);
-}
-
-function compterInscritsCategorie(competitionId, categorieId) {
-  return db
-    .prepare('SELECT COUNT(*) AS total FROM inscriptions WHERE competition_id = ? AND categorie_id = ?')
-    .get(competitionId, categorieId).total;
-}
-
 // Toutes les inscriptions d'une competition (toutes categories confondues),
 // avec le code/nom de categorie — utilise pour afficher, dans la base des
 // joueurs, dans quelle(s) categorie(s) chaque joueur est deja inscrit.
@@ -50,7 +38,5 @@ function listerInscriptionsParCompetition(competitionId) {
 module.exports = {
   inscrireJoueur,
   desinscrireJoueur,
-  listerInscriptionsCategorie,
-  compterInscritsCategorie,
   listerInscriptionsParCompetition,
 };

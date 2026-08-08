@@ -130,36 +130,6 @@ function definirAbsent(tournoiId, joueurId, valeur) {
   ).run(tournoiId, joueurId, valeur ? 1 : 0);
 }
 
-// Etat courant des 3 signaux pour UN joueur d'UN tournoi — utilise par la
-// sauvegarde immediate au clic (émargement) pour renvoyer au client l'etat
-// exact apres ecriture (une action peut en affecter une autre, cf.
-// definirPotentiellementAbsent/definirAbsent, donc le client ne peut pas se
-// contenter de deviner le resultat, il doit le relire).
-function obtenirPresenceJoueur(tournoiId, joueurId) {
-  const ligne = db
-    .prepare('SELECT present, potentiellement_absent, absent FROM presences WHERE tournoi_id = ? AND joueur_id = ?')
-    .get(tournoiId, joueurId);
-  return {
-    present: Boolean(ligne && ligne.present),
-    potentiellementAbsent: Boolean(ligne && ligne.potentiellement_absent),
-    absent: Boolean(ligne && ligne.absent),
-  };
-}
-
-// Etat de presence d'un tournoi, sous forme de Map joueur_id -> boolean.
-function obtenirPresenceMapTournoi(tournoiId) {
-  const lignes = db.prepare('SELECT joueur_id, present FROM presences WHERE tournoi_id = ?').all(tournoiId);
-  return new Map(lignes.map((l) => [l.joueur_id, Boolean(l.present)]));
-}
-
-// Joueurs tagues "potentiellement absents" pour un tournoi (ids).
-function listerJoueursPotentiellementAbsents(tournoiId) {
-  const lignes = db
-    .prepare('SELECT joueur_id FROM presences WHERE tournoi_id = ? AND potentiellement_absent = 1')
-    .all(tournoiId);
-  return lignes.map((l) => l.joueur_id);
-}
-
 function listerJoueursPresents(tournoiId, competitionId, categorieId) {
   return listerPresencesTournoi(tournoiId, competitionId, categorieId).filter((j) => j.present);
 }
@@ -172,8 +142,5 @@ module.exports = {
   definirPresenceMasse,
   definirPotentiellementAbsent,
   definirAbsent,
-  obtenirPresenceJoueur,
-  obtenirPresenceMapTournoi,
-  listerJoueursPotentiellementAbsents,
   listerJoueursPresents,
 };

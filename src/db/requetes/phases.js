@@ -49,12 +49,6 @@ function creerPhase({ competitionId, nom, ordre, phasePrecedenteId, date, lieu }
   return resultat.lastInsertRowid;
 }
 
-function modifierPhase(id, { nom, ordre, phasePrecedenteId, date, lieu }) {
-  db.prepare(
-    `UPDATE phases SET nom = ?, ordre = ?, phase_precedente_id = ?, date = ?, lieu = ? WHERE id = ?`
-  ).run(nom, ordre || 0, phasePrecedenteId || null, date || null, lieu || null, id);
-}
-
 function supprimerPhase(id) {
   db.prepare('DELETE FROM phases WHERE id = ?').run(id);
 }
@@ -77,7 +71,6 @@ module.exports = {
   listerToutesPhasesDetaillees,
   obtenirPhaseSuivante,
   creerPhase,
-  modifierPhase,
   supprimerPhase,
   listerChainePhasesPrecedentes,
 };

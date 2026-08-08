@@ -58,21 +58,6 @@ function viderBaseJoueurs() {
   db.prepare('DELETE FROM joueurs').run();
 }
 
-// Joueurs inscrits a une categorie donnee d'une competition, avec leur statut
-// d'inscription (utilise pour l'ecran d'inscription et l'emargement).
-function listerJoueursInscritsCategorie(competitionId, categorieId) {
-  return db
-    .prepare(
-      `SELECT j.*, cl.nom AS club_nom, i.id AS inscription_id
-       FROM inscriptions i
-       JOIN joueurs j ON j.id = i.joueur_id
-       LEFT JOIN clubs cl ON cl.id = j.club_id
-       WHERE i.competition_id = ? AND i.categorie_id = ?
-       ORDER BY j.classement ASC, j.nom`
-    )
-    .all(competitionId, categorieId);
-}
-
 module.exports = {
   listerJoueurs,
   obtenirJoueur,
@@ -81,5 +66,4 @@ module.exports = {
   modifierJoueur,
   supprimerJoueur,
   viderBaseJoueurs,
-  listerJoueursInscritsCategorie,
 };

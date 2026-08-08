@@ -28,12 +28,6 @@ function listerTousTournois() {
   return db.prepare(`${SELECT_DETAILLE} ORDER BY co.nom, p.ordre, c.ordre`).all();
 }
 
-function listerTournoisParCategorie(categorieId) {
-  return db
-    .prepare(`${SELECT_DETAILLE} WHERE t.categorie_id = ? ORDER BY p.ordre`)
-    .all(categorieId);
-}
-
 // Tous les tournois d'une meme phase (utilise par tableService pour
 // l'attribution globale des tables, partagees entre toutes les categories).
 function listerTournoisParPhase(phaseId) {
@@ -79,7 +73,6 @@ function supprimerTournoi(id) {
 module.exports = {
   listerTournoisParCompetition,
   listerTousTournois,
-  listerTournoisParCategorie,
   listerTournoisParPhase,
   obtenirTournoi,
   obtenirTournoiParPhaseCategorie,
