@@ -15,7 +15,7 @@ const MENUS = [
   { icone: '👥', titre: 'Joueurs', description: 'Base des joueurs et inscriptions', lien: '/joueurs' },
   { icone: '✅', titre: 'Émargement', description: 'Présences et absences le jour J', lien: '/emargement' },
   { icone: '🎱', titre: 'Poules', description: 'Tirage au sort et redistribution', lien: '/poules' },
-  { icone: '🔢', titre: 'Tables', description: 'Attribution des 16 tables de jeu', lien: '/tables' },
+  { icone: '🔢', titre: 'Tables', description: 'Attribution des tables de jeu', lien: '/tables' },
   { icone: '🏆', titre: 'Tableaux', description: 'Tableaux finaux Haut / Bas', lien: '/tableaux' },
   { icone: '📊', titre: 'Résultats', description: 'Classements par tour et cumulés', lien: '/resultats' },
   { icone: '📄', titre: 'Documents', description: 'PDF à imprimer (poules, tableaux…)', lien: '/documents' },

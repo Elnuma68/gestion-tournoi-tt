@@ -37,7 +37,9 @@
               <td><%= a.indicateurs.clubMax || '—' %></td>
               <td><%= a.indicateurs.familleMax || '—' %></td>
               <td>
-                <% if (!a.decompositionParDefaut) { %>
+                <% if (a.depassePlafondPoules) { %>
+                  <span class="badge alerte" title="Maximum <%= capaciteMaxJoueurs %> joueurs (20 poules de 4)">🚫 dépasse <%= capaciteMaxJoueurs %> joueurs</span>
+                <% } else if (!a.decompositionParDefaut) { %>
                   <em><%= a.indicateurs.total ? 'aucune répartition standard' : '—' %></em>
                 <% } else { %>
                   <%= a.decompositionParDefaut.totalPoules %> (<%= a.decompositionParDefaut.nbPoulesDe4 %> de 4<% if (a.decompositionParDefaut.nbPoulesDe3) { %> + <%= a.decompositionParDefaut.nbPoulesDe3 %> de 3<% } %>)

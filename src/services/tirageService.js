@@ -30,6 +30,8 @@
 // l'organisateur, qui peut ensuite ajuster manuellement (redistributionService).
 // ============================================================================
 
+const { NOMBRE_POULES_MAX_REFERENCE } = require('./placementQualifiesReference');
+
 // Melange une portion de tableau (Fisher-Yates) - utilise uniquement pour
 // departager aleatoirement les joueurs de meme classement.
 function melanger(tableau) {
@@ -434,28 +436,51 @@ function composerPoules(joueursPresents, nombrePoules, ordreSeedForce = null) {
   return { poules, exceptions };
 }
 
+// Nombre minimum de tables necessaires pour demarrer TOUTES les poules d'une
+// repartition EN MEME TEMPS, dans le meilleur cas d'occupation : chaque
+// poule de 4 seule sur sa table, les poules de 3 regroupees 2 par 2 sur une
+// meme table (jamais une poule de 4 avec une poule de 3). Un besoin superieur
+// aux tables reellement disponibles n'est pas bloquant en soi (les poules en
+// trop demarreront des qu'une table se libere, ce qui arrive de toute facon
+// en cours de tournoi) — sert juste a informer l'organisateur, cf.
+// calculerDecompositionsPoules.
+function tablesMinimumRequises(nbPoulesDe4, nbPoulesDe3) {
+  return nbPoulesDe4 + Math.ceil(nbPoulesDe3 / 2);
+}
+
 // Calcule toutes les repartitions valides d'un nombre de joueurs en poules
 // de 3 et/ou 4 UNIQUEMENT (jamais de poule de 2 ni de 5+). Pour un total de
 // poules P donne, x poules de 4 + (P-x) poules de 3 = 3P + x joueurs : donc
 // x = nombreJoueurs - 3P doit etre compris entre 0 et P. On explore P de
-// ceil(n/4) a floor(n/3) (bornes theoriques d'une poule moyenne entre 3 et 4).
+// ceil(n/4) a floor(n/3) (bornes theoriques d'une poule moyenne entre 3 et 4),
+// plafonne a NOMBRE_POULES_MAX_REFERENCE (au-dela, aucun placement en tableau
+// final n'existe, cf. placementQualifiesReference.js — inutile de proposer
+// une repartition qui echouerait a la generation du tableau). Si meme le
+// minimum theorique (ceil(n/4)) depasse cette limite, retourne un tableau
+// vide : c'est le signal qu'il faut retirer des joueurs de cette categorie
+// (cf. NOMBRE_POULES_MAX_REFERENCE * 4 = capacite maximale absolue).
 // Ne choisit PAS automatiquement "le plus de poules de 4 possible" : quand
 // plusieurs repartitions existent (nombre total de poules different), elles
-// sont TOUTES retournees pour que l'organisateur tranche lui-meme (le nombre
-// de tables reellement disponibles, qui peut varier, n'est pas connu de
-// l'application).
+// sont TOUTES retournees pour que l'organisateur tranche lui-meme, avec le
+// nombre de tables minimum necessaire par option (cf. tablesMinimumRequises)
+// pour guider ce choix.
 function calculerDecompositionsPoules(nombreJoueurs) {
   if (nombreJoueurs < 3) return [];
 
   const options = [];
   const pMin = Math.ceil(nombreJoueurs / 4);
-  const pMax = Math.floor(nombreJoueurs / 3);
+  const pMax = Math.min(Math.floor(nombreJoueurs / 3), NOMBRE_POULES_MAX_REFERENCE);
 
   for (let totalPoules = pMin; totalPoules <= pMax; totalPoules += 1) {
     const nbPoulesDe4 = nombreJoueurs - 3 * totalPoules;
     const nbPoulesDe3 = totalPoules - nbPoulesDe4;
     if (nbPoulesDe4 >= 0 && nbPoulesDe3 >= 0) {
-      options.push({ totalPoules, nbPoulesDe3, nbPoulesDe4 });
+      options.push({
+        totalPoules,
+        nbPoulesDe3,
+        nbPoulesDe4,
+        tablesMinRequises: tablesMinimumRequises(nbPoulesDe4, nbPoulesDe3),
+      });
     }
   }
   return options;
@@ -464,14 +489,23 @@ function calculerDecompositionsPoules(nombreJoueurs) {
 // Parmi les repartitions valides (cf. calculerDecompositionsPoules), choisit
 // celle la plus proche de la taille de poule cible du tournoi — sans pour
 // autant l'imposer : uniquement une proposition par defaut, l'organisateur
-// reste libre de choisir une autre repartition valide selon les tables
-// reellement disponibles. Reutilise a la fois pour la generation reelle
-// (poules.js) et pour l'apercu avant emargement (emargement.js, sur la base
-// du nombre total d'inscrits en supposant que tout le monde vient).
-function choisirDecompositionParDefaut(decompositions, taillePouleCible) {
+// reste libre de choisir une autre repartition valide. Si `nombreTables` est
+// fourni, privilegie parmi les options equivalentes celles qui tiennent dans
+// les tables reellement disponibles pour ce tour (cf. phases.nombre_tables) ;
+// reste malgre tout SANS jamais exclure les options qui en demandent plus,
+// l'organisateur peut prefer les choisir en connaissance de cause. Reutilise
+// a la fois pour la generation reelle (poules.js) et pour l'apercu avant
+// emargement (emargement.js, sur la base du nombre total d'inscrits en
+// supposant que tout le monde vient).
+function choisirDecompositionParDefaut(decompositions, taillePouleCible, nombreTables) {
   if (!decompositions.length) return null;
   const cible = taillePouleCible === 3 ? 3 : 4;
   return [...decompositions].sort((a, b) => {
+    if (nombreTables) {
+      const faisableA = a.tablesMinRequises <= nombreTables;
+      const faisableB = b.tablesMinRequises <= nombreTables;
+      if (faisableA !== faisableB) return faisableA ? -1 : 1;
+    }
     const scoreA = cible === 4 ? a.nbPoulesDe4 : a.nbPoulesDe3;
     const scoreB = cible === 4 ? b.nbPoulesDe4 : b.nbPoulesDe3;
     return scoreB - scoreA || a.totalPoules - b.totalPoules;
@@ -492,7 +526,9 @@ module.exports = {
   composerPoules,
   calculerDecompositionsPoules,
   choisirDecompositionParDefaut,
+  tablesMinimumRequises,
   detecterExceptions,
   ordreSeedsDansTableau,
   prochainePuissanceDeDeux,
+  NOMBRE_POULES_MAX_REFERENCE,
 };

@@ -7,6 +7,7 @@ const db = require('../connexion');
 const SELECT_DETAILLE = `
   SELECT t.*, p.nom AS phase_nom, p.ordre AS phase_ordre, p.competition_id,
          p.phase_precedente_id, p.date AS phase_date, p.lieu AS phase_lieu,
+         p.nombre_tables AS phase_nombre_tables,
          c.nom AS categorie_nom, c.code AS categorie_code, c.type AS categorie_type,
          co.nom AS competition_nom, co.saison_id
   FROM tournois t

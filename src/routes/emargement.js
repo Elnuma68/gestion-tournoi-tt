@@ -49,11 +49,13 @@ router.get('/', (req, res) => {
   const categoriesApercu = tournoisGroupe.map((t) => {
     const inscritsCategorie = joueursGroupe.filter((j) => j.categorie_id === t.categorie_id);
     const decompositions = tirageService.calculerDecompositionsPoules(inscritsCategorie.length);
+    const poulesMinNecessaires = Math.ceil(inscritsCategorie.length / 4);
     return {
       categorieId: t.categorie_id,
       categorieNom: t.categorie_nom,
       indicateurs: indicateursCategorieService.calculerIndicateursCategorie(inscritsCategorie),
-      decompositionParDefaut: tirageService.choisirDecompositionParDefaut(decompositions, t.taille_poule_cible),
+      decompositionParDefaut: tirageService.choisirDecompositionParDefaut(decompositions, t.taille_poule_cible, phase.nombre_tables),
+      depassePlafondPoules: inscritsCategorie.length >= 3 && poulesMinNecessaires > tirageService.NOMBRE_POULES_MAX_REFERENCE,
     };
   });
 
@@ -110,6 +112,7 @@ router.get('/', (req, res) => {
     tri,
     ordre,
     nbPresents: joueurs.filter((j) => j.present).length,
+    capaciteMaxJoueurs: tirageService.NOMBRE_POULES_MAX_REFERENCE * 4,
   });
 });
 

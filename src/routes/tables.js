@@ -18,7 +18,7 @@ const TYPE_PAR_GROUPE = { adultes: 'classement', jeunes: 'age' };
 
 // Construit toutes les donnees d'affichage de /tables (grille + liste
 // "prets a demarrer") pour un groupe (adultes/jeunes) d'une phase donnee.
-function construireDonneesTables(phaseId, typeGroupe) {
+function construireDonneesTables(phaseId, typeGroupe, nombreTables) {
   const affectations = affectationsTableDb
     .listerAffectationsParPhase(phaseId)
     .filter((a) => a.categorie_type === typeGroupe)
@@ -27,7 +27,7 @@ function construireDonneesTables(phaseId, typeGroupe) {
     .listerMatchsAvecTableParPhase(phaseId)
     .filter((m) => m.categorie_type === typeGroupe)
     .map((m) => ({ ...m, tourLabel: nomTour(m.tour, Math.log2(m.taille)) }));
-  const grille = tableService.construireGrilleTables(affectations, matchsAvecTable);
+  const grille = tableService.construireGrilleTables(affectations, matchsAvecTable, nombreTables);
   const avertissements = tableService.detecterAvertissements(grille);
   const poulesNonAffectees = tableService.filtrerPoulesEnCours(
     affectationsTableDb.listerPoulesNonAffecteesPhase(phaseId).filter((p) => p.categorie_type === typeGroupe)
@@ -36,7 +36,7 @@ function construireDonneesTables(phaseId, typeGroupe) {
     .listerMatchsPretsSansTableParPhase(phaseId)
     .filter((m) => m.categorie_type === typeGroupe)
     .map((m) => ({ ...m, tourLabel: nomTour(m.tour, Math.log2(m.taille)) }));
-  const tablesLibres = tableService.calculerTablesLibres(phaseId, typeGroupe);
+  const tablesLibres = tableService.calculerTablesLibres(phaseId, typeGroupe, nombreTables);
 
   return { grille, avertissements, poulesNonAffectees, matchsPretsSansTable, tablesLibres };
 }
@@ -49,7 +49,7 @@ router.get('/', (req, res) => {
     return res.render('tables/vue', { titre: 'Tables', cheminActuel: '/tables', phase: null });
   }
 
-  const donnees = construireDonneesTables(phase.id, TYPE_PAR_GROUPE[groupe]);
+  const donnees = construireDonneesTables(phase.id, TYPE_PAR_GROUPE[groupe], phase.nombre_tables);
 
   res.render('tables/vue', {
     titre: 'Tables',
@@ -91,7 +91,7 @@ router.post('/assigner', (req, res) => {
     .filter((m) => m.categorie_type === typeGroupe);
   const tailleNouvellePoule = poulesDb.listerJoueursPoule(pouleId).length;
 
-  const table = tableService.choisirTablePourPoule(tablesOccupees, tailleNouvellePoule, affectations, matchsAvecTable);
+  const table = tableService.choisirTablePourPoule(tablesOccupees, tailleNouvellePoule, affectations, matchsAvecTable, tournoi.phase_nombre_tables);
   if (table) affectationsTableDb.assignerTable(tournoiId, pouleId, table);
 
   res.redirect('/tables');

@@ -21,7 +21,11 @@ const matchsTableauDb = require('../db/requetes/matchsTableau');
 const poulesDb = require('../db/requetes/poules');
 const classementPouleService = require('./classementPouleService');
 
-const NB_TABLES = 16;
+// Repli defensif si un appelant omet le nombre de tables (ne devrait pas
+// arriver : chaque phase a desormais son propre nombre_tables, cf.
+// schema.sql, configurable sur /parametrage/saisons — 16 est la capacite
+// habituelle de la salle du club).
+const NB_TABLES_PAR_DEFAUT = 16;
 
 // Ensemble des numeros de table actuellement occupes (poules + matchs de
 // tableau), pour un groupe (adultes/jeunes) d'une phase donnee — utilise
@@ -39,12 +43,12 @@ function calculerTablesOccupeesGroupe(phaseId, typeGroupe) {
   return occupees;
 }
 
-// Numeros de table (1..16) non occupes, tous statuts/categories du groupe
-// confondus (poules ET matchs de tableau).
-function calculerTablesLibres(phaseId, typeGroupe) {
+// Numeros de table (1..nombreTables) non occupes, tous statuts/categories du
+// groupe confondus (poules ET matchs de tableau).
+function calculerTablesLibres(phaseId, typeGroupe, nombreTables) {
   const tablesOccupees = calculerTablesOccupeesGroupe(phaseId, typeGroupe);
   const tablesLibres = [];
-  for (let n = 1; n <= NB_TABLES; n += 1) {
+  for (let n = 1; n <= (nombreTables || NB_TABLES_PAR_DEFAUT); n += 1) {
     if (!tablesOccupees.has(n)) tablesLibres.push(n);
   }
   return tablesLibres;
@@ -62,12 +66,12 @@ function filtrerPoulesEnCours(poules) {
   });
 }
 
-// Construit la grille des 16 tables a partir des affectations de poules ET
+// Construit la grille des tables a partir des affectations de poules ET
 // des matchs de tableau assignes. `partagePoulesDe3` distingue le cas
 // particulier ou 2 poules de 3 partagent la meme table (autorise mais a
 // signaler visuellement, cf. detecterAvertissements).
-function construireGrilleTables(affectations, matchsTableau) {
-  const grille = Array.from({ length: NB_TABLES }, (_, i) => ({ numero: i + 1, poules: [], matchs: [], partagePoulesDe3: false }));
+function construireGrilleTables(affectations, matchsTableau, nombreTables) {
+  const grille = Array.from({ length: nombreTables || NB_TABLES_PAR_DEFAUT }, (_, i) => ({ numero: i + 1, poules: [], matchs: [], partagePoulesDe3: false }));
   affectations.forEach((a) => {
     const table = grille[a.numero_table - 1];
     if (table) table.poules.push(a);
@@ -102,20 +106,23 @@ function detecterAvertissements(grille) {
 
 // Choix automatique de la table a attribuer quand l'organisateur "demarre"
 // une poule/un match (plutot que de choisir un numero a la main) : la salle
-// est disposee en 4 lignes de 4 tables (table 1 = ligne 1 colonne 1 ... table
-// 16 = ligne 4 colonne 4, dans l'ordre de lecture — meme ordre que
-// construireGrilleTables). Priorite aux 2 lignes centrales (2 et 3, tables
-// 5-12), puis a l'espacement (eviter une table directement voisine, meme
-// ligne, d'une table deja occupee) pour laisser de la place autour de chaque
-// match, puis au numero le plus bas pour rester previsible.
-function choisirMeilleureTableLibre(tablesOccupees) {
+// est supposee disposee en lignes de 4 tables (table 1 = ligne 1 colonne 1,
+// etc., dans l'ordre de lecture — meme ordre que construireGrilleTables).
+// Priorite aux lignes centrales, puis a l'espacement (eviter une table
+// directement voisine, meme ligne, d'une table deja occupee) pour laisser de
+// la place autour de chaque match, puis au numero le plus bas pour rester
+// previsible.
+function choisirMeilleureTableLibre(tablesOccupees, nombreTables) {
+  const total = nombreTables || NB_TABLES_PAR_DEFAUT;
   const libres = [];
-  for (let n = 1; n <= NB_TABLES; n += 1) if (!tablesOccupees.has(n)) libres.push(n);
+  for (let n = 1; n <= total; n += 1) if (!tablesOccupees.has(n)) libres.push(n);
   if (!libres.length) return null;
 
+  const nbLignes = Math.ceil(total / 4);
+  const lignesCentrales = new Set([Math.floor((nbLignes - 1) / 2), Math.ceil((nbLignes - 1) / 2)]);
   const ligne = (n) => Math.floor((n - 1) / 4);
   const colonne = (n) => (n - 1) % 4;
-  const estLigneCentrale = (n) => ligne(n) === 1 || ligne(n) === 2;
+  const estLigneCentrale = (n) => lignesCentrales.has(ligne(n));
   const voisinsOccupes = (n) => {
     const l = ligne(n);
     const c = colonne(n);
@@ -154,8 +161,8 @@ function trouverTablesPartageablesPoulesDe3(affectations, matchsTableau) {
 // Chooser complet pour demarrer une poule : une table libre en priorite,
 // sinon (poule de 3 uniquement) le partage avec une poule de 3 deja seule
 // sur sa table. Retourne null si vraiment aucune option n'existe.
-function choisirTablePourPoule(tablesOccupees, tailleNouvellePoule, affectations, matchsTableau) {
-  const libre = choisirMeilleureTableLibre(tablesOccupees);
+function choisirTablePourPoule(tablesOccupees, tailleNouvellePoule, affectations, matchsTableau, nombreTables) {
+  const libre = choisirMeilleureTableLibre(tablesOccupees, nombreTables);
   if (libre) return libre;
   if (tailleNouvellePoule !== 3) return null;
   const partageables = trouverTablesPartageablesPoulesDe3(affectations, matchsTableau);
@@ -163,7 +170,7 @@ function choisirTablePourPoule(tablesOccupees, tailleNouvellePoule, affectations
 }
 
 module.exports = {
-  NB_TABLES,
+  NB_TABLES_PAR_DEFAUT,
   calculerTablesOccupeesGroupe,
   calculerTablesLibres,
   filtrerPoulesEnCours,

@@ -1,6 +1,7 @@
 <%
 // Fragment de /tables (avertissements + liste "prets a demarrer" + grille
-// des 16 tables). Tous ses formulaires ciblent #tables-fragment en htmx
+// des tables, cf. grille.length pour le nombre total configure pour ce
+// tour). Tous ses formulaires ciblent #tables-fragment en htmx
 // (echange chirurgical, ne recharge pas toute la page) — y compris ceux qui
 // pointent vers des routes du fichier tableaux.js (demarrer/retirer un match
 // de tableau depuis ici plutot que depuis /tableaux) : cible differente de
@@ -25,7 +26,7 @@
       <p><em>Aucune poule ni aucun match prêt à démarrer n'attend de table pour le moment.</em></p>
     <% } else { %>
       <% if (!tablesLibres.length) { %>
-        <p class="message-flash alerte"><strong>Les 16 tables sont actuellement occupées.</strong> Retirez une attribution ci-dessous, ou attendez qu'un match se termine.</p>
+        <p class="message-flash alerte"><strong>Les <%= grille.length %> tables sont actuellement occupées.</strong> Retirez une attribution ci-dessous, ou attendez qu'un match se termine.</p>
       <% } %>
       <% if (poulesNonAffectees.length) { %>
         <h3 class="sous-titre">Poules en attente</h3>
@@ -74,8 +75,8 @@
   </div>
 
   <div class="carte">
-    <h2>Grille des 16 tables</h2>
-    <p class="sous-titre">Poules ET matchs de tableau final confondus (tous deux partagent les mêmes 16 tables).</p>
+    <h2>Grille des <%= grille.length %> tables</h2>
+    <p class="sous-titre">Poules ET matchs de tableau final confondus (tous deux partagent les mêmes tables).</p>
     <div class="grille-tables-conteneur">
     <div class="grille-tables">
       <% grille.forEach(function(t) { %>

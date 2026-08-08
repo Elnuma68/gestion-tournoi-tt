@@ -9,7 +9,7 @@
     <p><em>Aucune phase. Ajoutez par exemple "1er tour", "2nd tour" (lié au 1er).</em></p>
   <% } else { %>
     <table>
-      <thead><tr><th>Ordre</th><th>Nom</th><th>Date</th><th>Lieu</th><th>Phase précédente</th><th></th></tr></thead>
+      <thead><tr><th>Ordre</th><th>Nom</th><th>Date</th><th>Lieu</th><th>Tables</th><th>Phase précédente</th><th></th></tr></thead>
       <tbody>
         <% phases.forEach(function(p) { %>
           <tr>
@@ -17,6 +17,14 @@
             <td><%= p.nom %></td>
             <td><%= p.date || '—' %></td>
             <td><%= p.lieu || '—' %></td>
+            <td>
+              <form method="post" action="/parametrage/phases/<%= p.id %>/tables"
+                    hx-post="/parametrage/phases/<%= p.id %>/tables" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML"
+                    style="display:flex; gap:0.3rem; align-items:center">
+                <input type="number" name="nombreTables" value="<%= p.nombre_tables %>" min="1" max="99" style="width:4.5rem">
+                <button class="bouton petit secondaire" type="submit">✓</button>
+              </form>
+            </td>
             <td><%= p.phase_precedente_id ? (phases.find(x => x.id === p.phase_precedente_id) || {}).nom : '—' %></td>
             <td>
               <form method="post" action="/parametrage/phases/<%= p.id %>/supprimer"
@@ -50,6 +58,10 @@
     <div class="champ">
       <label for="lieu">Lieu</label>
       <input type="text" id="lieu" name="lieu" placeholder="ex. Salle omnisports de...">
+    </div>
+    <div class="champ">
+      <label for="nombreTables">Nombre de tables de jeu disponibles</label>
+      <input type="number" id="nombreTables" name="nombreTables" value="16" min="1" max="99">
     </div>
     <div class="champ">
       <label for="phasePrecedenteId">Phase précédente (liée)</label>

@@ -88,7 +88,7 @@ router.get('/', (req, res) => {
     phase,
     groupe,
     blocs,
-    tablesLibres: tableService.calculerTablesLibres(phase.id, typeGroupe),
+    tablesLibres: tableService.calculerTablesLibres(phase.id, typeGroupe, phase.nombre_tables),
   });
 });
 
@@ -182,9 +182,11 @@ router.post('/:tournoiId/matchs/:matchId/table', (req, res) => {
   if (!tournoi) return res.redirect('/tableaux');
 
   const tablesOccupees = tableService.calculerTablesOccupeesGroupe(tournoi.phase_id, tournoi.categorie_type);
-  const numeroTable = req.body.numeroTable ? Number(req.body.numeroTable) : tableService.choisirMeilleureTableLibre(tablesOccupees);
+  const numeroTable = req.body.numeroTable
+    ? Number(req.body.numeroTable)
+    : tableService.choisirMeilleureTableLibre(tablesOccupees, tournoi.phase_nombre_tables);
 
-  if (numeroTable >= 1 && numeroTable <= 16 && !tablesOccupees.has(numeroTable)) {
+  if (numeroTable >= 1 && numeroTable <= tournoi.phase_nombre_tables && !tablesOccupees.has(numeroTable)) {
     // Re-verification serveur que la table est bien encore libre au moment
     // de la soumission (defensif : la page peut etre restee ouverte pendant
     // qu'une autre table a ete attribuee entre-temps ailleurs).

@@ -36,6 +36,13 @@ if (!colonnesPresences.includes('absent')) {
   db.exec('ALTER TABLE presences ADD COLUMN absent INTEGER NOT NULL DEFAULT 0');
 }
 
+// Nombre de tables disponibles, configurable par tour (cf. tableService) —
+// 16 par defaut pour les phases existantes (salle habituelle du club).
+const colonnesPhases = db.prepare('PRAGMA table_info(phases)').all().map((c) => c.name);
+if (!colonnesPhases.includes('nombre_tables')) {
+  db.exec('ALTER TABLE phases ADD COLUMN nombre_tables INTEGER NOT NULL DEFAULT 16');
+}
+
 // Classement final de poule saisi directement (1er/2e/3e/4e), plus de calcul
 // a partir des scores de chaque match individuel (cf. classementPouleService).
 const colonnesPouleJoueurs = db.prepare('PRAGMA table_info(poule_joueurs)').all().map((c) => c.name);

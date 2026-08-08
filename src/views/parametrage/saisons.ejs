@@ -26,6 +26,10 @@
         <label for="lieuTour1">Lieu</label>
         <input type="text" id="lieuTour1" name="lieuTour1" placeholder="ex. Salle omnisports de...">
       </div>
+      <div class="champ">
+        <label for="nombreTablesTour1">Nombre de tables de jeu disponibles</label>
+        <input type="number" id="nombreTablesTour1" name="nombreTablesTour1" value="16" min="1" max="99">
+      </div>
     </fieldset>
 
     <fieldset style="border:1px solid var(--couleur-bordure); border-radius:6px; padding:0.75rem">
@@ -37,6 +41,10 @@
       <div class="champ">
         <label for="lieuTour2">Lieu</label>
         <input type="text" id="lieuTour2" name="lieuTour2" placeholder="ex. Salle omnisports de...">
+      </div>
+      <div class="champ">
+        <label for="nombreTablesTour2">Nombre de tables de jeu disponibles</label>
+        <input type="number" id="nombreTablesTour2" name="nombreTablesTour2" value="16" min="1" max="99">
       </div>
     </fieldset>
 
@@ -60,16 +68,24 @@
         <a class="bouton succes" href="/tournoi-actif?saison=<%= s.id %>&retour=%2Fjoueurs">🏓 Choisir un tournoi de cette saison</a>
       </div>
       <table>
-        <thead><tr><th>Phase</th><th>Date</th><th>Lieu</th></tr></thead>
+        <thead><tr><th>Phase</th><th>Date</th><th>Lieu</th><th>Tables</th></tr></thead>
         <tbody>
           <% s.phases.forEach(function(p) { %>
             <tr>
               <td><%= p.nom %></td>
               <td><%= p.date || '—' %></td>
               <td><%= p.lieu || '—' %></td>
+              <td>
+                <form method="post" action="/parametrage/phases/<%= p.id %>/tables"
+                      hx-post="/parametrage/phases/<%= p.id %>/tables" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML"
+                      style="display:flex; gap:0.3rem; align-items:center">
+                  <input type="number" name="nombreTables" value="<%= p.nombre_tables %>" min="1" max="99" style="width:4.5rem">
+                  <button class="bouton petit secondaire" type="submit">✓</button>
+                </form>
+              </td>
             </tr>
           <% }) %>
-          <% if (!s.phases.length) { %><tr><td colspan="3"><em>Aucune phase.</em></td></tr><% } %>
+          <% if (!s.phases.length) { %><tr><td colspan="4"><em>Aucune phase.</em></td></tr><% } %>
         </tbody>
       </table>
     <% }) %>

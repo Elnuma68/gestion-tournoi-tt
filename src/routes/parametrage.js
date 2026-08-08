@@ -34,7 +34,7 @@ router.get('/saisons', (req, res) => {
 });
 
 router.post('/saisons', (req, res) => {
-  const { anneeDebut, dateTour1, lieuTour1, dateTour2, lieuTour2 } = req.body;
+  const { anneeDebut, dateTour1, lieuTour1, nombreTablesTour1, dateTour2, lieuTour2, nombreTablesTour2 } = req.body;
   const annee = Number(anneeDebut);
 
   if (saisonsDb.obtenirSaisonParAnnee(annee)) {
@@ -43,10 +43,19 @@ router.post('/saisons', (req, res) => {
 
   saisonService.genererSaisonTournoi({
     anneeDebut: annee,
-    tour1: { date: dateTour1, lieu: lieuTour1 },
-    tour2: { date: dateTour2, lieu: lieuTour2 },
+    tour1: { date: dateTour1, lieu: lieuTour1, nombreTables: Number(nombreTablesTour1) || 16 },
+    tour2: { date: dateTour2, lieu: lieuTour2, nombreTables: Number(nombreTablesTour2) || 16 },
   });
 
+  res.redirect('/parametrage/saisons');
+});
+
+// --- Nombre de tables d'un tour (peut differer d'une salle a l'autre) -------
+router.post('/phases/:id/tables', (req, res) => {
+  const nombreTables = Number(req.body.nombreTables);
+  if (nombreTables >= 1) {
+    phasesDb.modifierNombreTablesPhase(req.params.id, nombreTables);
+  }
   res.redirect('/parametrage/saisons');
 });
 
@@ -130,7 +139,7 @@ router.get('/competitions/:id', (req, res) => {
 
 // --- Phases (tours) -----------------------------------------------------------
 router.post('/competitions/:id/phases', (req, res) => {
-  const { nom, ordre, phasePrecedenteId, date, lieu } = req.body;
+  const { nom, ordre, phasePrecedenteId, date, lieu, nombreTables } = req.body;
   phasesDb.creerPhase({
     competitionId: req.params.id,
     nom,
@@ -138,6 +147,7 @@ router.post('/competitions/:id/phases', (req, res) => {
     phasePrecedenteId: phasePrecedenteId || null,
     date: date || null,
     lieu: lieu || null,
+    nombreTables: Number(nombreTables) || 16,
   });
   res.redirect(`/parametrage/competitions/${req.params.id}`);
 });

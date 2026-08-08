@@ -39,16 +39,28 @@ const tournoi = bloc.tournoi;
               hx-post="/poules/<%= tournoi.id %>/generer" hx-target="#bloc-poule-<%= tournoi.id %>" hx-select="#bloc-poule-<%= tournoi.id %>" hx-swap="outerHTML"
               onsubmit="return <%= bloc.poulesExistantes.length ? 'confirm(\'Cela va remplacer le tirage actuel par un nouveau tirage aléatoire (la redistribution manuelle sera perdue). Continuer ?\')' : 'true' %>;">
           <% if (bloc.decompositions.length) { %>
-            <p>Répartitions possibles avec des poules de 3 et/ou 4 uniquement (16 tables au maximum, pas toujours toutes disponibles — à vous de choisir selon les tables réellement libres) :</p>
+            <p>Répartitions possibles avec des poules de 3 et/ou 4 uniquement (<%= bloc.nombreTables %> table(s) disponible(s) pour ce tour, pas toujours toutes libres au même instant — à vous de choisir) :</p>
             <div class="champ">
               <% bloc.decompositions.forEach(function(d) { %>
+                <% const depasse = d.tablesMinRequises > bloc.nombreTables; %>
                 <label style="display:flex; align-items:center; gap:0.4rem; font-weight:normal">
                   <input type="radio" name="nombrePoules" value="<%= d.totalPoules %>"
                          <%= (bloc.poulesExistantes.length ? bloc.poulesExistantes.length === d.totalPoules : d.totalPoules === bloc.decompositionParDefaut.totalPoules) ? 'checked' : '' %>>
                   <strong><%= d.totalPoules %> poule(s)</strong>
                   — <%= d.nbPoulesDe4 %> de 4<% if (d.nbPoulesDe3) { %> + <%= d.nbPoulesDe3 %> de 3<% } %>
+                  <% if (depasse) { %>
+                    <span class="badge alerte" title="Certaines poules devront attendre qu'une table se libère pour démarrer">⚠ <%= d.tablesMinRequises %> tables nécessaires</span>
+                  <% } else { %>
+                    <span class="badge succes"><%= d.tablesMinRequises %> table(s) nécessaire(s)</span>
+                  <% } %>
                 </label>
               <% }) %>
+            </div>
+          <% } else if (bloc.depassePlafondPoules) { %>
+            <div class="message-flash erreur">
+              🚫 <%= bloc.presents.length %> joueur(s) présent(s) nécessiteraient plus de 20 poules, le maximum pris en charge pour le placement dans le tableau final.
+              Cette catégorie ne peut pas dépasser <strong><%= bloc.capaciteMaxJoueurs %> joueurs</strong> (20 poules de 4).
+              Retirez au moins <%= bloc.presents.length - bloc.capaciteMaxJoueurs %> joueur(s) (émargement, ou désinscription) avant de générer les poules.
             </div>
           <% } else { %>
             <div class="message-flash alerte">Aucune répartition standard (poules de 3/4 uniquement) n'existe pour <%= bloc.presents.length %> joueur(s) présent(s). Indiquez un nombre de poules personnalisé ci-dessous puis corrigez manuellement les tailles après tirage.</div>

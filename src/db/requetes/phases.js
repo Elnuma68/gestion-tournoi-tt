@@ -39,14 +39,18 @@ function obtenirPhaseSuivante(phaseId) {
   return db.prepare('SELECT * FROM phases WHERE phase_precedente_id = ?').get(phaseId);
 }
 
-function creerPhase({ competitionId, nom, ordre, phasePrecedenteId, date, lieu }) {
+function creerPhase({ competitionId, nom, ordre, phasePrecedenteId, date, lieu, nombreTables }) {
   const resultat = db
     .prepare(
-      `INSERT INTO phases (competition_id, nom, ordre, phase_precedente_id, date, lieu)
-       VALUES (?, ?, ?, ?, ?, ?)`
+      `INSERT INTO phases (competition_id, nom, ordre, phase_precedente_id, date, lieu, nombre_tables)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`
     )
-    .run(competitionId, nom, ordre || 0, phasePrecedenteId || null, date || null, lieu || null);
+    .run(competitionId, nom, ordre || 0, phasePrecedenteId || null, date || null, lieu || null, nombreTables || 16);
   return resultat.lastInsertRowid;
+}
+
+function modifierNombreTablesPhase(id, nombreTables) {
+  db.prepare('UPDATE phases SET nombre_tables = ? WHERE id = ?').run(nombreTables, id);
 }
 
 function supprimerPhase(id) {
@@ -71,6 +75,7 @@ module.exports = {
   listerToutesPhasesDetaillees,
   obtenirPhaseSuivante,
   creerPhase,
+  modifierNombreTablesPhase,
   supprimerPhase,
   listerChainePhasesPrecedentes,
 };

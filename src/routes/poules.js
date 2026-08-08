@@ -36,10 +36,24 @@ function construireBlocPoule(tournoi) {
     : [];
   const decompositions = tirageService.calculerDecompositionsPoules(presents.length);
   // Par defaut, coche la repartition la plus proche de la taille de poule
-  // cible du tournoi (sans pour autant l'imposer : l'organisateur peut
-  // choisir une autre repartition valide, ou un nombre personnalise, en
-  // fonction des tables reellement disponibles ce jour-la).
-  const decompositionParDefaut = tirageService.choisirDecompositionParDefaut(decompositions, tournoi.taille_poule_cible);
+  // cible du tournoi ET, a egalite, celle qui tient dans les tables
+  // reellement disponibles pour ce tour (sans pour autant l'imposer :
+  // l'organisateur peut choisir une autre repartition valide, ou un nombre
+  // personnalise).
+  const decompositionParDefaut = tirageService.choisirDecompositionParDefaut(
+    decompositions,
+    tournoi.taille_poule_cible,
+    tournoi.phase_nombre_tables
+  );
+  // decompositions vide alors qu'il y a assez de joueurs pour des poules
+  // normales (>=3) : soit trop peu (< 3, cas deja gere ailleurs), soit —
+  // le cas qui nous interesse ici — meme la repartition la plus compacte
+  // (poules de 4 uniquement) depasserait les 20 poules prises en charge par
+  // le tableau final (cf. placementQualifiesReference.js). Alerte
+  // l'organisateur avec la capacite maximale absolue plutot que de le
+  // laisser deviner pourquoi rien ne s'affiche.
+  const poulesMinNecessaires = Math.ceil(presents.length / 4);
+  const depassePlafondPoules = presents.length >= 3 && poulesMinNecessaires > tirageService.NOMBRE_POULES_MAX_REFERENCE;
 
   const { pret, erreursTailles, avertissementsAbsents } = poulesExistantes.length
     ? redistributionService.verifierPretPourValidation(poulesExistantes)
@@ -54,6 +68,9 @@ function construireBlocPoule(tournoi) {
     exceptions,
     decompositions,
     decompositionParDefaut,
+    depassePlafondPoules,
+    capaciteMaxJoueurs: tirageService.NOMBRE_POULES_MAX_REFERENCE * 4,
+    nombreTables: tournoi.phase_nombre_tables,
     pret,
     erreursTailles,
     avertissementsAbsents,
@@ -278,7 +295,7 @@ router.post('/:tournoiId/tables/assigner', (req, res) => {
     .filter((m) => m.categorie_type === typeGroupe);
   const tailleNouvellePoule = poulesDb.listerJoueursPoule(pouleId).length;
 
-  const table = tableService.choisirTablePourPoule(tablesOccupees, tailleNouvellePoule, affectations, matchsAvecTable);
+  const table = tableService.choisirTablePourPoule(tablesOccupees, tailleNouvellePoule, affectations, matchsAvecTable, tournoi.phase_nombre_tables);
   if (table) affectationsTableDb.assignerTable(tournoiId, pouleId, table);
 
   res.redirect(`/poules/${tournoiId}/resultats`);

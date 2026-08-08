@@ -90,7 +90,11 @@ CREATE TABLE IF NOT EXISTS phases (
   ordre                 INTEGER NOT NULL DEFAULT 0,
   phase_precedente_id   INTEGER REFERENCES phases(id) ON DELETE SET NULL,
   date                  TEXT,
-  lieu                  TEXT
+  lieu                  TEXT,
+  -- Nombre de tables de jeu physiquement disponibles pour ce tour (peut
+  -- varier d'une salle a l'autre) — 16 par defaut (salle habituelle du
+  -- club), cf. tableService.
+  nombre_tables         INTEGER NOT NULL DEFAULT 16
 );
 
 -- Un tournoi = une phase x une categorie : c'est l'unite concrete qui possede
