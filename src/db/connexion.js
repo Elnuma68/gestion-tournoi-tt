@@ -20,7 +20,20 @@ if (!fs.existsSync(dossierDonnees)) {
 const cheminSchema = path.join(__dirname, '..', '..', 'data', 'schema.sql');
 
 const db = new Database(cheminBase);
-db.pragma('journal_mode = WAL');
+// Mode DELETE (par defaut SQLite) plutot que WAL : WAL garde les ecritures
+// recentes dans un fichier -wal SEPARE du .sqlite principal, reconcilie plus
+// tard ("checkpoint"). Le dossier data/ vit potentiellement dans un dossier
+// synchronise par un service cloud (OneDrive, ...), qui synchronise chaque
+// fichier independamment sans savoir qu'ils forment un seul etat coherent —
+// si les deux fichiers se desynchronisent (sync partielle, conflit, ...), la
+// base peut "revenir en arriere" au dernier checkpoint, avec perte silencieuse
+// des ecritures plus recentes restees seulement dans le .wal. En mode DELETE,
+// chaque transaction validee est ecrite directement dans le fichier principal
+// (avec un .journal temporaire supprime des la validation) : un seul fichier
+// fait foi a tout instant, rien a desynchroniser. Le gain de concurrence de
+// WAL (lecteurs non bloquants pendant une ecriture) est inutile ici (un seul
+// utilisateur, un seul processus) — sa fragilite ne se justifie pas.
+db.pragma('journal_mode = DELETE');
 db.pragma('foreign_keys = ON');
 
 // Applique le schema (idempotent : CREATE TABLE IF NOT EXISTS) a chaque demarrage

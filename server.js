@@ -8,6 +8,7 @@ const path = require('path');
 const express = require('express');
 const cookieParser = require('cookie-parser');
 const { exec } = require('child_process');
+const db = require('./src/db/connexion');
 
 const PORT = 3001;
 
@@ -74,7 +75,7 @@ app.use((err, req, res, next) => {
   res.render('erreur', { message: err.message, cheminActuel: req.path });
 });
 
-app.listen(PORT, () => {
+const serveur = app.listen(PORT, () => {
   const url = `http://localhost:${PORT}`;
   console.log(`Application de gestion de tournois demarree sur ${url}`);
 
@@ -82,3 +83,23 @@ app.listen(PORT, () => {
     process.platform === 'win32' ? `start ${url}` : process.platform === 'darwin' ? `open ${url}` : `xdg-open ${url}`;
   exec(commandeOuverture, () => {});
 });
+
+// Fermeture propre de la base a l'arret (fenetre fermee, Ctrl+C, ou process
+// tue proprement) : meme si le mode DELETE (cf. connexion.js) rend la base
+// coherente apres chaque transaction sans fichier separe a reconcilier,
+// fermer explicitement la connexion evite de laisser un fichier -journal
+// residuel si une ecriture etait en cours pile a cet instant.
+function arreterProprement() {
+  try {
+    db.close();
+  } catch (erreur) {
+    console.error('Erreur a la fermeture de la base :', erreur);
+  }
+  serveur.close(() => process.exit(0));
+  // Filet de securite : si serveur.close() ne se termine pas rapidement
+  // (requete bloquee), on force la sortie plutot que de rester accroche.
+  setTimeout(() => process.exit(0), 2000).unref();
+}
+
+process.on('SIGINT', arreterProprement);
+process.on('SIGTERM', arreterProprement);
