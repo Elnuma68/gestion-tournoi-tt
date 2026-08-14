@@ -10,7 +10,8 @@
     Seuls la date et le lieu de chaque tour changent d'une saison à l'autre — le 1er tour et le 2nd tour n'ont
     généralement pas lieu au même endroit.</p>
   <form class="formulaire" method="post" action="/parametrage/saisons"
-        hx-post="/parametrage/saisons" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML" hx-push-url="true">
+        hx-post="/parametrage/saisons" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML" hx-push-url="true"
+        hx-confirm="Générer cette saison et ses 16 tournois ?">
     <div class="champ">
       <label for="anneeDebut">Année de début (saison = 01/09/AAAA au 31/08/AAAA+1)</label>
       <input type="number" id="anneeDebut" name="anneeDebut" value="<%= anneeSuivante %>" required>
@@ -49,8 +50,7 @@
     </fieldset>
 
     <div>
-      <button class="bouton" type="submit"
-              onclick="return confirm('Générer la saison ' + document.getElementById('anneeDebut').value + ' et ses 16 tournois ?');">
+      <button class="bouton" type="submit">
         Créer la saison
       </button>
     </div>

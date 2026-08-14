@@ -9,7 +9,7 @@
       <form method="post" action="/joueurs/vider"
             hx-post="/joueurs/vider" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML" hx-push-url="true"
             style="display:inline"
-            onsubmit="return confirm('Vider ENTIÈREMENT la base des joueurs ? Tous les joueurs seront supprimés (ainsi que leurs inscriptions, présences et classements de poule). Cette action est irréversible. Continuer ?');">
+            hx-confirm="Vider ENTIÈREMENT la base des joueurs ? Tous les joueurs seront supprimés (ainsi que leurs inscriptions, présences et classements de poule). Cette action est irréversible. Continuer ?">
         <button class="bouton danger" type="submit" title="Supprimer tous les joueurs">🗑️ Vider la base des joueurs</button>
       </form>
       <a class="bouton secondaire" href="/joueurs/import">Importer depuis un fichier</a>
@@ -70,7 +70,7 @@
     <div>
       <button class="bouton danger" type="submit" form="form-inscription-masse" formaction="/joueurs/desinscriptions/masse"
               hx-post="/joueurs/desinscriptions/masse" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML" hx-push-url="true"
-              onclick="return confirm('Désinscrire les joueurs sélectionnés de leurs catégories du groupe actif ?');"
+              hx-confirm="Désinscrire les joueurs sélectionnés de leurs catégories du groupe actif ?"
               <%- (!phase || !groupe) ? 'disabled title="Sélectionnez un tournoi actif d\'abord"' : '' %>>
         🗑 Désinscrire la sélection
       </button>
@@ -126,7 +126,7 @@
                   <form method="post" action="/joueurs/inscriptions/<%= insc.inscriptionId %>/supprimer"
                         hx-post="/joueurs/inscriptions/<%= insc.inscriptionId %>/supprimer" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML" hx-push-url="true"
                         style="display:inline"
-                        onsubmit="return confirm('Retirer cette inscription (<%= insc.code %>) ?');">
+                        hx-confirm="Retirer cette inscription (<%= insc.code %>) ?">
                     <input type="hidden" name="recherche" value="<%= recherche %>">
                     <input type="hidden" name="clubId" value="<%= clubId || '' %>">
                     <input type="hidden" name="categorieInscriteId" value="<%= categorieInscriteId || '' %>">
@@ -141,7 +141,7 @@
             <form method="post" action="/joueurs/<%= j.id %>/supprimer"
                   hx-post="/joueurs/<%= j.id %>/supprimer" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML" hx-push-url="true"
                   style="display:inline"
-                  onsubmit="return confirm('Supprimer ce joueur ?');">
+                  hx-confirm="Supprimer ce joueur ?">
               <input type="hidden" name="recherche" value="<%= recherche %>">
               <input type="hidden" name="clubId" value="<%= clubId || '' %>">
               <input type="hidden" name="categorieInscriteId" value="<%= categorieInscriteId || '' %>">

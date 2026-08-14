@@ -30,7 +30,7 @@
 <div class="carte">
   <form method="post" action="/parametrage/tournois/<%= tournoi.id %>/supprimer"
         hx-post="/parametrage/tournois/<%= tournoi.id %>/supprimer" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML" hx-push-url="true"
-        onsubmit="return confirm('Supprimer ce tournoi (poules, tableau et résultats associés) ?');">
+        hx-confirm="Supprimer ce tournoi (poules, tableau et résultats associés) ?">
     <button class="bouton danger" type="submit">Supprimer ce tournoi</button>
   </form>
 </div>

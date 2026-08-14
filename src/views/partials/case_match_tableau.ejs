@@ -34,7 +34,7 @@ const listeTablesLibres = typeof tablesLibres !== 'undefined' && tablesLibres ? 
   <form method="post" action="/tableaux/<%= tournoiId %>/matchs/<%= m.id %>/annuler"
         hx-post="/tableaux/<%= tournoiId %>/matchs/<%= m.id %>/annuler" hx-target="#brackets-<%= tournoiId %>" hx-select="#brackets-<%= tournoiId %>" hx-swap="outerHTML"
         style="margin-top:0.2rem"
-        onsubmit="return confirm('Annuler ce resultat ? Les tours suivants qui en dependent seront aussi reinitialises.');">
+        hx-confirm="Annuler ce résultat ? Les tours suivants qui en dépendent seront aussi réinitialisés.">
     <button class="bouton petit danger" type="submit">✗ Annuler</button>
   </form>
 <% } %>

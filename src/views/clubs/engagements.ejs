@@ -28,7 +28,7 @@
                 <td>
                   <form method="post" action="/clubs/engagements/<%= c.id %>/<%= phase.id %>/supprimer"
                         hx-post="/clubs/engagements/<%= c.id %>/<%= phase.id %>/supprimer" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML" hx-push-url="true"
-                        onsubmit="return confirm('Supprimer ce document déposé ?');">
+                        hx-confirm="Supprimer ce document déposé ?">
                     <button class="bouton petit danger" type="submit">Suppr.</button>
                   </form>
                 </td>

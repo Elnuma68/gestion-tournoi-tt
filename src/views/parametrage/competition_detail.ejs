@@ -30,7 +30,7 @@
               <form method="post" action="/parametrage/phases/<%= p.id %>/supprimer"
                     hx-post="/parametrage/phases/<%= p.id %>/supprimer" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML" hx-push-url="true"
                     style="display:inline"
-                    onsubmit="return confirm('Supprimer cette phase et son tournoi éventuel ?');">
+                    hx-confirm="Supprimer cette phase et son tournoi éventuel ?">
                 <button class="bouton petit danger" type="submit">Supprimer</button>
               </form>
             </td>

@@ -24,15 +24,16 @@
             <td><%= new Date(s.dateCreation).toLocaleString('fr-FR') %></td>
             <td><%= (s.tailleOctets / 1024).toFixed(0) %> Ko</td>
             <td style="white-space:nowrap">
-              <%# Volontairement SANS attributs htmx : le processus s'arrete (process.exit) apres reponse, incompatible avec un echange en page. %>
+              <%# Volontairement SANS attributs htmx : le processus s'arrete (process.exit) apres reponse, incompatible avec un echange en page.
+                  data-confirmer (au lieu de hx-confirm) : ce formulaire n'etant pas htmx, c'est public/js/confirmation.js qui l'intercepte via l'evenement natif "submit". %>
               <form method="post" action="/parametrage/sauvegardes/<%= encodeURIComponent(s.nom) %>/restaurer" style="display:inline"
-                    onsubmit="return confirm('Restaurer cette sauvegarde ? Toute modification faite depuis le ' + '<%= new Date(s.dateCreation).toLocaleString('fr-FR') %>' + ' sera définitivement perdue, et l\'application va s\'arrêter (à relancer manuellement ensuite). Continuer ?');">
+                    data-confirmer="Restaurer cette sauvegarde ? Toute modification faite depuis le <%= new Date(s.dateCreation).toLocaleString('fr-FR') %> sera définitivement perdue, et l'application va s'arrêter (à relancer manuellement ensuite). Continuer ?">
                 <button class="bouton petit danger" type="submit">Restaurer</button>
               </form>
               <form method="post" action="/parametrage/sauvegardes/<%= encodeURIComponent(s.nom) %>/supprimer"
                     hx-post="/parametrage/sauvegardes/<%= encodeURIComponent(s.nom) %>/supprimer" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML" hx-push-url="true"
                     style="display:inline"
-                    onsubmit="return confirm('Supprimer cette sauvegarde ?');">
+                    hx-confirm="Supprimer cette sauvegarde ?">
                 <button class="bouton petit secondaire" type="submit">Suppr.</button>
               </form>
             </td>
@@ -48,7 +49,7 @@
   <p>Vide entièrement la base de données <strong>sauf les clubs et la structure des tournois</strong> (saisons, compétitions, tours, catégories, tournois — leurs libellés restent, prêts à réutiliser). Tout le reste disparaît : joueurs, inscriptions, présences, poules, tableaux, résultats, documents d'engagement de club. Pensez à créer une sauvegarde ci-dessus avant de continuer si vous n'êtes pas sûr.</p>
   <form method="post" action="/parametrage/reinitialiser"
         hx-post="/parametrage/reinitialiser" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML" hx-push-url="true"
-        onsubmit="return confirm('Vider TOUTE la base de données, sauf les clubs et les tournois (leurs libellés) ? Tous les joueurs, inscriptions, présences, poules, tableaux et résultats seront définitivement supprimés. Cette action est irréversible. Continuer ?');">
+        hx-confirm="Vider TOUTE la base de données, sauf les clubs et les tournois (leurs libellés) ? Tous les joueurs, inscriptions, présences, poules, tableaux et résultats seront définitivement supprimés. Cette action est irréversible. Continuer ?">
     <button class="bouton danger" type="submit">🗑️ Vider toute la base (sauf clubs et tournois)</button>
   </form>
 </div>

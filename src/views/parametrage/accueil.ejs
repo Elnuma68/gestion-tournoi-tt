@@ -37,7 +37,7 @@
               <form method="post" action="/parametrage/competitions/<%= c.id %>/supprimer"
                     hx-post="/parametrage/competitions/<%= c.id %>/supprimer" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML" hx-push-url="true"
                     style="display:inline"
-                    onsubmit="return confirm('Supprimer cette compétition et toutes ses phases/tournois ?');">
+                    hx-confirm="Supprimer cette compétition et toutes ses phases/tournois ?">
                 <button class="bouton petit danger" type="submit">Supprimer</button>
               </form>
             </td>
@@ -76,14 +76,14 @@
           <td><input type="number" name="borneFaible" form="<%= idf %>" value="<%= cat.borne_faible !== null ? cat.borne_faible : '' %>" style="width:70px" placeholder="illimité (NC)"></td>
           <td style="white-space:nowrap">
             <button class="bouton petit" type="submit" form="<%= idf %>">Enregistrer</button>
-            <button class="bouton petit danger" type="submit" form="form-cat-suppr-<%= index %>"
-                    onclick="return confirm('Supprimer cette catégorie ?');">Suppr.</button>
+            <button class="bouton petit danger" type="submit" form="form-cat-suppr-<%= index %>">Suppr.</button>
           </td>
         </tr>
         <form id="<%= idf %>" method="post" action="/parametrage/categories/<%= cat.id %>"
               hx-post="/parametrage/categories/<%= cat.id %>" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML show:#categories:top" hx-push-url="true"></form>
         <form id="form-cat-suppr-<%= index %>" method="post" action="/parametrage/categories/<%= cat.id %>/supprimer"
-              hx-post="/parametrage/categories/<%= cat.id %>/supprimer" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML show:#categories:top" hx-push-url="true"></form>
+              hx-post="/parametrage/categories/<%= cat.id %>/supprimer" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML show:#categories:top" hx-push-url="true"
+              hx-confirm="Supprimer cette catégorie ?"></form>
       <% }) %>
       <tr>
         <td><input type="number" name="ordre" form="form-cat-nouvelle" value="<%= categories.length + 1 %>" style="width:55px"></td>

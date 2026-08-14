@@ -1,0 +1,16 @@
+<%
+// Pop-up de confirmation "maison", partagee par toute l'application (incluse
+// UNE SEULE FOIS ici, dans entete.ejs) — remplace les confirm() natifs du
+// navigateur (moches, non coherents avec le theme sombre/clair) sur toute
+// action destructrice ou definitive. Pilotee par public/js/confirmation.js :
+// - hx-confirm="message" sur un element htmx (le cas courant),
+// - data-confirmer="message" sur un <form> classique (sans htmx, ex. la
+//   restauration de sauvegarde qui arrete le process derriere la reponse).
+%>
+<dialog id="dialog-confirmation" class="dialog-confirmation">
+  <p id="dialog-confirmation-message"></p>
+  <div class="dialog-confirmation-actions">
+    <button type="button" class="bouton secondaire" onclick="this.closest('dialog').close()">Annuler</button>
+    <button type="button" class="bouton danger" id="dialog-confirmation-confirmer">Confirmer</button>
+  </div>
+</dialog>

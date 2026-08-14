@@ -55,7 +55,7 @@
             <% } else { %>
               <form method="post" action="/tableaux/<%= tournoi.id %>/generer"
                     hx-post="/tableaux/<%= tournoi.id %>/generer" hx-target="#bloc-tableau-<%= tournoi.id %>" hx-select="#bloc-tableau-<%= tournoi.id %>" hx-swap="outerHTML"
-                    onsubmit="return confirm('Générer les tableaux Haut et Bas à partir des classements de poule actuels ?');">
+                    hx-confirm="Générer les tableaux Haut et Bas à partir des classements de poule actuels ?">
                 <button class="bouton succes" type="submit">🏆 Générer les tableaux finaux</button>
               </form>
             <% } %>

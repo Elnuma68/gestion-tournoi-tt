@@ -204,6 +204,25 @@ function validerPoulesTournoi(tournoiId) {
   db.prepare('UPDATE poules SET valide = 1 WHERE tournoi_id = ?').run(tournoiId);
 }
 
+// Annule une validation de tirage (cf. routes/poules.js POST
+// /:tournoiId/annuler-validation) : contrairement a supprimerPoulesTournoi,
+// la composition (poules + joueurs + positions) est CONSERVEE — seuls les
+// matchs generes a la validation sont supprimes et le drapeau "valide" est
+// leve, pour revenir exactement a l'ecran de preparation du tirage (ou la
+// redistribution manuelle et la regeneration completes redeviennent
+// possibles). N'est appele par la route qu'apres avoir verifie qu'AUCUNE
+// poule n'a de classement deja saisi (cf. classementPouleService), pour ne
+// jamais faire perdre un resultat reellement rentre.
+function annulerValidationPoulesTournoi(tournoiId) {
+  const transaction = db.transaction(() => {
+    const poules = db.prepare('SELECT id FROM poules WHERE tournoi_id = ?').all(tournoiId);
+    const supprimerMatchs = db.prepare('DELETE FROM matchs_poule WHERE poule_id = ?');
+    poules.forEach((p) => supprimerMatchs.run(p.id));
+    db.prepare('UPDATE poules SET valide = 0 WHERE tournoi_id = ?').run(tournoiId);
+  });
+  transaction();
+}
+
 module.exports = {
   listerPoulesTournoi,
   creerPoule,
@@ -221,4 +240,5 @@ module.exports = {
   retirerJoueurDesPoulesNonValidees,
   tirageEstValide,
   validerPoulesTournoi,
+  annulerValidationPoulesTournoi,
 };

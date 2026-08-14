@@ -194,6 +194,27 @@ router.post('/:tournoiId/valider', (req, res) => {
   res.redirect(`/poules/${tournoiId}/resultats`);
 });
 
+// --- Annulation d'un tirage validé : retour à l'écran de préparation --------
+// Garde la composition (poules/joueurs/positions) intacte — seuls les
+// matchs générés et le statut "validé" sont défaits — pour permettre de
+// reprendre la redistribution manuelle ou de régénérer un nouveau tirage.
+// Refusée si au moins une poule a déjà un classement complet (au cas où le
+// bouton, normalement désactivé côté client dans ce cas, serait quand même
+// soumis) : annuler ferait alors perdre un résultat réellement saisi.
+router.post('/:tournoiId/annuler-validation', (req, res) => {
+  const tournoiId = Number(req.params.tournoiId);
+  const poules = poulesDb.listerPoulesAvecJoueursEtPresence(tournoiId);
+
+  const uneSeulePouleTerminee = poules.some((p) => classementPouleService.calculerClassementPoule(p.joueurs).pouleComplete);
+  if (uneSeulePouleTerminee) return res.redirect(`/poules/${tournoiId}/resultats`);
+
+  poules.forEach((poule) => affectationsTableDb.retirerAffectationsPoule(poule.id));
+  poulesDb.annulerValidationPoulesTournoi(tournoiId);
+  tournoisDb.modifierStatutTournoi(tournoiId, 'preparation');
+
+  res.redirect('/poules');
+});
+
 // --- Résultats de poule : saisie directe du classement final (1er/2e/3e/4e),
 // sans détail de score par match (suivi sur la feuille de poule papier,
 // cf. pdfService) -------------------------------------------------------------

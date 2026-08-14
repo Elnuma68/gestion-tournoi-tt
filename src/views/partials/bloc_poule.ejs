@@ -37,7 +37,7 @@ const tournoi = bloc.tournoi;
       <% if (bloc.presents.length) { %>
         <form class="formulaire" method="post" action="/poules/<%= tournoi.id %>/generer"
               hx-post="/poules/<%= tournoi.id %>/generer" hx-target="#bloc-poule-<%= tournoi.id %>" hx-select="#bloc-poule-<%= tournoi.id %>" hx-swap="outerHTML"
-              onsubmit="return <%= bloc.poulesExistantes.length ? 'confirm(\'Cela va remplacer le tirage actuel par un nouveau tirage aléatoire (la redistribution manuelle sera perdue). Continuer ?\')' : 'true' %>;">
+              <%- bloc.poulesExistantes.length ? 'hx-confirm="Cela va remplacer le tirage actuel par un nouveau tirage aléatoire (la redistribution manuelle sera perdue). Continuer ?"' : '' %>>
           <% if (bloc.decompositions.length) { %>
             <p>Répartitions possibles avec des poules de 3 et/ou 4 uniquement (<%= bloc.nombreTables %> table(s) disponible(s) pour ce tour, pas toujours toutes libres au même instant — à vous de choisir) :</p>
             <div class="champ">
@@ -81,7 +81,7 @@ const tournoi = bloc.tournoi;
           <h3 style="margin:0">Brouillon du tirage (non validé)</h3>
           <form method="post" action="/poules/<%= tournoi.id %>/valider"
                 hx-post="/poules/<%= tournoi.id %>/valider" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML" hx-push-url="true"
-                onsubmit="return confirm('Valider définitivement ce tirage ? Les feuilles de matchs de poule seront générées et le tirage ne sera plus modifiable.');">
+                hx-confirm="Valider ce tirage ? Les feuilles de matchs de poule seront générées. Vous pourrez encore annuler cette validation tant qu'aucune poule n'aura de classement saisi.">
             <button class="bouton succes" type="submit" <%- !bloc.pret ? 'disabled title="Corrigez les poules invalides ci-dessous avant de valider."' : '' %>>
               ✅ Valider ce tirage
             </button>

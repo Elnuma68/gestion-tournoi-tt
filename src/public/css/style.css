@@ -260,6 +260,23 @@ a:hover { text-decoration: underline; }
 .dialog-poule .carte-poule { margin-bottom: 0; box-shadow: none; }
 .dialog-poule-fermer { display: flex; justify-content: flex-end; margin-bottom: 0.6rem; }
 
+/* Pop-up de confirmation "maison" (remplace confirm() natif du navigateur,
+   cf. public/js/confirmation.js) — un seul <dialog>, partage par toute
+   l'application (inclus une fois dans entete.ejs), reutilise pour chaque
+   action a confirmer. */
+.dialog-confirmation {
+  border: 1px solid var(--couleur-bordure);
+  border-radius: var(--rayon-grand);
+  padding: 1.5rem;
+  width: min(420px, 92vw);
+  background: var(--couleur-fond);
+  color: var(--couleur-texte);
+  box-shadow: var(--ombre-hover);
+}
+.dialog-confirmation::backdrop { background: rgba(15, 23, 42, 0.55); }
+.dialog-confirmation p { margin: 0 0 1.25rem; font-size: 0.98rem; line-height: 1.4; }
+.dialog-confirmation-actions { display: flex; justify-content: flex-end; gap: 0.6rem; }
+
 /* Carte de poule : en-tete numerote + liste de joueurs sous forme de lignes
    (plutot qu'un tableau brut) pour une lecture rapide de la composition. */
 .carte-poule { display: flex; flex-direction: column; gap: 0.85rem; }
