@@ -160,28 +160,16 @@ function retirerJoueurDesPoulesNonValidees(tournoiId, joueurId) {
   transaction();
 }
 
-// Fixe le rang final (1er/2e/3e/...) d'un joueur dans sa poule — saisie
-// directe du classement, sans passer par des scores de match individuels
-// (cf. classementPouleService). Si le rang demande est deja pris par un
-// autre joueur de la meme poule, on echange : l'autre joueur recupere
-// l'ancien rang de celui qu'on modifie (garantit qu'il n'y a jamais deux
-// joueurs avec le meme rang dans une poule, sans que l'organisateur ait a
-// gerer le conflit lui-meme).
-function definirRangJoueurPoule(pouleId, joueurId, rang) {
+// Fixe le classement final (1er/2e/3e/...) de TOUS les joueurs presents d'une
+// poule en une seule fois, a partir d'un ordre complet (cf.
+// carte_poule_resultats.ejs : liste unique reordonnable via ▲/▼, plutot
+// qu'un bouton de rang par joueur et par place — plus rapide a utiliser).
+// `ordreJoueurIds` est l'ordre final voulu (1er en premier) ; le rang de
+// chaque joueur est simplement sa position + 1 dans ce tableau.
+function definirClassementPoule(pouleId, ordreJoueurIds) {
   const transaction = db.transaction(() => {
-    const actuel = db.prepare('SELECT rang FROM poule_joueurs WHERE poule_id = ? AND joueur_id = ?').get(pouleId, joueurId);
-    const ancienRang = actuel ? actuel.rang : null;
-
-    if (rang !== null) {
-      const occupant = db
-        .prepare('SELECT joueur_id FROM poule_joueurs WHERE poule_id = ? AND rang = ? AND joueur_id != ?')
-        .get(pouleId, rang, joueurId);
-      if (occupant) {
-        db.prepare('UPDATE poule_joueurs SET rang = ? WHERE poule_id = ? AND joueur_id = ?').run(ancienRang, pouleId, occupant.joueur_id);
-      }
-    }
-
-    db.prepare('UPDATE poule_joueurs SET rang = ? WHERE poule_id = ? AND joueur_id = ?').run(rang, pouleId, joueurId);
+    const maj = db.prepare('UPDATE poule_joueurs SET rang = ? WHERE poule_id = ? AND joueur_id = ?');
+    ordreJoueurIds.forEach((joueurId, index) => maj.run(index + 1, pouleId, joueurId));
   });
   transaction();
 }
@@ -227,7 +215,7 @@ module.exports = {
   listerPoulesAvecJoueursEtPresence,
   deplacerJoueurVersPoule,
   deplacerPositionPoule,
-  definirRangJoueurPoule,
+  definirClassementPoule,
   trouverPouleDuJoueur,
   prochainNumeroPoule,
   retirerJoueurDesPoulesNonValidees,

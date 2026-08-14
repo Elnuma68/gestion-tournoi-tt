@@ -547,12 +547,14 @@ input:focus, select:focus, textarea:focus {
 .resolution-incertains { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.5rem; }
 .ligne-resolution { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
 
-/* Saisie du classement final de poule : une ligne par joueur present, un
-   badge de rang (mis a jour en direct) + un select — pas de detail de match.
-   Les lignes se repartissent en largeur (flex-wrap) puisque la carte est
-   maintenant pleine largeur : plusieurs joueurs cote a cote sur un ecran
-   large, une seule colonne sur un ecran etroit. */
-.liste-classement-poule { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.85rem; }
+/* Saisie du classement final de poule : UNE liste unique par poule, ordre =
+   classement (1er en haut), reordonnee via les boutons ▲/▼ (cf.
+   public/js/classementPoule.js, deplacement cote client — aucun aller-retour
+   serveur avant le clic sur "Valider ce classement"). Colonne unique (pas de
+   flex-wrap multi-colonnes) : l'ordre doit rester visuellement non-ambigu de
+   haut en bas, et chaque ligne dispose de toute la largeur pour le nom du
+   joueur (plus de troncature). */
+.liste-classement-poule { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.85rem; list-style: none; padding: 0; }
 .ligne-classement {
   display: flex;
   align-items: center;
@@ -561,8 +563,6 @@ input:focus, select:focus, textarea:focus {
   background: #f8fafc;
   border: 1px solid var(--couleur-bordure);
   border-radius: var(--rayon);
-  flex: 1 1 280px;
-  min-width: 280px;
 }
 .ligne-classement-absent { opacity: 0.65; }
 .rang-badge {
@@ -584,10 +584,6 @@ input:focus, select:focus, textarea:focus {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* Boutons de rang (remplacent l'ancien select) : un bouton par rang possible,
-   mis en evidence (vert) quand c'est le rang actuel du joueur — recliquer
-   dessus le desactive (retour a "non classe"), cf. carte_poule_resultats.ejs. */
-.boutons-rang { display: flex; gap: 0.3rem; flex-wrap: wrap; flex-shrink: 0; }
 .boutons-rang form { display: inline-flex; }
 
 /* Attribution de table directement sur la carte de poule (resultats.ejs) —

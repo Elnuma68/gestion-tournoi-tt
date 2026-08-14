@@ -26,7 +26,7 @@
     categories: tournoisDuGroupe.map(function(t) { return { id: t.id, nom: t.categorie_nom, actif: t.id === tournoi.id }; }),
   }) %>
 
-  <p class="sous-titre">Indiquez juste la place finale de chaque joueur présent (1er, 2e, 3e…) — les matchs se suivent sur la feuille de poule papier ci-dessus, pas besoin de ressaisir chaque score ici.</p>
+  <p class="sous-titre">Ordonnez les joueurs présents avec ▲/▼ (1er en haut) puis validez — les matchs se suivent sur la feuille de poule papier ci-dessus, pas besoin de ressaisir chaque score ici.</p>
   <% if (verrouille) { %>
     <p class="message-flash alerte">🔒 Le tableau final a commencé (au moins un résultat d'élimination a été saisi) : le classement des poules est désormais verrouillé pour ne pas invalider ce qui a déjà été joué.</p>
   <% } %>
@@ -41,4 +41,5 @@
 <p><a class="bouton secondaire" href="/poules">← Retour aux poules</a></p>
 
 <script src="/js/poulesDialogs.js" defer></script>
+<script src="/js/classementPoule.js" defer></script>
 <%- include('../partials/pied') %>

@@ -63,7 +63,7 @@ function retirerAffectation(id) {
 }
 
 // Libere TOUTES les tables d'une poule d'un coup (poule terminee : plus
-// besoin de table, cf. routes/poules.js POST /:tournoiId/rang) — meme
+// besoin de table, cf. routes/poules.js POST /:tournoiId/classement) — meme
 // principe que matchsTableauDb.enregistrerScoreMatch qui remet numero_table
 // a NULL des qu'un score est saisi. Sans effet si la poule n'avait aucune
 // table.

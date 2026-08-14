@@ -236,36 +236,37 @@ router.get('/:tournoiId/resultats', (req, res) => {
   });
 });
 
-// Fixe le rang final d'un joueur dans sa poule (saisie au clic sur un
-// bouton de rang, sauvegarde immediate — l'echange htmx cible sur cette
-// route rafraichit ensuite uniquement la carte de cette poule, cf.
-// carte_poule_resultats.ejs). Bloque des qu'une
-// elimination du tableau final a deja ete jouee (cf. GET /resultats).
-router.post('/:tournoiId/rang', (req, res) => {
+// Fixe le classement final de TOUS les joueurs presents d'une poule en une
+// seule fois (liste unique reordonnable via ▲/▼ cote client, puis "Valider",
+// cf. carte_poule_resultats.ejs — plus rapide qu'un bouton de rang par
+// joueur et par place). Bloque des qu'une elimination du tableau final a
+// deja ete jouee (cf. GET /resultats).
+router.post('/:tournoiId/classement', (req, res) => {
   const tournoiId = Number(req.params.tournoiId);
   if (tableauxDb.tournoiAUneEliminationJouee(tournoiId)) {
     // Pas de page d'erreur ici : cette route est ciblee par un echange
     // htmx surgical (une seule carte de poule, cf. carte_poule_resultats.ejs)
     // qui ne trouverait rien a extraire d'une page d'erreur generique. On
-    // redirige plutot vers la page resultats normale — les boutons de rang y
-    // sont deja rendus desactives des que verrouille est vrai, donc l'etat
-    // affiche apres coup est correct sans avoir besoin d'un message dedie
-    // (cas rare : la page etait ouverte avant que le tableau final ne demarre).
+    // redirige plutot vers la page resultats normale — le formulaire y est
+    // deja rendu desactive des que verrouille est vrai, donc l'etat affiche
+    // apres coup est correct sans avoir besoin d'un message dedie (cas rare :
+    // la page etait ouverte avant que le tableau final ne demarre).
     return res.redirect(`/poules/${tournoiId}/resultats`);
   }
 
   const pouleId = Number(req.body.pouleId);
-  const joueurId = Number(req.body.joueurId);
-  const rang = req.body.rang === '' || req.body.rang === null || req.body.rang === undefined ? null : Number(req.body.rang);
+  const ordre = (req.body.ordre || '')
+    .split(',')
+    .map(Number)
+    .filter((id) => Number.isInteger(id) && id > 0);
 
-  poulesDb.definirRangJoueurPoule(pouleId, joueurId, rang);
-
-  // Poule terminee (classement entierement saisi) -> libere automatiquement
-  // la ou les tables qu'elle occupait, meme principe que la liberation
-  // automatique d'un match de tableau des que son score est saisi.
-  const joueursPoule = poulesDb.listerJoueursPouleAvecPresence(pouleId, tournoiId);
-  const { pouleComplete } = classementPouleService.calculerClassementPoule(joueursPoule);
-  if (pouleComplete) affectationsTableDb.retirerAffectationsPoule(pouleId);
+  if (pouleId && ordre.length) {
+    poulesDb.definirClassementPoule(pouleId, ordre);
+    // Poule desormais entierement classee -> libere automatiquement la ou
+    // les tables qu'elle occupait, meme principe que la liberation
+    // automatique d'un match de tableau des que son score est saisi.
+    affectationsTableDb.retirerAffectationsPoule(pouleId);
+  }
 
   res.redirect(`/poules/${tournoiId}/resultats`);
 });
