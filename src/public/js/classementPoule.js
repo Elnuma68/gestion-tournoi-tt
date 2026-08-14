@@ -29,11 +29,20 @@
     renumeroter(liste);
   });
 
-  document.body.addEventListener('submit', function (evenement) {
-    var form = evenement.target;
-    if (!form.classList || !form.classList.contains('form-valider-classement')) return;
+  // NE PAS lire l'ordre sur l'evenement natif "submit" : htmx attache son
+  // propre gestionnaire de soumission DIRECTEMENT sur le <form> (pas par
+  // delegation), qui se declenche AVANT un ecouteur delegue sur
+  // document.body (phase de "target" avant la remontee/bubbling) — l'ordre
+  // lu a ce moment-la etait donc toujours celui du champ cache d'origine
+  // (vide au chargement de la page), jamais le nouvel ordre reordonne. On
+  // utilise a la place l'evenement propre a htmx "htmx:configRequest", qui
+  // se declenche juste avant l'envoi reel de la requete et permet de modifier
+  // directement les parametres qui seront envoyes — plus de course possible.
+  document.body.addEventListener('htmx:configRequest', function (evenement) {
+    var form = evenement.target.closest ? evenement.target.closest('.form-valider-classement') : null;
+    if (!form) return;
     var lignes = form.querySelectorAll('.ligne-classement-mobile');
     var ordre = Array.from(lignes).map(function (l) { return l.dataset.joueurId; });
-    form.querySelector('input[name="ordre"]').value = ordre.join(',');
+    evenement.detail.parameters.ordre = ordre.join(',');
   });
 })();
