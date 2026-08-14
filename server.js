@@ -31,7 +31,12 @@ app.use(express.static(path.join(__dirname, 'src', 'public')));
 // groupes sur un meme ecran.
 const { obtenirPhaseDetaillee } = require('./src/db/requetes/phases');
 const tournoiActifService = require('./src/services/tournoiActifService');
+const tableService = require('./src/services/tableService');
 const GROUPES_VALIDES = ['adultes', 'jeunes'];
+// Duplique le mapping deja present dans plusieurs routes (tables.js,
+// poules.js, ...) plutot que d'en faire une dependance partagee pour un seul
+// usage supplementaire ici.
+const TYPE_PAR_GROUPE_NAV = { adultes: 'classement', jeunes: 'age' };
 app.use((req, res, next) => {
   const phaseActifId = req.cookies.phaseActifId ? Number(req.cookies.phaseActifId) : null;
   const groupeActif = GROUPES_VALIDES.includes(req.cookies.groupeActif) ? req.cookies.groupeActif : null;
@@ -46,6 +51,21 @@ app.use((req, res, next) => {
     res.locals.phaseActif = null;
     res.locals.groupeActif = null;
   }
+  // Nombre de tables libres du tournoi actif, affiche dans le bandeau de nav
+  // (cf. entete.ejs) — visible sur TOUTE page sans avoir a ouvrir le menu
+  // Tables expres, pour savoir en un coup d'oeil combien de matchs peuvent
+  // demarrer.
+  res.locals.tablesLibresNav =
+    res.locals.phaseActif && res.locals.groupeActif
+      ? {
+          libres: tableService.calculerTablesLibres(
+            res.locals.phaseActif.id,
+            TYPE_PAR_GROUPE_NAV[res.locals.groupeActif],
+            res.locals.phaseActif.nombre_tables
+          ).length,
+          total: res.locals.phaseActif.nombre_tables,
+        }
+      : null;
   res.locals.cheminActuel = req.path;
   // Options du selecteur rapide de tournoi actif, dans le bandeau de nav
   // (cf. entete.ejs) — memes donnees que la page dediee /tournoi-actif.

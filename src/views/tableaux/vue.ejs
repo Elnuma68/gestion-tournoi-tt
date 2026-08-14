@@ -22,10 +22,10 @@
 
   <% blocs.forEach(function(bloc) { %>
     <% const tournoi = bloc.tournoi; %>
-    <details class="carte" open data-panneau-groupe="categorie" data-panneau="<%= tournoi.id %>" id="bloc-tableau-<%= tournoi.id %>">
-      <summary>
+    <div class="carte" data-panneau-groupe="categorie" data-panneau="<%= tournoi.id %>" id="bloc-tableau-<%= tournoi.id %>">
+      <div class="panneau-categorie-entete">
         <span class="resume-titre"><%= tournoi.categorie_nom %></span>
-      </summary>
+      </div>
 
       <div style="margin-top:0.85rem">
         <% if (!bloc.brackets) { %>
@@ -67,7 +67,7 @@
 
         <% } %>
       </div>
-    </details>
+    </div>
   <% }) %>
 
 <% } %>

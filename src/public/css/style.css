@@ -109,9 +109,13 @@ a:hover { text-decoration: underline; }
   border-top: 1px solid var(--couleur-bordure);
 }
 
+.tournoi-actif-libelle-groupe { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
 .tournoi-actif-libelle { color: var(--couleur-texte); font-size: 0.88rem; }
 .tournoi-actif-libelle.tournoi-actif-vide { color: var(--couleur-texte-clair); font-style: italic; }
 .tournoi-actif-libelle strong { color: var(--couleur-primaire-fonce); }
+/* Nombre de tables libres du tournoi actif, visible sur toute page sans
+   ouvrir le menu Tables (cf. server.js, tablesLibresNav). */
+.badge-tables-libres { white-space: nowrap; font-weight: 600; }
 
 .barre-tournoi-actif-actions { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
 
@@ -445,6 +449,21 @@ details.carte[open] > summary::before { transform: rotate(90deg); }
 details.carte[open] > summary { margin-bottom: 0; border-bottom: 1px solid var(--couleur-bordure); }
 details.carte > summary:hover { background: #f8fafc; }
 details.carte > summary .resume-titre { font-size: 1.25rem; font-weight: 600; flex: 1; }
+
+/* En-tete d'un panneau de categorie piloté par les onglets ci-dessus (cf.
+   onglets_categories, mode "js") : PAS un accordeon (redondant avec les
+   onglets, qui font deja office de selecteur — un seul panneau visible a la
+   fois), juste un titre + eventuels badges, sans chevron ni interaction. */
+.panneau-categorie-entete {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  margin: -1.25rem -1.25rem 1.25rem;
+  padding: 1.25rem;
+  border-bottom: 1px solid var(--couleur-bordure);
+}
+.panneau-categorie-entete .resume-titre { font-size: 1.25rem; font-weight: 600; flex: 1; }
 
 /* Sélecteur de catégorie unifié (onglets) — remplace les 3 mécanismes
    différents utilisés auparavant (accordéons seuls, boutons + rechargement,

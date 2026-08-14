@@ -1,18 +1,19 @@
 <%
 // Bloc "poules" d'UNE categorie sur la page /poules (tirage) — extrait dans
 // son propre partial pour permettre un echange htmx cible sur cette seule
-// categorie (id="bloc-poule-<id>") : sans ca, generer/valider le tirage
-// d'une categorie réinitialiserait l'etat ouvert/ferme (<details>) de TOUTES
-// les autres categories affichees sur la meme page.
+// categorie (id="bloc-poule-<id>") : le choix de la categorie affichee se
+// fait via les onglets au-dessus (categorieSwitcher.js, data-panneau-groupe
+// "categorie"), pas via un accordeon individuel par categorie (redondant :
+// un seul panneau est de toute facon visible a la fois).
 // Attend : bloc (cf. routes/poules.js, construireBlocPoule(tournoi)).
 const tournoi = bloc.tournoi;
 %>
-<details class="carte" open data-panneau-groupe="categorie" data-panneau="<%= tournoi.id %>" id="bloc-poule-<%= tournoi.id %>">
-  <summary>
+<div class="carte" data-panneau-groupe="categorie" data-panneau="<%= tournoi.id %>" id="bloc-poule-<%= tournoi.id %>">
+  <div class="panneau-categorie-entete">
     <span class="resume-titre"><%= tournoi.categorie_nom %></span>
     <% if (bloc.estValide) { %><span class="badge succes">Tirage validé</span><% } %>
     <% if (bloc.baseTirageSurTour1) { %><span class="badge info" title="La tête de série n°1 est le 1er du classement général (tous sexes) du 1er tour">Basé sur le classement du 1er tour</span><% } %>
-  </summary>
+  </div>
 
   <div style="margin-top:0.85rem">
     <p>
@@ -173,4 +174,4 @@ const tournoi = bloc.tournoi;
       <% } %>
     <% } %>
   </div>
-</details>
+</div>

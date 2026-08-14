@@ -43,12 +43,20 @@
     </div>
     <div class="barre-tournoi-actif">
       <% if (phaseActif && groupeActif) { %>
-        <span class="tournoi-actif-libelle">
-          🏓 <strong><%= phaseActif.competition_nom %></strong> — <%= phaseActif.nom %> — <%= groupeActif === 'jeunes' ? 'Jeunes' : 'Adultes' %>
-          <% if (phaseActif.date || phaseActif.lieu) { %>
-            (<%= phaseActif.date || 'date ?' %><% if (phaseActif.lieu) { %> — <%= phaseActif.lieu %><% } %>)
+        <div class="tournoi-actif-libelle-groupe">
+          <span class="tournoi-actif-libelle">
+            🏓 <strong><%= phaseActif.competition_nom %></strong> — <%= phaseActif.nom %> — <%= groupeActif === 'jeunes' ? 'Jeunes' : 'Adultes' %>
+            <% if (phaseActif.date || phaseActif.lieu) { %>
+              (<%= phaseActif.date || 'date ?' %><% if (phaseActif.lieu) { %> — <%= phaseActif.lieu %><% } %>)
+            <% } %>
+          </span>
+          <% if (typeof tablesLibresNav !== 'undefined' && tablesLibresNav) { %>
+            <a class="badge badge-tables-libres <%= tablesLibresNav.libres === 0 ? 'alerte' : 'succes' %>" href="/tables"
+               title="Tables actuellement libres pour démarrer un match — cliquez pour ouvrir le menu Tables">
+              🔢 <%= tablesLibresNav.libres %>/<%= tablesLibresNav.total %> table<%= tablesLibresNav.total > 1 ? 's' : '' %> libre<%= tablesLibresNav.libres > 1 ? 's' : '' %>
+            </a>
           <% } %>
-        </span>
+        </div>
       <% } else { %>
         <span class="tournoi-actif-libelle tournoi-actif-vide">Aucun tournoi actif sélectionné</span>
       <% } %>
