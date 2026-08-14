@@ -6,7 +6,7 @@
   <div class="carte info-en-construction">Choisissez un tournoi actif (en haut de la page) pour gérer les tables de ce tour.</div>
 <% } else { %>
   <p>Les <%= grille.length %> tables sont partagées entre toutes les catégories <%= groupe === 'jeunes' ? 'jeunes' : 'adultes' %> jouées le même tour (<%= phase.nom %>) — gérez vous-même le décalage horaire réel entre catégories en réattribuant une table libérée.</p>
-  <%- include('../partials/tables_fragment', { avertissements, poulesNonAffectees, matchsPretsSansTable, tablesLibres, grille }) %>
+  <%- include('../partials/tables_fragment', { avertissements, poulesNonAffectees, matchsPretsSansTable, tablesLibres, grille, erreurAffectation }) %>
 <% } %>
 
 <%- include('../partials/pied') %>

@@ -56,33 +56,35 @@ router.get('/', (req, res) => {
     cheminActuel: '/tables',
     phase,
     groupe,
+    // Erreur de validation d'une attribution manuelle (cf. POST /assigner
+    // ci-dessous) — affichee DANS #tables-fragment (pas le bandeau
+    // messageFlash habituel de entete.ejs, qui vit hors de ce fragment et ne
+    // serait donc jamais visible apres un echange htmx cible sur
+    // #tables-fragment).
+    erreurAffectation: req.query.erreurTable || null,
     ...donnees,
   });
 });
 
 // Attribue une table a une poule. Deux modes : `numeroTable` fourni ->
-// attribution explicite (utilise uniquement par le mini-formulaire "+
-// ajouter une poule ici…" d'une case deja occupee, seul endroit qui permet
-// encore de choisir une table precise pour partager volontairement — 2
-// poules de 3, ou 2e table d'une poule de 4). `numeroTable` absent -> clic
-// sur "Demarrer" : attribution entierement automatique (cf.
-// tableService.choisirTablePourPoule).
+// attribution manuelle explicite (soit via le selecteur "Table precise…" de
+// "Poules en attente", soit via le mini-formulaire "+ ajouter une poule
+// ici…" d'une case deja occupee), validee par
+// tableService.verifierAffectationValide (poule de 4 jamais partagee, poule
+// de 3 partagee par au plus une autre poule de 3). `numeroTable` absent ->
+// clic sur "Demarrer" : attribution entierement automatique (cf.
+// tableService.choisirTablePourPoule, qui respecte deja ces memes regles par
+// construction).
 router.post('/assigner', (req, res) => {
   const tournoiId = Number(req.body.tournoiId);
   const pouleId = Number(req.body.pouleId);
 
   if (!tournoiId || !pouleId) return res.redirect('/tables');
 
-  if (req.body.numeroTable) {
-    affectationsTableDb.assignerTable(tournoiId, pouleId, Number(req.body.numeroTable));
-    return res.redirect('/tables');
-  }
-
   const tournoi = tournoisDb.obtenirTournoi(tournoiId);
   if (!tournoi) return res.redirect('/tables');
 
   const typeGroupe = tournoi.categorie_type;
-  const tablesOccupees = tableService.calculerTablesOccupeesGroupe(tournoi.phase_id, typeGroupe);
   const affectations = affectationsTableDb
     .listerAffectationsParPhase(tournoi.phase_id)
     .filter((a) => a.categorie_type === typeGroupe);
@@ -91,6 +93,15 @@ router.post('/assigner', (req, res) => {
     .filter((m) => m.categorie_type === typeGroupe);
   const tailleNouvellePoule = poulesDb.listerJoueursPoule(pouleId).length;
 
+  if (req.body.numeroTable) {
+    const numeroTable = Number(req.body.numeroTable);
+    const { valide, raison } = tableService.verifierAffectationValide(numeroTable, tailleNouvellePoule, affectations, matchsAvecTable);
+    if (!valide) return res.redirect(`/tables?erreurTable=${encodeURIComponent(raison)}`);
+    affectationsTableDb.assignerTable(tournoiId, pouleId, numeroTable);
+    return res.redirect('/tables');
+  }
+
+  const tablesOccupees = tableService.calculerTablesOccupeesGroupe(tournoi.phase_id, typeGroupe);
   const table = tableService.choisirTablePourPoule(tablesOccupees, tailleNouvellePoule, affectations, matchsAvecTable, tournoi.phase_nombre_tables);
   if (table) affectationsTableDb.assignerTable(tournoiId, pouleId, table);
 

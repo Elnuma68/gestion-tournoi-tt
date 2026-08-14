@@ -173,16 +173,18 @@ CREATE TABLE IF NOT EXISTS matchs_poule (
   manches     TEXT
 );
 
--- Attribution des poules aux tables de jeu (1 a 16), partagees entre toutes
--- les categories jouees le meme tour (l'organisateur gere lui-meme le
--- decalage horaire reel entre categories). Une poule peut occuper 1 ou 2
--- tables (poule de 4 sur 2 tables) ; une table peut etre partagee par 2
--- poules de 3 (deconseille mais autorise, signale par tableService).
+-- Attribution des poules aux tables de jeu, partagees entre toutes les
+-- categories jouees le meme tour (l'organisateur gere lui-meme le decalage
+-- horaire reel entre categories). Une table peut etre partagee par 2 poules
+-- de 3 (jamais par une poule de 4, jamais par 3 poules ou plus — impose par
+-- l'application, cf. tableService.verifierAffectationValide, pas par une
+-- contrainte SQL). La borne haute (99) est juste un garde-fou contre une
+-- saisie absurde : la vraie limite est phases.nombre_tables, configurable.
 CREATE TABLE IF NOT EXISTS affectations_table (
   id            INTEGER PRIMARY KEY AUTOINCREMENT,
   tournoi_id    INTEGER NOT NULL REFERENCES tournois(id) ON DELETE CASCADE,
   poule_id      INTEGER NOT NULL REFERENCES poules(id) ON DELETE CASCADE,
-  numero_table  INTEGER NOT NULL CHECK (numero_table BETWEEN 1 AND 16),
+  numero_table  INTEGER NOT NULL CHECK (numero_table BETWEEN 1 AND 99),
   UNIQUE (poule_id, numero_table)
 );
 
@@ -220,7 +222,7 @@ CREATE TABLE IF NOT EXISTS matchs_tableau (
   score2              INTEGER,
   manches             TEXT,
   vainqueur_id        INTEGER REFERENCES joueurs(id),
-  numero_table        INTEGER CHECK (numero_table IS NULL OR numero_table BETWEEN 1 AND 16),
+  numero_table        INTEGER CHECK (numero_table IS NULL OR numero_table BETWEEN 1 AND 99),
   UNIQUE (tableau_id, tour, position_dans_tour)
 );
 

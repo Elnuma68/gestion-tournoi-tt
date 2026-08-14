@@ -8,9 +8,12 @@
 // case_match_tableau.ejs (#brackets-<id>), meme URL d'action, sans lien entre
 // les deux.
 // Attend : avertissements, poulesNonAffectees, matchsPretsSansTable,
-// tablesLibres, grille.
+// tablesLibres, grille, erreurAffectation (optionnel).
 %>
 <div id="tables-fragment">
+  <% if (typeof erreurAffectation !== 'undefined' && erreurAffectation) { %>
+    <div class="message-flash erreur"><%= erreurAffectation %></div>
+  <% } %>
   <% if (avertissements.length) { %>
     <div class="message-flash alerte">
       <strong>⚠ À éviter si possible (autorisé mais non recommandé) :</strong>
@@ -38,14 +41,28 @@
                 <strong><%= p.categorie_nom %> — Poule <%= p.numero %></strong>
                 <span class="sous-titre" style="font-size:0.75rem">(<%= p.taille_poule %> joueurs)</span>
               </div>
-              <% if (tablesLibres.length) { %>
+              <div class="ligne-attente-actions">
+                <% if (tablesLibres.length) { %>
+                  <form method="post" action="/tables/assigner"
+                        hx-post="/tables/assigner" hx-target="#tables-fragment" hx-select="#tables-fragment" hx-swap="outerHTML">
+                    <input type="hidden" name="tournoiId" value="<%= p.tournoi_id %>">
+                    <input type="hidden" name="pouleId" value="<%= p.id %>">
+                    <button class="bouton petit" type="submit">▶ Démarrer</button>
+                  </form>
+                <% } %>
                 <form method="post" action="/tables/assigner"
                       hx-post="/tables/assigner" hx-target="#tables-fragment" hx-select="#tables-fragment" hx-swap="outerHTML">
                   <input type="hidden" name="tournoiId" value="<%= p.tournoi_id %>">
                   <input type="hidden" name="pouleId" value="<%= p.id %>">
-                  <button class="bouton petit" type="submit">▶ Démarrer</button>
+                  <select name="numeroTable" required style="font-size:0.75rem">
+                    <option value="">Table précise…</option>
+                    <% grille.forEach(function(t) { %>
+                      <option value="<%= t.numero %>"><%= t.numero %><%= (t.poules.length || t.matchs.length) ? ' (occupée)' : ' (libre)' %></option>
+                    <% }) %>
+                  </select>
+                  <button class="bouton petit secondaire" type="submit">Assigner</button>
                 </form>
-              <% } %>
+              </div>
             </li>
           <% }) %>
         </ul>
@@ -70,7 +87,7 @@
           <% }) %>
         </ul>
       <% } %>
-      <p><em>Pour partager volontairement une table (2 poules de 3, ou une poule de 4 sur 2 tables), utilisez le formulaire « + ajouter une poule ici… » directement sur la case occupée dans la grille ci-dessous.</em></p>
+      <p><em>Pour partager volontairement une table entre 2 poules de 3, choisissez la même table précise pour chacune (ci-dessus), ou utilisez le formulaire « + ajouter une poule ici… » directement sur la case déjà occupée dans la grille ci-dessous.</em></p>
     <% } %>
   </div>
 

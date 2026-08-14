@@ -3,9 +3,16 @@
 <h1>Résultats de poule</h1>
 
 <div class="carte">
+  <% const poulesSansTable = poules.filter(function(p) { return !p.pouleComplete && (!p.tables || !p.tables.length); }); %>
   <div class="barre-actions">
     <a class="bouton petit secondaire" href="/poules">← Retour aux poules</a>
     <div>
+      <% if (poulesSansTable.length) { %>
+        <form method="post" action="/poules/<%= tournoi.id %>/tables/demarrer-tout" style="display:inline"
+              hx-post="/poules/<%= tournoi.id %>/tables/demarrer-tout" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML" hx-push-url="true">
+          <button class="bouton" type="submit">▶ Démarrer toutes les poules</button>
+        </form>
+      <% } %>
       <a class="bouton secondaire" href="/documents/feuilles-poules/<%= tournoi.id %>" target="_blank">📄 Feuilles de matchs (PDF)</a>
       <a class="bouton" href="/tableaux">Sortie de poules →</a>
     </div>
@@ -25,12 +32,13 @@
   <% } %>
 </div>
 
-<div class="liste-resultats-poules">
+<div class="grille-cartes grille-cartes-poules">
   <% poules.forEach(function(poule) { %>
-    <%- include('../partials/carte_poule_resultats', { tournoi, poule, verrouille }) %>
+    <%- include('../partials/carte_poule_resume', { tournoi, poule, verrouille }) %>
   <% }) %>
 </div>
 
 <p><a class="bouton secondaire" href="/poules">← Retour aux poules</a></p>
 
+<script src="/js/poulesDialogs.js" defer></script>
 <%- include('../partials/pied') %>

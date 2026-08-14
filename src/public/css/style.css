@@ -230,6 +230,36 @@ a:hover { text-decoration: underline; }
   grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
 }
 
+/* Carte resume d'une poule (page resultats de poule) : cliquable, ouvre le
+   pop-up de saisie detaillee (cf. carte_poule_resume.ejs). */
+.carte-poule-resume { cursor: pointer; display: flex; flex-direction: column; gap: 0.6rem; }
+.carte-poule-resume:hover, .carte-poule-resume:focus-visible {
+  box-shadow: var(--ombre-hover);
+  transform: translateY(-2px);
+  border-color: var(--couleur-primaire-claire);
+  outline: none;
+}
+.carte-poule-resume.poule-terminee { border-color: var(--couleur-succes); }
+.carte-poule-resume-table { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+
+/* Pop-up de saisie d'une poule (<dialog>, cf. carte_poule_resume.ejs) — un
+   par poule, ouvert via showModal(). Le contenu reutilise carte_poule_resultats.ejs
+   tel quel (memes classes .carte-poule, non redefinies ici). */
+.dialog-poule {
+  border: 1px solid var(--couleur-bordure);
+  border-radius: var(--rayon-grand);
+  padding: 1.25rem;
+  width: min(560px, 92vw);
+  max-height: 85vh;
+  overflow-y: auto;
+  background: var(--couleur-fond);
+  color: var(--couleur-texte);
+  box-shadow: var(--ombre-hover);
+}
+.dialog-poule::backdrop { background: rgba(15, 23, 42, 0.55); }
+.dialog-poule .carte-poule { margin-bottom: 0; box-shadow: none; }
+.dialog-poule-fermer { display: flex; justify-content: flex-end; margin-bottom: 0.6rem; }
+
 /* Carte de poule : en-tete numerote + liste de joueurs sous forme de lignes
    (plutot qu'un tableau brut) pour une lecture rapide de la composition. */
 .carte-poule { display: flex; flex-direction: column; gap: 0.85rem; }
@@ -517,11 +547,6 @@ input:focus, select:focus, textarea:focus {
 .resolution-incertains { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.5rem; }
 .ligne-resolution { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
 
-/* Resultats de poule : une carte PLEINE LARGEUR par poule (pas de grille
-   multi-colonnes) pour que le select de rang ne soit jamais a l'etroit /
-   tronque par une poule voisine — chaque poule occupe sa propre ligne. */
-.liste-resultats-poules { display: flex; flex-direction: column; gap: 1.1rem; }
-
 /* Saisie du classement final de poule : une ligne par joueur present, un
    badge de rang (mis a jour en direct) + un select — pas de detail de match.
    Les lignes se repartissent en largeur (flex-wrap) puisque la carte est
@@ -588,6 +613,8 @@ input:focus, select:focus, textarea:focus {
 .liste-attente { list-style: none; padding: 0; margin: 0 0 1rem; display: flex; flex-direction: column; gap: 0.4rem; }
 .ligne-attente { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; flex-wrap: wrap; padding: 0.5rem 0.7rem; border: 1px solid var(--couleur-bordure); border-radius: 6px; background: #f8fafc; }
 .ligne-attente-info { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
+.ligne-attente-actions { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
+.ligne-attente-actions form { display: flex; align-items: center; gap: 0.3rem; }
 .case-table {
   border: 1px solid var(--couleur-bordure);
   border-radius: 6px;

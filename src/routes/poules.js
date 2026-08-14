@@ -301,6 +301,40 @@ router.post('/:tournoiId/tables/assigner', (req, res) => {
   res.redirect(`/poules/${tournoiId}/resultats`);
 });
 
+// "Demarrer toutes les poules" : attribue une table a CHAQUE poule de ce
+// tournoi qui n'en a pas encore (cf. tableService.planifierDemarrageToutesLesPoules),
+// en une seule action apres la validation du tirage — plutot que de cliquer
+// "Demarrer" poule par poule. Une poule sans table disponible est simplement
+// laissee de cote (comme un clic individuel qui echouerait faute de table).
+router.post('/:tournoiId/tables/demarrer-tout', (req, res) => {
+  const tournoiId = Number(req.params.tournoiId);
+  const tournoi = tournoisDb.obtenirTournoi(tournoiId);
+  if (!tournoi) return res.redirect(`/poules/${tournoiId}/resultats`);
+
+  const typeGroupe = tournoi.categorie_type;
+  const tablesOccupees = tableService.calculerTablesOccupeesGroupe(tournoi.phase_id, typeGroupe);
+  const affectations = affectationsTableDb
+    .listerAffectationsParPhase(tournoi.phase_id)
+    .filter((a) => a.categorie_type === typeGroupe);
+  const matchsAvecTable = matchsTableauDb
+    .listerMatchsAvecTableParPhase(tournoi.phase_id)
+    .filter((m) => m.categorie_type === typeGroupe);
+  const poulesEnAttente = tableService.filtrerPoulesEnCours(
+    affectationsTableDb.listerPoulesNonAffecteesPhase(tournoi.phase_id).filter((p) => p.tournoi_id === tournoiId)
+  );
+
+  const attributions = tableService.planifierDemarrageToutesLesPoules(
+    poulesEnAttente,
+    tablesOccupees,
+    affectations,
+    matchsAvecTable,
+    tournoi.phase_nombre_tables
+  );
+  attributions.forEach((a) => affectationsTableDb.assignerTable(a.tournoiId, a.pouleId, a.numeroTable));
+
+  res.redirect(`/poules/${tournoiId}/resultats`);
+});
+
 router.post('/:tournoiId/tables/:affectationId/retirer', (req, res) => {
   affectationsTableDb.retirerAffectation(req.params.affectationId);
   res.redirect(`/poules/${req.params.tournoiId}/resultats`);

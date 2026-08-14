@@ -1,0 +1,46 @@
+<%
+// Carte compacte (resume) d'une poule sur la page resultats de poule —
+// cliquable, ouvre un pop-up (<dialog>) contenant carte_poule_resultats.ejs
+// pour la saisie detaillee. Remplace l'ancien affichage "tout deplie en
+// permanence" (noms de joueurs tronques, poules impossibles a distinguer
+// d'un coup d'oeil quand il y en a beaucoup) par une vue d'ensemble mettant
+// en avant ce qui compte pour retrouver une poule sur le terrain : son
+// numero et sa table.
+//
+// Porte hx-swap-oob="true" : quand un formulaire A L'INTERIEUR du pop-up de
+// CETTE poule declenche un echange htmx cible sur #carte-poule-<id> (cf.
+// carte_poule_resultats.ejs), la reponse est la page /poules/:id/resultats
+// entiere (apres la redirection standard de la route) — cette carte s'y
+// trouve de nouveau, au meme id, et htmx la met a jour toute seule (les
+// echanges hors-bande sont traites independamment du hx-select qui limite
+// l'echange principal au contenu du pop-up), sans quoi le badge "Table" ou
+// "Terminée" resterait perime tant que le pop-up n'est pas ferme/rouvert.
+//
+// Attend : tournoi, poule (avec joueurs/classement/pouleComplete/tables), verrouille.
+const nbClasses = poule.joueurs.filter(function (j) { return j.rang || j.absent; }).length;
+%>
+<div class="carte carte-poule-resume <%= poule.pouleComplete ? 'poule-terminee' : '' %>"
+     id="resume-poule-<%= poule.id %>" hx-swap-oob="true"
+     role="button" tabindex="0"
+     onclick="document.getElementById('dialog-poule-<%= poule.id %>').showModal()"
+     onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); this.click(); }">
+  <div class="carte-poule-entete">
+    <span class="carte-poule-numero"><%= poule.numero %></span>
+    <span class="carte-poule-titre">
+      Poule <%= poule.numero %>
+      <small><%= poule.joueurs.length %> joueur(s)</small>
+    </span>
+  </div>
+  <div class="carte-poule-resume-table">
+    <% if (poule.tables.length) { %>
+      <% poule.tables.forEach(function (a) { %><span class="badge badge-type-poule">🔢 Table <%= a.numero_table %></span><% }) %>
+    <% } else { %>
+      <span class="badge neutre">Pas de table</span>
+    <% } %>
+  </div>
+  <span class="badge badge-statut-poule <%= poule.pouleComplete ? 'succes' : 'alerte' %>"><%= poule.pouleComplete ? 'Terminée' : (nbClasses + '/' + poule.joueurs.length + ' classés') %></span>
+</div>
+<dialog id="dialog-poule-<%= poule.id %>" class="dialog-poule">
+  <form method="dialog" class="dialog-poule-fermer"><button type="submit" class="bouton petit secondaire" aria-label="Fermer ce pop-up">✕ Fermer</button></form>
+  <%- include('carte_poule_resultats', { tournoi: tournoi, poule: poule, verrouille: verrouille }) %>
+</dialog>

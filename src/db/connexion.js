@@ -117,6 +117,47 @@ if (!colonnesMatchsTableau.includes('numero_table')) {
   db.exec('ALTER TABLE matchs_tableau ADD COLUMN numero_table INTEGER');
 }
 
+// Le nombre de tables etant devenu configurable par tour (phases.nombre_tables,
+// cf. ci-dessus), la contrainte CHECK bornant autrefois numero_table a 1..16
+// est devenue trop stricte. SQLite ne sait pas modifier un CHECK existant
+// (ALTER TABLE ne le permet pas) : il faut recreer la table. Idempotent —
+// verifie d'abord si l'ancienne borne est encore presente avant d'agir.
+// affectations_table est une donnee facilement regenerable (juste des
+// attributions de table courantes, pas d'historique), d'ou une migration
+// live ici ; matchs_tableau (donnees de match/score historiques, risque plus
+// eleve) garde volontairement sa borne 1..16 en base existante pour l'instant.
+const sqlAffectationsTable = db
+  .prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'affectations_table'")
+  .get();
+if (sqlAffectationsTable && sqlAffectationsTable.sql.includes('BETWEEN 1 AND 16')) {
+  // PRAGMA foreign_keys est sans effet a l'interieur d'une transaction : on le
+  // desactive donc avant de l'ouvrir. Necessaire aussi pour ignorer sans
+  // erreur d'eventuelles lignes orphelines (poule/tournoi deja supprime) —
+  // cette table ne fait que suivre une attribution courante, une ligne
+  // orpheline n'a de toute facon plus aucun sens et peut etre laissee de cote.
+  db.pragma('foreign_keys = OFF');
+  db.exec(`
+    BEGIN TRANSACTION;
+    ALTER TABLE affectations_table RENAME TO affectations_table_ancienne;
+    CREATE TABLE affectations_table (
+      id            INTEGER PRIMARY KEY AUTOINCREMENT,
+      tournoi_id    INTEGER NOT NULL REFERENCES tournois(id) ON DELETE CASCADE,
+      poule_id      INTEGER NOT NULL REFERENCES poules(id) ON DELETE CASCADE,
+      numero_table  INTEGER NOT NULL CHECK (numero_table BETWEEN 1 AND 99),
+      UNIQUE (poule_id, numero_table)
+    );
+    INSERT INTO affectations_table (id, tournoi_id, poule_id, numero_table)
+      SELECT a.id, a.tournoi_id, a.poule_id, a.numero_table
+      FROM affectations_table_ancienne a
+      WHERE EXISTS (SELECT 1 FROM tournois t WHERE t.id = a.tournoi_id)
+        AND EXISTS (SELECT 1 FROM poules p WHERE p.id = a.poule_id);
+    DROP TABLE affectations_table_ancienne;
+    CREATE INDEX IF NOT EXISTS idx_affectations_table_tournoi ON affectations_table(tournoi_id);
+    COMMIT;
+  `);
+  db.pragma('foreign_keys = ON');
+}
+
 // Repare l'ordre des matchs de poule generes avant la correction de l'ordre
 // officiel des rencontres (1 vs 4 en premier pour une poule de 4, pas 1 vs
 // 2) — uniquement les poules dont AUCUN score n'est encore enregistre.

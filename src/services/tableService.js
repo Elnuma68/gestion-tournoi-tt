@@ -169,6 +169,67 @@ function choisirTablePourPoule(tablesOccupees, tailleNouvellePoule, affectations
   return partageables.length ? Math.min(...partageables) : null;
 }
 
+// Valide une attribution MANUELLE (numero de table choisi explicitement par
+// l'organisateur, cf. routes/tables.js POST /assigner) selon les regles du
+// club : une poule de 4 (ou un match de tableau) n'accepte jamais de partage ;
+// une poule de 3 peut partager sa table avec au plus UNE autre poule de 3
+// (jamais une poule de 4, jamais une 3e poule). Ce n'est PAS une regle figee
+// (l'organisateur peut vouloir 1 table par poule de 3 s'il en a assez) : elle
+// borne seulement ce qui reste physiquement/reglementairement possible sur
+// UNE table, l'organisateur choisissant librement lesquelles partager.
+function verifierAffectationValide(numeroTable, tailleNouvellePoule, affectations, matchsTableau) {
+  const occupePar = (matchsTableau || []).filter((m) => m.numero_table === numeroTable);
+  if (occupePar.length) {
+    return { valide: false, raison: `La table ${numeroTable} est déjà occupée par un match de tableau final.` };
+  }
+
+  const occupantsPoules = (affectations || []).filter((a) => a.numero_table === numeroTable);
+  if (!occupantsPoules.length) return { valide: true };
+
+  if (tailleNouvellePoule !== 3) {
+    return {
+      valide: false,
+      raison: `La table ${numeroTable} est déjà occupée : seules deux poules de 3 peuvent partager une table (jamais une poule de 4).`,
+    };
+  }
+  if (occupantsPoules.length >= 2) {
+    return { valide: false, raison: `La table ${numeroTable} est déjà partagée par 2 poules : une 3e poule ne peut pas s'y ajouter.` };
+  }
+  if (occupantsPoules[0].taille_poule !== 3) {
+    return {
+      valide: false,
+      raison: `La table ${numeroTable} est occupée par une poule de ${occupantsPoules[0].taille_poule} : seules deux poules de 3 peuvent partager une table.`,
+    };
+  }
+  return { valide: true };
+}
+
+// Planifie l'attribution d'une table a CHAQUE poule d'une liste (bouton
+// "Demarrer toutes les poules") en reutilisant choisirTablePourPoule pour
+// chacune, en tenant compte au fur et a mesure des tables deja donnees par
+// les poules precedentes de CETTE MEME liste (une table tout juste attribuee
+// ne doit pas etre redonnee a la poule suivante, sauf partage volontaire
+// entre deux poules de 3, cf. choisirTablePourPoule/
+// trouverTablesPartageablesPoulesDe3). Fonction pure (ne touche pas la base),
+// pour rester testable independamment des routes : retourne la liste des
+// attributions a appliquer, dans l'ordre (poules sans table disponible
+// simplement omises, comme le ferait une attribution individuelle ratee).
+function planifierDemarrageToutesLesPoules(poulesEnAttente, tablesOccupees, affectations, matchsTableau, nombreTables) {
+  const occupees = new Set(tablesOccupees);
+  let affectationsCourantes = [...affectations];
+  const attributions = [];
+
+  poulesEnAttente.forEach((poule) => {
+    const table = choisirTablePourPoule(occupees, poule.taille_poule, affectationsCourantes, matchsTableau, nombreTables);
+    if (!table) return;
+    occupees.add(table);
+    affectationsCourantes = [...affectationsCourantes, { numero_table: table, taille_poule: poule.taille_poule }];
+    attributions.push({ pouleId: poule.id, tournoiId: poule.tournoi_id, numeroTable: table });
+  });
+
+  return attributions;
+}
+
 module.exports = {
   NB_TABLES_PAR_DEFAUT,
   calculerTablesOccupeesGroupe,
@@ -179,4 +240,6 @@ module.exports = {
   choisirMeilleureTableLibre,
   trouverTablesPartageablesPoulesDe3,
   choisirTablePourPoule,
+  verifierAffectationValide,
+  planifierDemarrageToutesLesPoules,
 };
