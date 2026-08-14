@@ -51,7 +51,21 @@
             <% } %>
           </span>
           <% if (typeof tablesLibresNav !== 'undefined' && tablesLibresNav) { %>
+            <%
+              // hx-swap-oob="true" : ce badge vit dans l'entete, HORS de
+              // #contenu/tous les fragments cibles par les echanges htmx
+              // (#tables-fragment, #carte-poule-<id>, #bloc-tableau-<id>,
+              // #brackets-<id>, ...) — sans ca, demarrer/liberer une table
+              // ne le mettrait a jour qu'au prochain chargement complet de
+              // page. htmx analyse la reponse ENTIERE a la recherche
+              // d'elements hx-swap-oob independamment de la portee de
+              // hx-select : ce badge (toujours present dans l'entete de
+              // CHAQUE reponse, meme fragmentaire) se retrouve donc
+              // automatiquement synchronise apres N'IMPORTE QUEL echange
+              // htmx de l'application, pas seulement ceux lies aux tables.
+            %>
             <a class="badge badge-tables-libres <%= tablesLibresNav.libres === 0 ? 'alerte' : 'succes' %>" href="/tables"
+               id="badge-tables-libres" hx-swap-oob="true"
                title="Tables actuellement libres pour démarrer un match — cliquez pour ouvrir le menu Tables">
               🔢 <%= tablesLibresNav.libres %>/<%= tablesLibresNav.total %> table<%= tablesLibresNav.total > 1 ? 's' : '' %> libre<%= tablesLibresNav.libres > 1 ? 's' : '' %>
             </a>
