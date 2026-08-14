@@ -317,16 +317,16 @@ a:hover { text-decoration: underline; }
    deplacerPositionPoule) — a cote de la poignee de glisser-deposer (qui,
    elle, deplace un joueur vers une AUTRE poule), pas de confusion possible
    entre les deux actions grace a l'icone et au regroupement visuel distinct. */
-.joueur-poule-positionner { display: flex; flex-direction: column; gap: 0.15rem; flex-shrink: 0; }
+.joueur-poule-positionner { display: flex; flex-direction: column; gap: 0.3rem; flex-shrink: 0; }
 .bouton-positionner {
-  width: 1.4rem;
-  height: 1.1rem;
+  width: 2.6rem;
+  height: 2.2rem;
   padding: 0;
   border: 1px solid var(--couleur-bordure);
-  border-radius: 4px;
+  border-radius: 6px;
   background: var(--couleur-carte);
   color: var(--couleur-texte-clair);
-  font-size: 0.65rem;
+  font-size: 1.15rem;
   line-height: 1;
   cursor: pointer;
   display: flex;
