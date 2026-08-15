@@ -131,7 +131,13 @@ function genererListeEmargement(res, tournoi, joueurs) {
     tableauSimple(doc, colonnes, groupe.joueurs, { afficherEntete: true });
     const yApres = doc.y;
     if (yApres > yAvant) {
-      doc.rect(doc.page.margins.left - 6, yAvant - 4, largeurPage + 12, yApres - yAvant - 6)
+      // Le cadre doit ENGLOBER tout le contenu deja dessine (entete +
+      // lignes) sans jamais empieter dessus : yApres inclut deja le
+      // retrait (moveDown) apres la derniere ligne, donc pas besoin (et
+      // surtout pas question) de reduire la hauteur davantage — une
+      // reduction trop agressive faisait passer le trait du bas EN PLEIN
+      // milieu du nom du dernier joueur.
+      doc.rect(doc.page.margins.left - 6, yAvant - 4, largeurPage + 12, yApres - yAvant + 2)
         .strokeColor('#cbd5e1').lineWidth(0.75).stroke();
       doc.strokeColor('black');
     }
@@ -174,6 +180,20 @@ function dateFr(iso) {
   const [annee, mois, jour] = iso.split('-');
   if (!annee || !mois || !jour) return iso;
   return `${jour}.${mois}.${annee}`;
+}
+
+// Position (1..4) du joueur qui arbitre chaque rencontre d'une poule de 4 —
+// UN des deux joueurs qui ne jouent pas ce match precis, mais pas toujours
+// le meme des deux (ordre fixe du club), dans le meme ordre que
+// ORDRE_RENCONTRES_4 (matchsPoule.js) : [1v4, 2v3, 1v3, 2v4, 1v2, 3v4].
+const ARBITRE_RENCONTRES_4 = [2, 1, 4, 3, 4, 1];
+
+// Pour une poule de 3, l'arbitre est mecaniquement le seul joueur qui ne
+// joue pas ce match (positions 1+2+3 = 6, donc 6 - posA - posB).
+function arbitreRencontre(nombreJoueurs, indexMatch, posA, posB) {
+  if (nombreJoueurs === 4) return ARBITRE_RENCONTRES_4[indexMatch] ?? '';
+  if (nombreJoueurs === 3) return 6 - posA - posB;
+  return '';
 }
 
 function genererFeuillesPoules(res, tournoi, poules) {
@@ -225,6 +245,17 @@ function genererFeuillesPoules(res, tournoi, poules) {
       ],
       y
     );
+    y += 22;
+    // Table(s) de jeu de la poule, en entete plutot qu'en colonne dans la
+    // grille des rencontres ci-dessous (une seule valeur pour toute la
+    // poule, pas besoin de la repeter ligne par ligne).
+    ligneEntete(
+      [
+        { texte: 'Table', gras: true, fond: '#d9d9d9' },
+        { texte: poule.tables.length ? poule.tables.join(' et ') : 'non attribuée', align: 'center' },
+      ],
+      y
+    );
     y += 22 + 18;
 
     // --- Tableau des joueurs de la poule (N° / NOM Prenom, Association, Classement) --
@@ -246,20 +277,22 @@ function genererFeuillesPoules(res, tournoi, poules) {
     // --- Grille des rencontres (adaptee au nombre de joueurs de la poule) ----
     const positionDuJoueur = new Map(poule.joueurs.map((j) => [j.id, j.position]));
     const joueurParId = new Map(poule.joueurs.map((j) => [j.id, j]));
-    const largeurTable = 32;
+    const largeurArbitre = 32;
     const largeurPartie = 16; // x2 sous-colonnes
     const largeurJoueur = 138; // x2 sous-colonnes
     const largeurPos = 18;
-    const largeurResultats = largeurPage - largeurTable - largeurPartie * 2 - largeurJoueur * 2 - largeurPos * nombreJoueurs;
+    const nombreSets = 5;
+    const largeurResultats = largeurPage - largeurArbitre - largeurPartie * 2 - largeurJoueur * 2 - largeurPos * nombreJoueurs;
+    const largeurSet = largeurResultats / nombreSets;
 
     let x = xGauche;
-    cellule(doc, 'Table', x, y, largeurTable, 24, { gras: true, fond: '#d9d9d9', align: 'center', taille: 7.5 });
-    x += largeurTable;
+    cellule(doc, 'Arb.', x, y, largeurArbitre, 24, { gras: true, fond: '#d9d9d9', align: 'center', taille: 7.5 });
+    x += largeurArbitre;
     cellule(doc, 'Parties', x, y, largeurPartie * 2, 24, { gras: true, fond: '#d9d9d9', align: 'center', taille: 7.5 });
     x += largeurPartie * 2;
     cellule(doc, 'Joueurs', x, y, largeurJoueur * 2, 24, { gras: true, fond: '#d9d9d9', align: 'center' });
     x += largeurJoueur * 2;
-    cellule(doc, 'Résultats', x, y, largeurResultats, 24, { gras: true, fond: '#d9d9d9', align: 'center' });
+    cellule(doc, 'Résultats (par set)', x, y, largeurResultats, 24, { gras: true, fond: '#d9d9d9', align: 'center', taille: 7.5 });
     x += largeurResultats;
     for (let p = 1; p <= nombreJoueurs; p += 1) {
       cellule(doc, String(p), x, y, largeurPos, 24, { gras: true, fond: '#d9d9d9', align: 'center' });
@@ -273,11 +306,11 @@ function genererFeuillesPoules(res, tournoi, poules) {
       const posB = positionDuJoueur.get(m.joueur2_id);
       let xx = xGauche;
 
-      cellule(doc, indexMatch === 0 && poule.tables.length ? poule.tables.join(' et ') : '', xx, y, largeurTable, hauteurLigneMatch, {
+      cellule(doc, arbitreRencontre(nombreJoueurs, indexMatch, posA, posB), xx, y, largeurArbitre, hauteurLigneMatch, {
         align: 'center',
         taille: 8,
       });
-      xx += largeurTable;
+      xx += largeurArbitre;
       cellule(doc, posA, xx, y, largeurPartie, hauteurLigneMatch, { align: 'center' });
       xx += largeurPartie;
       cellule(doc, posB, xx, y, largeurPartie, hauteurLigneMatch, { align: 'center' });
@@ -286,8 +319,10 @@ function genererFeuillesPoules(res, tournoi, poules) {
       xx += largeurJoueur;
       cellule(doc, descripteurJoueur(joueurParId.get(m.joueur2_id)), xx, y, largeurJoueur, hauteurLigneMatch, { taille: 8 });
       xx += largeurJoueur;
-      cellule(doc, '', xx, y, largeurResultats, hauteurLigneMatch);
-      xx += largeurResultats;
+      for (let s = 0; s < nombreSets; s += 1) {
+        cellule(doc, '', xx, y, largeurSet, hauteurLigneMatch);
+        xx += largeurSet;
+      }
 
       for (let p = 1; p <= nombreJoueurs; p += 1) {
         const concerne = p === posA || p === posB;
@@ -298,7 +333,7 @@ function genererFeuillesPoules(res, tournoi, poules) {
     });
 
     // --- Total Victoires / Classement (a completer par le juge-arbitre) -----
-    const largeurLabelBas = largeurTable + largeurPartie * 2 + largeurJoueur * 2 + largeurResultats;
+    const largeurLabelBas = largeurArbitre + largeurPartie * 2 + largeurJoueur * 2 + largeurResultats;
     ['Total Victoires', 'Classement'].forEach((libelle) => {
       cellule(doc, libelle, xGauche, y, largeurLabelBas, 20, { gras: true, fond: '#d9d9d9', align: 'center', taille: 8 });
       let xp = xGauche + largeurLabelBas;
