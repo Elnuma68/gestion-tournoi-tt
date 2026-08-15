@@ -58,6 +58,15 @@
       dans la compétition <strong><%= phase.competition_nom %></strong>.</em></p>
   <% } %>
 
+  <% if (rappelAnneesJeunes && rappelAnneesJeunes.length) { %>
+    <div class="message-flash info">
+      <strong>Rappel — années de naissance (saison <%= saisonDePhase.libelle %>) :</strong>
+      <%= rappelAnneesJeunes.map(function(c) {
+        return c.nom + ' : né(e) en ' + c.anneeNaissanceMin + ' ou ' + c.anneeNaissanceMax;
+      }).join(' · ') %>
+    </div>
+  <% } %>
+
   <form id="form-inscription-masse" method="post" action="/joueurs/inscriptions/masse"
         hx-post="/joueurs/inscriptions/masse" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML" hx-push-url="true">
     <input type="hidden" name="recherche" value="<%= recherche %>">

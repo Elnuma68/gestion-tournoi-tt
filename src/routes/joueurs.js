@@ -150,6 +150,25 @@ router.get('/', (req, res) => {
     return ordre === 'desc' ? -cmp : cmp;
   });
 
+  // Rappel des annees de naissance correspondant a chaque categorie d'age,
+  // pour la saison du tournoi actif — l'organisateur n'a pas a refaire le
+  // calcul (age atteint dans la saison = annee_debut - annee_naissance, cf.
+  // categorieService) de tete a chaque inscription. Uniquement pour le
+  // groupe Jeunes (les categories Adultes sont basees sur le classement,
+  // pas l'age).
+  let rappelAnneesJeunes = null;
+  if (groupe === 'jeunes' && saisonDePhase) {
+    rappelAnneesJeunes = categories
+      .filter((c) => c.type === 'age')
+      .map((c) => ({
+        nom: c.nom,
+        // borne_forte = age minimum -> annee de naissance la plus RECENTE ;
+        // borne_faible = age maximum -> annee de naissance la plus ANCIENNE.
+        anneeNaissanceMin: saisonDePhase.annee_debut - c.borne_faible,
+        anneeNaissanceMax: saisonDePhase.annee_debut - c.borne_forte,
+      }));
+  }
+
   res.render('joueurs/liste', {
     titre: 'Joueurs',
     cheminActuel: req.path,
@@ -158,6 +177,8 @@ router.get('/', (req, res) => {
     categories: categoriesFiltrables,
     phase,
     groupe,
+    saisonDePhase,
+    rappelAnneesJeunes,
     recherche: req.query.recherche || '',
     clubId,
     categorieInscriteId,
