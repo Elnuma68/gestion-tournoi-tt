@@ -89,6 +89,26 @@ router.get('/feuilles-poules/:tournoiId', (req, res) => {
   pdfService.genererFeuillesPoules(res, tournoiPourPdf, poules);
 });
 
+// --- Résultats des poules (classement déjà saisi, distinct des feuilles vierges ci-dessus) --
+router.get('/resultats-poules/:tournoiId', (req, res) => {
+  const tournoi = chargerTournoi(req, res);
+  if (!tournoi) return;
+
+  const affectationsParPoule = new Map();
+  affectationsTableDb.listerAffectationsParTournoi(tournoi.id).forEach((a) => {
+    const liste = affectationsParPoule.get(a.poule_id) || [];
+    liste.push(a);
+    affectationsParPoule.set(a.poule_id, liste);
+  });
+
+  const poules = poulesDb.listerPoulesAvecJoueursEtPresence(tournoi.id).map((poule) => {
+    const { classement } = classementPouleService.calculerClassementPoule(poule.joueurs);
+    return { ...poule, classement, tables: affectationsParPoule.get(poule.id) || [] };
+  });
+
+  pdfService.genererResultatsPoulesPdf(res, tournoi, poules);
+});
+
 // --- Tableaux finaux (Haut et/ou Bas, imprimables independamment) ---------------
 function construireTours(tableau) {
   const matchs = matchsTableauDb.listerMatchs(tableau.id);

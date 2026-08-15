@@ -328,6 +328,44 @@ function genererFeuillesPoules(res, tournoi, poules) {
   doc.end();
 }
 
+// --- Résultats des poules (classement déjà saisi dans l'appli) --------------
+// Distinct de genererFeuillesPoules (feuille de match VIERGE, format officiel
+// federal a completer a la main pendant le tournoi) : ici, un recapitulatif
+// COMPACT du classement deja saisi (1er/2e/3e/4e), plusieurs poules par page
+// — pense pour etre affiche/imprime une fois les poules terminees, pas pour
+// suivre les matchs en cours.
+function genererResultatsPoulesPdf(res, tournoi, poules) {
+  const doc = demarrerDocument(res, `resultats-poules-${tournoi.id}.pdf`);
+  entete(doc, 'Résultats des poules', `${tournoi.competition_nom} — ${tournoi.phase_nom} — ${tournoi.categorie_nom}`);
+
+  poules.forEach((poule) => {
+    // Garde le titre de la poule sur la meme page qu'au moins sa 1ere ligne.
+    if (doc.y > doc.page.height - doc.page.margins.bottom - 90) doc.addPage();
+
+    const libelleTables = poule.tables && poule.tables.length ? ` — Table ${poule.tables.map((a) => a.numero_table).join(' et ')}` : '';
+    doc.font('Helvetica-Bold').fontSize(12).text(`Poule ${poule.numero}${libelleTables}`);
+    doc.moveDown(0.3);
+
+    const lignes = poule.classement.map((c) => ({
+      rang: c.rang,
+      joueur: `${c.joueur.nom} ${c.joueur.prenom}${c.joueur.absent ? ' (absent)' : ''}`,
+      club: c.joueur.club_nom || '',
+    }));
+    tableauSimple(
+      doc,
+      [
+        { titre: 'Rang', champ: 'rang', largeur: 45 },
+        { titre: 'Joueur', champ: 'joueur', largeur: 260 },
+        { titre: 'Club', champ: 'club', largeur: 145 },
+      ],
+      lignes
+    );
+    doc.moveDown(0.7);
+  });
+
+  doc.end();
+}
+
 // Le tour 0 (avant-tour, s'il existe) ne compte pas dans le decompte
 // "Finale / Demi-finales / ..." des tours d'elimination directe.
 function nomTour(numero, totalToursElimination) {
@@ -551,6 +589,9 @@ function remplirClassementPdf(doc, tournoi, classementHommes, classementFemmes, 
   }
 
   ecrireListe('Classement masculin', classementHommes);
+  // Page separee pour le classement feminin (affichage/impression
+  // independants l'un de l'autre, ex. sur des panneaux distincts).
+  doc.addPage();
   ecrireListe('Classement féminin', classementFemmes);
 
   if (classementCumuleHommes && classementCumuleFemmes) {
@@ -615,6 +656,7 @@ function genererClassementPdfVersFichier(cheminFichier, tournoi, classementHomme
 module.exports = {
   genererListeEmargement,
   genererFeuillesPoules,
+  genererResultatsPoulesPdf,
   genererTableauxPdf,
   genererClassementPdf,
   genererClassementPdfVersFichier,
