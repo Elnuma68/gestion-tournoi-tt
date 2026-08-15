@@ -75,6 +75,14 @@ function tableauSimple(doc, colonnes, lignes, options = {}) {
     });
     doc.moveDown(0.6);
   });
+
+  // Chaque cellule ci-dessus positionne doc.x explicitement (derniere valeur
+  // = x de la derniere colonne, potentiellement tres a droite) : pdfkit
+  // reutilise ensuite ce doc.x pour tout .text(...) SANS position explicite
+  // qui suivrait (ex. le titre de la poule/section suivante) — sans ce
+  // reset, ce texte se retrouverait decale a droite au lieu de repartir de
+  // la marge gauche.
+  doc.x = doc.page.margins.left;
 }
 
 // --- 1. Liste d'émargement ---------------------------------------------------
@@ -349,14 +357,16 @@ function genererResultatsPoulesPdf(res, tournoi, poules) {
     const lignes = poule.classement.map((c) => ({
       rang: c.rang,
       joueur: `${c.joueur.nom} ${c.joueur.prenom}${c.joueur.absent ? ' (absent)' : ''}`,
+      classement: c.joueur.classement,
       club: c.joueur.club_nom || '',
     }));
     tableauSimple(
       doc,
       [
-        { titre: 'Rang', champ: 'rang', largeur: 45 },
-        { titre: 'Joueur', champ: 'joueur', largeur: 260 },
-        { titre: 'Club', champ: 'club', largeur: 145 },
+        { titre: 'Rang', champ: 'rang', largeur: 40 },
+        { titre: 'Joueur', champ: 'joueur', largeur: 220 },
+        { titre: 'Classement', champ: 'classement', largeur: 70 },
+        { titre: 'Club', champ: 'club', largeur: 120 },
       ],
       lignes
     );
