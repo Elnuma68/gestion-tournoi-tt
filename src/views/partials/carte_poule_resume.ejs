@@ -7,20 +7,24 @@
 // en avant ce qui compte pour retrouver une poule sur le terrain : son
 // numero et sa table.
 //
-// Porte hx-swap-oob="true" : quand un formulaire A L'INTERIEUR du pop-up de
-// CETTE poule declenche un echange htmx cible sur #carte-poule-<id> (cf.
-// carte_poule_resultats.ejs), la reponse est la page /poules/:id/resultats
-// entiere (apres la redirection standard de la route) — cette carte s'y
-// trouve de nouveau, au meme id, et htmx la met a jour toute seule (les
-// echanges hors-bande sont traites independamment du hx-select qui limite
-// l'echange principal au contenu du pop-up), sans quoi le badge "Table" ou
-// "Terminée" resterait perime tant que le pop-up n'est pas ferme/rouvert.
+// Cette carte n'est PAS visible pendant que le pop-up est ouvert (masquee
+// derriere le fond du <dialog>) : inutile de la synchroniser en direct a
+// chaque echange a l'interieur du pop-up. public/js/dialogs.js la
+// rafraichit une seule fois, quand le pop-up se FERME (evenement "close" du
+// <dialog>, via un appel htmx.ajax cible independant) — PAS via
+// hx-swap-oob="true", qui a ete essaye puis retire : htmx retire du flux
+// principal tout element hx-swap-oob trouve dans la reponse (meme imbrique,
+// allowNestedOobSwaps vaut true par defaut), y compris pendant un echange
+// large comme "Valider ce tirage"/"Démarrer toutes les poules"
+// (hx-select="#contenu", qui contient TOUTES les cartes-resume) : la reponse
+// utilisee pour l'echange principal se retrouvait donc videe de toutes ses
+// cartes, qui ne revenaient qu'en rechargeant la page (bug reel, corrige).
 //
 // Attend : tournoi, poule (avec joueurs/classement/pouleComplete/tables), verrouille.
 const nbClasses = poule.joueurs.filter(function (j) { return j.rang || j.absent; }).length;
 %>
 <div class="carte carte-poule-resume <%= poule.pouleComplete ? 'poule-terminee' : '' %>"
-     id="resume-poule-<%= poule.id %>" hx-swap-oob="true"
+     id="resume-poule-<%= poule.id %>"
      role="button" tabindex="0"
      onclick="document.getElementById('dialog-poule-<%= poule.id %>').showModal()"
      onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); this.click(); }">
@@ -40,7 +44,7 @@ const nbClasses = poule.joueurs.filter(function (j) { return j.rang || j.absent;
   </div>
   <span class="badge badge-statut-poule <%= poule.pouleComplete ? 'succes' : 'alerte' %>"><%= poule.pouleComplete ? 'Terminée' : (nbClasses + '/' + poule.joueurs.length + ' classés') %></span>
 </div>
-<dialog id="dialog-poule-<%= poule.id %>" class="dialog-poule">
+<dialog id="dialog-poule-<%= poule.id %>" class="dialog-poule" data-tournoi-id="<%= tournoi.id %>">
   <form method="dialog" class="dialog-poule-fermer"><button type="submit" class="bouton petit secondaire" aria-label="Fermer ce pop-up">✕ Fermer</button></form>
   <%- include('carte_poule_resultats', { tournoi: tournoi, poule: poule, verrouille: verrouille }) %>
 </dialog>
