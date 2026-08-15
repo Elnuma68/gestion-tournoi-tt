@@ -17,6 +17,17 @@ function demarrerDocument(res, nomFichier) {
   return doc;
 }
 
+// Nom de fichier lisible (date du tour + catégorie plutôt que l'id interne
+// du tournoi) — ex. "tableaux-10102025-959085.pdf". phase_date est au format
+// ISO (AAAA-MM-JJ) en base ; categorie_code est deja compact (ex. "95-90-85"),
+// il suffit d'enlever les tirets.
+function nomFichierDocument(prefixe, tournoi) {
+  const [annee, mois, jour] = (tournoi.phase_date || '').split('-');
+  const dateCompacte = annee && mois && jour ? `${jour}${mois}${annee}` : 'date';
+  const categorieCompacte = (tournoi.categorie_code || tournoi.categorie_nom || '').replace(/[^a-zA-Z0-9]/g, '');
+  return `${prefixe}-${dateCompacte}-${categorieCompacte}.pdf`;
+}
+
 function entete(doc, titre, sousTitre) {
   doc.fontSize(16).font('Helvetica-Bold').text(titre, { align: 'center' });
   if (sousTitre) {
@@ -90,7 +101,7 @@ function tableauSimple(doc, colonnes, lignes, options = {}) {
 // club (cf. presencesDb.listerPresencesTournoiParClub) — une case a cocher
 // remplace la signature pour un pointage rapide le jour J.
 function genererListeEmargement(res, tournoi, joueurs) {
-  const doc = demarrerDocument(res, `emargement-${tournoi.id}.pdf`);
+  const doc = demarrerDocument(res, nomFichierDocument('emargement', tournoi));
   entete(doc, 'Liste d\'émargement', `${tournoi.competition_nom} — ${tournoi.phase_nom} — ${tournoi.categorie_nom}`);
 
   const largeurPage = doc.page.width - doc.page.margins.left - doc.page.margins.right;
@@ -197,7 +208,7 @@ function arbitreRencontre(nombreJoueurs, indexMatch, posA, posB) {
 }
 
 function genererFeuillesPoules(res, tournoi, poules) {
-  const doc = demarrerDocument(res, `feuilles-poules-${tournoi.id}.pdf`);
+  const doc = demarrerDocument(res, nomFichierDocument('feuilles-poules', tournoi));
   const xGauche = doc.page.margins.left;
   const largeurPage = doc.page.width - doc.page.margins.left - doc.page.margins.right;
 
@@ -252,7 +263,7 @@ function genererFeuillesPoules(res, tournoi, poules) {
     ligneEntete(
       [
         { texte: 'Table', gras: true, fond: '#d9d9d9' },
-        { texte: poule.tables.length ? poule.tables.join(' et ') : 'non attribuée', align: 'center' },
+        { texte: poule.tables.length ? poule.tables.join(' et ') : '', align: 'center' },
       ],
       y
     );
@@ -378,7 +389,7 @@ function genererFeuillesPoules(res, tournoi, poules) {
 // — pense pour etre affiche/imprime une fois les poules terminees, pas pour
 // suivre les matchs en cours.
 function genererResultatsPoulesPdf(res, tournoi, poules) {
-  const doc = demarrerDocument(res, `resultats-poules-${tournoi.id}.pdf`);
+  const doc = demarrerDocument(res, nomFichierDocument('resultats-poules', tournoi));
   entete(doc, 'Résultats des poules', `${tournoi.competition_nom} — ${tournoi.phase_nom} — ${tournoi.categorie_nom}`);
 
   poules.forEach((poule) => {
@@ -557,7 +568,7 @@ function dessinerArborescence(doc, titre, tours) {
 // fusionnee dans la 1ere page (plutot qu'une page de garde separee) : 2
 // pages par tableau au lieu de 3 — moins de papier a l'impression.
 function genererTableauxPdf(res, tournoi, { haut, bas }) {
-  const doc = demarrerDocument(res, `tableaux-${tournoi.id}.pdf`);
+  const doc = demarrerDocument(res, nomFichierDocument('tableaux', tournoi));
   let enteteGeneraleEcrite = false;
 
   function ecrireBracket(titre, tours) {
@@ -572,16 +583,47 @@ function genererTableauxPdf(res, tournoi, { haut, bas }) {
     doc.fillColor('black');
     doc.moveDown(0.4);
 
+    // --- Liste des rencontres sur 2 colonnes : en une seule colonne, les
+    // lignes "Joueur vs Joueur" (courtes) laissaient toute la moitie droite
+    // de la page vide. On remplit la hauteur disponible d'une colonne avant
+    // de passer a la suivante (puis une nouvelle page si la 2e colonne est
+    // pleine aussi), comme un programme de tournoi imprime.
+    const largeurPageDisponible = doc.page.width - doc.page.margins.left - doc.page.margins.right;
+    const gouttiere = 24;
+    const largeurColonne = (largeurPageDisponible - gouttiere) / 2;
+    const xColonnes = [doc.page.margins.left, doc.page.margins.left + largeurColonne + gouttiere];
+    const yHautColonnes = doc.y;
+    const yLimite = doc.page.height - doc.page.margins.bottom;
+    let colonne = 0;
+
+    function passerColonneSuivante() {
+      if (colonne === 0) {
+        colonne = 1;
+        doc.y = yHautColonnes;
+      } else {
+        doc.addPage();
+        colonne = 0;
+        doc.y = doc.page.margins.top;
+      }
+    }
+
     const totalToursElimination = tours.filter((t) => t.numero >= 1).length;
     tours.forEach((tour) => {
-      doc.font('Helvetica-Bold').fontSize(11).text(nomTour(tour.numero, totalToursElimination));
+      doc.font('Helvetica-Bold').fontSize(11);
+      // Garde le titre du tour avec au moins sa 1ere rencontre dans la meme
+      // colonne (pas de titre orphelin en bas de colonne).
+      if (doc.y + doc.currentLineHeight(true) * 3.5 > yLimite) passerColonneSuivante();
+      doc.text(nomTour(tour.numero, totalToursElimination), xColonnes[colonne], doc.y, { width: largeurColonne });
       doc.moveDown(0.2);
+
       doc.font('Helvetica').fontSize(10.5);
       tour.matchs.forEach((m) => {
+        if (doc.y + doc.currentLineHeight(true) > yLimite) passerColonneSuivante();
         const estGagnant = (id) => Boolean(m.vainqueur_id && m.vainqueur_id === id);
         const nom1 = m.joueur1_id ? `${m.joueur1_nom} ${m.joueur1_prenom}` : 'En attente';
         const nom2 = m.joueur2_id ? `${m.joueur2_nom} ${m.joueur2_prenom}` : 'En attente';
-        doc.font(estGagnant(m.joueur1_id) ? 'Helvetica-Bold' : 'Helvetica').text(nom1, { continued: true });
+        doc.font(estGagnant(m.joueur1_id) ? 'Helvetica-Bold' : 'Helvetica')
+          .text(nom1, xColonnes[colonne], doc.y, { width: largeurColonne, continued: true });
         doc.font('Helvetica').text('  vs  ', { continued: true });
         doc.font(estGagnant(m.joueur2_id) ? 'Helvetica-Bold' : 'Helvetica').text(nom2);
         doc.moveDown(0.3);
@@ -676,7 +718,7 @@ function remplirClassementPdf(doc, tournoi, classementHommes, classementFemmes, 
 }
 
 function genererClassementPdf(res, tournoi, classementHommes, classementFemmes, classementCumuleHommes, classementCumuleFemmes) {
-  const doc = demarrerDocument(res, `classement-${tournoi.id}.pdf`);
+  const doc = demarrerDocument(res, nomFichierDocument('classement', tournoi));
   remplirClassementPdf(doc, tournoi, classementHommes, classementFemmes, classementCumuleHommes, classementCumuleFemmes);
   doc.end();
 }
