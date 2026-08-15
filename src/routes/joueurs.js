@@ -31,14 +31,15 @@ const uploadImport = multer({
 const TYPE_PAR_GROUPE = { adultes: 'classement', jeunes: 'age' };
 
 // Reconstruit la query string des filtres courants (nom/prénom, club,
-// catégorie inscrite) a partir d'un body/query — utilise pour que toute
-// action (suppression, inscription/désinscription...) redirige vers la liste
-// SANS reinitialiser les filtres actifs.
+// catégorie inscrite, année de naissance) a partir d'un body/query — utilise
+// pour que toute action (suppression, inscription/désinscription...)
+// redirige vers la liste SANS reinitialiser les filtres actifs.
 function construireQueryFiltre(source) {
   const params = new URLSearchParams();
   if (source.recherche) params.set('recherche', source.recherche);
   if (source.clubId) params.set('clubId', source.clubId);
   if (source.categorieInscriteId) params.set('categorieInscriteId', source.categorieInscriteId);
+  if (source.anneeNaissance) params.set('anneeNaissance', source.anneeNaissance);
   return params.toString();
 }
 
@@ -59,11 +60,13 @@ router.get('/', (req, res) => {
   const saisons = saisonsDb.listerSaisons();
   const saisonReference = saisons[0] || null; // la plus recente (listerSaisons trie par annee_debut desc)
 
-  // Filtres de la base des joueurs (nom/prénom + club) : permettent de
-  // retrouver rapidement un groupe de joueurs (ex. tout un club) avant de
-  // les inscrire en masse.
+  // Filtres de la base des joueurs (nom/prénom + club + année de naissance) :
+  // permettent de retrouver rapidement un groupe de joueurs (ex. tout un
+  // club, ou toute une classe d'âge) avant de les inscrire/désinscrire/
+  // supprimer en masse.
   const recherche = (req.query.recherche || '').trim().toLowerCase();
   const clubId = req.query.clubId ? Number(req.query.clubId) : null;
+  const anneeNaissance = req.query.anneeNaissance ? Number(req.query.anneeNaissance) : null;
   // Filtre sur le statut d'inscription (categorie precise, "aucune" = pas
   // encore inscrit du tout, ou vide = tous) : ne s'applique qu'au sein de la
   // competition du tournoi actif, puisque les inscriptions sont scopees ainsi.
@@ -71,6 +74,7 @@ router.get('/', (req, res) => {
 
   const joueursFiltres = joueurs.filter((j) => {
     if (clubId && j.club_id !== clubId) return false;
+    if (anneeNaissance && j.annee_naissance !== anneeNaissance) return false;
     if (recherche) {
       const cible = `${j.nom} ${j.prenom}`.toLowerCase();
       if (!cible.includes(recherche)) return false;
@@ -182,6 +186,7 @@ router.get('/', (req, res) => {
     recherche: req.query.recherche || '',
     clubId,
     categorieInscriteId,
+    anneeNaissance,
     tri,
     ordre,
     messageFlash: construireMessageFlash(req.query),
@@ -193,6 +198,7 @@ function construireMessageFlash(query) {
   if (query.import === 'ok') return construireMessageImport(query);
   if (query.inscriptionMasse === 'ok') return construireMessageInscriptionMasse(query);
   if (query.desinscriptionMasse === 'ok') return construireMessageDesinscriptionMasse(query);
+  if (query.suppressionMasse === 'ok') return `${Number(query.nombre || 0)} joueur(s) supprimé(s).`;
   if (query.viderBase === 'ok') return `Base des joueurs vidée : ${Number(query.nombre || 0)} joueur(s) supprimé(s).`;
   return null;
 }
@@ -476,6 +482,38 @@ router.post('/desinscriptions/masse', (req, res) => {
   res.redirect(
     `/joueurs?${parametresRetour}&desinscriptionMasse=ok&joueurs=${joueursTouches.size}&inscriptions=${inscriptionsASupprimer.length}`
   );
+});
+
+// --- Suppression en masse depuis la base des joueurs --------------------------
+// Contrairement a la désinscription en masse (qui ne retire qu'une
+// participation au tournoi actif), ceci supprime le JOUEUR lui-meme —
+// irréversible, cf. data-confirmer cote vue. S'arrete au premier joueur
+// encore référencé dans un résultat de tableau final deja enregistré (meme
+// garde-fou que "Vider la base des joueurs" ci-dessous) : ceux deja
+// supprimés avant ce blocage le restent (pas de transaction globale, chaque
+// suppression est indépendante).
+router.post('/suppressions/masse', (req, res) => {
+  const parametresRetour = construireQueryFiltre(req.body);
+  const idsBruts = req.body.joueurIds;
+  const joueurIds = (Array.isArray(idsBruts) ? idsBruts : idsBruts ? [idsBruts] : []).map(Number);
+
+  let nbSupprimes = 0;
+  try {
+    joueurIds.forEach((id) => {
+      joueursDb.supprimerJoueur(id);
+      nbSupprimes += 1;
+    });
+  } catch (erreur) {
+    if (erreur.code && erreur.code.startsWith('SQLITE_CONSTRAINT')) {
+      return res.render('erreur', {
+        message: `Suppression interrompue après ${nbSupprimes} joueur(s) supprimé(s) : un joueur de la sélection est encore référencé dans des résultats de poule ou de tableau final déjà enregistrés. Décochez-le et recommencez pour supprimer les autres.`,
+        cheminActuel: req.path,
+      });
+    }
+    throw erreur;
+  }
+
+  res.redirect(`/joueurs?${parametresRetour}&suppressionMasse=ok&nombre=${nbSupprimes}`);
 });
 
 // --- Vider entierement la base des joueurs (garde-fou : confirmation cote

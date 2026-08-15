@@ -45,7 +45,12 @@
         <% }) %>
       </select>
     </div>
-    <% if (recherche || clubId || categorieInscriteId) { %><div><a class="bouton petit secondaire" href="/joueurs">Réinitialiser</a></div><% } %>
+    <div class="champ">
+      <label for="anneeNaissance">Année de naissance</label>
+      <input type="number" id="anneeNaissance" name="anneeNaissance" value="<%= anneeNaissance || '' %>" placeholder="ex. 2014" style="width:100px"
+             oninput="clearTimeout(window.__filtreAnneeTimer); window.__filtreAnneeTimer = setTimeout(function(){ document.getElementById('form-filtres').requestSubmit(); }, 400);">
+    </div>
+    <% if (recherche || clubId || categorieInscriteId || anneeNaissance) { %><div><a class="bouton petit secondaire" href="/joueurs">Réinitialiser</a></div><% } %>
     <noscript><div><button class="bouton secondaire" type="submit">Filtrer</button></div></noscript>
   </form>
 
@@ -67,19 +72,34 @@
     </div>
   <% } %>
 
+  <%
+    // Formulaire partage par toutes les actions "en masse" (inscrire,
+    // désinscrire, supprimer) : un seul jeu de cases a cocher, chaque bouton
+    // ne fait que surcharger l'URL de destination via formaction=. AUCUN de
+    // ces boutons ne doit porter son propre hx-post : hx-post doit rester
+    // SEULEMENT sur le <form> (comme "Inscrire" ci-dessous), sinon htmx
+    // traite le bouton comme son propre element declencheur et ne recupere
+    // JAMAIS les valeurs de ce formulaire (auquel il n'est rattache que par
+    // l'attribut form=, pas par imbrication DOM) — c'etait exactement le bug
+    // de "Désinscrire la sélection" (soumission silencieuse, sans effet).
+  %>
   <form id="form-inscription-masse" method="post" action="/joueurs/inscriptions/masse"
         hx-post="/joueurs/inscriptions/masse" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML" hx-push-url="true">
     <input type="hidden" name="recherche" value="<%= recherche %>">
     <input type="hidden" name="clubId" value="<%= clubId || '' %>">
     <input type="hidden" name="categorieInscriteId" value="<%= categorieInscriteId || '' %>">
+    <input type="hidden" name="anneeNaissance" value="<%= anneeNaissance || '' %>">
   </form>
 
   <div class="barre-actions">
     <span></span>
     <div>
+      <button class="bouton danger" type="submit" form="form-inscription-masse" formaction="/joueurs/suppressions/masse"
+              data-confirmer="Supprimer DÉFINITIVEMENT les joueurs sélectionnés (fiche, inscriptions, présences, classements de poule) ? Cette action est irréversible.">
+        🗑️ Supprimer les joueurs sélectionnés
+      </button>
       <button class="bouton danger" type="submit" form="form-inscription-masse" formaction="/joueurs/desinscriptions/masse"
-              hx-post="/joueurs/desinscriptions/masse" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML" hx-push-url="true"
-              hx-confirm="Désinscrire les joueurs sélectionnés de leurs catégories du groupe actif ?"
+              data-confirmer="Désinscrire les joueurs sélectionnés de leurs catégories du groupe actif ?"
               <%- (!phase || !groupe) ? 'disabled title="Sélectionnez un tournoi actif d\'abord"' : '' %>>
         🗑 Désinscrire la sélection
       </button>
@@ -92,7 +112,7 @@
   <%
     function lienTri(champ) {
       const nouvelOrdre = (tri === champ && ordre === 'asc') ? 'desc' : 'asc';
-      const params = new URLSearchParams({ recherche, clubId: clubId || '', categorieInscriteId: categorieInscriteId || '', tri: champ, ordre: nouvelOrdre });
+      const params = new URLSearchParams({ recherche, clubId: clubId || '', categorieInscriteId: categorieInscriteId || '', anneeNaissance: anneeNaissance || '', tri: champ, ordre: nouvelOrdre });
       return '?' + params.toString();
     }
     function flecheTri(champ) {
@@ -116,7 +136,7 @@
     <tbody>
       <% joueursAvecCategorie.forEach(function(j) { %>
         <tr>
-          <td><input type="checkbox" class="case-joueur" name="joueurIds" value="<%= j.id %>" form="form-inscription-masse" <%- (!phase || !groupe) ? 'disabled' : '' %>></td>
+          <td><input type="checkbox" class="case-joueur" name="joueurIds" value="<%= j.id %>" form="form-inscription-masse"></td>
           <td><%= j.numero_licence %></td>
           <td><%= j.nom %></td>
           <td><%= j.prenom %></td>
@@ -139,6 +159,7 @@
                     <input type="hidden" name="recherche" value="<%= recherche %>">
                     <input type="hidden" name="clubId" value="<%= clubId || '' %>">
                     <input type="hidden" name="categorieInscriteId" value="<%= categorieInscriteId || '' %>">
+                    <input type="hidden" name="anneeNaissance" value="<%= anneeNaissance || '' %>">
                     <button class="bouton petit danger" type="submit" style="padding:0 0.35rem; line-height:1.3" title="Retirer cette inscription">✕</button>
                   </form>
                 </span>
@@ -154,6 +175,7 @@
               <input type="hidden" name="recherche" value="<%= recherche %>">
               <input type="hidden" name="clubId" value="<%= clubId || '' %>">
               <input type="hidden" name="categorieInscriteId" value="<%= categorieInscriteId || '' %>">
+              <input type="hidden" name="anneeNaissance" value="<%= anneeNaissance || '' %>">
               <button class="bouton petit danger" type="submit">Supprimer</button>
             </form>
           </td>

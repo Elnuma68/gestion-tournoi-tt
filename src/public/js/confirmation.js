@@ -21,6 +21,29 @@
 //   .requestSubmit(), qui redeclencherait un evenement "submit" et boucler
 //   indefiniment — .submit() est justement le mecanisme standard pour
 //   soumettre reellement un formulaire sans repasser par ses ecouteurs).
+//
+// Cas particulier : un <button hx-post="..." form="autreFormulaire"> HORS du
+// <form> auquel il est rattache (attribut form=) casse la collecte des
+// valeurs par htmx (qui ne regarde QUE le formulaire ancetre le plus proche,
+// pas l'attribut form= — cf. routes/joueurs.js, bug corrige sur "Désinscrire
+// la sélection") : la solution est de laisser le <form> lui-meme porter
+// hx-post (et le bouton juste un formaction= natif, htmx respecte deja les
+// surcharges formaction/formmethod par bouton). Mais htmx resout alors
+// hx-confirm depuis le FORMULAIRE, jamais depuis le bouton cliqué — pour
+// donner a CE bouton precis son propre message (different du bouton voisin
+// partageant le meme formulaire), on pose data-confirmer sur le BOUTON et on
+// le retrouve ici via un ecouteur de CAPTURE (doit s'executer avant le
+// gestionnaire de clic que htmx attache directement sur le bouton).
+var dernierBoutonAvecConfirmation = null;
+document.body.addEventListener(
+  'click',
+  function (evenement) {
+    var bouton = evenement.target.closest('[data-confirmer]');
+    dernierBoutonAvecConfirmation = bouton && bouton.tagName !== 'FORM' ? bouton : null;
+  },
+  true
+);
+
 (function () {
   function elements() {
     var dialogue = document.getElementById('dialog-confirmation');
@@ -55,7 +78,7 @@
   }
 
   document.body.addEventListener('htmx:confirm', function (evenement) {
-    var question = evenement.detail.question;
+    var question = (dernierBoutonAvecConfirmation && dernierBoutonAvecConfirmation.dataset.confirmer) || evenement.detail.question;
     if (!question) return;
     evenement.preventDefault();
     demanderConfirmation(question, function () { evenement.detail.issueRequest(true); });
