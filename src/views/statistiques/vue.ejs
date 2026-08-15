@@ -45,13 +45,13 @@
   </table>
 </div>
 
-<% if (!phase || !groupe) { %>
-  <div class="section-titre"><h2>Présences du tournoi actif</h2></div>
+<% if (!phase) { %>
+  <div class="section-titre"><h2>Présences du tour actif</h2></div>
   <div class="carte info-en-construction">Sélectionnez un tournoi actif (en haut de la page) pour voir le taux de présence/absentéisme de ce tour.</div>
 <% } else { %>
   <div class="section-titre">
-    <h2>Présences — <%= phase.competition_nom %> — <%= phase.nom %> — <%= groupe === 'jeunes' ? 'Jeunes' : 'Adultes' %></h2>
-    <span class="sous-titre">D'après l'émargement de ce tour</span>
+    <h2>Présences — <%= phase.competition_nom %> — <%= phase.nom %></h2>
+    <span class="sous-titre">D'après l'émargement de ce tour — Adultes et Jeunes, toutes catégories confondues</span>
   </div>
 
   <div class="grille-kpi">
@@ -131,6 +131,31 @@
       <li><%= statsTournoi.nbHommesPresents %> homme(s) / <%= statsTournoi.nbFemmesPresentes %> femme(s) présent(e)s</li>
     </ul>
   </div>
+
+  <% if (comparaisonToursPrecedents) { %>
+    <div class="section-titre">
+      <h2>Comparaison avec le tour précédent</h2>
+      <span class="sous-titre"><%= phasePrecedente.nom %> → <%= phase.nom %></span>
+    </div>
+    <div class="grille-kpi">
+      <div class="kpi">
+        <div class="kpi-valeur"><%= comparaisonToursPrecedents.nbLesDeuxTours %></div>
+        <div class="kpi-label">Ont fait les deux tours</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-valeur"><%= comparaisonToursPrecedents.nbNouveauxAuTourActuel %></div>
+        <div class="kpi-label">Non inscrit(e)s au <%= phasePrecedente.nom %>, présent(e)s au <%= phase.nom %></div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-valeur"><%= comparaisonToursPrecedents.totalPresentsPrecedent %></div>
+        <div class="kpi-label">Présent(e)s au <%= phasePrecedente.nom %></div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-valeur"><%= comparaisonToursPrecedents.totalPresentsActuel %></div>
+        <div class="kpi-label">Présent(e)s au <%= phase.nom %></div>
+      </div>
+    </div>
+  <% } %>
 <% } %>
 
 <%- include('../partials/pied') %>

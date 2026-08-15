@@ -1,6 +1,13 @@
 // ============================================================================
 // Route - Statistiques : vue d'ensemble de la base (joueurs/clubs) + taux de
-// présence/absentéisme du tournoi actif
+// présence/absentéisme du tour actif.
+//
+// Volontairement COMMUNE aux groupes (Adultes/Jeunes) et à toutes les
+// catégories — seuls le tour (phase) et la saison font varier les chiffres,
+// pas le groupe actuellement sélectionné dans le bandeau (contrairement aux
+// autres pages de l'appli). On utilise donc phaseActif mais on ignore
+// groupeActif pour le calcul : presencesDb.listerPresencesPhase(phase.id)
+// renvoie deja les deux groupes confondus.
 // ============================================================================
 
 const express = require('express');
@@ -8,9 +15,8 @@ const router = express.Router();
 
 const statsDb = require('../db/requetes/statistiques');
 const presencesDb = require('../db/requetes/presences');
+const phasesDb = require('../db/requetes/phases');
 const statistiquesService = require('../services/statistiquesService');
-
-const TYPE_PAR_GROUPE = { adultes: 'classement', jeunes: 'age' };
 
 router.get('/', (req, res) => {
   const global = {
@@ -21,12 +27,23 @@ router.get('/', (req, res) => {
   };
 
   const phase = res.locals.phaseActif;
-  const groupe = res.locals.groupeActif;
   let statsTournoi = null;
-  if (phase && groupe) {
-    const typeGroupe = TYPE_PAR_GROUPE[groupe];
-    const lignesPresence = presencesDb.listerPresencesPhase(phase.id).filter((l) => l.categorie_type === typeGroupe);
+  let comparaisonToursPrecedents = null;
+  let phasePrecedente = null;
+
+  if (phase) {
+    const lignesPresence = presencesDb.listerPresencesPhase(phase.id);
     statsTournoi = statistiquesService.calculerStatsPresencePhase(lignesPresence);
+
+    // Comparaison avec le tour precedent (ex. 1er tour -> 2nd tour) si la
+    // phase active en a un — sans objet pour un 1er tour isole.
+    if (phase.phase_precedente_id) {
+      phasePrecedente = phasesDb.obtenirPhaseDetaillee(phase.phase_precedente_id);
+      if (phasePrecedente) {
+        const lignesPrecedentes = presencesDb.listerPresencesPhase(phasePrecedente.id);
+        comparaisonToursPrecedents = statistiquesService.calculerComparaisonDeuxTours(lignesPresence, lignesPrecedentes);
+      }
+    }
   }
 
   res.render('statistiques/vue', {
@@ -34,8 +51,9 @@ router.get('/', (req, res) => {
     cheminActuel: req.path,
     global,
     phase,
-    groupe,
     statsTournoi,
+    phasePrecedente,
+    comparaisonToursPrecedents,
   });
 });
 

@@ -70,4 +70,29 @@ function calculerStatsPresencePhase(lignesPresence) {
   };
 }
 
-module.exports = { calculerStatsPresencePhase };
+// Compare les presences d'un tour a celles de son tour precedent (cf.
+// phases.phase_precedente_id) — INDEPENDAMMENT du groupe/de la categorie
+// (un joueur garde son identite d'un tour a l'autre, meme s'il change de
+// categorie d'age entretemps, ce qui n'arrive jamais en pratique sur une
+// meme saison mais ne casse rien ici).
+function calculerComparaisonDeuxTours(lignesPhaseActuelle, lignesPhasePrecedente) {
+  const presentsActuel = new Set(lignesPhaseActuelle.filter((l) => l.present).map((l) => l.joueur_id));
+  const presentsPrecedent = new Set(lignesPhasePrecedente.filter((l) => l.present).map((l) => l.joueur_id));
+  const inscritsPrecedent = new Set(lignesPhasePrecedente.map((l) => l.joueur_id));
+
+  let nbLesDeuxTours = 0;
+  let nbNouveauxAuTourActuel = 0;
+  presentsActuel.forEach((joueurId) => {
+    if (presentsPrecedent.has(joueurId)) nbLesDeuxTours += 1;
+    if (!inscritsPrecedent.has(joueurId)) nbNouveauxAuTourActuel += 1;
+  });
+
+  return {
+    totalPresentsActuel: presentsActuel.size,
+    totalPresentsPrecedent: presentsPrecedent.size,
+    nbLesDeuxTours,
+    nbNouveauxAuTourActuel,
+  };
+}
+
+module.exports = { calculerStatsPresencePhase, calculerComparaisonDeuxTours };
