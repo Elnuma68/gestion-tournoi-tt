@@ -679,7 +679,7 @@ input:focus, select:focus, textarea:focus {
 /* Tableau final en arbre */
 .arbre-tableau { display: flex; gap: 2rem; overflow-x: auto; padding: 1rem 0; }
 .colonne-tour { display: flex; flex-direction: column; justify-content: space-around; gap: 1rem; min-width: 210px; }
-.case-match { border: 1px solid var(--couleur-bordure); border-radius: 6px; background: white; font-size: 0.82rem; overflow: hidden; }
+.case-match { border: 1px solid var(--couleur-bordure); border-radius: 6px; background: white; font-size: 0.82rem; overflow: hidden; position: relative; padding-right: 2.1rem; }
 /* Resultat integre directement dans la ligne du joueur (Gagne/Perdu au clic,
    pas de detail de score — une seule rencontre a trancher, contrairement aux
    poules) plutot qu'un formulaire de score separe sous la case. */
@@ -699,11 +699,40 @@ input:focus, select:focus, textarea:focus {
    restent en face du match qu'elles alimentent (cf. alignerAvantToursSurTour1). */
 .case-match-vide { min-height: 3.7rem; }
 
-/* Attribution de table facultative sur une case de match (cf.
-   case_match_tableau.ejs) — purement indicatif, sous la case, distinct des
-   boutons Gagne/Annuler. */
-.table-match-attribuee, .table-match-form { display: flex; align-items: center; gap: 0.3rem; margin-top: 0.25rem; }
-.table-match-form select { padding: 0.15rem 0.3rem; border-radius: 6px; border: 1px solid var(--couleur-bordure); }
+/* Action de niveau "match" (demarrer / table attribuee / annuler, cf.
+   case_match_tableau.ejs) : une icone ronde unique dans le coin droit de la
+   case (jamais plus d'une a la fois, ces trois etats s'excluent
+   mutuellement) — reste lisible meme quand beaucoup de cases sont serrees
+   dans un grand tableau, plutot que des boutons textuels sous la case. */
+.coin-controle {
+  position: absolute;
+  top: 0.3rem;
+  right: 0.3rem;
+  bottom: 0.3rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.icone-ronde {
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.68rem;
+  font-weight: 700;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  transition: filter var(--transition), background-color var(--transition);
+}
+.icone-ronde:hover { filter: brightness(0.95); }
+.icone-ronde.table { background: var(--couleur-primaire-douce); color: var(--couleur-primaire-fonce); }
+.icone-ronde.demarrer { background: var(--couleur-succes); color: white; }
+.icone-ronde.annuler { background: transparent; color: var(--couleur-accent); border: 1px solid var(--couleur-bordure); }
+.icone-ronde.annuler:hover { background: color-mix(in srgb, var(--couleur-accent) 12%, transparent); }
 
 /* Tableau de bord (accueil) */
 .grille-kpi {

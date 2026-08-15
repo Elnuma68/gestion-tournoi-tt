@@ -1,11 +1,16 @@
 <%
 // Partial partage : une case de match du tableau final (2 lignes joueur +
-// bouton Gagne/badge + annuler + attribution de table facultative).
+// bouton Gagne/badge, + une icone ronde unique dans le coin droit pour
+// l'action de niveau "match" — demarrer/table/annuler, jamais plus d'une a
+// la fois puisque ces trois etats s'excluent mutuellement). Regroupees dans
+// un seul coin (plutot qu'eparpillees sous la case) pour rester lisibles
+// meme quand beaucoup de cases sont serrees a l'ecran (gros tableau).
 // Attend : m (le match), tournoiId, tablesLibres (numeros 1..16 actuellement
 // libres — absent/vide si non fourni par l'appelant, auquel cas la case
 // n'affiche simplement pas d'attribution possible).
 const decidable = m.joueur1_id && m.joueur2_id;
 const listeTablesLibres = typeof tablesLibres !== 'undefined' && tablesLibres ? tablesLibres : [];
+const estTermine = m.score1 !== null && m.score2 !== null;
 %>
 <div class="case-match">
   <% [1, 2].forEach(function(n) { %>
@@ -29,30 +34,27 @@ const listeTablesLibres = typeof tablesLibres !== 'undefined' && tablesLibres ? 
       <% } %>
     </div>
   <% }) %>
-</div>
-<% if (m.score1 !== null && m.score2 !== null) { %>
-  <form method="post" action="/tableaux/<%= tournoiId %>/matchs/<%= m.id %>/annuler"
-        hx-post="/tableaux/<%= tournoiId %>/matchs/<%= m.id %>/annuler" hx-target="#brackets-<%= tournoiId %>" hx-select="#brackets-<%= tournoiId %>" hx-swap="outerHTML"
-        style="margin-top:0.2rem"
-        hx-confirm="Annuler ce résultat ? Les tours suivants qui en dépendent seront aussi réinitialisés.">
-    <button class="bouton petit danger" type="submit">✗ Annuler</button>
-  </form>
-<% } %>
-<% if (decidable && !m.vainqueur_id) { %>
-  <% if (m.numero_table) { %>
-    <div class="table-match-attribuee">
-      <span class="badge info">🔢 Table <%= m.numero_table %></span>
-      <form method="post" action="/tableaux/<%= tournoiId %>/matchs/<%= m.id %>/table/retirer"
-            hx-post="/tableaux/<%= tournoiId %>/matchs/<%= m.id %>/table/retirer" hx-target="#brackets-<%= tournoiId %>" hx-select="#brackets-<%= tournoiId %>" hx-swap="outerHTML"
-            style="display:inline">
-        <button class="bouton petit secondaire" type="submit" title="Retirer l'attribution de table">✕</button>
+  <% if (estTermine) { %>
+    <div class="coin-controle">
+      <form method="post" action="/tableaux/<%= tournoiId %>/matchs/<%= m.id %>/annuler"
+            hx-post="/tableaux/<%= tournoiId %>/matchs/<%= m.id %>/annuler" hx-target="#brackets-<%= tournoiId %>" hx-select="#brackets-<%= tournoiId %>" hx-swap="outerHTML"
+            hx-confirm="Annuler ce résultat ? Les tours suivants qui en dépendent seront aussi réinitialisés.">
+        <button class="icone-ronde annuler" type="submit" title="Annuler ce résultat">↺</button>
       </form>
     </div>
-  <% } else if (listeTablesLibres.length) { %>
-    <form method="post" action="/tableaux/<%= tournoiId %>/matchs/<%= m.id %>/table"
-          hx-post="/tableaux/<%= tournoiId %>/matchs/<%= m.id %>/table" hx-target="#brackets-<%= tournoiId %>" hx-select="#brackets-<%= tournoiId %>" hx-swap="outerHTML"
-          class="table-match-form">
-      <button class="bouton petit secondaire" type="submit">▶ Démarrer</button>
-    </form>
+  <% } else if (decidable && !m.vainqueur_id) { %>
+    <div class="coin-controle">
+      <% if (m.numero_table) { %>
+        <form method="post" action="/tableaux/<%= tournoiId %>/matchs/<%= m.id %>/table/retirer"
+              hx-post="/tableaux/<%= tournoiId %>/matchs/<%= m.id %>/table/retirer" hx-target="#brackets-<%= tournoiId %>" hx-select="#brackets-<%= tournoiId %>" hx-swap="outerHTML">
+          <button class="icone-ronde table" type="submit" title="Table <%= m.numero_table %> — cliquer pour retirer"><%= m.numero_table %></button>
+        </form>
+      <% } else if (listeTablesLibres.length) { %>
+        <form method="post" action="/tableaux/<%= tournoiId %>/matchs/<%= m.id %>/table"
+              hx-post="/tableaux/<%= tournoiId %>/matchs/<%= m.id %>/table" hx-target="#brackets-<%= tournoiId %>" hx-select="#brackets-<%= tournoiId %>" hx-swap="outerHTML">
+          <button class="icone-ronde demarrer" type="submit" title="Démarrer sur une table libre">▶</button>
+        </form>
+      <% } %>
+    </div>
   <% } %>
-<% } %>
+</div>
