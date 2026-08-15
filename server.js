@@ -84,6 +84,7 @@ app.use('/tables', require('./src/routes/tables'));
 app.use('/tableaux', require('./src/routes/tableaux'));
 app.use('/resultats', require('./src/routes/resultats'));
 app.use('/documents', require('./src/routes/documents'));
+app.use('/statistiques', require('./src/routes/statistiques'));
 app.use('/aide', require('./src/routes/aide'));
 
 // Page d'erreur generique (FR). Pas de code HTTP d'erreur volontairement :

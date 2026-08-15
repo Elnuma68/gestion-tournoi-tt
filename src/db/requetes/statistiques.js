@@ -48,10 +48,37 @@ function statsInscriptionsParTournoi(competitionId) {
     .all(competitionId);
 }
 
+// Nombre de joueurs par club, TOUTE LA BASE (independamment de tout tournoi/
+// emargement) — pour le club le plus represente en base, cf. page
+// Statistiques. Tries du plus represente au moins represente.
+function compterJoueursParClub() {
+  return db
+    .prepare(
+      `SELECT COALESCE(cl.nom, 'Sans club') AS club_nom, COUNT(*) AS total
+       FROM joueurs j
+       LEFT JOIN clubs cl ON cl.id = j.club_id
+       GROUP BY cl.id
+       ORDER BY total DESC, club_nom ASC`
+    )
+    .all();
+}
+
+// Repartition hommes/femmes, TOUTE LA BASE.
+function compterJoueursParSexe() {
+  const lignes = db.prepare('SELECT sexe, COUNT(*) AS total FROM joueurs GROUP BY sexe').all();
+  const parSexe = { H: 0, F: 0 };
+  lignes.forEach((l) => {
+    if (l.sexe === 'H' || l.sexe === 'F') parSexe[l.sexe] = l.total;
+  });
+  return parSexe;
+}
+
 module.exports = {
   compterJoueurs,
   compterClubs,
   compterSaisons,
   compterCompetitions,
   statsInscriptionsParTournoi,
+  compterJoueursParClub,
+  compterJoueursParSexe,
 };

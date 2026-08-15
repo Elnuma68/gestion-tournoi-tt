@@ -1,0 +1,136 @@
+<%- include('../partials/entete', { titre, cheminActuel }) %>
+
+<h1>Statistiques</h1>
+
+<div class="section-titre">
+  <h2>Vue d'ensemble</h2>
+  <span class="sous-titre">Toute la base de joueurs, indépendamment du tournoi actif</span>
+</div>
+<div class="grille-kpi">
+  <div class="kpi">
+    <div class="kpi-valeur"><%= global.joueurs %></div>
+    <div class="kpi-label">Joueurs enregistrés</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-valeur"><%= global.clubs %></div>
+    <div class="kpi-label">Clubs</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-valeur"><%= global.parClub.length ? global.parClub[0].club_nom : '—' %></div>
+    <div class="kpi-label">Club le plus représenté<% if (global.parClub.length) { %> (<%= global.parClub[0].total %> joueur(s))<% } %></div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-valeur"><%= global.parSexe.H %> / <%= global.parSexe.F %></div>
+    <div class="kpi-label">Hommes / Femmes</div>
+  </div>
+</div>
+
+<div class="carte" style="overflow-x:auto">
+  <h3 style="margin-top:0">Joueurs par club</h3>
+  <table>
+    <thead><tr><th>Club</th><th>Joueurs</th><th></th></tr></thead>
+    <tbody>
+      <% const maxClub = global.parClub.length ? global.parClub[0].total : 0; %>
+      <% global.parClub.forEach(function(c) { %>
+        <tr>
+          <td><%= c.club_nom %></td>
+          <td><%= c.total %></td>
+          <td style="min-width:140px">
+            <div class="barre-progression"><span style="width: <%= maxClub ? Math.round((c.total / maxClub) * 100) : 0 %>%"></span></div>
+          </td>
+        </tr>
+      <% }) %>
+      <% if (!global.parClub.length) { %><tr><td colspan="3"><em>Aucun joueur enregistré.</em></td></tr><% } %>
+    </tbody>
+  </table>
+</div>
+
+<% if (!phase || !groupe) { %>
+  <div class="section-titre"><h2>Présences du tournoi actif</h2></div>
+  <div class="carte info-en-construction">Sélectionnez un tournoi actif (en haut de la page) pour voir le taux de présence/absentéisme de ce tour.</div>
+<% } else { %>
+  <div class="section-titre">
+    <h2>Présences — <%= phase.competition_nom %> — <%= phase.nom %> — <%= groupe === 'jeunes' ? 'Jeunes' : 'Adultes' %></h2>
+    <span class="sous-titre">D'après l'émargement de ce tour</span>
+  </div>
+
+  <div class="grille-kpi">
+    <div class="kpi">
+      <div class="kpi-valeur"><%= statsTournoi.totalInscrits %></div>
+      <div class="kpi-label">Inscrit(e)s</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-valeur"><%= statsTournoi.totalPresents %></div>
+      <div class="kpi-label">Présent(e)s (<%= statsTournoi.tauxPresence %>%)</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-valeur"><%= statsTournoi.totalAbsents %></div>
+      <div class="kpi-label">Absent(e)s confirmé(e)s</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-valeur"><%= statsTournoi.tauxAbsenteisme %>%</div>
+      <div class="kpi-label">Taux d'absentéisme</div>
+    </div>
+  </div>
+
+  <% if (statsTournoi.totalPotentiels) { %>
+    <p class="message-flash alerte">
+      ⚠ <%= statsTournoi.totalPotentiels %> joueur(s) encore marqué(s) « potentiellement absent » — à confirmer sur la page
+      <a href="/emargement">Émargement</a>.
+    </p>
+  <% } %>
+
+  <div class="grille-cartes">
+    <div class="carte" style="overflow-x:auto">
+      <h3 style="margin-top:0">Présents par club</h3>
+      <table>
+        <thead><tr><th>Club</th><th>Inscrits</th><th>Présents</th><th></th></tr></thead>
+        <tbody>
+          <% statsTournoi.parClub.forEach(function(c) { %>
+            <tr>
+              <td><%= c.libelle %></td>
+              <td><%= c.inscrits %></td>
+              <td><%= c.presents %></td>
+              <td style="min-width:120px">
+                <div class="barre-progression"><span style="width: <%= c.inscrits ? Math.round((c.presents / c.inscrits) * 100) : 0 %>%"></span></div>
+              </td>
+            </tr>
+          <% }) %>
+          <% if (!statsTournoi.parClub.length) { %><tr><td colspan="4"><em>Aucun inscrit.</em></td></tr><% } %>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="carte" style="overflow-x:auto">
+      <h3 style="margin-top:0">Présents par catégorie</h3>
+      <table>
+        <thead><tr><th>Catégorie</th><th>Inscrits</th><th>Présents</th><th></th></tr></thead>
+        <tbody>
+          <% statsTournoi.parCategorie.forEach(function(c) { %>
+            <tr>
+              <td><%= c.libelle %></td>
+              <td><%= c.inscrits %></td>
+              <td><%= c.presents %></td>
+              <td style="min-width:120px">
+                <div class="barre-progression"><span style="width: <%= c.inscrits ? Math.round((c.presents / c.inscrits) * 100) : 0 %>%"></span></div>
+              </td>
+            </tr>
+          <% }) %>
+          <% if (!statsTournoi.parCategorie.length) { %><tr><td colspan="4"><em>Aucun inscrit.</em></td></tr><% } %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="carte">
+    <h3 style="margin-top:0">À retenir</h3>
+    <ul style="margin:0; padding-left:1.2rem">
+      <% if (statsTournoi.clubPlusRepresente) { %>
+        <li>Club le plus représenté parmi les présents : <strong><%= statsTournoi.clubPlusRepresente.libelle %></strong> (<%= statsTournoi.clubPlusRepresente.presents %> joueur(s))</li>
+      <% } %>
+      <li><%= statsTournoi.nbHommesPresents %> homme(s) / <%= statsTournoi.nbFemmesPresentes %> femme(s) présent(e)s</li>
+    </ul>
+  </div>
+<% } %>
+
+<%- include('../partials/pied') %>
