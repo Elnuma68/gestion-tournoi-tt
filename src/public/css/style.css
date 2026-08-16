@@ -264,6 +264,21 @@ a:hover { text-decoration: underline; }
 .dialog-poule .carte-poule { margin-bottom: 0; box-shadow: none; }
 .dialog-poule-fermer { display: flex; justify-content: flex-end; margin-bottom: 0.6rem; }
 
+/* Pop-up "choisir quoi démarrer sur cette table" (cf. tables_fragment.ejs) —
+   ouvert en cliquant directement sur une case de table libre de la grille. */
+.dialog-table-choix {
+  border: 1px solid var(--couleur-bordure);
+  border-radius: var(--rayon-grand);
+  padding: 1.25rem;
+  width: min(480px, 92vw);
+  max-height: 85vh;
+  overflow-y: auto;
+  background: var(--couleur-fond);
+  color: var(--couleur-texte);
+  box-shadow: var(--ombre-hover);
+}
+.dialog-table-choix::backdrop { background: rgba(15, 23, 42, 0.55); }
+
 /* Pop-up de confirmation "maison" (remplace confirm() natif du navigateur,
    cf. public/js/confirmation.js) — un seul <dialog>, partage par toute
    l'application (inclus une fois dans entete.ejs), reutilise pour chaque
@@ -654,6 +669,12 @@ input:focus, select:focus, textarea:focus {
   font-size: 0.82rem;
 }
 .case-table.libre { background: #f8fafc; }
+.case-table.libre[role="button"] { cursor: pointer; transition: box-shadow var(--transition), border-color var(--transition); }
+.case-table.libre[role="button"]:hover, .case-table.libre[role="button"]:focus-visible {
+  box-shadow: var(--ombre-hover);
+  border-color: var(--couleur-primaire-claire);
+  outline: none;
+}
 .case-table.occupee { background: #eff6ff; border-color: var(--couleur-primaire); }
 /* Cas particulier autorise mais a eviter si possible : 2 poules de 3 sur la
    meme table — fond distinct (ambre) pour le reperer d'un coup d'oeil dans
