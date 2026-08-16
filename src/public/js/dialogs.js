@@ -29,7 +29,7 @@
       var tournoiId = dialogue.dataset.tournoiId;
       if (!correspondance || !tournoiId || typeof htmx === 'undefined') return;
       var idCarte = '#resume-poule-' + correspondance[1];
-      htmx.ajax('GET', '/poules/' + tournoiId + '/resultats', { target: idCarte, select: idCarte, swap: 'outerHTML' });
+      htmx.ajax('GET', '/poules?actif=' + tournoiId, { target: idCarte, select: idCarte, swap: 'outerHTML' });
     },
     true
   );

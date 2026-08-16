@@ -29,10 +29,19 @@
   // Etat initial : n'affiche que l'onglet deja marque actif cote serveur
   // (au lieu d'empiler tous les panneaux comme en repli sans JS), pour
   // chaque groupe d'onglets present sur la page.
-  document.addEventListener('DOMContentLoaded', function () {
+  function initialiserOnglets() {
     document.querySelectorAll('.onglets-categories[data-groupe]').forEach(function (barre) {
       var ongletActif = barre.querySelector('.onglet.actif[data-cible]');
       if (ongletActif) activerOnglet(barre, ongletActif.dataset.cible);
     });
-  });
+  }
+
+  document.addEventListener('DOMContentLoaded', initialiserOnglets);
+  // Necessaire en plus de DOMContentLoaded des qu'une page avec des onglets
+  // "js" peut se re-echanger elle-meme via htmx (ex. /poules, dont plusieurs
+  // actions redirigent desormais vers /poules?actif=... avec hx-select
+  // "#contenu") : le fragment recu du serveur n'a aucun panneau marque
+  // "hidden" (seul le CSS "actif" cote serveur est present), donc sans ca
+  // tous les panneaux resteraient empiles/visibles jusqu'a un clic manuel.
+  document.body.addEventListener('htmx:afterSwap', initialiserOnglets);
 })();

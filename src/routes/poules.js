@@ -59,6 +59,31 @@ function construireBlocPoule(tournoi) {
     ? redistributionService.verifierPretPourValidation(poulesExistantes)
     : { pret: false, erreursTailles: [], avertissementsAbsents: [] };
 
+  // Une fois le tirage validé, la page fusionne directement l'ancien écran
+  // "résultats" (auparavant une page séparée : /:tournoiId/resultats
+  // n'existe désormais que comme redirection de compatibilité) dans ce même
+  // bloc — l'organisateur voit directement l'étape qui le concerne pour
+  // cette catégorie (génération, ou saisie des scores), sans naviguer.
+  let resultats = null;
+  if (estValide) {
+    const affectationsParPoule = new Map();
+    affectationsTableDb.listerAffectationsParTournoi(tournoiId).forEach((a) => {
+      const liste = affectationsParPoule.get(a.poule_id) || [];
+      liste.push(a);
+      affectationsParPoule.set(a.poule_id, liste);
+    });
+    const poulesResultats = poulesExistantes.map((poule) => {
+      const { classement, pouleComplete } = classementPouleService.calculerClassementPoule(poule.joueurs);
+      return { ...poule, classement, pouleComplete, tables: affectationsParPoule.get(poule.id) || [] };
+    });
+    resultats = {
+      poules: poulesResultats,
+      verrouille: tableauxDb.tournoiAUneEliminationJouee(tournoiId),
+      poulesSansTable: poulesResultats.filter((p) => !p.pouleComplete && (!p.tables || !p.tables.length)),
+      uneSeulePouleTerminee: poulesResultats.some((p) => p.pouleComplete),
+    };
+  }
+
   return {
     tournoi,
     estValide,
@@ -78,11 +103,15 @@ function construireBlocPoule(tournoi) {
     // base sur le classement general du 1er tour plutot que sur le
     // classement federal statique (cf. seedingService).
     baseTirageSurTour1: Boolean(seedingService.construireOrdreSeedTour2(tournoi)),
+    resultats,
   };
 }
 
-// --- Écran principal : prévision puis brouillon de tirage, pour toutes les
-// catégories du tournoi actif (tour x groupe, completement scinde) -----------
+// --- Écran principal : prévision, tirage, redistribution, validation ET
+// saisie des résultats — TOUT pour toutes les catégories du tournoi actif
+// (tour x groupe, completement scinde), fusionnés en une seule page : plus
+// besoin de naviguer vers une page séparée une fois le tirage validé, le
+// bloc de chaque catégorie affiche directement l'étape qui la concerne. -----
 router.get('/', (req, res) => {
   const phase = res.locals.phaseActif;
   const groupe = res.locals.groupeActif;
@@ -95,12 +124,20 @@ router.get('/', (req, res) => {
   const tournoisDuGroupe = tournoisDb.listerTournoisParPhase(phase.id).filter((t) => t.categorie_type === typeGroupe);
   const blocs = tournoisDuGroupe.map(construireBlocPoule);
 
+  // Categorie a afficher active : celle demandee explicitement (ex. juste
+  // apres avoir valide/annule/saisi un resultat POUR CETTE categorie, cf.
+  // ?actif=<tournoiId> pose par les redirections ci-dessous — sans ca, un
+  // echange htmx qui remplace toute la page reviendrait toujours a la
+  // premiere categorie par defaut), sinon la premiere par defaut.
+  const tournoiActifId = Number(req.query.actif) || (blocs[0] ? blocs[0].tournoi.id : null);
+
   res.render('poules/tirage', {
     titre: 'Poules',
     cheminActuel: '/poules',
     phase,
     groupe,
     blocs,
+    tournoiActifId,
   });
 });
 
@@ -191,7 +228,7 @@ router.post('/:tournoiId/valider', (req, res) => {
   poulesDb.validerPoulesTournoi(tournoiId);
   tournoisDb.modifierStatutTournoi(tournoiId, 'poules_en_cours');
 
-  res.redirect(`/poules/${tournoiId}/resultats`);
+  res.redirect(`/poules?actif=${tournoiId}`);
 });
 
 // --- Annulation d'un tirage validé : retour à l'écran de préparation --------
@@ -206,55 +243,21 @@ router.post('/:tournoiId/annuler-validation', (req, res) => {
   const poules = poulesDb.listerPoulesAvecJoueursEtPresence(tournoiId);
 
   const uneSeulePouleTerminee = poules.some((p) => classementPouleService.calculerClassementPoule(p.joueurs).pouleComplete);
-  if (uneSeulePouleTerminee) return res.redirect(`/poules/${tournoiId}/resultats`);
+  if (uneSeulePouleTerminee) return res.redirect(`/poules?actif=${tournoiId}`);
 
   poules.forEach((poule) => affectationsTableDb.retirerAffectationsPoule(poule.id));
   poulesDb.annulerValidationPoulesTournoi(tournoiId);
   tournoisDb.modifierStatutTournoi(tournoiId, 'preparation');
 
-  res.redirect('/poules');
+  res.redirect(`/poules?actif=${tournoiId}`);
 });
 
-// --- Résultats de poule : saisie directe du classement final (1er/2e/3e/4e),
-// sans détail de score par match (suivi sur la feuille de poule papier,
-// cf. pdfService) -------------------------------------------------------------
+// --- Compatibilité : l'ancienne page dédiée "résultats de poule" est
+// désormais fusionnée directement dans /poules (cf. construireBlocPoule,
+// bloc.resultats) — cette route ne fait plus que rediriger, pour ne pas
+// casser un éventuel lien/favori existant vers l'ancienne URL. ---------------
 router.get('/:tournoiId/resultats', (req, res) => {
-  const tournoiId = Number(req.params.tournoiId);
-  const tournoi = tournoisDb.obtenirTournoi(tournoiId);
-  if (!tournoi) return res.render('erreur', { message: 'Tournoi introuvable.', cheminActuel: req.path });
-
-  // Autres categories du meme tour x groupe (meme categorie_type), pour
-  // permettre de changer de categorie sans repasser par /poules — derive du
-  // tournoi lui-meme (pas du cookie tournoi actif) pour rester coherent quel
-  // que soit le tournoi actif courant.
-  const tournoisDuGroupe = tournoisDb
-    .listerTournoisParPhase(tournoi.phase_id)
-    .filter((t) => t.categorie_type === tournoi.categorie_type);
-
-  const affectationsParPoule = new Map();
-  affectationsTableDb.listerAffectationsParTournoi(tournoiId).forEach((a) => {
-    const liste = affectationsParPoule.get(a.poule_id) || [];
-    liste.push(a);
-    affectationsParPoule.set(a.poule_id, liste);
-  });
-
-  const poules = poulesDb.listerPoulesAvecJoueursEtPresence(tournoiId).map((poule) => {
-    const { classement, pouleComplete } = classementPouleService.calculerClassementPoule(poule.joueurs);
-    return { ...poule, classement, pouleComplete, tables: affectationsParPoule.get(poule.id) || [] };
-  });
-
-  // Des la premiere elimination jouee (tableau final), corriger un classement
-  // de poule invaliderait ce qui a deja ete joue : la saisie se verrouille.
-  const verrouille = tableauxDb.tournoiAUneEliminationJouee(tournoiId);
-
-  res.render('poules/resultats', {
-    titre: 'Résultats de poule',
-    cheminActuel: '/poules',
-    tournoi,
-    tournoisDuGroupe,
-    poules,
-    verrouille,
-  });
+  res.redirect(`/poules?actif=${req.params.tournoiId}`);
 });
 
 // Fixe le classement final de TOUS les joueurs presents d'une poule en une
@@ -268,11 +271,11 @@ router.post('/:tournoiId/classement', (req, res) => {
     // Pas de page d'erreur ici : cette route est ciblee par un echange
     // htmx surgical (une seule carte de poule, cf. carte_poule_resultats.ejs)
     // qui ne trouverait rien a extraire d'une page d'erreur generique. On
-    // redirige plutot vers la page resultats normale — le formulaire y est
+    // redirige plutot vers la page poules normale — le formulaire y est
     // deja rendu desactive des que verrouille est vrai, donc l'etat affiche
     // apres coup est correct sans avoir besoin d'un message dedie (cas rare :
     // la page etait ouverte avant que le tableau final ne demarre).
-    return res.redirect(`/poules/${tournoiId}/resultats`);
+    return res.redirect(`/poules?actif=${tournoiId}`);
   }
 
   const pouleId = Number(req.body.pouleId);
@@ -289,7 +292,7 @@ router.post('/:tournoiId/classement', (req, res) => {
     affectationsTableDb.retirerAffectationsPoule(pouleId);
   }
 
-  res.redirect(`/poules/${tournoiId}/resultats`);
+  res.redirect(`/poules?actif=${tournoiId}`);
 });
 
 // Attribution de table directement depuis la page resultats de poule
@@ -302,10 +305,10 @@ router.post('/:tournoiId/tables/assigner', (req, res) => {
   const tournoiId = Number(req.params.tournoiId);
   const pouleId = Number(req.body.pouleId);
 
-  if (!pouleId) return res.redirect(`/poules/${tournoiId}/resultats`);
+  if (!pouleId) return res.redirect(`/poules?actif=${tournoiId}`);
 
   const tournoi = tournoisDb.obtenirTournoi(tournoiId);
-  if (!tournoi) return res.redirect(`/poules/${tournoiId}/resultats`);
+  if (!tournoi) return res.redirect(`/poules?actif=${tournoiId}`);
 
   const typeGroupe = tournoi.categorie_type;
   const tablesOccupees = tableService.calculerTablesOccupeesGroupe(tournoi.phase_id, typeGroupe);
@@ -320,7 +323,7 @@ router.post('/:tournoiId/tables/assigner', (req, res) => {
   const table = tableService.choisirTablePourPoule(tablesOccupees, tailleNouvellePoule, affectations, matchsAvecTable, tournoi.phase_nombre_tables);
   if (table) affectationsTableDb.assignerTable(tournoiId, pouleId, table);
 
-  res.redirect(`/poules/${tournoiId}/resultats`);
+  res.redirect(`/poules?actif=${tournoiId}`);
 });
 
 // "Demarrer toutes les poules" : attribue une table a CHAQUE poule de ce
@@ -331,7 +334,7 @@ router.post('/:tournoiId/tables/assigner', (req, res) => {
 router.post('/:tournoiId/tables/demarrer-tout', (req, res) => {
   const tournoiId = Number(req.params.tournoiId);
   const tournoi = tournoisDb.obtenirTournoi(tournoiId);
-  if (!tournoi) return res.redirect(`/poules/${tournoiId}/resultats`);
+  if (!tournoi) return res.redirect(`/poules?actif=${tournoiId}`);
 
   const typeGroupe = tournoi.categorie_type;
   const tablesOccupees = tableService.calculerTablesOccupeesGroupe(tournoi.phase_id, typeGroupe);
@@ -354,12 +357,13 @@ router.post('/:tournoiId/tables/demarrer-tout', (req, res) => {
   );
   attributions.forEach((a) => affectationsTableDb.assignerTable(a.tournoiId, a.pouleId, a.numeroTable));
 
-  res.redirect(`/poules/${tournoiId}/resultats`);
+  res.redirect(`/poules?actif=${tournoiId}`);
 });
 
 router.post('/:tournoiId/tables/:affectationId/retirer', (req, res) => {
+  const tournoiId = Number(req.params.tournoiId);
   affectationsTableDb.retirerAffectation(req.params.affectationId);
-  res.redirect(`/poules/${req.params.tournoiId}/resultats`);
+  res.redirect(`/poules?actif=${tournoiId}`);
 });
 
 module.exports = router;

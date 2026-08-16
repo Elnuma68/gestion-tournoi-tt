@@ -33,7 +33,7 @@ const cibleCarte = '#carte-poule-' + poule.id;
             <input type="hidden" name="joueurId" value="<%= j.id %>">
             <input type="hidden" name="champ" value="potentiel">
             <input type="hidden" name="valeur" value="0">
-            <input type="hidden" name="retour" value="/poules/<%= tournoi.id %>/resultats">
+            <input type="hidden" name="retour" value="/poules?actif=<%= tournoi.id %>">
             <button type="submit" class="bouton petit succes">✓ A joué, marquer présent</button>
           </form>
           <form method="post" action="/emargement/statut"
@@ -43,7 +43,7 @@ const cibleCarte = '#carte-poule-' + poule.id;
             <input type="hidden" name="joueurId" value="<%= j.id %>">
             <input type="hidden" name="champ" value="absent">
             <input type="hidden" name="valeur" value="1">
-            <input type="hidden" name="retour" value="/poules/<%= tournoi.id %>/resultats">
+            <input type="hidden" name="retour" value="/poules?actif=<%= tournoi.id %>">
             <button type="submit" class="bouton petit danger">✗ Finalement absent</button>
           </form>
         </div>
