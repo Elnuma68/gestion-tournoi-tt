@@ -30,7 +30,7 @@
 // l'organisateur, qui peut ensuite ajuster manuellement (redistributionService).
 // ============================================================================
 
-const { NOMBRE_POULES_MAX_REFERENCE } = require('./placementQualifiesReference');
+const { NOMBRE_POULES_MAX_REFERENCE, obtenirReferencePlacement } = require('./placementQualifiesReference');
 
 // Melange une portion de tableau (Fisher-Yates) - utilise uniquement pour
 // departager aleatoirement les joueurs de meme classement.
@@ -215,20 +215,56 @@ function ordreSeedsDansTableau(taille) {
 }
 
 // Regle E : ordre des numeros de poule (1..nombrePoules) du plus "isole" au
-// moins isole les uns des autres dans l'arborescence du tableau final —
-// reutilise l'algorithme de seeding classique : les seeds 1, 2, 3, 4... sont
-// par construction repartis dans des branches differentes (seed1/seed2 en
-// demi-tableaux opposes, seeds 1-4 dans les 4 quarts, etc.).
+// moins isole les uns des autres dans l'arborescence du tableau final.
+//
+// IMPORTANT : le placement reel des qualifies dans le tableau final ne suit
+// PAS l'identite "poule N = seed N" (cf. placementQualifiesReference.js,
+// document officiel du club — poule 3 peut tres bien occuper le seed 2,
+// poule 7 le seed 3, etc., selon un ordre propre au club). Une premiere
+// version de cette fonction supposait cette identite et produisait donc un
+// ordre d'isolement theorique DECONNECTE du tableau reel : deux joueurs
+// lies (club/famille) pouvaient se retrouver "isoles" selon ce calcul tout
+// en occupant des seeds reels voisins, et donc s'affronter des le 2e tour au
+// lieu des demi-finales. Corrige en passant par la VRAIE correspondance
+// poule -> seed du document officiel (rang 1, i.e. le/la 1er/1ere de poule —
+// c'est le cas concret signale : deux joueurs lies premiers de leur poule).
+// Les seeds 1, 2, 3, 4... sont par construction repartis dans des branches
+// differentes du tableau (seed1/seed2 ne se rencontrent qu'en finale, seeds
+// 1-4 qu'en demi-finales, etc.) : parcourir les seeds dans CET ORDRE (pas
+// l'ordre de remplissage des slots) et retenir la poule correspondante donne
+// directement l'ordre de priorite d'isolement reel.
 function ordrePoulesIsolees(nombrePoules) {
-  const taille = prochainePuissanceDeDeux(nombrePoules);
-  const ordre = ordreSeedsDansTableau(taille);
-  const slotDuSeed = new Array(taille + 1);
-  ordre.forEach((seed, slot0based) => { slotDuSeed[seed] = slot0based; });
+  const reference = obtenirReferencePlacement(nombrePoules);
+  const tailleReference = reference ? reference.mainSize : prochainePuissanceDeDeux(nombrePoules);
+
+  // pouleDuSeed[seed] = numero de la poule dont le 1er occupe ce seed.
+  const pouleDuSeed = new Array(tailleReference + 1).fill(null);
+  if (reference) {
+    Object.entries(reference.slots).forEach(([seedTexte, contenu]) => {
+      if (contenu && contenu.rang === 1 && contenu.poule <= nombrePoules) {
+        pouleDuSeed[Number(seedTexte)] = contenu.poule;
+      }
+    });
+  } else {
+    // Repli theorique si aucune reference officielle (ne devrait pas arriver
+    // en pratique, le tirage est deja plafonne a NOMBRE_POULES_MAX_REFERENCE).
+    for (let p = 1; p <= nombrePoules; p += 1) pouleDuSeed[p] = p;
+  }
 
   const poulesIsolees = [];
-  for (let seed = 1; seed <= taille; seed += 1) {
-    const slot = slotDuSeed[seed];
-    if (slot < nombrePoules) poulesIsolees.push(slot + 1); // numero de poule 1-indexe
+  const dejaVues = new Set();
+  for (let seed = 1; seed < pouleDuSeed.length; seed += 1) {
+    const poule = pouleDuSeed[seed];
+    if (poule != null && !dejaVues.has(poule)) {
+      dejaVues.add(poule);
+      poulesIsolees.push(poule);
+    }
+  }
+  // Filet de securite : une poule absente des seeds de rang 1 (ne devrait
+  // pas arriver, chaque poule a un 1er) est ajoutee en fin de liste plutot
+  // que silencieusement omise.
+  for (let p = 1; p <= nombrePoules; p += 1) {
+    if (!dejaVues.has(p)) poulesIsolees.push(p);
   }
   return poulesIsolees;
 }
