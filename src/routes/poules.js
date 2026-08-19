@@ -104,6 +104,7 @@ function construireBlocPoule(tournoi) {
     // classement federal statique (cf. seedingService).
     baseTirageSurTour1: Boolean(seedingService.construireOrdreSeedTour2(tournoi)),
     resultats,
+    masqueEcranSalle: Boolean(tournoi.masque_ecran_salle),
   };
 }
 
@@ -249,6 +250,16 @@ router.post('/:tournoiId/annuler-validation', (req, res) => {
   poulesDb.annulerValidationPoulesTournoi(tournoiId);
   tournoisDb.modifierStatutTournoi(tournoiId, 'preparation');
 
+  res.redirect(`/poules?actif=${tournoiId}`);
+});
+
+// --- Masquage manuel sur l'écran salle (cf. routes/affichageSalle.js) : en
+// complément du statut (qui rend une catégorie éligible dès la validation du
+// tirage), permet à l'arbitre de retarder son apparition publique s'il
+// valide à l'avance sans être encore prêt à l'exposer aux joueurs. -----------
+router.post('/:tournoiId/affichage-salle/basculer', (req, res) => {
+  const tournoiId = Number(req.params.tournoiId);
+  tournoisDb.basculerMasqueEcranSalle(tournoiId);
   res.redirect(`/poules?actif=${tournoiId}`);
 });
 

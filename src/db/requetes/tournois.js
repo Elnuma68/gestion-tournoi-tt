@@ -67,6 +67,13 @@ function modifierStatutTournoi(id, statut) {
   db.prepare('UPDATE tournois SET statut = ? WHERE id = ?').run(statut, id);
 }
 
+// Bascule le masquage manuel sur l'ecran salle (cf. routes/affichageSalle.js)
+// — complement au statut, pour retarder l'apparition publique d'une
+// categorie deja validee.
+function basculerMasqueEcranSalle(id) {
+  db.prepare('UPDATE tournois SET masque_ecran_salle = 1 - masque_ecran_salle WHERE id = ?').run(id);
+}
+
 function supprimerTournoi(id) {
   db.prepare('DELETE FROM tournois WHERE id = ?').run(id);
 }
@@ -80,5 +87,6 @@ module.exports = {
   creerTournoi,
   modifierParametresTournoi,
   modifierStatutTournoi,
+  basculerMasqueEcranSalle,
   supprimerTournoi,
 };

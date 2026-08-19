@@ -107,6 +107,7 @@ CREATE TABLE IF NOT EXISTS tournois (
   taille_poule_cible     INTEGER NOT NULL DEFAULT 4,
   format_match           TEXT NOT NULL DEFAULT '3 manches gagnantes sur 5',
   bareme_points_json     TEXT,
+  masque_ecran_salle     INTEGER NOT NULL DEFAULT 0,
   UNIQUE (phase_id, categorie_id)
 );
 

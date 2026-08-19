@@ -26,11 +26,11 @@ const presencesDb = require('../db/requetes/presences');
 // c'est-à-dire dès que l'arbitre a validé un tirage (cf. POST
 // /poules/:id/valider, qui fait passer le statut à "poules_en_cours") : ce
 // changement de statut EST déjà le signal de démarrage, pas besoin d'un
-// bouton dédié pour ça. Un masquage manuel par catégorie (pour le cas où
-// l'arbitre valide à l'avance sans vouloir encore l'exposer publiquement)
-// viendra s'ajouter en complément dans une tâche suivante.
+// bouton dédié pour ça. masque_ecran_salle est le complément manuel (cf.
+// POST /poules/:id/affichage-salle/basculer) : permet à l'arbitre de
+// retarder l'apparition publique d'une catégorie déjà validée.
 function categorieAAfficher(tournoi) {
-  return tournoi.statut !== 'preparation';
+  return tournoi.statut !== 'preparation' && !tournoi.masque_ecran_salle;
 }
 
 // Se fie au statut texte du tournoi plutot qu'a la simple presence d'une
@@ -46,20 +46,22 @@ function determinerEtape(tournoi) {
 }
 
 router.get('/', (req, res) => {
-  const categories = tournoisDb
-    .listerTousTournois()
-    .filter(categorieAAfficher)
-    .map((tournoi) => ({
-      tournoi,
-      etape: determinerEtape(tournoi),
-      nbJoueursPresents: presencesDb.listerJoueursPresents(tournoi.id, tournoi.competition_id, tournoi.categorie_id).length,
-      nbPoules: poulesDb.listerPoulesAvecJoueursEtPresence(tournoi.id).length,
-    }));
+  const tousLesTournois = tournoisDb.listerTousTournois();
+  const categories = tousLesTournois.filter(categorieAAfficher).map((tournoi) => ({
+    tournoi,
+    etape: determinerEtape(tournoi),
+    nbJoueursPresents: presencesDb.listerJoueursPresents(tournoi.id, tournoi.competition_id, tournoi.categorie_id).length,
+    nbPoules: poulesDb.listerPoulesAvecJoueursEtPresence(tournoi.id).length,
+  }));
+  // Comptage informatif pour la vue technique uniquement (verifier que le
+  // masquage manuel fonctionne bien) — la liste affichee reste "categories".
+  const nbMasquees = tousLesTournois.filter((t) => t.statut !== 'preparation' && t.masque_ecran_salle).length;
 
   res.render('affichage/salle', {
     titre: 'Écran salle',
     cheminActuel: '/affichage',
     categories,
+    nbMasquees,
   });
 });
 

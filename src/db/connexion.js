@@ -158,6 +158,16 @@ if (sqlAffectationsTable && sqlAffectationsTable.sql.includes('BETWEEN 1 AND 16'
   db.pragma('foreign_keys = ON');
 }
 
+// Masquage manuel d'une categorie sur l'ecran salle (cf. affichageSalle.js) :
+// en complement du statut (qui determine automatiquement QUAND une categorie
+// devient eligible a l'affichage), permet a l'arbitre de retarder son
+// apparition publique s'il valide un tirage a l'avance sans etre encore pret
+// a l'exposer aux joueurs.
+const colonnesTournois = db.prepare('PRAGMA table_info(tournois)').all().map((c) => c.name);
+if (!colonnesTournois.includes('masque_ecran_salle')) {
+  db.exec('ALTER TABLE tournois ADD COLUMN masque_ecran_salle INTEGER NOT NULL DEFAULT 0');
+}
+
 // Repare l'ordre des matchs de poule generes avant la correction de l'ordre
 // officiel des rencontres (1 vs 4 en premier pour une poule de 4, pas 1 vs
 // 2) — uniquement les poules dont AUCUN score n'est encore enregistre.

@@ -13,6 +13,16 @@ const tournoi = bloc.tournoi;
     <span class="resume-titre"><%= tournoi.categorie_nom %></span>
     <% if (bloc.estValide) { %><span class="badge succes">Tirage validé</span><% } %>
     <% if (bloc.baseTirageSurTour1) { %><span class="badge info" title="La tête de série n°1 est le 1er du classement général (tous sexes) du 1er tour">Basé sur le classement du 1er tour</span><% } %>
+    <% if (bloc.estValide) { %>
+      <% if (bloc.masqueEcranSalle) { %><span class="badge neutre" title="N'apparaît pas sur l'écran salle">🙈 Masquée de l'écran salle</span><% } %>
+      <form method="post" action="/poules/<%= tournoi.id %>/affichage-salle/basculer"
+            hx-post="/poules/<%= tournoi.id %>/affichage-salle/basculer" hx-target="#bloc-poule-<%= tournoi.id %>" hx-select="#bloc-poule-<%= tournoi.id %>" hx-swap="outerHTML"
+            style="display:inline">
+        <button class="bouton petit secondaire" type="submit" title="<%= bloc.masqueEcranSalle ? 'Cette catégorie réapparaîtra sur l\'écran salle' : 'Retire cette catégorie de l\'écran salle sans toucher au tirage' %>">
+          <%= bloc.masqueEcranSalle ? '🖥️ Afficher sur l\'écran salle' : '🙈 Masquer de l\'écran salle' %>
+        </button>
+      </form>
+    <% } %>
   </div>
 
   <div style="margin-top:0.85rem">
