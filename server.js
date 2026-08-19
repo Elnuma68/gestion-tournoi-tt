@@ -86,6 +86,7 @@ app.use('/resultats', require('./src/routes/resultats'));
 app.use('/documents', require('./src/routes/documents'));
 app.use('/statistiques', require('./src/routes/statistiques'));
 app.use('/aide', require('./src/routes/aide'));
+app.use('/affichage', require('./src/routes/affichageSalle'));
 
 // Page d'erreur generique (FR). Pas de code HTTP d'erreur volontairement :
 // htmx n'echange le contenu que sur une reponse 2xx/3xx par defaut, un code

@@ -1,0 +1,47 @@
+<%- include('../partials/entete', { titre, cheminActuel }) %>
+
+<%
+// Vue technique provisoire : verifie uniquement la logique de selection des
+// categories (cf. routes/affichageSalle.js). Sera remplacee par le gabarit
+// definitif plein ecran/theme sombre/rotation dans une tache suivante, sans
+// que la logique de selection ci-dessus n'ait besoin de changer.
+%>
+<h1>Écran salle — brouillon technique</h1>
+<p class="sous-titre">Vérification de la sélection des catégories à afficher uniquement — le gabarit plein écran définitif arrive dans une tâche suivante.</p>
+
+<% if (!categories.length) { %>
+  <div class="carte info-en-construction">Aucune catégorie en cours actuellement (tout est encore en préparation).</div>
+<% } else { %>
+  <div class="carte" style="overflow-x:auto">
+    <table>
+      <thead>
+        <tr>
+          <th>Compétition</th>
+          <th>Tour</th>
+          <th>Groupe</th>
+          <th>Catégorie</th>
+          <th>Statut</th>
+          <th>Étape affichée</th>
+          <th>Joueurs présents</th>
+          <th>Poules</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% categories.forEach(function(c) { %>
+          <tr>
+            <td><%= c.tournoi.competition_nom %></td>
+            <td><%= c.tournoi.phase_nom %></td>
+            <td><%= c.tournoi.categorie_type === 'age' ? 'Jeunes' : 'Adultes' %></td>
+            <td><%= c.tournoi.categorie_nom %></td>
+            <td><%= c.tournoi.statut %></td>
+            <td><%= c.etape %></td>
+            <td><%= c.nbJoueursPresents %></td>
+            <td><%= c.nbPoules %></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+<% } %>
+
+<%- include('../partials/pied') %>
