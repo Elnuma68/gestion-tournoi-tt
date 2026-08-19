@@ -11,6 +11,7 @@
     </form>
   </div>
   <p>Une sauvegarde capture l'état complet de la base à cet instant précis, sans interrompre l'application. La restauration remplace entièrement la base actuelle par une sauvegarde choisie — toute modification faite depuis cette sauvegarde sera perdue, et l'application s'arrêtera pour que vous la relanciez.</p>
+  <p class="sous-titre">Une sauvegarde automatique est aussi créée toutes les 30 minutes pendant que l'application tourne (repérables ci-dessous par le badge "Auto") — les 10 dernières sont conservées, les plus anciennes sont supprimées automatiquement. Vos sauvegardes manuelles, elles, ne sont jamais supprimées toutes seules.</p>
 
   <% if (!sauvegardes.length) { %>
     <p><em>Aucune sauvegarde pour l'instant.</em></p>
@@ -20,7 +21,7 @@
       <tbody>
         <% sauvegardes.forEach(function(s) { %>
           <tr>
-            <td><%= s.nom %></td>
+            <td><%= s.nom %> <% if (s.nom.startsWith('auto_')) { %><span class="badge neutre">Auto</span><% } %></td>
             <td><%= new Date(s.dateCreation).toLocaleString('fr-FR') %></td>
             <td><%= (s.tailleOctets / 1024).toFixed(0) %> Ko</td>
             <td style="white-space:nowrap">

@@ -106,6 +106,21 @@ const serveur = app.listen(PORT, () => {
   exec(commandeOuverture, () => {});
 });
 
+// Sauvegarde automatique periodique : filet de securite pour une journee de
+// tournoi entiere sans aucune action de l'utilisateur (le bouton manuel de
+// Parametrage > Sauvegardes reste disponible en plus). VACUUM INTO ne
+// bloque pas le serveur pendant l'ecriture (cf. sauvegardeService), donc
+// sans risque de coupure perceptible pendant la saisie d'un score.
+const sauvegardeService = require('./src/services/sauvegardeService');
+const INTERVALLE_SAUVEGARDE_AUTO_MS = 30 * 60 * 1000;
+setInterval(() => {
+  try {
+    sauvegardeService.creerSauvegardeAutomatique();
+  } catch (erreur) {
+    console.error('Erreur lors de la sauvegarde automatique :', erreur);
+  }
+}, INTERVALLE_SAUVEGARDE_AUTO_MS);
+
 // Fermeture propre de la base a l'arret (fenetre fermee, Ctrl+C, ou process
 // tue proprement) : meme si le mode DELETE (cf. connexion.js) rend la base
 // coherente apres chaque transaction sans fichier separe a reconcilier,

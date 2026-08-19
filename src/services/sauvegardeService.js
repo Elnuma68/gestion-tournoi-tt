@@ -39,9 +39,9 @@ function listerSauvegardes() {
     .sort((a, b) => b.dateCreation - a.dateCreation);
 }
 
-function creerSauvegarde() {
+function creerSauvegardeAvecPrefixe(prefixe) {
   fs.mkdirSync(dossierSauvegardes, { recursive: true });
-  const nomFichier = `tournoi_${horodatage()}.sqlite`;
+  const nomFichier = `${prefixe}_${horodatage()}.sqlite`;
   const chemin = path.join(dossierSauvegardes, nomFichier);
   try {
     db.prepare('VACUUM INTO ?').run(chemin);
@@ -51,6 +51,30 @@ function creerSauvegarde() {
     // toujours genere ici, donc sans risque d'injection).
     db.exec(`VACUUM INTO '${chemin.replace(/'/g, "''")}'`);
   }
+  return nomFichier;
+}
+
+function creerSauvegarde() {
+  return creerSauvegardeAvecPrefixe('tournoi');
+}
+
+// Nombre de sauvegardes AUTOMATIQUES conservees (les manuelles, prefixees
+// "tournoi_", ne sont jamais elaguees automatiquement — seul l'utilisateur
+// les supprime lui-meme). A 30 min d'intervalle (cf. server.js), 10 couvre
+// les 5 dernieres heures glissantes, largement une journee de tournoi.
+const RETENTION_AUTOMATIQUE = 10;
+
+// Sauvegarde periodique (cf. server.js, setInterval) : meme mecanisme que le
+// bouton manuel, prefixe different pour ne jamais se confondre avec les
+// sauvegardes manuelles ni etre elaguee avec elles. Sans elagage, une
+// journee de tournoi accumulerait une sauvegarde automatique toutes les
+// 30 min sans jamais s'arreter.
+function creerSauvegardeAutomatique() {
+  const nomFichier = creerSauvegardeAvecPrefixe('auto');
+  listerSauvegardes()
+    .filter((s) => s.nom.startsWith('auto_'))
+    .slice(RETENTION_AUTOMATIQUE)
+    .forEach((s) => supprimerSauvegarde(s.nom));
   return nomFichier;
 }
 
@@ -88,6 +112,7 @@ function supprimerSauvegarde(nomFichier) {
 module.exports = {
   listerSauvegardes,
   creerSauvegarde,
+  creerSauvegardeAutomatique,
   restaurerSauvegarde,
   supprimerSauvegarde,
 };
