@@ -9,6 +9,8 @@
     // une page de travail avec navigation/menu, mais un affichage public
     // plein ecran destine a un second appareil (TV/videoprojecteur) — le
     // chrome habituel de l'application n'a aucun sens ici.
+    // Attend : diapos (cf. routes/affichageSalle.js), chacune deja prete a
+    // afficher telle quelle (type 'poules' | 'tableau-liste' | 'attente').
   %>
   <link rel="stylesheet" href="/css/ecran-salle.css">
 </head>
@@ -22,34 +24,88 @@
   </header>
 
   <main class="es-scene">
-    <% if (!categories.length) { %>
+    <% if (!diapos.length) { %>
       <p class="es-vide">Aucune catégorie en cours actuellement.<br>L'affichage démarre automatiquement dès qu'un tirage de poules est validé.</p>
     <% } else { %>
-      <% categories.forEach(function(c, index) { %>
-        <section class="es-diapo <%= index === 0 ? 'actif' : '' %>">
-          <div class="es-carte-etape">
+      <% diapos.forEach(function(d, index) { %>
+        <section class="es-diapo <%= index === 0 ? 'actif' : '' %>" data-duree="<%= d.duree %>">
+
+          <% if (d.type === 'poules') { %>
             <div class="es-carte-tete">
-              <h1 class="es-titre"><%= c.tournoi.categorie_nom %></h1>
-              <% if (c.etape === 'tableau') { %>
-                <span class="es-pilule accent">Tableau final en cours</span>
-              <% } else { %>
-                <span class="es-pilule alerte">Poules en cours</span>
-              <% } %>
+              <h1 class="es-titre"><%= d.tournoi.categorie_nom %></h1>
+              <span class="es-pilule alerte">Poules en cours</span>
             </div>
-            <p class="es-sous-titre">
-              <%= c.tournoi.competition_nom %> — <%= c.tournoi.phase_nom %> — <%= c.tournoi.categorie_type === 'age' ? 'Jeunes' : 'Adultes' %>
-            </p>
-            <div class="es-stats">
-              <div class="es-stat">
-                <div class="valeur"><%= c.nbJoueursPresents %></div>
-                <div class="libelle">Joueur(s) présent(s)</div>
+            <% if (d.totalPages > 1) { %>
+              <div class="es-pagination-interne">
+                <span class="es-pagination-texte">Poules — page <%= d.page %>/<%= d.totalPages %></span>
+                <div class="es-mini-points">
+                  <% for (let p = 1; p <= d.totalPages; p += 1) { %>
+                    <span class="es-mini-point <%= p === d.page ? 'actif' : '' %>"></span>
+                  <% } %>
+                </div>
               </div>
-              <div class="es-stat">
-                <div class="valeur"><%= c.nbPoules %></div>
-                <div class="libelle"><%= c.etape === 'tableau' ? 'Poule(s) de qualification' : 'Poule(s)' %></div>
-              </div>
+            <% } %>
+            <div class="es-grille-poules">
+              <% d.poules.forEach(function(poule) { %>
+                <article class="es-carte-poule">
+                  <div class="es-carte-poule-tete">
+                    <span class="es-carte-poule-nom">Poule <%= poule.numero %></span>
+                    <% if (poule.tables.length) { %>
+                      <span class="es-tag-table">Table <%= poule.tables.map(function(a){ return a.numero_table; }).join(' et ') %></span>
+                    <% } else { %>
+                      <span class="es-tag-table neutre">—</span>
+                    <% } %>
+                  </div>
+                  <ol class="es-liste-joueurs">
+                    <% poule.classement.forEach(function(entree) { %>
+                      <li class="<%= poule.pouleComplete ? 'classe' : 'en-cours' %>">
+                        <span class="es-rang"><%= poule.pouleComplete ? entree.rang : '•' %></span>
+                        <%= entree.joueur.nom %> <%= entree.joueur.prenom %>
+                      </li>
+                    <% }) %>
+                  </ol>
+                  <p class="es-statut-mini <%= poule.pouleComplete ? 'termine' : '' %>">
+                    <%= poule.pouleComplete ? 'Terminée' : (poule.tables.length ? 'En cours' : 'En attente de table') %>
+                  </p>
+                </article>
+              <% }) %>
             </div>
-          </div>
+
+          <% } else if (d.type === 'tableau-liste') { %>
+            <div class="es-carte-tete">
+              <h1 class="es-titre"><%= d.tournoi.categorie_nom %></h1>
+              <span class="es-pilule accent"><%= d.bracket.libelle %></span>
+            </div>
+            <% if (d.bracket.matchsEnCours.length) { %>
+              <div class="es-liste-round">
+                <% d.bracket.matchsEnCours.forEach(function(m) { %>
+                  <div class="es-ligne-match">
+                    <div class="es-ligne-match-joueurs">
+                      <span><%= m.joueur1_nom %> <%= m.joueur1_prenom %></span>
+                      <span class="es-vs">vs</span>
+                      <span><%= m.joueur2_nom %> <%= m.joueur2_prenom %></span>
+                    </div>
+                    <div class="es-ligne-match-droite">
+                      <span class="es-tag-table neutre"><%= m.tourLabel %></span>
+                      <span class="es-tag-table">Table <%= m.numero_table %></span>
+                    </div>
+                  </div>
+                <% }) %>
+              </div>
+            <% } else { %>
+              <p class="es-vide">Aucun match en cours sur une table pour l'instant.</p>
+            <% } %>
+            <% if (d.bracket.nbEnAttente) { %>
+              <p class="es-resume-attente">+ <%= d.bracket.nbEnAttente %> match(s) en attente d'une table libre</p>
+            <% } %>
+
+          <% } else { %>
+            <div class="es-carte-etape">
+              <div class="es-carte-tete"><h1 class="es-titre"><%= d.tournoi.categorie_nom %></h1></div>
+              <p class="es-sous-titre"><%= d.message %></p>
+            </div>
+          <% } %>
+
         </section>
       <% }) %>
     <% } %>

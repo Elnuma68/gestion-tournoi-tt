@@ -153,6 +153,63 @@ body {
 .es-stat .valeur { font: 700 3rem/1 var(--police-affiche); font-variant-numeric: tabular-nums; color: var(--texte); }
 .es-stat .libelle { font: 600 0.85rem/1.3 var(--police-corps); color: var(--texte-att); text-transform: uppercase; letter-spacing: 0.04em; margin-top: 0.3rem; }
 
+/* --- Diapo "poules" : cartes detaillees (nom des joueurs, table), paginees
+   au-dela de POULES_PAR_PAGE (cf. routes/affichageSalle.js) — meme niveau de
+   detail qu'une petite categorie, jamais reduit a un simple numero. --------- */
+.es-pagination-interne { display: flex; align-items: center; gap: 0.8rem; margin: -0.4rem 0 1rem; }
+.es-pagination-texte { font: 700 0.8rem/1 var(--police-corps); text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent2); }
+.es-mini-points { display: flex; gap: 0.4rem; }
+.es-mini-point { width: 0.4rem; height: 0.4rem; border-radius: 50%; background: var(--ligne); }
+.es-mini-point.actif { background: var(--accent2); }
+
+.es-grille-poules { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.1rem; align-content: start; }
+.es-carte-poule { background: var(--panneau); border: 1px solid var(--ligne); border-radius: 0.9rem; padding: 1.1rem 1.3rem; }
+.es-carte-poule-tete { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.8rem; }
+.es-carte-poule-nom { font: 700 1.15rem/1 var(--police-affiche); text-transform: uppercase; letter-spacing: 0.02em; }
+.es-tag-table {
+  font: 700 0.78rem/1 var(--police-corps);
+  color: var(--accent2);
+  background: var(--accent2-doux);
+  border: 1px solid rgba(53, 199, 194, 0.35);
+  padding: 0.3rem 0.6rem;
+  border-radius: 0.4rem;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+.es-tag-table.neutre { color: var(--texte-att); background: transparent; border-color: var(--ligne); }
+.es-liste-joueurs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.42rem; }
+.es-liste-joueurs li { display: flex; align-items: center; gap: 0.6rem; font: 500 0.98rem/1.2 var(--police-corps); }
+.es-rang {
+  width: 1.5rem; height: 1.5rem; flex-shrink: 0; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font: 700 0.78rem/1 var(--police-affiche);
+  background: var(--panneau-2); color: var(--texte-att);
+}
+.es-liste-joueurs li.classe .es-rang { background: var(--succes-doux); color: var(--succes); }
+.es-liste-joueurs li.en-cours .es-rang { background: var(--accent-doux); color: var(--accent); }
+.es-statut-mini { margin-top: 0.75rem; font: 600 0.78rem/1 var(--police-corps); text-transform: uppercase; letter-spacing: 0.05em; color: var(--texte-att); }
+.es-statut-mini.termine { color: var(--succes); }
+
+/* --- Diapo "tableau-liste" : uniquement les matchs reellement en train de se
+   jouer sur une table (plafonne naturellement par le nombre de tables), en
+   attendant la bascule vers l'arbre complet (tache suivante). -------------- */
+.es-liste-round { flex: 1; display: flex; flex-direction: column; gap: 0.6rem; overflow: hidden; }
+.es-ligne-match {
+  background: linear-gradient(90deg, var(--accent-doux), var(--panneau) 42%);
+  border: 1px solid var(--ligne);
+  border-left: 4px solid var(--accent);
+  border-radius: 0.65rem;
+  padding: 0.7rem 1.2rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.2rem;
+}
+.es-ligne-match-joueurs { display: flex; align-items: center; gap: 0.6rem; font: 600 1.08rem/1.2 var(--police-corps); }
+.es-ligne-match-joueurs .es-vs { color: var(--texte-att); font-weight: 400; font-size: 0.9rem; }
+.es-ligne-match-droite { display: flex; align-items: center; gap: 0.7rem; flex-shrink: 0; }
+.es-resume-attente { margin-top: 0.9rem; text-align: center; font: 500 0.9rem/1 var(--police-corps); color: var(--texte-att); }
+
 /* ------------------------------- Pied de scene ----------------------------- */
 .es-pied { flex-shrink: 0; padding: 0 2.2rem 1.4rem; display: flex; align-items: center; gap: 1.2rem; }
 .es-barre-progression { flex: 1; height: 0.28rem; background: var(--panneau-2); border-radius: 999px; overflow: hidden; }
