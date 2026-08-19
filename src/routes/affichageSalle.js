@@ -2,11 +2,14 @@
 // Route - Écran salle : affichage public (TV/vidéoprojecteur) des catégories
 // actuellement en cours (poules ou tableau final), pour que les joueurs
 // retrouvent eux-mêmes leur poule/table/match sans avoir à demander à
-// l'arbitre. INDÉPENDANT du tournoi actif de l'arbitre (cookies
-// phaseActifId/groupeActif) : cet écran tourne sur un second appareil, il ne
-// doit pas sauter de catégorie chaque fois que l'arbitre change d'onglet
-// pour son propre travail — il balaie donc TOUTES les catégories de TOUTES
-// les compétitions/tours, indépendamment de ce que l'arbitre regarde.
+// l'arbitre. Scopé au TOURNOI ACTIF (cookies phaseActifId/groupeActif, cf.
+// entete.ejs, tournoiActif.js) — mêmes catégories que celles que l'arbitre
+// gère sur /poules, pas toutes les compétitions/tours jamais créés dans la
+// base (sans quoi une vieille compétition oubliée avec un statut resté
+// "en cours" continuerait à s'afficher indéfiniment). L'écran salle
+// s'ouvrant dans un nouvel onglet DU MÊME navigateur (cf. entete.ejs, bouton
+// "Écran salle"), il partage les mêmes cookies que l'onglet de travail — les
+// deux restent synchronisés sur le même tournoi actif.
 //
 // Chaque catégorie peut produire PLUSIEURS diapositives (une grande
 // catégorie en poules est paginée ; un tableau final avec Haut ET Bas actifs
@@ -173,15 +176,26 @@ function construireDiaposTableau(tournoi) {
   return diapos;
 }
 
+const TYPE_PAR_GROUPE = { adultes: 'classement', jeunes: 'age' };
+
 router.get('/', (req, res) => {
+  const phase = res.locals.phaseActif;
+  const groupe = res.locals.groupeActif;
+
+  if (!phase || !groupe) {
+    return res.render('affichage/salle', { diapos: [], aucunTournoiActif: true });
+  }
+
+  const typeGroupe = TYPE_PAR_GROUPE[groupe];
   const diapos = tournoisDb
-    .listerTousTournois()
+    .listerTournoisParPhase(phase.id)
+    .filter((tournoi) => tournoi.categorie_type === typeGroupe)
     .filter(categorieAAfficher)
     .flatMap((tournoi) =>
       determinerEtape(tournoi) === 'tableau' ? construireDiaposTableau(tournoi) : construireDiaposPoules(tournoi)
     );
 
-  res.render('affichage/salle', { diapos });
+  res.render('affichage/salle', { diapos, aucunTournoiActif: false });
 });
 
 module.exports = router;
