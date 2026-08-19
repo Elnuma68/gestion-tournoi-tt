@@ -18,6 +18,15 @@
   // temps.
   setTimeout(function () { window.location.reload(); }, DELAI_RAFRAICHISSEMENT);
 
+  // Repere de fraicheur : rassure que l'ecran est bien vivant (pas fige/
+  // plante) plutot que d'esperer que le rechargement periodique se voie tout
+  // seul — avant tout le reste aussi, meme sans diapositive a montrer.
+  var actualise = document.getElementById('es-actualise');
+  if (actualise) {
+    var maintenant = new Date();
+    actualise.textContent = 'Actualisé à ' + String(maintenant.getHours()).padStart(2, '0') + ':' + String(maintenant.getMinutes()).padStart(2, '0');
+  }
+
   var DUREE_PAR_DEFAUT = 12000;
   // Cle de persistance de la position dans la rotation (cf. afficher) —
   // sessionStorage plutot que rien du tout : sans ca, CHAQUE rechargement

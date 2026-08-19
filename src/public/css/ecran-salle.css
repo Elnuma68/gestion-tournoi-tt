@@ -66,6 +66,7 @@ body {
   letter-spacing: 0.04em;
 }
 .es-droite { display: flex; align-items: center; gap: 1.4rem; }
+.es-actualise { font: 500 0.85rem/1 var(--police-corps); color: var(--texte-att); font-variant-numeric: tabular-nums; }
 .es-en-direct {
   display: flex;
   align-items: center;
