@@ -22,8 +22,10 @@ const tournoisDb = require('../db/requetes/tournois');
 const poulesDb = require('../db/requetes/poules');
 const presencesDb = require('../db/requetes/presences');
 const affectationsTableDb = require('../db/requetes/affectationsTable');
+const tableauxDb = require('../db/requetes/tableaux');
 const matchsTableauDb = require('../db/requetes/matchsTableau');
 const classementPouleService = require('../services/classementPouleService');
+const { construireTours } = require('../services/arbreTableauService');
 const { nomTour } = require('../services/pdfService');
 
 // Une catégorie est à montrer dès qu'elle a quitté l'étape de préparation —
@@ -89,13 +91,70 @@ function construireDiaposPoules(tournoi) {
   }));
 }
 
+// Taille (nombre de matchs) du tour le plus avance encore en jeu, a partir de
+// laquelle l'arbre complet redevient assez petit pour tenir sur l'ecran —
+// 4 = quarts de finale (donc arbre limite a quarts + demies + finale, jamais
+// les tours anterieurs deja largement joues/exempts, cf. groupementRondes).
+const SEUIL_TAILLE_ARBRE = 4;
+
+// Plus petit tour (le plus avance) ayant encore au moins un match non
+// tranche — determine si le tableau est "assez petit" pour basculer vers
+// l'arbre. Ignore le tour 0 (avant-tour) : par construction, s'il reste
+// encore des avant-tours non joues, le tour 1 (donc un tour plus grand) en
+// aura forcement aussi, qui l'emportera dans le Math.min.
+function tailleTourActif(matchs, taille) {
+  const toursNonTranches = matchs.filter((m) => m.tour >= 1 && !m.vainqueur_id).map((m) => m.tour);
+  if (!toursNonTranches.length) return null;
+  return taille / 2 ** Math.min(...toursNonTranches);
+}
+
+// Regroupe les tours en paires de matchs adjacentes (position 1&2 -> tour
+// suivant position 1, etc.), pour le dessin de l'arbre en colonnes reliees
+// (cf. .es-groupe-paire, CSS). Se limite aux tours <= SEUIL_TAILLE_ARBRE
+// matchs : jamais tout l'historique du tableau, seulement sa fin (quarts/
+// demies/finale), sans quoi l'arbre deborderait largement d'un ecran de 24
+// pouces des que le tableau de depart est grand.
+function groupementRondes(tours, taille, nbTours) {
+  return tours
+    .filter((t) => t.numero >= 1 && taille / 2 ** t.numero <= SEUIL_TAILLE_ARBRE)
+    .map((t) => {
+      const matchsTries = [...t.matchs].sort((a, b) => a.position_dans_tour - b.position_dans_tour);
+      const groupes = [];
+      for (let i = 0; i < matchsTries.length; i += 2) groupes.push(matchsTries.slice(i, i + 2));
+      return { libelle: nomTour(t.numero, nbTours), groupes };
+    });
+}
+
+// Une diapositive par bracket (Haut/Bas) REELLEMENT actif — soit l'arbre
+// complet (fin de tableau, cf. ci-dessus), soit a defaut la liste des matchs
+// en cours sur une table (cf. tache precedente). Un bracket sans rien a
+// montrer (pas encore commence, ou entierement termine) ne produit aucune
+// diapositive plutot que d'en afficher une vide.
+function construireDiapoBracket(tournoi, type, matchsEnCoursTous, matchsEnAttenteTous) {
+  const tableau = tableauxDb.obtenirTableau(tournoi.id, type);
+  if (!tableau) return null;
+  const libelle = type === 'haut' ? 'Tableau Haut' : 'Tableau Bas';
+  const nbTours = Math.log2(tableau.taille);
+
+  const { tours } = construireTours(tableau);
+  const matchsDuBracket = tours.flatMap((t) => t.matchs || []);
+  const taillePetite = tailleTourActif(matchsDuBracket, tableau.taille);
+
+  if (taillePetite !== null && taillePetite <= SEUIL_TAILLE_ARBRE) {
+    return { type: 'tableau-arbre', tournoi, libelle, rondes: groupementRondes(tours, tableau.taille, nbTours), duree: 14000 };
+  }
+
+  const matchsEnCours = matchsEnCoursTous
+    .filter((m) => m.type_bracket === type)
+    .map((m) => ({ ...m, tourLabel: nomTour(m.tour, Math.log2(m.taille)) }));
+  const nbEnAttente = matchsEnAttenteTous.filter((m) => m.type_bracket === type).length;
+  if (!matchsEnCours.length && !nbEnAttente) return null;
+  return { type: 'tableau-liste', tournoi, bracket: { libelle, matchsEnCours, nbEnAttente }, duree: 10000 };
+}
+
 // Un tableau final peut avoir Haut ET Bas actifs simultanement : chacun
 // devient sa propre diapositive (independante), plutot que de tout melanger
-// dans une seule liste sans distinction. Se limite pour l'instant aux matchs
-// REELLEMENT en train de se jouer sur une table — jamais plus que le nombre
-// de tables physiques du tournoi, quelle que soit la taille du tableau (cf.
-// discussion). La bascule vers l'arbre complet quand le tableau redevient
-// petit (quarts/demies) arrive dans une tache suivante.
+// dans une seule liste sans distinction.
 function construireDiaposTableau(tournoi) {
   const matchsEnCoursTous = matchsTableauDb
     .listerMatchsAvecTableParPhase(tournoi.phase_id)
@@ -104,20 +163,14 @@ function construireDiaposTableau(tournoi) {
     .listerMatchsPretsSansTableParPhase(tournoi.phase_id)
     .filter((m) => m.tournoi_id === tournoi.id);
 
-  const brackets = ['haut', 'bas']
-    .map((type) => {
-      const matchsEnCours = matchsEnCoursTous
-        .filter((m) => m.type_bracket === type)
-        .map((m) => ({ ...m, tourLabel: nomTour(m.tour, Math.log2(m.taille)) }));
-      const nbEnAttente = matchsEnAttenteTous.filter((m) => m.type_bracket === type).length;
-      return { type, libelle: type === 'haut' ? 'Tableau Haut' : 'Tableau Bas', matchsEnCours, nbEnAttente };
-    })
-    .filter((bracket) => bracket.matchsEnCours.length || bracket.nbEnAttente);
+  const diapos = ['haut', 'bas']
+    .map((type) => construireDiapoBracket(tournoi, type, matchsEnCoursTous, matchsEnAttenteTous))
+    .filter(Boolean);
 
-  if (!brackets.length) {
+  if (!diapos.length) {
     return [{ type: 'attente', tournoi, message: 'Tableau final en cours — aucun match en attente pour le moment.', duree: 8000 }];
   }
-  return brackets.map((bracket) => ({ type: 'tableau-liste', tournoi, bracket, duree: 10000 }));
+  return diapos;
 }
 
 router.get('/', (req, res) => {

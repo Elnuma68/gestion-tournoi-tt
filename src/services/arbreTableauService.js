@@ -1,0 +1,40 @@
+// ============================================================================
+// Service - Construction de l'arborescence affichable d'un tableau final
+// (Haut ou Bas), à partir des matchs bruts en base.
+//
+// Extrait de routes/tableaux.js (où cette logique vivait à l'origine) pour
+// être réutilisée telle quelle par l'écran salle (cf. routes/affichageSalle.js,
+// qui rebascule vers l'arbre complet une fois le tableau redevenu petit) —
+// une seule source de vérité pour "comment un tableau se présente en tours",
+// que la vue qui en résulte soit interactive (arbre_tableau.ejs, pour
+// l'arbitre) ou en lecture seule (écran salle).
+// ============================================================================
+
+const tableauxDb = require('../db/requetes/tableaux');
+const matchsTableauDb = require('../db/requetes/matchsTableau');
+
+// Aligne chaque avant-tour EN FACE du match du 1er tour qu'il alimente (par
+// slot_cible), avec un "trou" (null) pour les 1ers tours sans avant-tour —
+// sinon les deux colonnes sont juste centrees chacune de leur cote et rien
+// n'indique visuellement qui alimente qui.
+function alignerAvantToursSurTour1(avantTours, tour1) {
+  return tour1.map((m) => avantTours.find((at) => at.slot_cible === m.slot_a || at.slot_cible === m.slot_b) || null);
+}
+
+function construireTours(tableau) {
+  const positions = tableauxDb.listerPositions(tableau.id);
+  const matchs = matchsTableauDb.listerMatchs(tableau.id);
+  const nbTours = Math.log2(tableau.taille);
+  const tours = [];
+  const avantTours = matchs.filter((m) => m.tour === 0);
+  const tour1 = matchs.filter((m) => m.tour === 1);
+  if (avantTours.length) tours.push({ numero: 0, matchsAlignes: alignerAvantToursSurTour1(avantTours, tour1) });
+  for (let tour = 1; tour <= nbTours; tour += 1) {
+    tours.push({ numero: tour, matchs: matchs.filter((m) => m.tour === tour) });
+  }
+  return { tableau, positions, tours };
+}
+
+module.exports = {
+  construireTours,
+};

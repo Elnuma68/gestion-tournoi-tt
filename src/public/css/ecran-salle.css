@@ -210,6 +210,36 @@ body {
 .es-ligne-match-droite { display: flex; align-items: center; gap: 0.7rem; flex-shrink: 0; }
 .es-resume-attente { margin-top: 0.9rem; text-align: center; font: 500 0.9rem/1 var(--police-corps); color: var(--texte-att); }
 
+/* --- Diapo "tableau-arbre" : arbre complet, uniquement une fois le tableau
+   redevenu assez petit (quarts de finale ou moins, cf.
+   routes/affichageSalle.js groupementRondes) — jamais tout l'historique du
+   tableau, sans quoi ça deborderait largement d'un ecran de 24 pouces. ----- */
+.es-bracket { flex: 1; display: flex; align-items: stretch; gap: 2.6rem; padding: 0.5rem 0.5rem 1rem; }
+.es-ronde { flex: 1; display: flex; flex-direction: column; justify-content: space-around; min-width: 0; }
+.es-ronde-etiquette { font: 700 0.8rem/1 var(--police-corps); text-transform: uppercase; letter-spacing: 0.08em; color: var(--texte-att); text-align: center; margin-bottom: 1rem; }
+.es-groupe-paire { position: relative; display: flex; flex-direction: column; justify-content: space-around; gap: 1.2rem; flex: 1; }
+.es-ronde:not(:last-child) .es-groupe-paire::after {
+  content: "";
+  position: absolute;
+  right: -1.3rem;
+  top: 25%;
+  bottom: 25%;
+  width: 1.3rem;
+  border: 2px solid var(--ligne);
+  border-left: none;
+  border-radius: 0 10px 10px 0;
+}
+.es-match { background: var(--panneau); border: 1px solid var(--ligne); border-radius: 0.65rem; padding: 0.55rem 0.8rem; display: flex; flex-direction: column; gap: 0.3rem; }
+.es-match.vide { border-style: dashed; align-items: center; justify-content: center; min-height: 3.2rem; }
+.es-match.live { border-color: var(--accent); background: linear-gradient(90deg, var(--accent-doux), var(--panneau) 55%); box-shadow: 0 0 0 1px rgba(255, 122, 41, 0.25); }
+.es-ligne-joueur { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; font: 500 0.95rem/1.25 var(--police-corps); color: var(--texte-att); }
+.es-ligne-joueur.vainqueur { font-weight: 700; color: var(--texte); }
+.es-score { font: 700 0.98rem/1 var(--police-affiche); font-variant-numeric: tabular-nums; color: var(--texte-att); }
+.es-ligne-joueur.vainqueur .es-score { color: var(--succes); }
+.es-match-meta { display: flex; align-items: center; gap: 0.4rem; font: 600 0.68rem/1 var(--police-corps); text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent); margin-top: 0.15rem; }
+.es-point-live { width: 0.42rem; height: 0.42rem; border-radius: 50%; background: var(--accent); animation: es-pulser 1.6s ease-in-out infinite; }
+.es-vide-texte { font: 500 0.85rem/1 var(--police-corps); color: var(--texte-att); font-style: italic; margin: 0; }
+
 /* ------------------------------- Pied de scene ----------------------------- */
 .es-pied { flex-shrink: 0; padding: 0 2.2rem 1.4rem; display: flex; align-items: center; gap: 1.2rem; }
 .es-barre-progression { flex: 1; height: 0.28rem; background: var(--panneau-2); border-radius: 999px; overflow: hidden; }
@@ -222,7 +252,7 @@ body {
 .es-pastille.actif { background: var(--accent); transform: scale(1.3); }
 
 @media (prefers-reduced-motion: reduce) {
-  .es-diapo, .es-en-direct .point, .es-barre-progression-remplissage.court, .es-pastille {
+  .es-diapo, .es-en-direct .point, .es-point-live, .es-barre-progression-remplissage.court, .es-pastille {
     animation: none !important;
     transition: none !important;
   }

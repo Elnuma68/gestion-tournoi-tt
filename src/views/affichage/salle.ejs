@@ -71,6 +71,42 @@
               <% }) %>
             </div>
 
+          <% } else if (d.type === 'tableau-arbre') { %>
+            <div class="es-carte-tete">
+              <h1 class="es-titre"><%= d.tournoi.categorie_nom %></h1>
+              <span class="es-pilule accent"><%= d.libelle %></span>
+            </div>
+            <div class="es-bracket">
+              <% d.rondes.forEach(function(ronde) { %>
+                <div class="es-ronde">
+                  <p class="es-ronde-etiquette"><%= ronde.libelle %></p>
+                  <% ronde.groupes.forEach(function(groupe) { %>
+                    <div class="es-groupe-paire">
+                      <% groupe.forEach(function(m) { %>
+                        <% if (!m.joueur1_id && !m.joueur2_id) { %>
+                          <div class="es-match vide"><p class="es-vide-texte">À venir</p></div>
+                        <% } else { %>
+                          <div class="es-match <%= (!m.vainqueur_id && m.numero_table) ? 'live' : '' %>">
+                            <div class="es-ligne-joueur <%= m.vainqueur_id && m.vainqueur_id === m.joueur1_id ? 'vainqueur' : '' %>">
+                              <span><%= m.joueur1_id ? (m.joueur1_nom + ' ' + m.joueur1_prenom) : '—' %></span>
+                              <% if (m.score1 !== null) { %><span class="es-score"><%= m.score1 %></span><% } %>
+                            </div>
+                            <div class="es-ligne-joueur <%= m.vainqueur_id && m.vainqueur_id === m.joueur2_id ? 'vainqueur' : '' %>">
+                              <span><%= m.joueur2_id ? (m.joueur2_nom + ' ' + m.joueur2_prenom) : '—' %></span>
+                              <% if (m.score2 !== null) { %><span class="es-score"><%= m.score2 %></span><% } %>
+                            </div>
+                            <% if (!m.vainqueur_id && m.numero_table) { %>
+                              <div class="es-match-meta"><span class="es-point-live"></span>Table <%= m.numero_table %></div>
+                            <% } %>
+                          </div>
+                        <% } %>
+                      <% }) %>
+                    </div>
+                  <% }) %>
+                </div>
+              <% }) %>
+            </div>
+
           <% } else if (d.type === 'tableau-liste') { %>
             <div class="es-carte-tete">
               <h1 class="es-titre"><%= d.tournoi.categorie_nom %></h1>
