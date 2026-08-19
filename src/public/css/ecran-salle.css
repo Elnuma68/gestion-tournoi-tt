@@ -1,0 +1,172 @@
+/* ============================================================================
+   Écran salle — affichage public plein écran (TV/vidéoprojecteur, ~24").
+   Feuille de style DÉDIÉE, séparée de style.css : cette page n'a pas la même
+   vocation (lue de loin, sans souris, un seul thème voulu) qu'une page de
+   travail de l'arbitre — inutile de faire cohabiter les deux systèmes visuels
+   dans une seule feuille.
+
+   Un seul thème sombre, volontairement, façon tableau d'affichage de
+   compétition — pas d'adaptation au thème clair/système : c'est un boîtier
+   physique unique, pas une page consultée sur des appareils variés.
+
+   Polices 100% locales (aucune dépendance réseau, cf. contrainte de
+   l'application) : Bahnschrift (condensée, livrée avec Windows 10/11) pour les
+   titres façon panneau d'affichage, Segoe UI (police système Windows) pour le
+   texte courant.
+============================================================================ */
+
+:root {
+  --fond: #0a0f1c;
+  --panneau: #121b2e;
+  --panneau-2: #17233a;
+  --ligne: #24334e;
+  --texte: #f2f5fb;
+  --texte-att: #92a0b8;
+  --accent: #ff7a29;
+  --accent-doux: rgba(255, 122, 41, 0.14);
+  --accent2: #35c7c2;
+  --accent2-doux: rgba(53, 199, 194, 0.14);
+  --succes: #37d189;
+  --succes-doux: rgba(55, 209, 137, 0.14);
+  --alerte: #ffc24b;
+  --alerte-doux: rgba(255, 194, 75, 0.14);
+  --police-affiche: "Bahnschrift", "Arial Narrow", sans-serif;
+  --police-corps: "Segoe UI", system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--fond);
+  color: var(--texte);
+  font-family: var(--police-corps);
+  overflow: hidden;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background-image: radial-gradient(ellipse 90% 60% at 50% -10%, rgba(255, 122, 41, 0.08), transparent 60%);
+}
+
+/* ---------------------------- Bandeau superieur --------------------------- */
+.es-entete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1.1rem 2rem;
+  border-bottom: 1px solid var(--ligne);
+  flex-shrink: 0;
+}
+.es-entete .nom {
+  font: 700 1.3rem/1 var(--police-affiche);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.es-droite { display: flex; align-items: center; gap: 1.4rem; }
+.es-en-direct {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font: 700 0.75rem/1 var(--police-corps);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.es-en-direct .point {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: es-pulser 1.6s ease-in-out infinite;
+}
+.es-horloge {
+  font: 600 1.3rem/1 var(--police-affiche);
+  font-variant-numeric: tabular-nums;
+  min-width: 5ch;
+  text-align: right;
+}
+@keyframes es-pulser {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.35; transform: scale(0.72); }
+}
+
+/* ------------------------------- Zone scene -------------------------------- */
+.es-scene { position: relative; flex: 1; min-height: 0; padding: 2rem 2.2rem 1.2rem; display: flex; flex-direction: column; }
+
+.es-diapo {
+  position: absolute;
+  inset: 2rem 2.2rem 1.2rem;
+  display: flex;
+  flex-direction: column;
+  opacity: 0;
+  transform: translateY(14px);
+  pointer-events: none;
+  transition: opacity 0.5s ease, transform 0.5s ease;
+}
+.es-diapo.actif { opacity: 1; transform: translateY(0); pointer-events: auto; position: relative; inset: auto; }
+
+.es-vide {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: 600 1.6rem/1.4 var(--police-corps);
+  color: var(--texte-att);
+  text-align: center;
+}
+
+/* --- Carte "étape" par catégorie (gabarit générique — le détail poules et
+   tableau, plus riche, vient remplacer le corps de cette carte dans les
+   tâches suivantes) ----------------------------------------------------- */
+.es-carte-etape { flex: 1; display: flex; flex-direction: column; }
+.es-carte-tete { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 0.4rem; }
+.es-titre {
+  font: 700 2.6rem/1 var(--police-affiche);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  text-wrap: balance;
+}
+.es-pilule {
+  font: 700 0.82rem/1 var(--police-corps);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 0.45rem 0.85rem;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+.es-pilule.alerte { color: var(--alerte); background: var(--alerte-doux); border-color: rgba(255, 194, 75, 0.35); }
+.es-pilule.accent { color: var(--accent); background: var(--accent-doux); border-color: rgba(255, 122, 41, 0.4); }
+.es-sous-titre { font: 500 1.05rem/1.3 var(--police-corps); color: var(--texte-att); margin: 0 0 1.6rem; }
+
+.es-stats { display: flex; gap: 1.2rem; flex-wrap: wrap; }
+.es-stat {
+  background: var(--panneau);
+  border: 1px solid var(--ligne);
+  border-radius: 0.9rem;
+  padding: 1.3rem 1.8rem;
+  min-width: 12rem;
+}
+.es-stat .valeur { font: 700 3rem/1 var(--police-affiche); font-variant-numeric: tabular-nums; color: var(--texte); }
+.es-stat .libelle { font: 600 0.85rem/1.3 var(--police-corps); color: var(--texte-att); text-transform: uppercase; letter-spacing: 0.04em; margin-top: 0.3rem; }
+
+/* ------------------------------- Pied de scene ----------------------------- */
+.es-pied { flex-shrink: 0; padding: 0 2.2rem 1.4rem; display: flex; align-items: center; gap: 1.2rem; }
+.es-barre-progression { flex: 1; height: 0.28rem; background: var(--panneau-2); border-radius: 999px; overflow: hidden; }
+.es-barre-progression-remplissage { height: 100%; width: 0%; background: var(--accent); border-radius: 999px; }
+.es-barre-progression-remplissage.court { animation: es-remplir var(--es-duree-diapo, 12s) linear forwards; }
+@keyframes es-remplir { from { width: 0%; } to { width: 100%; } }
+
+.es-pastilles { display: flex; gap: 0.5rem; }
+.es-pastille { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--ligne); transition: background 0.3s ease, transform 0.3s ease; }
+.es-pastille.actif { background: var(--accent); transform: scale(1.3); }
+
+@media (prefers-reduced-motion: reduce) {
+  .es-diapo, .es-en-direct .point, .es-barre-progression-remplissage.court, .es-pastille {
+    animation: none !important;
+    transition: none !important;
+  }
+}

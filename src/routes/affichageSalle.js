@@ -8,11 +8,11 @@
 // pour son propre travail — il balaie donc TOUTES les catégories de TOUTES
 // les compétitions/tours, indépendamment de ce que l'arbitre regarde.
 //
-// Étape 1/plusieurs de cette fonctionnalité (cf. discussion) : uniquement la
-// logique de sélection des catégories à montrer, vérifiée via une vue brute
-// (tableau technique). Le gabarit visuel définitif plein écran/thème sombre/
-// rotation viendra remplacer la vue actuelle dans une tâche suivante, sans
-// changer cette logique de sélection.
+// Le contenu de chaque diapositive reste volontairement générique pour
+// l'instant (nom de catégorie, étape, quelques compteurs) : le détail complet
+// par poule (cf. bloc_poule.ejs) et par match de tableau viendra remplacer le
+// corps de la carte dans des tâches suivantes, sans changer cette logique de
+// sélection ni le gabarit de rotation.
 // ============================================================================
 
 const express = require('express');
@@ -46,23 +46,17 @@ function determinerEtape(tournoi) {
 }
 
 router.get('/', (req, res) => {
-  const tousLesTournois = tournoisDb.listerTousTournois();
-  const categories = tousLesTournois.filter(categorieAAfficher).map((tournoi) => ({
-    tournoi,
-    etape: determinerEtape(tournoi),
-    nbJoueursPresents: presencesDb.listerJoueursPresents(tournoi.id, tournoi.competition_id, tournoi.categorie_id).length,
-    nbPoules: poulesDb.listerPoulesAvecJoueursEtPresence(tournoi.id).length,
-  }));
-  // Comptage informatif pour la vue technique uniquement (verifier que le
-  // masquage manuel fonctionne bien) — la liste affichee reste "categories".
-  const nbMasquees = tousLesTournois.filter((t) => t.statut !== 'preparation' && t.masque_ecran_salle).length;
+  const categories = tournoisDb
+    .listerTousTournois()
+    .filter(categorieAAfficher)
+    .map((tournoi) => ({
+      tournoi,
+      etape: determinerEtape(tournoi),
+      nbJoueursPresents: presencesDb.listerJoueursPresents(tournoi.id, tournoi.competition_id, tournoi.categorie_id).length,
+      nbPoules: poulesDb.listerPoulesAvecJoueursEtPresence(tournoi.id).length,
+    }));
 
-  res.render('affichage/salle', {
-    titre: 'Écran salle',
-    cheminActuel: '/affichage',
-    categories,
-    nbMasquees,
-  });
+  res.render('affichage/salle', { categories });
 });
 
 module.exports = router;
