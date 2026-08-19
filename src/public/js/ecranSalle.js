@@ -1,10 +1,31 @@
-// Rotation automatique des diapositives de l'écran salle (cf.
-// views/affichage/salle.ejs). Chaque diapo peut fixer sa propre duree via
-// data-duree (ms) — une diapo avec plus a lire (ex. une page de poules
-// detaillee, ajoutee dans une tache suivante) en aura besoin de plus qu'une
-// carte de synthese. Sans data-duree, DUREE_PAR_DEFAUT s'applique.
+// Rotation automatique + rafraîchissement des diapositives de l'écran salle
+// (cf. views/affichage/salle.ejs). Chaque diapo peut fixer sa propre duree
+// via data-duree (ms) — une diapo avec plus a lire (ex. une page de poules
+// detaillee) en aura besoin de plus qu'une liste de matchs. Sans data-duree,
+// DUREE_PAR_DEFAUT s'applique.
 (function () {
+  // Rafraichissement : recharge la page entiere pour repartir des donnees a
+  // jour (nouveaux scores saisis par l'arbitre, poule validee, etc.) — pas de
+  // requete "en douceur" cible (ex. htmx en arriere-plan) : inutile ici, le
+  // delai tolere est large (1 a 2 minutes, cf. discussion), un rechargement
+  // complet a cette frequence est largement assez discret sur un ecran de
+  // salle regarde de loin.
+  var DELAI_RAFRAICHISSEMENT = 90000;
+  // Programme AVANT tout le reste (meme si la page n'a actuellement aucune
+  // diapositive, cf. ci-dessous) : sinon un ecran affichant "Aucune categorie
+  // en cours" au demarrage du tournoi resterait bloque sur ce message pour
+  // toujours, sans jamais revenir verifier si une categorie a demarre entre
+  // temps.
+  setTimeout(function () { window.location.reload(); }, DELAI_RAFRAICHISSEMENT);
+
   var DUREE_PAR_DEFAUT = 12000;
+  // Cle de persistance de la position dans la rotation (cf. afficher) —
+  // sessionStorage plutot que rien du tout : sans ca, CHAQUE rechargement
+  // periodique ci-dessus repartirait de la toute premiere diapositive,
+  // desavantageant systematiquement les categories/pages tardives dans la
+  // rotation (jamais atteintes avant le rechargement suivant).
+  var CLE_INDEX = 'ecranSalleIndex';
+
   var diapos = Array.prototype.slice.call(document.querySelectorAll('.es-diapo'));
   var pastillesConteneur = document.getElementById('es-pastilles');
   var remplissage = document.getElementById('es-remplissage');
@@ -29,13 +50,16 @@
     remplissage.style.setProperty('--es-duree-diapo', duree + 'ms');
     remplissage.classList.add('court');
     indexActif = index;
+    sessionStorage.setItem(CLE_INDEX, String(index));
     clearTimeout(minuteur);
     if (diapos.length > 1) {
       minuteur = setTimeout(function () { afficher((indexActif + 1) % diapos.length); }, duree);
     }
   }
 
-  afficher(0);
+  var indexDepart = Number(sessionStorage.getItem(CLE_INDEX)) || 0;
+  if (!(indexDepart >= 0 && indexDepart < diapos.length)) indexDepart = 0;
+  afficher(indexDepart);
 
   var horloge = document.getElementById('es-horloge');
   if (horloge) {
