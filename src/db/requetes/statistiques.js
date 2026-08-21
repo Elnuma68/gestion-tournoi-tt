@@ -12,12 +12,23 @@ function compterClubs() {
   return db.prepare('SELECT COUNT(*) AS total FROM clubs').get().total;
 }
 
-function compterSaisons() {
-  return db.prepare('SELECT COUNT(*) AS total FROM saisons').get().total;
-}
-
-function compterCompetitions() {
-  return db.prepare('SELECT COUNT(*) AS total FROM competitions').get().total;
+// Moyenne d'inscrits par catégorie REELLEMENT utilisee (competition x
+// categorie ayant au moins une inscription) — pour le tableau de bord.
+// Une categorie sans aucune inscription n'entre pas dans la moyenne : sinon,
+// en debut de saison quand seules quelques categories sont deja inscrites,
+// la moyenne serait ecrasee par toutes les categories encore vides plutot
+// que de refleter le remplissage reel de celles qui le sont.
+function moyenneJoueursParCategorie() {
+  const lignes = db
+    .prepare(
+      `SELECT COUNT(*) AS total
+       FROM inscriptions
+       GROUP BY competition_id, categorie_id`
+    )
+    .all();
+  if (!lignes.length) return 0;
+  const total = lignes.reduce((somme, l) => somme + l.total, 0);
+  return Math.round(total / lignes.length);
 }
 
 // Inscrits + presents par tournoi (phase x categorie) d'une competition, en
@@ -76,8 +87,7 @@ function compterJoueursParSexe() {
 module.exports = {
   compterJoueurs,
   compterClubs,
-  compterSaisons,
-  compterCompetitions,
+  moyenneJoueursParCategorie,
   statsInscriptionsParTournoi,
   compterJoueursParClub,
   compterJoueursParSexe,

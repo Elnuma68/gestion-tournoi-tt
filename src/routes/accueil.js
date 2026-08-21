@@ -31,8 +31,7 @@ router.get('/', (req, res) => {
   const kpis = {
     joueurs: statsDb.compterJoueurs(),
     clubs: statsDb.compterClubs(),
-    saisons: statsDb.compterSaisons(),
-    competitions: statsDb.compterCompetitions(),
+    moyenneParCategorie: statsDb.moyenneJoueursParCategorie(),
   };
 
   // Compétition de référence pour le détail des inscriptions : celle du tour
