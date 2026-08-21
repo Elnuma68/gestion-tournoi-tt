@@ -129,7 +129,7 @@ router.post('/competitions', (req, res) => {
 
 router.post('/competitions/:id/supprimer', (req, res) => {
   competitionsDb.supprimerCompetition(req.params.id);
-  res.redirect('/parametrage');
+  res.redirect('/parametrage#competitions');
 });
 
 // Détail d'une compétition : gestion des phases et des tournois (phase x catégorie)

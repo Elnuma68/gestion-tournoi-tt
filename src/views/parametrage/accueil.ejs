@@ -144,9 +144,10 @@
   </div>
 </details>
 
-<div class="carte">
-  <div class="barre-actions">
-    <h2 style="margin:0">Compétitions</h2>
+<details class="carte" id="competitions">
+  <summary><span class="resume-titre">Compétitions</span> <span class="badge neutre"><%= competitions.length %></span></summary>
+  <div class="barre-actions" style="margin-top:0.85rem">
+    <p style="margin:0">Une compétition manuelle sert aux cas particuliers non couverts par une saison standard.</p>
     <a class="bouton" href="/parametrage/competitions/nouvelle">+ Nouvelle compétition manuelle</a>
   </div>
   <% if (!competitions.length) { %>
@@ -161,7 +162,7 @@
             <td><%= c.saison_libelle || '—' %></td>
             <td>
               <form method="post" action="/parametrage/competitions/<%= c.id %>/supprimer"
-                    hx-post="/parametrage/competitions/<%= c.id %>/supprimer" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML" hx-push-url="true"
+                    hx-post="/parametrage/competitions/<%= c.id %>/supprimer" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML show:#competitions:top" hx-push-url="true"
                     style="display:inline"
                     hx-confirm="Supprimer cette compétition et toutes ses phases/tournois ?">
                 <button class="bouton petit danger" type="submit">Supprimer</button>
@@ -172,11 +173,11 @@
       </tbody>
     </table>
   <% } %>
-</div>
+</details>
 
-<div class="carte" id="categories">
-  <h2>Catégories</h2>
-  <p>Les 8 catégories du club sont unisexes et calculées automatiquement pour chaque joueur (classement pour les adultes, année de naissance pour les jeunes) — elles ne sont normalement pas à modifier, sauf ajustement des bornes.</p>
+<details class="carte" id="categories">
+  <summary><span class="resume-titre">Catégories</span> <span class="badge neutre"><%= categories.length %></span></summary>
+  <p class="sous-titre" style="margin-top:0.85rem">Les 8 catégories du club sont unisexes et calculées automatiquement pour chaque joueur (classement pour les adultes, année de naissance pour les jeunes) — elles ne sont normalement pas à modifier, sauf ajustement des bornes.</p>
   <div style="overflow-x:auto">
   <table>
     <thead>
@@ -227,7 +228,7 @@
     </tbody>
   </table>
   </div>
-</div>
+</details>
 
 <script src="/js/detailsHash.js" defer></script>
 <%- include('../partials/pied') %>
