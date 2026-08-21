@@ -12,10 +12,16 @@ const clubsTraitementDb = require('../db/requetes/clubsTraitement');
 const engagementsClubsDb = require('../db/requetes/engagementsClubs');
 const engagementsClubsService = require('../services/engagementsClubsService');
 
+const GROUPES_VALIDES = ['adultes', 'jeunes'];
+
 router.get('/', (req, res) => {
   const phase = res.locals.phaseActif;
 
-  const engagementsParClub = phase ? new Map(engagementsClubsDb.listerEngagementsParPhase(phase.id).map((e) => [e.club_id, e])) : null;
+  // Un club avec des adultes ET des jeunes depose 2 fichiers distincts pour
+  // le meme tour — cle par "clubId-groupe", pas juste clubId.
+  const engagementsParClubEtGroupe = phase
+    ? new Map(engagementsClubsDb.listerEngagementsParPhase(phase.id).map((e) => [`${e.club_id}-${e.groupe}`, e]))
+    : null;
   const traitementsParClub = phase
     ? new Map(clubsTraitementDb.listerTraitementsParCompetition(phase.competition_id).map((t) => [t.club_id, Boolean(t.traite)]))
     : null;
@@ -23,7 +29,8 @@ router.get('/', (req, res) => {
   const clubs = clubsDb.listerClubs().map((c) => ({
     ...c,
     nbJoueurs: clubsDb.compterJoueursDuClub(c.id),
-    engagement: engagementsParClub ? engagementsParClub.get(c.id) || null : null,
+    engagementAdultes: engagementsParClubEtGroupe ? engagementsParClubEtGroupe.get(`${c.id}-adultes`) || null : null,
+    engagementJeunes: engagementsParClubEtGroupe ? engagementsParClubEtGroupe.get(`${c.id}-jeunes`) || null : null,
     traite: traitementsParClub ? traitementsParClub.get(c.id) || false : false,
   }));
 
@@ -58,20 +65,24 @@ router.post('/:id/traite', (req, res) => {
 // fusionnée directement dans /clubs. ------------------------------------------
 router.get('/engagements', (req, res) => res.redirect('/clubs'));
 
-// --- Documents d'engagement déposés par club, pour le tour actif ------------
-router.post('/:clubId/engagements', (req, res) => {
+// --- Documents d'engagement déposés par club, par tour ET par groupe --------
+// (adultes/jeunes) : un club avec les deux dépose 2 fichiers distincts pour
+// le même tour, cf. discussion.
+router.post('/:clubId/engagements/:groupe', (req, res) => {
   const phase = res.locals.phaseActif;
-  if (!phase) return res.redirect('/clubs');
+  const groupe = req.params.groupe;
+  if (!phase || !GROUPES_VALIDES.includes(groupe)) return res.redirect('/clubs');
 
   engagementsClubsService.uploadEngagement.single('fichier')(req, res, (erreur) => {
     if (erreur || !req.file) return res.redirect('/clubs');
 
-    const existant = engagementsClubsDb.obtenirEngagement(req.params.clubId, phase.id);
+    const existant = engagementsClubsDb.obtenirEngagement(req.params.clubId, phase.id, groupe);
     if (existant) engagementsClubsService.supprimerFichierEngagement(req.params.clubId, existant.nom_fichier_stocke);
 
     engagementsClubsDb.enregistrerEngagement({
       clubId: Number(req.params.clubId),
       phaseId: phase.id,
+      groupe,
       nomFichierOriginal: req.file.originalname,
       nomFichierStocke: req.file.filename,
       typeMime: req.file.mimetype,
@@ -81,17 +92,17 @@ router.post('/:clubId/engagements', (req, res) => {
   });
 });
 
-router.get('/engagements/:clubId/:phaseId/telecharger', (req, res) => {
-  const engagement = engagementsClubsDb.obtenirEngagement(req.params.clubId, req.params.phaseId);
+router.get('/engagements/:clubId/:phaseId/:groupe/telecharger', (req, res) => {
+  const engagement = engagementsClubsDb.obtenirEngagement(req.params.clubId, req.params.phaseId, req.params.groupe);
   if (!engagement) return res.render('erreur', { message: 'Document introuvable.', cheminActuel: req.path });
   res.download(engagementsClubsService.cheminComplet(req.params.clubId, engagement.nom_fichier_stocke), engagement.nom_fichier_original);
 });
 
-router.post('/engagements/:clubId/:phaseId/supprimer', (req, res) => {
-  const engagement = engagementsClubsDb.obtenirEngagement(req.params.clubId, req.params.phaseId);
+router.post('/engagements/:clubId/:phaseId/:groupe/supprimer', (req, res) => {
+  const engagement = engagementsClubsDb.obtenirEngagement(req.params.clubId, req.params.phaseId, req.params.groupe);
   if (engagement) {
     engagementsClubsService.supprimerFichierEngagement(req.params.clubId, engagement.nom_fichier_stocke);
-    engagementsClubsDb.supprimerEngagement(req.params.clubId, req.params.phaseId);
+    engagementsClubsDb.supprimerEngagement(req.params.clubId, req.params.phaseId, req.params.groupe);
   }
   res.redirect('/clubs');
 });

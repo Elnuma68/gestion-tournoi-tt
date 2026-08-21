@@ -255,19 +255,22 @@ CREATE TABLE IF NOT EXISTS resultats_points (
 
 -- Document d'engagement (fiche d'inscription papier/PDF envoyee par le club)
 -- depose et centralise, SANS analyse automatique de son contenu — un seul
--- document par club et par tour (redeposer remplace le precedent, pas
--- d'historique). Le fichier lui-meme est stocke sur disque a cote de
--- l'executable (jamais dans la base), cf. engagementsClubsService.
+-- document par club, par tour ET PAR GROUPE (un club avec des adultes ET des
+-- jeunes depose 2 fichiers distincts pour le meme tour, redeposer pour le
+-- meme (club, tour, groupe) remplace le precedent, pas d'historique). Le
+-- fichier lui-meme est stocke sur disque a cote de l'executable (jamais
+-- dans la base), cf. engagementsClubsService.
 CREATE TABLE IF NOT EXISTS engagements_clubs (
   id                     INTEGER PRIMARY KEY AUTOINCREMENT,
   club_id                INTEGER NOT NULL REFERENCES clubs(id) ON DELETE CASCADE,
   phase_id               INTEGER NOT NULL REFERENCES phases(id) ON DELETE CASCADE,
+  groupe                 TEXT NOT NULL,
   nom_fichier_original   TEXT NOT NULL,
   nom_fichier_stocke     TEXT NOT NULL,
   type_mime              TEXT,
   taille_octets          INTEGER,
   date_depot             TEXT NOT NULL DEFAULT (datetime('now')),
-  UNIQUE (club_id, phase_id)
+  UNIQUE (club_id, phase_id, groupe)
 );
 
 -- Index utiles pour les recherches frequentes

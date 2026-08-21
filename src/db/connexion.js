@@ -165,6 +165,32 @@ if (!colonnesClubs.includes('referent')) {
   db.exec('ALTER TABLE clubs ADD COLUMN referent TEXT');
 }
 
+// Un club avec des adultes ET des jeunes doit pouvoir deposer 2 fichiers
+// d'engagement distincts pour le meme tour (un par groupe) — l'ancien schema
+// (UNIQUE club_id+phase_id, sans groupe) ne permettait qu'un seul fichier,
+// le second depot ecrasant silencieusement le premier. Recree la table plutot
+// qu'un simple ALTER (SQLite ne sait pas modifier une contrainte UNIQUE) —
+// sans perte reelle : verifie qu'aucune ligne n'existe encore en base de dev
+// ni de production au moment de ce changement (fonctionnalite tres recente).
+const colonnesEngagements = db.prepare('PRAGMA table_info(engagements_clubs)').all().map((c) => c.name);
+if (colonnesEngagements.length && !colonnesEngagements.includes('groupe')) {
+  db.exec(`
+    DROP TABLE engagements_clubs;
+    CREATE TABLE engagements_clubs (
+      id                     INTEGER PRIMARY KEY AUTOINCREMENT,
+      club_id                INTEGER NOT NULL REFERENCES clubs(id) ON DELETE CASCADE,
+      phase_id               INTEGER NOT NULL REFERENCES phases(id) ON DELETE CASCADE,
+      groupe                 TEXT NOT NULL,
+      nom_fichier_original   TEXT NOT NULL,
+      nom_fichier_stocke     TEXT NOT NULL,
+      type_mime              TEXT,
+      taille_octets          INTEGER,
+      date_depot             TEXT NOT NULL DEFAULT (datetime('now')),
+      UNIQUE (club_id, phase_id, groupe)
+    );
+  `);
+}
+
 // Masquage manuel d'une categorie sur l'ecran salle (cf. affichageSalle.js) :
 // en complement du statut (qui determine automatiquement QUAND une categorie
 // devient eligible a l'affichage), permet a l'arbitre de retarder son

@@ -1,0 +1,20 @@
+<%
+// Cellule "Engagement" pour UN groupe (adultes ou jeunes) d'un club, dans le
+// tableau de la page Clubs — factorisée pour éviter de dupliquer deux fois
+// (une fois par groupe) le même balisage upload/télécharger/supprimer.
+// Attend : club, phase, groupe ('adultes'|'jeunes'), engagement (ligne ou null).
+%>
+<% if (engagement) { %>
+  <a href="/clubs/engagements/<%= club.id %>/<%= phase.id %>/<%= groupe %>/telecharger"><%= engagement.nom_fichier_original %></a>
+  <form method="post" action="/clubs/engagements/<%= club.id %>/<%= phase.id %>/<%= groupe %>/supprimer"
+        hx-post="/clubs/engagements/<%= club.id %>/<%= phase.id %>/<%= groupe %>/supprimer" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML"
+        style="display:inline"
+        hx-confirm="Supprimer ce document déposé ?">
+    <button class="bouton petit secondaire" type="submit">✕</button>
+  </form>
+<% } else { %>
+  <form method="post" action="/clubs/<%= club.id %>/engagements/<%= groupe %>" enctype="multipart/form-data"
+        hx-post="/clubs/<%= club.id %>/engagements/<%= groupe %>" hx-encoding="multipart/form-data" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML">
+    <input type="file" name="fichier" required onchange="this.form.requestSubmit()">
+  </form>
+<% } %>
