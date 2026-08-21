@@ -437,6 +437,14 @@ a:hover { text-decoration: underline; }
 .pastille-present.actif { background: var(--couleur-succes); border-color: var(--couleur-succes); color: white; }
 .pastille-potentiel.actif { background: var(--couleur-alerte); border-color: var(--couleur-alerte); color: white; }
 .pastille-absent.actif { background: var(--couleur-accent); border-color: var(--couleur-accent); color: white; }
+/* Pastille utilisee comme lien de filtre (page Emargement) plutot que comme
+   bouton de bascule individuelle : meme apparence, juste sans le chrome de
+   lien par defaut. */
+a.pastille { text-decoration: none; }
+
+.filtre-statut { display: flex; align-items: center; gap: 0.8rem; height: 2.35rem; }
+.filtre-statut-groupe { display: flex; align-items: center; gap: 0.35rem; }
+.filtre-statut-nombre { font-size: 0.85rem; font-weight: 600; color: var(--couleur-texte-clair); min-width: 1.2em; }
 
 /* Sections repliables (<details>/<summary>) : la carte reste le conteneur,
    le sommaire fait office d'en-tete cliquable (chevron maison a la place du

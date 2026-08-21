@@ -62,10 +62,20 @@
       ),
     }) %>
 
+    <%
+      // Bascule le filtre de statut : re-cliquer la pastille deja active
+      // l'annule (retour a "tous"), meme logique que lienTri ci-dessous.
+      function lienStatut(statut) {
+        const nouveauStatut = statutFiltre === statut ? '' : statut;
+        const params = new URLSearchParams({ clubId: clubId || '', categorieId: categorieId || '', statutFiltre: nouveauStatut, tri, ordre });
+        return '?' + params.toString();
+      }
+    %>
     <form id="form-filtres" class="formulaire" method="get" action="/emargement"
           hx-get="/emargement" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML" hx-push-url="true"
           style="flex-direction:row; align-items:flex-end; flex-wrap:wrap; max-width:none">
       <input type="hidden" name="categorieId" value="<%= categorieId || '' %>">
+      <input type="hidden" name="statutFiltre" value="<%= statutFiltre || '' %>">
       <div class="champ">
         <label for="clubId">Club</label>
         <select id="clubId" name="clubId" onchange="this.form.requestSubmit()">
@@ -75,7 +85,22 @@
           <% }) %>
         </select>
       </div>
-      <% if (clubId || categorieId) { %><div><a class="bouton petit secondaire" href="/emargement">Réinitialiser</a></div><% } %>
+      <div class="champ">
+        <label>Présence</label>
+        <div class="filtre-statut">
+          <% [
+            { statut: 'present', classe: 'pastille-present', titre: 'Filtrer : présents', symbole: '✓', n: comptesStatut.present },
+            { statut: 'potentiel', classe: 'pastille-potentiel', titre: 'Filtrer : potentiellement absents', symbole: '⚠', n: comptesStatut.potentiel },
+            { statut: 'absent', classe: 'pastille-absent', titre: 'Filtrer : absents', symbole: '✗', n: comptesStatut.absent },
+          ].forEach(function(p) { %>
+            <span class="filtre-statut-groupe">
+              <a class="pastille <%= p.classe %> <%= statutFiltre === p.statut ? 'actif' : '' %>" href="<%= lienStatut(p.statut) %>" title="<%= p.titre %>"><%= p.symbole %></a>
+              <span class="filtre-statut-nombre"><%= p.n %></span>
+            </span>
+          <% }) %>
+        </div>
+      </div>
+      <% if (clubId || categorieId || statutFiltre) { %><div><a class="bouton petit secondaire" href="/emargement">Réinitialiser</a></div><% } %>
     </form>
 
     <form method="post" action="/emargement/tout-present"
@@ -83,6 +108,7 @@
           style="margin-top:0.5rem">
       <input type="hidden" name="clubId" value="<%= clubId || '' %>">
       <input type="hidden" name="categorieId" value="<%= categorieId || '' %>">
+      <input type="hidden" name="statutFiltre" value="<%= statutFiltre || '' %>">
       <input type="hidden" name="retour" value="<%= urlActuelle %>">
       <button type="submit" class="bouton petit">✓ Tout marquer présent</button>
     </form>
@@ -90,7 +116,7 @@
     <%
       function lienTri(champ) {
         const nouvelOrdre = (tri === champ && ordre === 'asc') ? 'desc' : 'asc';
-        const params = new URLSearchParams({ clubId: clubId || '', categorieId: categorieId || '', tri: champ, ordre: nouvelOrdre });
+        const params = new URLSearchParams({ clubId: clubId || '', categorieId: categorieId || '', statutFiltre: statutFiltre || '', tri: champ, ordre: nouvelOrdre });
         return '?' + params.toString();
       }
       function flecheTri(champ) {

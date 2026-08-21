@@ -60,9 +60,11 @@ router.get('/', (req, res) => {
   });
 
   // Filtres : club + categorie (uniquement celles du groupe actif, le
-  // tournoi adulte et le tournoi jeune etant completement scindes).
+  // tournoi adulte et le tournoi jeune etant completement scindes) + statut
+  // de presence (memes 3 etats que les pastilles de la colonne Statut).
   const clubId = req.query.clubId ? Number(req.query.clubId) : null;
   const categorieId = req.query.categorieId ? Number(req.query.categorieId) : null;
+  const statutFiltre = ['present', 'potentiel', 'absent'].includes(req.query.statutFiltre) ? req.query.statutFiltre : null;
 
   let joueurs = joueursGroupe;
   const clubs = clubsDb.listerClubs();
@@ -70,6 +72,22 @@ router.get('/', (req, res) => {
 
   if (clubId) joueurs = joueurs.filter((j) => j.club_id === clubId);
   if (categorieId) joueurs = joueurs.filter((j) => j.categorie_id === categorieId);
+
+  // Comptes par statut CALCULES AVANT le filtre de statut lui-meme (mais
+  // apres club/categorie) : affiches a cote de chaque pastille de filtre,
+  // ils doivent refleter "combien si je clique ce filtre", pas le resultat
+  // deja filtre. Un joueur "potentiellement absent" ne compte pas aussi
+  // comme absent s'il a ensuite ete confirme absent pour de bon (meme regle
+  // que statistiquesService.calculerStatsPresencePhase).
+  const comptesStatut = {
+    present: joueurs.filter((j) => j.present).length,
+    potentiel: joueurs.filter((j) => j.potentiellement_absent && !j.absent).length,
+    absent: joueurs.filter((j) => j.absent).length,
+  };
+
+  if (statutFiltre === 'present') joueurs = joueurs.filter((j) => j.present);
+  else if (statutFiltre === 'potentiel') joueurs = joueurs.filter((j) => j.potentiellement_absent && !j.absent);
+  else if (statutFiltre === 'absent') joueurs = joueurs.filter((j) => j.absent);
 
   // Tri (nom, club, catégorie ou statut de présence), ascendant/descendant —
   // par defaut par catégorie (regroupe les lignes d'une meme catégorie,
@@ -109,6 +127,8 @@ router.get('/', (req, res) => {
     categoriesApercu,
     clubId,
     categorieId,
+    statutFiltre,
+    comptesStatut,
     tri,
     ordre,
     nbPresents: joueurs.filter((j) => j.present).length,
@@ -156,10 +176,14 @@ router.post('/tout-present', (req, res) => {
   const typeGroupe = TYPE_PAR_GROUPE[groupe];
   const clubId = req.body.clubId ? Number(req.body.clubId) : null;
   const categorieId = req.body.categorieId ? Number(req.body.categorieId) : null;
+  const statutFiltre = ['present', 'potentiel', 'absent'].includes(req.body.statutFiltre) ? req.body.statutFiltre : null;
 
   let joueurs = presencesDb.listerPresencesPhase(phase.id).filter((j) => j.categorie_type === typeGroupe);
   if (clubId) joueurs = joueurs.filter((j) => j.club_id === clubId);
   if (categorieId) joueurs = joueurs.filter((j) => j.categorie_id === categorieId);
+  if (statutFiltre === 'present') joueurs = joueurs.filter((j) => j.present);
+  else if (statutFiltre === 'potentiel') joueurs = joueurs.filter((j) => j.potentiellement_absent && !j.absent);
+  else if (statutFiltre === 'absent') joueurs = joueurs.filter((j) => j.absent);
 
   // Regroupe par tournoi (une categorie peut avoir un tournoi_id different
   // des autres si jamais elles ne sont pas toutes rattachees a la meme
