@@ -579,6 +579,15 @@ input:focus, select:focus, textarea:focus {
 .badge.succes { background: #dcfce7; color: #166534; }
 .badge.alerte { background: #ffedd5; color: #9a3412; }
 .badge.neutre { background: #e2e8f0; color: #334155; }
+/* Badge cliquable (bascule d'etat en un clic, ex. Traite sur la vue carte
+   des clubs) : annule le chrome par defaut d'un <button>, garde l'allure
+   visuelle d'un badge normal. */
+button.badge { border: none; cursor: pointer; font-family: inherit; }
+
+.carte-club { display: flex; flex-direction: column; gap: 0.5rem; }
+.carte-club-entete { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; }
+.carte-club-entete h3 { margin: 0; font-size: 1.05rem; }
+.carte-club-meta { margin: 0; font-size: 0.85rem; color: var(--couleur-texte-clair); }
 
 .message-flash {
   padding: 0.6rem 1rem;

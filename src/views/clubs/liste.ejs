@@ -9,6 +9,17 @@
   <% } else { %>
     <p class="sous-titre">Choisissez un tournoi actif (en haut de la page) pour suivre le traitement des inscriptions et les engagements déposés par club.</p>
   <% } %>
+
+  <%- include('../partials/onglets_categories', {
+    mode: 'js',
+    groupe: 'vue-clubs',
+    categories: [
+      { id: 'liste', nom: '☰ Liste', actif: true },
+      { id: 'cartes', nom: '▦ Cartes', actif: false },
+    ],
+  }) %>
+
+  <div data-panneau-groupe="vue-clubs" data-panneau="liste" style="margin-top:1rem">
   <div style="overflow-x:auto">
     <table>
       <thead>
@@ -76,6 +87,42 @@
       </tbody>
     </table>
   </div>
+  </div>
+
+  <div data-panneau-groupe="vue-clubs" data-panneau="cartes" style="margin-top:1rem" hidden>
+    <div class="grille-cartes">
+      <% clubs.forEach(function(club) { %>
+        <div class="carte carte-club">
+          <div class="carte-club-entete">
+            <h3><%= club.nom %></h3>
+            <% if (phase) { %>
+              <form method="post" action="/clubs/<%= club.id %>/traite"
+                    hx-post="/clubs/<%= club.id %>/traite" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML"
+                    style="display:inline">
+                <input type="hidden" name="traite" value="<%= club.traite ? '' : 'on' %>">
+                <button type="submit" class="badge <%= club.traite ? 'succes' : 'alerte' %>" title="Cliquer pour basculer">
+                  <%= club.traite ? '✅ Traité' : '⏳ À traiter' %>
+                </button>
+              </form>
+            <% } %>
+          </div>
+          <p class="carte-club-meta">
+            <%= club.nbJoueurs %> joueur(s)<% if (club.referent) { %> · <%= club.referent %><% } %>
+          </p>
+          <% if (phase) { %>
+            <% if (club.engagement) { %>
+              <p><a class="badge info" href="/clubs/engagements/<%= club.id %>/<%= phase.id %>/telecharger">📄 <%= club.engagement.nom_fichier_original %></a></p>
+            <% } else { %>
+              <p><span class="badge neutre">Pas d'engagement déposé</span></p>
+            <% } %>
+          <% } %>
+        </div>
+      <% }) %>
+      <% if (!clubs.length) { %><p><em>Aucun club.</em></p><% } %>
+    </div>
+  </div>
 </div>
 
+<script src="/js/categorieSwitcher.js" defer></script>
+<script src="/js/clubsHtmx.js" defer></script>
 <%- include('../partials/pied') %>
