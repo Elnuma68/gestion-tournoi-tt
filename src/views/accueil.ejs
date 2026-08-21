@@ -31,6 +31,12 @@
       <div class="kpi-valeur"><%= statsAujourdhui.totalPresents %> / <%= statsAujourdhui.totalInscrits %></div>
       <div class="kpi-label">Présents / inscrits</div>
     </div>
+    <% if (clubsATraiter !== null) { %>
+      <a class="kpi carte-lien" href="/clubs">
+        <div class="kpi-valeur"><%= clubsATraiter %></div>
+        <div class="kpi-label">Club(s) à traiter</div>
+      </a>
+    <% } %>
     <% if (statsAujourdhui.totalPotentiels) { %>
       <div class="kpi">
         <div class="kpi-valeur"><%= statsAujourdhui.totalPotentiels %></div>

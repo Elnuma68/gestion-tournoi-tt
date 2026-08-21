@@ -8,6 +8,7 @@ const router = express.Router();
 const { listerCompetitions } = require('../db/requetes/competitions');
 const statsDb = require('../db/requetes/statistiques');
 const presencesDb = require('../db/requetes/presences');
+const clubsTraitementDb = require('../db/requetes/clubsTraitement');
 const statistiquesService = require('../services/statistiquesService');
 
 // Cartes d'accès rapide vers les grandes sections de l'application — décrit
@@ -57,6 +58,7 @@ router.get('/', (req, res) => {
   // routes/statistiques.js.
   const phase = res.locals.phaseActif;
   const statsAujourdhui = phase ? statistiquesService.calculerStatsPresencePhase(presencesDb.listerPresencesPhase(phase.id)) : null;
+  const clubsATraiter = phase ? clubsTraitementDb.compterClubsATraiter(phase.competition_id) : null;
 
   res.render('accueil', {
     titre: 'Accueil',
@@ -66,6 +68,7 @@ router.get('/', (req, res) => {
     statsParCategorie,
     phase,
     statsAujourdhui,
+    clubsATraiter,
   });
 });
 

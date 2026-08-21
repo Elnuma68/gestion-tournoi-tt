@@ -33,6 +33,13 @@
         </tr>
       </thead>
       <tbody>
+        <tr>
+          <td><input type="text" name="nom" form="form-club-nouveau" placeholder="ex. FSCF Nouveau Club" required style="width:100%"></td>
+          <td>—</td>
+          <td colspan="3"></td>
+          <td><button class="bouton petit succes" type="submit" form="form-club-nouveau">+ Ajouter</button></td>
+        </tr>
+        <form id="form-club-nouveau" method="post" action="/clubs" hx-post="/clubs" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML" hx-push-url="true"></form>
         <% clubs.forEach(function(club, index) { %>
           <% const idf = 'form-club-' + index; %>
           <tr>
@@ -60,11 +67,16 @@
                   <button class="bouton petit secondaire" type="submit">✕</button>
                 </form>
               <% } else { %>
+                <%
+                  // Pas de bouton "Deposer" separe : choisir un fichier
+                  // envoie deja le formulaire (onchange) — un bouton en plus
+                  // a cote de "Choisir un fichier" n'apportait rien. Pas de
+                  // max-width non plus : coupait le texte natif du
+                  // navigateur ("Aucun fichier choisi").
+                %>
                 <form method="post" action="/clubs/<%= club.id %>/engagements" enctype="multipart/form-data"
-                      hx-post="/clubs/<%= club.id %>/engagements" hx-encoding="multipart/form-data" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML"
-                      style="display:flex; gap:0.3rem; align-items:center">
-                  <input type="file" name="fichier" required style="max-width:11rem">
-                  <button class="bouton petit" type="submit">Déposer</button>
+                      hx-post="/clubs/<%= club.id %>/engagements" hx-encoding="multipart/form-data" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML">
+                  <input type="file" name="fichier" required onchange="this.form.requestSubmit()">
                 </form>
               <% } %>
             </td>
@@ -77,13 +89,6 @@
           <form id="form-club-suppr-<%= index %>" method="post" action="/clubs/<%= club.id %>/supprimer" hx-post="/clubs/<%= club.id %>/supprimer" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML" hx-push-url="true"
                 hx-confirm="Supprimer ce club ?<%= club.nbJoueurs ? (' ' + club.nbJoueurs + ' joueur(s) seront détachés du club (club retiré de leur fiche), pas supprimés.') : '' %>"></form>
         <% }) %>
-        <tr>
-          <td><input type="text" name="nom" form="form-club-nouveau" placeholder="ex. FSCF Nouveau Club" required style="width:100%"></td>
-          <td>—</td>
-          <td colspan="3"></td>
-          <td><button class="bouton petit succes" type="submit" form="form-club-nouveau">+ Ajouter</button></td>
-        </tr>
-        <form id="form-club-nouveau" method="post" action="/clubs" hx-post="/clubs" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML" hx-push-url="true"></form>
       </tbody>
     </table>
   </div>
