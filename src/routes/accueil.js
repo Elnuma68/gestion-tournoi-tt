@@ -6,29 +6,27 @@ const express = require('express');
 const router = express.Router();
 
 const { listerCompetitions } = require('../db/requetes/competitions');
-const { listerTournoisParCompetition } = require('../db/requetes/tournois');
 const statsDb = require('../db/requetes/statistiques');
+const presencesDb = require('../db/requetes/presences');
+const statistiquesService = require('../services/statistiquesService');
 
-// Cartes d'accès rapide vers les grandes sections de l'application.
+// Cartes d'accès rapide vers les grandes sections de l'application — décrit
+// l'ACTION qu'on y fait, pas juste le contenu de la page (cf. discussion).
 const MENUS = [
-  { icone: '⚙️', titre: 'Paramétrage', description: 'Saisons, compétitions et catégories', lien: '/parametrage' },
-  { icone: '👥', titre: 'Joueurs', description: 'Base des joueurs et inscriptions', lien: '/joueurs' },
-  { icone: '✅', titre: 'Émargement', description: 'Présences et absences le jour J', lien: '/emargement' },
-  { icone: '🎱', titre: 'Poules', description: 'Tirage au sort et redistribution', lien: '/poules' },
-  { icone: '🔢', titre: 'Tables', description: 'Attribution des tables de jeu', lien: '/tables' },
-  { icone: '🏆', titre: 'Tableaux', description: 'Tableaux finaux Haut / Bas', lien: '/tableaux' },
-  { icone: '📊', titre: 'Résultats', description: 'Classements par tour et cumulés', lien: '/resultats' },
-  { icone: '📄', titre: 'Documents', description: 'PDF à imprimer (poules, tableaux…)', lien: '/documents' },
+  { icone: '⚙️', titre: 'Paramétrage', description: 'Configurer saisons, compétitions et catégories', lien: '/parametrage' },
+  { icone: '👥', titre: 'Joueurs', description: 'Inscrire, importer et gérer les joueurs', lien: '/joueurs' },
+  { icone: '✅', titre: 'Émargement', description: 'Confirmer les présences avant de tirer les poules', lien: '/emargement' },
+  { icone: '🎱', titre: 'Poules', description: 'Tirer au sort, ajuster et valider les poules', lien: '/poules' },
+  { icone: '🔢', titre: 'Tables', description: 'Voir qui joue où et démarrer un match', lien: '/tables' },
+  { icone: '🏆', titre: 'Tableaux', description: 'Suivre et saisir les résultats des tableaux finaux', lien: '/tableaux' },
+  { icone: '📊', titre: 'Résultats', description: 'Classements par tour et cumulés sur la saison', lien: '/resultats' },
+  { icone: '📄', titre: 'Documents', description: 'Feuilles de match, tableaux et classements à imprimer', lien: '/documents' },
   { icone: '📈', titre: 'Statistiques', description: 'Présences, absentéisme, répartition par club', lien: '/statistiques' },
   { icone: '❓', titre: 'Aide', description: 'Guide d\'utilisation de l\'application', lien: '/aide' },
 ];
 
 router.get('/', (req, res) => {
-  const competitions = listerCompetitions().map((competition) => {
-    const tournois = listerTournoisParCompetition(competition.id);
-    const nbTermines = tournois.filter((t) => t.statut === 'termine').length;
-    return { ...competition, nbTournois: tournois.length, nbTermines };
-  });
+  const competitions = listerCompetitions();
 
   const kpis = {
     joueurs: statsDb.compterJoueurs(),
@@ -55,13 +53,20 @@ router.get('/', (req, res) => {
     statsParCategorie = [...parCategorie.values()].sort((a, b) => a.ordre - b.ordre);
   }
 
+  // Aperçu "aujourd'hui" du tour actif (repris du menu Statistiques, en
+  // condensé) — presence toutes categories/groupes confondues, cf.
+  // routes/statistiques.js.
+  const phase = res.locals.phaseActif;
+  const statsAujourdhui = phase ? statistiquesService.calculerStatsPresencePhase(presencesDb.listerPresencesPhase(phase.id)) : null;
+
   res.render('accueil', {
     titre: 'Accueil',
-    competitions,
     kpis,
     menus: MENUS,
     competitionReference,
     statsParCategorie,
+    phase,
+    statsAujourdhui,
   });
 });
 

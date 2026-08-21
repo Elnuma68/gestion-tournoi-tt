@@ -21,12 +21,34 @@
   </div>
 </div>
 
-<div class="carte">
-  <div class="barre-actions">
-    <p style="margin:0">Sélectionnez le tournoi sur lequel travailler : ce choix s'applique ensuite à toutes les pages.</p>
-    <a class="bouton succes" href="/tournoi-actif">🏓 Choisir le tournoi actif</a>
+<% if (phase && statsAujourdhui) { %>
+  <div class="section-titre">
+    <h2>Aujourd'hui</h2>
+    <span class="sous-titre"><%= phase.competition_nom %> — <%= phase.nom %></span>
   </div>
-</div>
+  <div class="grille-kpi" style="margin-bottom:1.5rem">
+    <div class="kpi">
+      <div class="kpi-valeur"><%= statsAujourdhui.tauxPresence %>%</div>
+      <div class="kpi-label">Taux de présence</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-valeur"><%= statsAujourdhui.totalPresents %> / <%= statsAujourdhui.totalInscrits %></div>
+      <div class="kpi-label">Présents / inscrits</div>
+    </div>
+    <% if (statsAujourdhui.totalPotentiels) { %>
+      <div class="kpi">
+        <div class="kpi-valeur"><%= statsAujourdhui.totalPotentiels %></div>
+        <div class="kpi-label">À confirmer (potentiellement absents)</div>
+      </div>
+    <% } %>
+    <% if (typeof tablesLibresNav !== 'undefined' && tablesLibresNav) { %>
+      <div class="kpi">
+        <div class="kpi-valeur"><%= tablesLibresNav.libres %> / <%= tablesLibresNav.total %></div>
+        <div class="kpi-label">Tables libres</div>
+      </div>
+    <% } %>
+  </div>
+<% } %>
 
 <div class="section-titre"><h2>Accès rapide</h2></div>
 <div class="grille-menus">
@@ -80,29 +102,5 @@
     </table>
   </div>
 <% } %>
-
-<div class="section-titre">
-  <h2>Compétitions</h2>
-  <div>
-    <a class="bouton" href="/parametrage/saisons">+ Nouvelle saison</a>
-    <a class="bouton secondaire" href="/parametrage/competitions/nouvelle">+ Compétition manuelle</a>
-  </div>
-</div>
-
-<% if (!competitions.length) { %>
-  <div class="carte info-en-construction">Aucune compétition créée pour le moment. Commencez par créer une <a href="/parametrage/saisons">saison</a>.</div>
-<% } %>
-
-<div class="grille-cartes">
-  <% competitions.forEach(function(competition) { %>
-    <a class="carte-lien" href="/parametrage/competitions/<%= competition.id %>">
-      <div class="carte">
-        <h2><%= competition.nom %></h2>
-        <p><%= competition.nbTermines %> / <%= competition.nbTournois %> tournois terminés</p>
-        <p>Gérer les phases et tournois →</p>
-      </div>
-    </a>
-  <% }) %>
-</div>
 
 <%- include('partials/pied') %>
