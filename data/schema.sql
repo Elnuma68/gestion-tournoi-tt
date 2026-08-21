@@ -11,8 +11,9 @@ PRAGMA foreign_keys = ON;
 
 -- Clubs des joueurs
 CREATE TABLE IF NOT EXISTS clubs (
-  id   INTEGER PRIMARY KEY AUTOINCREMENT,
-  nom  TEXT NOT NULL UNIQUE
+  id        INTEGER PRIMARY KEY AUTOINCREMENT,
+  nom       TEXT NOT NULL UNIQUE,
+  referent  TEXT
 );
 
 -- Categories fixes du club (4 adultes + 4 jeunes), unisexes : hommes et
@@ -78,6 +79,18 @@ CREATE TABLE IF NOT EXISTS competitions (
   id          INTEGER PRIMARY KEY AUTOINCREMENT,
   nom         TEXT NOT NULL,
   saison_id   INTEGER REFERENCES saisons(id) ON DELETE CASCADE
+);
+
+-- Suivi "j'ai bien saisi les joueurs de ce club" par competition (pas par
+-- tour : les inscriptions sont deja au niveau competition, cf. table
+-- inscriptions plus bas) — coche manuellement par l'organisateur, sans lien
+-- avec le depot d'un engagement (un club peut envoyer sa liste par mail/
+-- telephone sans jamais deposer de fichier, cf. engagements_clubs).
+CREATE TABLE IF NOT EXISTS clubs_traitement (
+  club_id         INTEGER NOT NULL REFERENCES clubs(id) ON DELETE CASCADE,
+  competition_id  INTEGER NOT NULL REFERENCES competitions(id) ON DELETE CASCADE,
+  traite          INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (club_id, competition_id)
 );
 
 -- Une phase = un tour de la competition (1er tour, 2nd tour), avec sa propre

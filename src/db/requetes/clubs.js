@@ -26,8 +26,8 @@ function creerClub(nom) {
   return resultat.lastInsertRowid;
 }
 
-function modifierClub(id, nom) {
-  db.prepare('UPDATE clubs SET nom = ? WHERE id = ?').run((nom || '').trim(), id);
+function modifierClub(id, nom, referent) {
+  db.prepare('UPDATE clubs SET nom = ?, referent = ? WHERE id = ?').run((nom || '').trim(), (referent || '').trim() || null, id);
 }
 
 function supprimerClub(id) {

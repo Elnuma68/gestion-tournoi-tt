@@ -158,6 +158,13 @@ if (sqlAffectationsTable && sqlAffectationsTable.sql.includes('BETWEEN 1 AND 16'
   db.pragma('foreign_keys = ON');
 }
 
+// Personne referente d'un club (texte libre : mail, telephone, ou les deux)
+// — affichee/modifiable sur la page Clubs.
+const colonnesClubs = db.prepare('PRAGMA table_info(clubs)').all().map((c) => c.name);
+if (!colonnesClubs.includes('referent')) {
+  db.exec('ALTER TABLE clubs ADD COLUMN referent TEXT');
+}
+
 // Masquage manuel d'une categorie sur l'ecran salle (cf. affichageSalle.js) :
 // en complement du statut (qui determine automatiquement QUAND une categorie
 // devient eligible a l'affichage), permet a l'arbitre de retarder son
