@@ -15,24 +15,47 @@ const saisonService = require('../services/saisonService');
 const sauvegardeService = require('../services/sauvegardeService');
 const reinitialisationDb = require('../db/requetes/reinitialisation');
 
-// --- Accueil du paramétrage : liste des compétitions et des catégories -----
-router.get('/', (req, res) => {
-  const competitions = competitionsDb.listerCompetitions();
-  const categories = categoriesDb.listerCategories();
-  res.render('parametrage/accueil', { titre: 'Paramétrage', cheminActuel: req.path, competitions, categories });
-});
-
-// --- Saisons (génère automatiquement la structure standard : 2 tours liés) --
-router.get('/saisons', (req, res) => {
-  const saisons = saisonsDb.listerSaisons().map((saison) => {
+// Saisons + leurs phases — reutilise par l'accueil du parametrage (section
+// repliable "Saisons", cf. discussion : tout sur une seule page plutot que
+// des boutons "Gerer les X" vers des pages separees) et par la redirection
+// de compatibilite GET /saisons.
+function listerSaisonsAvecPhases() {
+  return saisonsDb.listerSaisons().map((saison) => {
     const competition = competitionsDb.listerCompetitions().find((c) => c.saison_id === saison.id);
     const phases = competition ? phasesDb.listerPhasesParCompetition(competition.id) : [];
     return { ...saison, phases };
   });
+}
+
+// --- Accueil du paramétrage : TOUT sur une seule page (sections Saisons et
+// Sauvegardes repliables/depliables via <details>, cf. detailsHash.js pour
+// l'ouverture automatique de la bonne section apres une action) -------------
+router.get('/', (req, res) => {
+  const competitions = competitionsDb.listerCompetitions();
+  const categories = categoriesDb.listerCategories();
+  const saisons = listerSaisonsAvecPhases();
   const anneeSuivante = saisons.length ? Math.max(...saisons.map((s) => s.annee_debut)) + 1 : new Date().getFullYear();
-  res.render('parametrage/saisons', { titre: 'Saisons', cheminActuel: req.path, saisons, anneeSuivante });
+  const sauvegardes = sauvegardeService.listerSauvegardes();
+
+  res.render('parametrage/accueil', {
+    titre: 'Paramétrage',
+    cheminActuel: req.path,
+    competitions,
+    categories,
+    saisons,
+    anneeSuivante,
+    sauvegardes,
+    messageFlash: req.query.reinitialisation === 'ok' ? 'Base de données réinitialisée : clubs et tournois conservés, tout le reste a été vidé.' : null,
+    messageFlashType: 'succes',
+  });
 });
 
+// --- Compatibilité : Saisons et Sauvegardes vivent maintenant comme sections
+// repliables directement sur /parametrage, plus comme pages separees. -------
+router.get('/saisons', (req, res) => res.redirect('/parametrage#saisons'));
+router.get('/sauvegardes', (req, res) => res.redirect('/parametrage#sauvegardes'));
+
+// --- Saisons (génère automatiquement la structure standard : 2 tours liés) --
 router.post('/saisons', (req, res) => {
   const { anneeDebut, dateTour1, lieuTour1, nombreTablesTour1, dateTour2, lieuTour2, nombreTablesTour2 } = req.body;
   const annee = Number(anneeDebut);
@@ -47,7 +70,7 @@ router.post('/saisons', (req, res) => {
     tour2: { date: dateTour2, lieu: lieuTour2, nombreTables: Number(nombreTablesTour2) || 16 },
   });
 
-  res.redirect('/parametrage/saisons');
+  res.redirect('/parametrage#saisons');
 });
 
 // --- Nombre de tables d'un tour (peut differer d'une salle a l'autre) -------
@@ -56,7 +79,7 @@ router.post('/phases/:id/tables', (req, res) => {
   if (nombreTables >= 1) {
     phasesDb.modifierNombreTablesPhase(req.params.id, nombreTables);
   }
-  res.redirect('/parametrage/saisons');
+  res.redirect('/parametrage#saisons');
 });
 
 // --- Catégories -------------------------------------------------------------
@@ -194,19 +217,9 @@ router.post('/tournois/:id/supprimer', (req, res) => {
 });
 
 // --- Sauvegarde / restauration de la base de données ------------------------
-router.get('/sauvegardes', (req, res) => {
-  res.render('parametrage/sauvegardes', {
-    titre: 'Sauvegardes',
-    cheminActuel: req.path,
-    sauvegardes: sauvegardeService.listerSauvegardes(),
-    messageFlash: req.query.reinitialisation === 'ok' ? 'Base de données réinitialisée : clubs et tournois conservés, tout le reste a été vidé.' : null,
-    messageFlashType: 'succes',
-  });
-});
-
 router.post('/sauvegardes', (req, res) => {
   sauvegardeService.creerSauvegarde();
-  res.redirect('/parametrage/sauvegardes');
+  res.redirect('/parametrage#sauvegardes');
 });
 
 router.post('/sauvegardes/:nomFichier/restaurer', (req, res) => {
@@ -224,7 +237,7 @@ router.post('/sauvegardes/:nomFichier/restaurer', (req, res) => {
 
 router.post('/sauvegardes/:nomFichier/supprimer', (req, res) => {
   sauvegardeService.supprimerSauvegarde(req.params.nomFichier);
-  res.redirect('/parametrage/sauvegardes');
+  res.redirect('/parametrage#sauvegardes');
 });
 
 // --- Reinitialisation complete (garde-fou : confirmation cote vue) ----------
@@ -240,7 +253,7 @@ router.post('/reinitialiser', (req, res) => {
     }
     throw erreur;
   }
-  res.redirect('/parametrage/sauvegardes?reinitialisation=ok');
+  res.redirect('/parametrage?reinitialisation=ok#sauvegardes');
 });
 
 module.exports = router;

@@ -2,21 +2,147 @@
 
 <h1>Paramétrage</h1>
 
-<div class="carte">
-  <div class="barre-actions">
-    <h2 style="margin:0">Saisons</h2>
-    <a class="bouton" href="/parametrage/saisons">Gérer les saisons →</a>
-  </div>
-  <p>Une saison génère automatiquement un tournoi complet à 2 tours liés (le 2nd tour reporte les inscrits du 1er), 8 catégories. Utilisez l'écran de compétitions ci-dessous pour les cas particuliers.</p>
-</div>
+<details class="carte" id="saisons">
+  <summary><span class="resume-titre">Saisons</span> <span class="badge neutre"><%= saisons.length %></span></summary>
+  <p class="sous-titre" style="margin-top:0.85rem">Une saison génère automatiquement un tournoi complet à 2 tours liés (le 2nd tour reporte les inscrits du 1er), 8 catégories. Utilisez la section Compétitions ci-dessous pour les cas particuliers.</p>
 
-<div class="carte">
-  <div class="barre-actions">
-    <h2 style="margin:0">Sauvegardes</h2>
-    <a class="bouton" href="/parametrage/sauvegardes">Gérer les sauvegardes →</a>
+  <h3>Créer une nouvelle saison</h3>
+  <form class="formulaire" method="post" action="/parametrage/saisons"
+        hx-post="/parametrage/saisons" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML show:#saisons:top" hx-push-url="true"
+        hx-confirm="Générer cette saison et ses 16 tournois ?">
+    <div class="champ">
+      <label for="anneeDebut">Année de début (saison = 01/09/AAAA au 31/08/AAAA+1)</label>
+      <input type="number" id="anneeDebut" name="anneeDebut" value="<%= anneeSuivante %>" required>
+    </div>
+
+    <fieldset style="border:1px solid var(--couleur-bordure); border-radius:6px; padding:0.75rem">
+      <legend>1er tour</legend>
+      <div class="champ">
+        <label for="dateTour1">Date</label>
+        <input type="date" id="dateTour1" name="dateTour1">
+      </div>
+      <div class="champ">
+        <label for="lieuTour1">Lieu</label>
+        <input type="text" id="lieuTour1" name="lieuTour1" placeholder="ex. Salle omnisports de...">
+      </div>
+      <div class="champ">
+        <label for="nombreTablesTour1">Nombre de tables de jeu disponibles</label>
+        <input type="number" id="nombreTablesTour1" name="nombreTablesTour1" value="16" min="1" max="99">
+      </div>
+    </fieldset>
+
+    <fieldset style="border:1px solid var(--couleur-bordure); border-radius:6px; padding:0.75rem">
+      <legend>2nd tour</legend>
+      <div class="champ">
+        <label for="dateTour2">Date</label>
+        <input type="date" id="dateTour2" name="dateTour2">
+      </div>
+      <div class="champ">
+        <label for="lieuTour2">Lieu</label>
+        <input type="text" id="lieuTour2" name="lieuTour2" placeholder="ex. Salle omnisports de...">
+      </div>
+      <div class="champ">
+        <label for="nombreTablesTour2">Nombre de tables de jeu disponibles</label>
+        <input type="number" id="nombreTablesTour2" name="nombreTablesTour2" value="16" min="1" max="99">
+      </div>
+    </fieldset>
+
+    <div>
+      <button class="bouton" type="submit">Créer la saison</button>
+    </div>
+  </form>
+
+  <h3 style="margin-top:1.5rem">Saisons existantes</h3>
+  <% if (!saisons.length) { %>
+    <p><em>Aucune saison créée pour le moment.</em></p>
+  <% } else { %>
+    <% saisons.forEach(function(s) { %>
+      <div class="barre-actions">
+        <h4 style="margin:0"><%= s.libelle %></h4>
+        <a class="bouton succes" href="/tournoi-actif?saison=<%= s.id %>&retour=%2Fjoueurs">🏓 Choisir un tournoi de cette saison</a>
+      </div>
+      <div style="overflow-x:auto">
+      <table>
+        <thead><tr><th>Phase</th><th>Date</th><th>Lieu</th><th>Tables</th></tr></thead>
+        <tbody>
+          <% s.phases.forEach(function(p) { %>
+            <tr>
+              <td><%= p.nom %></td>
+              <td><%= p.date || '—' %></td>
+              <td><%= p.lieu || '—' %></td>
+              <td>
+                <form method="post" action="/parametrage/phases/<%= p.id %>/tables"
+                      hx-post="/parametrage/phases/<%= p.id %>/tables" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML show:#saisons:top"
+                      style="display:flex; gap:0.3rem; align-items:center">
+                  <input type="number" name="nombreTables" value="<%= p.nombre_tables %>" min="1" max="99" style="width:4.5rem">
+                  <button class="bouton petit secondaire" type="submit">✓</button>
+                </form>
+              </td>
+            </tr>
+          <% }) %>
+          <% if (!s.phases.length) { %><tr><td colspan="4"><em>Aucune phase.</em></td></tr><% } %>
+        </tbody>
+      </table>
+      </div>
+    <% }) %>
+  <% } %>
+</details>
+
+<details class="carte" id="sauvegardes">
+  <summary><span class="resume-titre">Sauvegardes</span> <span class="badge neutre"><%= sauvegardes.length %></span></summary>
+  <div class="barre-actions" style="margin-top:0.85rem">
+    <p style="margin:0">Une sauvegarde capture l'état complet de la base à cet instant précis, sans interrompre l'application.</p>
+    <form method="post" action="/parametrage/sauvegardes"
+          hx-post="/parametrage/sauvegardes" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML show:#sauvegardes:top" hx-push-url="true">
+      <button class="bouton succes" type="submit">💾 Créer une sauvegarde maintenant</button>
+    </form>
   </div>
-  <p>Sauvegarder l'état de la base à un instant précis, ou restaurer une sauvegarde antérieure.</p>
-</div>
+  <p class="sous-titre">La restauration remplace entièrement la base actuelle par une sauvegarde choisie — toute modification faite depuis cette sauvegarde sera perdue, et l'application s'arrêtera pour que vous la relanciez.</p>
+  <p class="sous-titre">Une sauvegarde automatique est aussi créée toutes les 30 minutes pendant que l'application tourne (badge "Auto") — les 10 dernières sont conservées, les plus anciennes sont supprimées automatiquement. Vos sauvegardes manuelles ne sont, elles, jamais supprimées toutes seules.</p>
+
+  <% if (!sauvegardes.length) { %>
+    <p><em>Aucune sauvegarde pour l'instant.</em></p>
+  <% } else { %>
+    <div style="overflow-x:auto">
+    <table>
+      <thead><tr><th>Fichier</th><th>Date</th><th>Taille</th><th></th></tr></thead>
+      <tbody>
+        <% sauvegardes.forEach(function(s) { %>
+          <tr>
+            <td><%= s.nom %> <% if (s.nom.startsWith('auto_')) { %><span class="badge neutre">Auto</span><% } %></td>
+            <td><%= new Date(s.dateCreation).toLocaleString('fr-FR') %></td>
+            <td><%= (s.tailleOctets / 1024).toFixed(0) %> Ko</td>
+            <td style="white-space:nowrap">
+              <%# Volontairement SANS attributs htmx : le processus s'arrete (process.exit) apres reponse, incompatible avec un echange en page.
+                  data-confirmer (au lieu de hx-confirm) : ce formulaire n'etant pas htmx, c'est public/js/confirmation.js qui l'intercepte via l'evenement natif "submit". %>
+              <form method="post" action="/parametrage/sauvegardes/<%= encodeURIComponent(s.nom) %>/restaurer" style="display:inline"
+                    data-confirmer="Restaurer cette sauvegarde ? Toute modification faite depuis le <%= new Date(s.dateCreation).toLocaleString('fr-FR') %> sera définitivement perdue, et l'application va s'arrêter (à relancer manuellement ensuite). Continuer ?">
+                <button class="bouton petit danger" type="submit">Restaurer</button>
+              </form>
+              <form method="post" action="/parametrage/sauvegardes/<%= encodeURIComponent(s.nom) %>/supprimer"
+                    hx-post="/parametrage/sauvegardes/<%= encodeURIComponent(s.nom) %>/supprimer" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML show:#sauvegardes:top" hx-push-url="true"
+                    style="display:inline"
+                    hx-confirm="Supprimer cette sauvegarde ?">
+                <button class="bouton petit secondaire" type="submit">Suppr.</button>
+              </form>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+    </div>
+  <% } %>
+
+  <div style="margin-top:1.5rem; padding-top:1.25rem; border-top:1px solid var(--couleur-bordure)">
+    <h3 style="margin-top:0">⚠ Zone à risque</h3>
+    <p>Vide entièrement la base de données <strong>sauf les clubs et la structure des tournois</strong> (saisons, compétitions, tours, catégories, tournois — leurs libellés restent, prêts à réutiliser). Tout le reste disparaît : joueurs, inscriptions, présences, poules, tableaux, résultats, documents d'engagement de club. Pensez à créer une sauvegarde ci-dessus avant de continuer si vous n'êtes pas sûr.</p>
+    <form method="post" action="/parametrage/reinitialiser"
+          hx-post="/parametrage/reinitialiser" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML show:#sauvegardes:top" hx-push-url="true"
+          hx-confirm="Vider TOUTE la base de données, sauf les clubs et les tournois (leurs libellés) ? Tous les joueurs, inscriptions, présences, poules, tableaux et résultats seront définitivement supprimés. Cette action est irréversible. Continuer ?">
+      <button class="bouton danger" type="submit">🗑️ Vider toute la base (sauf clubs et tournois)</button>
+    </form>
+  </div>
+</details>
 
 <div class="carte">
   <div class="barre-actions">
@@ -103,4 +229,5 @@
   </div>
 </div>
 
+<script src="/js/detailsHash.js" defer></script>
 <%- include('../partials/pied') %>
