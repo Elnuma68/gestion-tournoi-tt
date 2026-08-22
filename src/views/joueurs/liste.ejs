@@ -9,7 +9,7 @@
       <form method="post" action="/joueurs/vider"
             hx-post="/joueurs/vider" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML" hx-push-url="true"
             style="display:inline"
-            hx-confirm="Vider ENTIÈREMENT la base des joueurs ? Tous les joueurs seront supprimés (ainsi que leurs inscriptions, présences et classements de poule). Cette action est irréversible. Continuer ?">
+            hx-confirm="Vider ENTIÈREMENT la base des joueurs ? Tous les joueurs seront supprimés, ainsi que leurs inscriptions, présences, poules, tableaux finaux et résultats (les clubs et la structure des tournois restent). Cette action est irréversible. Continuer ?">
         <button class="bouton danger" type="submit" title="Supprimer tous les joueurs">🗑️ Vider la base des joueurs</button>
       </form>
       <a class="bouton secondaire" href="/joueurs/import">Importer depuis un fichier</a>

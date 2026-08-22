@@ -9,6 +9,7 @@ const router = express.Router();
 const multer = require('multer');
 
 const joueursDb = require('../db/requetes/joueurs');
+const reinitialisationDb = require('../db/requetes/reinitialisation');
 const clubsDb = require('../db/requetes/clubs');
 const categoriesDb = require('../db/requetes/categories');
 const saisonsDb = require('../db/requetes/saisons');
@@ -520,15 +521,21 @@ router.post('/suppressions/masse', (req, res) => {
 // vue avant l'envoi) -----------------------------------------------------
 // IMPORTANT : cette route doit rester declaree AVANT '/:id' ci-dessous,
 // sinon Express matcherait '/:id' avec id="vider" en premier.
+// Reutilise EXACTEMENT la meme logique que "Vider toute la base" de
+// Parametrage (nettoie poules/tableaux/resultats AVANT les joueurs, dans le
+// bon ordre, cf. reinitialisation.js) plutot qu'un DELETE FROM joueurs brut
+// — l'ancienne version echouait des qu'un resultat de poule ou de tableau
+// final avait deja ete saisi (meme un tournoi termine depuis longtemps),
+// ce qui rendait le bouton quasi inutilisable en pratique (cf. discussion :
+// l'utilisateur doit pouvoir repartir a zero une fois la saison terminee).
 router.post('/vider', (req, res) => {
   const nombreAvant = joueursDb.listerJoueurs().length;
   try {
-    joueursDb.viderBaseJoueurs();
+    reinitialisationDb.viderDonneesSaufClubsEtTournois();
   } catch (erreur) {
     if (erreur.code && erreur.code.startsWith('SQLITE_CONSTRAINT')) {
       return res.render('erreur', {
-        message:
-          "Impossible de vider la base : au moins un joueur est encore référencé dans des résultats de poule ou de tableau final déjà enregistrés (dans le tournoi actif ou un tournoi précédent). Aucun joueur n'a été supprimé. Cette opération n'est possible qu'avant que le moindre résultat n'ait été saisi (typiquement en tout début de saison, avant le premier tirage de poules).",
+        message: "Impossible de vider la base des joueurs : une donnée inattendue bloque encore la suppression. Aucun joueur n'a été supprimé.",
         cheminActuel: req.path,
       });
     }
