@@ -106,35 +106,37 @@ function detecterAvertissements(grille) {
 
 // Choix automatique de la table a attribuer quand l'organisateur "demarre"
 // une poule/un match (plutot que de choisir un numero a la main) : la salle
-// est supposee disposee en lignes de 4 tables (table 1 = ligne 1 colonne 1,
-// etc., dans l'ordre de lecture — meme ordre que construireGrilleTables).
-// Priorite aux lignes centrales, puis a l'espacement (eviter une table
-// directement voisine, meme ligne, d'une table deja occupee) pour laisser de
-// la place autour de chaque match, puis au numero le plus bas pour rester
-// previsible.
+// est disposee en COLONNES de 4 tables (table 1 = colonne 1 rangee 1 [en
+// haut], table 2 = colonne 1 rangee 2, ..., table 4 = colonne 1 rangee 4 [en
+// bas], puis table 5 = colonne 2 rangee 1 juste a cote de la table 1, etc. —
+// meme ordre que construireGrilleTables ET que la grille affichee sur
+// /tables, cf. discussion). Priorite aux colonnes centrales, puis a
+// l'espacement (eviter une table directement voisine, meme rangee, d'une
+// table deja occupee) pour laisser de la place autour de chaque match, puis
+// au numero le plus bas pour rester previsible.
 function choisirMeilleureTableLibre(tablesOccupees, nombreTables) {
   const total = nombreTables || NB_TABLES_PAR_DEFAUT;
   const libres = [];
   for (let n = 1; n <= total; n += 1) if (!tablesOccupees.has(n)) libres.push(n);
   if (!libres.length) return null;
 
-  const nbLignes = Math.ceil(total / 4);
-  const lignesCentrales = new Set([Math.floor((nbLignes - 1) / 2), Math.ceil((nbLignes - 1) / 2)]);
-  const ligne = (n) => Math.floor((n - 1) / 4);
-  const colonne = (n) => (n - 1) % 4;
-  const estLigneCentrale = (n) => lignesCentrales.has(ligne(n));
+  const nbColonnes = Math.ceil(total / 4);
+  const colonnesCentrales = new Set([Math.floor((nbColonnes - 1) / 2), Math.ceil((nbColonnes - 1) / 2)]);
+  const colonne = (n) => Math.floor((n - 1) / 4);
+  const rangee = (n) => (n - 1) % 4;
+  const estColonneCentrale = (n) => colonnesCentrales.has(colonne(n));
   const voisinsOccupes = (n) => {
-    const l = ligne(n);
+    const r = rangee(n);
     const c = colonne(n);
     let compte = 0;
-    if (c > 0 && tablesOccupees.has(l * 4 + c)) compte += 1;
-    if (c < 3 && tablesOccupees.has(l * 4 + c + 2)) compte += 1;
+    if (c > 0 && tablesOccupees.has((c - 1) * 4 + r + 1)) compte += 1;
+    if (c < nbColonnes - 1 && tablesOccupees.has((c + 1) * 4 + r + 1)) compte += 1;
     return compte;
   };
 
   return [...libres].sort((a, b) => {
-    const scoreA = [estLigneCentrale(a) ? 0 : 1, voisinsOccupes(a), a];
-    const scoreB = [estLigneCentrale(b) ? 0 : 1, voisinsOccupes(b), b];
+    const scoreA = [estColonneCentrale(a) ? 0 : 1, voisinsOccupes(a), a];
+    const scoreB = [estColonneCentrale(b) ? 0 : 1, voisinsOccupes(b), b];
     for (let i = 0; i < scoreA.length; i += 1) if (scoreA[i] !== scoreB[i]) return scoreA[i] - scoreB[i];
     return 0;
   })[0];

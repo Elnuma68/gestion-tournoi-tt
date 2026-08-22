@@ -660,16 +660,72 @@ button.badge { border: none; cursor: pointer; font-family: inherit; }
 
 .barre-actions { display: flex; gap: 0.5rem; margin-bottom: 1rem; flex-wrap: wrap; align-items: center; justify-content: space-between; }
 
-/* Plan physique fixe (4 lignes de 4 tables, numerotees 1-16 dans l'ordre de
-   lecture) : conteneur scrollable plutot que de reduire le nombre de
-   colonnes sur un ecran etroit, ce qui mentirait sur la disposition reelle. */
+/* Deux vues pour la grille des tables (cf. discussion) : Liste (tableau
+   scannable, noms complets) et Plan de salle (mini-tables colorees, calquees
+   sur la disposition physique reelle — PAR COLONNE : la table 1 est en haut
+   de la 1ere colonne, la table 4 en bas de cette meme colonne, la table 5
+   en haut de la 2eme colonne juste a cote de la table 1). Conteneur
+   scrollable plutot que de reduire le nombre de colonnes sur un ecran
+   etroit, ce qui mentirait sur la disposition reelle. */
 .grille-tables-conteneur { overflow-x: auto; }
-.grille-tables {
+
+/* --- Vue Liste ------------------------------------------------------------ */
+.table-tables { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.table-tables th { text-align: left; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--couleur-texte-clair); padding: 0.6rem 0.8rem; border-bottom: 1px solid var(--couleur-bordure); }
+.table-tables td { padding: 0.6rem 0.8rem; border-bottom: 1px solid var(--couleur-bordure); vertical-align: top; }
+.table-tables tr:last-child td { border-bottom: none; }
+.table-tables tr.ligne-libre td { color: var(--couleur-texte-clair); }
+.table-tables tr.ligne-partagee { background: #fffbeb; }
+.numero-table-liste { font-weight: 800; font-variant-numeric: tabular-nums; color: var(--couleur-primaire-fonce); font-size: 1.05rem; }
+.point-statut { display: inline-block; width: 0.55rem; height: 0.55rem; border-radius: 50%; margin-right: 0.4rem; }
+.point-statut.libre { background: var(--couleur-succes); }
+.point-statut.occ { background: var(--couleur-primaire); }
+.point-statut.partagee { background: #d97706; }
+.liste-table-occupants { display: flex; flex-direction: column; gap: 0.3rem; }
+
+/* --- Vue Plan de salle ------------------------------------------------------
+   grid-auto-flow: column (avec des LIGNES explicites) place les elements du
+   DOM, dans leur ordre naturel 1..N, colonne par colonne plutot que ligne
+   par ligne — sans avoir besoin de reordonner les donnees : table 1,2,3,4
+   remplissent la 1ere colonne de haut en bas, puis 5,6,7,8 la 2eme, etc. */
+.grille-plan {
   display: grid;
-  grid-template-columns: repeat(4, minmax(150px, 1fr));
-  gap: 0.75rem;
-  max-width: 760px;
+  grid-template-rows: repeat(4, auto);
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(140px, 1fr);
+  gap: 0.85rem;
+  max-width: 900px;
 }
+/* Passage central (allee entre les deux moities de la salle), pour un plan
+   plus realiste qu'une simple grille continue. */
+.case-plan.debut-passage { margin-left: 2rem; position: relative; }
+.case-plan.debut-passage::before {
+  content: "";
+  position: absolute;
+  left: -1.1rem;
+  top: -0.2rem;
+  bottom: -0.2rem;
+  border-left: 2px dashed var(--couleur-bordure);
+}
+.plateau {
+  width: 100%;
+  aspect-ratio: 5 / 3;
+  border-radius: 8px;
+  border: 2px solid var(--couleur-bordure);
+  background: #f8fafc;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  transition: box-shadow var(--transition), transform var(--transition), border-color var(--transition);
+}
+.plateau::before { content: ""; position: absolute; left: 6%; right: 6%; top: 50%; height: 2px; background: rgba(255, 255, 255, 0.55); transform: translateY(-50%); }
+.plateau.libre { background: linear-gradient(160deg, #86c9a0, var(--couleur-succes)); border-color: var(--couleur-succes); cursor: pointer; }
+.plateau.libre:hover, .plateau.libre:focus-visible { box-shadow: var(--ombre-hover); transform: translateY(-2px); outline: none; }
+.plateau.occ { background: linear-gradient(160deg, var(--couleur-primaire-claire), var(--couleur-primaire)); border-color: var(--couleur-primaire-fonce); }
+.plateau.partagee { background: linear-gradient(160deg, #e3ab6c, #d97706); border-color: #d97706; }
+.plateau-numero { position: relative; z-index: 1; font-size: 1.35rem; font-weight: 800; color: white; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.25); font-variant-numeric: tabular-nums; }
+.plan-detail { margin-top: 0.5rem; font-size: 0.78rem; }
 
 /* Liste consolidee "Prochains matchs a demarrer" (poules + matchs de
    tableau confondus) : une ligne par entree en attente, bouton "Demarrer"
@@ -679,25 +735,6 @@ button.badge { border: none; cursor: pointer; font-family: inherit; }
 .ligne-attente-info { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
 .ligne-attente-actions { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
 .ligne-attente-actions form { display: flex; align-items: center; gap: 0.3rem; }
-.case-table {
-  border: 1px solid var(--couleur-bordure);
-  border-radius: 6px;
-  padding: 0.6rem;
-  font-size: 0.82rem;
-}
-.case-table.libre { background: #f8fafc; }
-.case-table.libre[role="button"] { cursor: pointer; transition: box-shadow var(--transition), border-color var(--transition); }
-.case-table.libre[role="button"]:hover, .case-table.libre[role="button"]:focus-visible {
-  box-shadow: var(--ombre-hover);
-  border-color: var(--couleur-primaire-claire);
-  outline: none;
-}
-.case-table.occupee { background: #eff6ff; border-color: var(--couleur-primaire); }
-/* Cas particulier autorise mais a eviter si possible : 2 poules de 3 sur la
-   meme table — fond distinct (ambre) pour le reperer d'un coup d'oeil dans
-   la grille, sans que ce soit une vraie erreur (juste une attention). */
-.case-table.partage-poules-3 { background: #fffbeb; border-color: #d97706; }
-.case-table-numero { font-weight: 700; margin-bottom: 0.35rem; display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
 .case-table-poule { display: flex; align-items: center; justify-content: space-between; gap: 0.3rem; margin-bottom: 0.25rem; }
 .case-table-ligne-titre { display: flex; align-items: center; gap: 0.35rem; flex-wrap: wrap; }
 
@@ -861,8 +898,7 @@ html[data-theme="dark"] details.carte > summary:hover,
 html[data-theme="dark"] th,
 html[data-theme="dark"] tr:hover td,
 html[data-theme="dark"] .ligne-classement,
-html[data-theme="dark"] .ligne-attente,
-html[data-theme="dark"] .case-table.libre {
+html[data-theme="dark"] .ligne-attente {
   background: var(--sombre-surface-douce);
 }
 html[data-theme="dark"] input,
@@ -872,11 +908,10 @@ html[data-theme="dark"] textarea {
   color: var(--couleur-texte);
 }
 html[data-theme="dark"] .poule-invalide { background: rgba(224, 100, 92, 0.14); }
-html[data-theme="dark"] .case-table.occupee { background: rgba(126, 166, 224, 0.14); }
 html[data-theme="dark"] .poule-a-risque,
 html[data-theme="dark"] .joueur-poule.joueur-potentiel,
 html[data-theme="dark"] .table-emargement tr.ligne-potentiel td,
-html[data-theme="dark"] .case-table.partage-poules-3 {
+html[data-theme="dark"] .table-tables tr.ligne-partagee {
   background: rgba(217, 154, 92, 0.16);
   border-color: #c17a3f;
 }

@@ -1,0 +1,49 @@
+<%
+// Contenu d'une table occupee : une ligne par occupant (poule ou match de
+// tableau), chacune avec son bouton "retirer", plus le mini-formulaire pour
+// ajouter une poule supplementaire en partage — factorise pour etre
+// identique dans les deux vues de /tables (liste et plan de salle).
+// Attend : t (une entree de `grille`), poulesNonAffectees.
+%>
+<% t.poules.forEach(function(p) { %>
+  <div class="case-table-poule">
+    <div>
+      <div class="case-table-ligne-titre">
+        <span class="badge badge-type-poule">Poule</span>
+        <strong><%= p.categorie_nom %> — Poule <%= p.poule_numero %></strong>
+      </div>
+      <div class="sous-titre" style="font-size:0.78rem"><%= p.joueurs.map(function(j) { return j.nom + ' ' + j.prenom; }).join(', ') %></div>
+    </div>
+    <form method="post" action="/tables/<%= p.id %>/retirer"
+          hx-post="/tables/<%= p.id %>/retirer" hx-target="#tables-fragment" hx-select="#tables-fragment" hx-swap="outerHTML">
+      <button class="bouton petit danger" type="submit" title="Retirer cette table">✕</button>
+    </form>
+  </div>
+<% }) %>
+<% t.matchs.forEach(function(m) { %>
+  <div class="case-table-poule">
+    <div>
+      <div class="case-table-ligne-titre">
+        <span class="badge <%= m.type_bracket === 'haut' ? 'badge-type-haut' : 'badge-type-bas' %>"><%= m.type_bracket === 'haut' ? 'Haut' : 'Bas' %></span>
+        <strong><%= m.categorie_nom %> — <%= m.tourLabel %></strong>
+      </div>
+      <div class="sous-titre" style="font-size:0.78rem"><%= m.joueur1_nom %> <%= m.joueur1_prenom %> vs <%= m.joueur2_nom %> <%= m.joueur2_prenom %></div>
+    </div>
+    <form method="post" action="/tableaux/<%= m.tournoi_id %>/matchs/<%= m.id %>/table/retirer"
+          hx-post="/tableaux/<%= m.tournoi_id %>/matchs/<%= m.id %>/table/retirer" hx-target="#tables-fragment" hx-select="#tables-fragment" hx-swap="outerHTML">
+      <button class="bouton petit danger" type="submit" title="Retirer cette table">✕</button>
+    </form>
+  </div>
+<% }) %>
+<form method="post" action="/tables/assigner" style="margin-top:0.3rem"
+      hx-post="/tables/assigner" hx-target="#tables-fragment" hx-select="#tables-fragment" hx-swap="outerHTML">
+  <input type="hidden" name="numeroTable" value="<%= t.numero %>">
+  <select name="pouleId" style="font-size:0.75rem; width:100%" onchange="this.form.tournoiId.value=this.selectedOptions[0].dataset.tournoi">
+    <option value="">+ ajouter une poule ici…</option>
+    <% poulesNonAffectees.forEach(function(p) { %>
+      <option value="<%= p.id %>" data-tournoi="<%= p.tournoi_id %>"><%= p.categorie_nom %> — Poule <%= p.numero %></option>
+    <% }) %>
+  </select>
+  <input type="hidden" name="tournoiId" value="">
+  <button class="bouton petit secondaire" type="submit" style="margin-top:0.2rem">Ajouter</button>
+</form>
