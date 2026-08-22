@@ -684,29 +684,30 @@ button.badge { border: none; cursor: pointer; font-family: inherit; }
 .liste-table-occupants { display: flex; flex-direction: column; gap: 0.3rem; }
 
 /* --- Vue Plan de salle ------------------------------------------------------
-   grid-auto-flow: column (avec des LIGNES explicites) place les elements du
-   DOM, dans leur ordre naturel 1..N, colonne par colonne plutot que ligne
-   par ligne — sans avoir besoin de reordonner les donnees : table 1,2,3,4
-   remplissent la 1ere colonne de haut en bas, puis 5,6,7,8 la 2eme, etc. */
+   Deux demi-grilles independantes (une par moitie de la salle, cf.
+   tables_fragment.ejs) plutot qu'une seule grille continue avec une marge
+   au milieu : une marge sur une case aurait reduit SA largeur au lieu de
+   simplement decaler le reste (constate en usage reel — les tables 9-12
+   paraissaient plus petites que les autres). Deux grilles separees, cote a
+   cote dans un conteneur flex, ne se disputent jamais la largeur avec
+   l'espace du passage central.
+   Dans chaque demi-grille, grid-auto-flow: column (avec des LIGNES
+   explicites) place les elements du DOM, dans leur ordre naturel, colonne
+   par colonne plutot que ligne par ligne — sans avoir besoin de reordonner
+   les donnees : table 1,2,3,4 remplissent la 1ere colonne de haut en bas,
+   puis 5,6,7,8 la 2eme, etc. */
+.plan-salle { display: flex; align-items: stretch; gap: 1.75rem; max-width: 900px; }
 .grille-plan {
   display: grid;
   grid-template-rows: repeat(4, auto);
   grid-auto-flow: column;
   grid-auto-columns: minmax(140px, 1fr);
   gap: 0.85rem;
-  max-width: 900px;
+  flex: 1;
 }
 /* Passage central (allee entre les deux moities de la salle), pour un plan
    plus realiste qu'une simple grille continue. */
-.case-plan.debut-passage { margin-left: 2rem; position: relative; }
-.case-plan.debut-passage::before {
-  content: "";
-  position: absolute;
-  left: -1.1rem;
-  top: -0.2rem;
-  bottom: -0.2rem;
-  border-left: 2px dashed var(--couleur-bordure);
-}
+.passage-central { flex: 0 0 auto; width: 0; border-left: 2px dashed var(--couleur-bordure); }
 .plateau {
   width: 100%;
   aspect-ratio: 5 / 3;

@@ -155,28 +155,33 @@
       </div>
     </div>
 
+    <%
+      // Deux demi-grilles independantes plutot qu'une seule grille avec une
+      // marge au milieu : une marge sur une case AVAIT reduit sa largeur au
+      // lieu de simplement decaler le reste (bug constate — les tables 9-12
+      // paraissaient plus petites que les autres). Deux grilles separees,
+      // chacune avec ses propres pistes 1fr, ne se disputent jamais la
+      // largeur avec l'espace du passage central.
+      const seuilMilieu = milieuColonnes * 4;
+      const premiereMoitie = grille.filter((t) => t.numero <= seuilMilieu);
+      const secondeMoitie = grille.filter((t) => t.numero > seuilMilieu);
+    %>
     <div data-panneau-groupe="vue-tables" data-panneau="plan" style="margin-top:1rem" hidden>
       <div class="grille-tables-conteneur">
-        <div class="grille-plan">
-          <% grille.forEach(function(t) { %>
-            <% const occupee = t.poules.length || t.matchs.length; %>
-            <% const colonneIdx = Math.floor((t.numero - 1) / 4); %>
-            <div class="case-plan <%= colonneIdx === milieuColonnes ? 'debut-passage' : '' %>">
-              <div class="plateau <%= !occupee ? 'libre' : (t.partagePoulesDe3 ? 'partagee' : 'occ') %>"
-                   <%- (!occupee && !rienEnAttente) ? 'role="button" tabindex="0" title="Cliquer pour démarrer un match sur cette table" onclick="document.getElementById(\'dialog-table-' + t.numero + '\').showModal()" onkeydown="if (event.key === \'Enter\' || event.key === \' \') { event.preventDefault(); this.click(); }"' : '' %>>
-                <span class="plateau-numero"><%= t.numero %></span>
-              </div>
-              <div class="plan-detail">
-                <% if (!occupee) { %>
-                  <span class="badge neutre">Libre</span>
-                  <% if (!rienEnAttente) { %><div class="sous-titre" style="font-size:0.7rem; margin-top:0.2rem">▶ Cliquer pour démarrer</div><% } %>
-                <% } else { %>
-                  <% if (t.partagePoulesDe3) { %><div class="badge alerte" style="margin-bottom:0.3rem">⚠ 2 poules de 3</div><% } %>
-                  <%- include('case_table_occupants', { t, poulesNonAffectees }) %>
-                <% } %>
-              </div>
+        <div class="plan-salle">
+          <div class="grille-plan">
+            <% premiereMoitie.forEach(function(t) { %>
+              <%- include('case_table_plan', { t, rienEnAttente, poulesNonAffectees }) %>
+            <% }) %>
+          </div>
+          <% if (secondeMoitie.length) { %>
+            <div class="passage-central" title="Passage"></div>
+            <div class="grille-plan">
+              <% secondeMoitie.forEach(function(t) { %>
+                <%- include('case_table_plan', { t, rienEnAttente, poulesNonAffectees }) %>
+              <% }) %>
             </div>
-          <% }) %>
+          <% } %>
         </div>
       </div>
     </div>

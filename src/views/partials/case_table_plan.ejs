@@ -1,0 +1,22 @@
+<%
+// Une case de la vue "Plan de salle" de /tables (mini-table colorée +
+// détail dessous) — extrait pour être appelé identique dans les deux
+// demi-grilles (avant/après le passage central), cf. tables_fragment.ejs.
+// Attend : t (une entree de `grille`), rienEnAttente, poulesNonAffectees.
+const occupee = t.poules.length || t.matchs.length;
+%>
+<div class="case-plan">
+  <div class="plateau <%= !occupee ? 'libre' : (t.partagePoulesDe3 ? 'partagee' : 'occ') %>"
+       <%- (!occupee && !rienEnAttente) ? 'role="button" tabindex="0" title="Cliquer pour démarrer un match sur cette table" onclick="document.getElementById(\'dialog-table-' + t.numero + '\').showModal()" onkeydown="if (event.key === \'Enter\' || event.key === \' \') { event.preventDefault(); this.click(); }"' : '' %>>
+    <span class="plateau-numero"><%= t.numero %></span>
+  </div>
+  <div class="plan-detail">
+    <% if (!occupee) { %>
+      <span class="badge neutre">Libre</span>
+      <% if (!rienEnAttente) { %><div class="sous-titre" style="font-size:0.7rem; margin-top:0.2rem">▶ Cliquer pour démarrer</div><% } %>
+    <% } else { %>
+      <% if (t.partagePoulesDe3) { %><div class="badge alerte" style="margin-bottom:0.3rem">⚠ 2 poules de 3</div><% } %>
+      <%- include('case_table_occupants', { t, poulesNonAffectees }) %>
+    <% } %>
+  </div>
+</div>
