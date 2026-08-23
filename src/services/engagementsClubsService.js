@@ -7,18 +7,60 @@
 // Excel/CSV de joueurs.js) : ces fichiers sont conserves tels quels, jamais
 // parses en memoire, donc pas de raison de les bufferiser entierement avant
 // de les reecrire sur disque.
+//
+// Dossier nomme d'apres le CLUB REEL (ex. "AMTT"), pas son id technique
+// ("club_1") — plus facile a retrouver directement dans l'explorateur de
+// fichiers sans avoir a deviner quel id correspond a quel club.
 // ============================================================================
 
 const path = require('path');
 const fs = require('fs');
 const multer = require('multer');
 const { dossierBase } = require('../db/cheminsBase');
+const clubsDb = require('../db/requetes/clubs');
 
 const dossierDocumentsClubs = path.join(dossierBase, 'documents_clubs');
 
-function dossierClub(clubId) {
-  return path.join(dossierDocumentsClubs, `club_${clubId}`);
+// Caracteres interdits dans un nom de dossier Windows, remplaces par un
+// tiret ; un nom de dossier ne peut pas non plus se terminer par un point.
+function nettoyerNomDossier(nom) {
+  const nettoye = (nom || '')
+    .trim()
+    .replace(/[\\/:*?"<>|]/g, '-')
+    .replace(/\.+$/, '')
+    .slice(0, 80);
+  return nettoye || 'club';
 }
+
+function dossierClub(clubId) {
+  const club = clubsDb.obtenirClub(clubId);
+  return path.join(dossierDocumentsClubs, nettoyerNomDossier(club ? club.nom : `club_${clubId}`));
+}
+
+// Migration : les dossiers crees avant l'ajout du nom du club au nom de
+// dossier ("club_<id>" tout court) sont renommes vers le nouveau format des
+// que possible, pour que les documents deja deposes restent atteignables
+// sans avoir a les redeposer. Execute une seule fois, au chargement du
+// module (meme principe que les migrations de schema, cf. db/connexion.js).
+// Ne renomme jamais SUR un dossier deja existant (rare collision apres
+// nettoyage de deux noms de club differents) : laisse l'ancien dossier tel
+// quel dans ce cas plutot que de risquer de melanger deux clubs.
+function migrerAnciensDossiers() {
+  if (!fs.existsSync(dossierDocumentsClubs)) return;
+  fs.readdirSync(dossierDocumentsClubs, { withFileTypes: true }).forEach((entree) => {
+    if (!entree.isDirectory()) return;
+    const correspondance = /^club_(\d+)$/.exec(entree.name);
+    if (!correspondance) return;
+    const club = clubsDb.obtenirClub(Number(correspondance[1]));
+    if (!club) return; // club supprime depuis : dossier laisse tel quel
+    const nouveauNom = nettoyerNomDossier(club.nom);
+    if (nouveauNom === entree.name) return;
+    const ancien = path.join(dossierDocumentsClubs, entree.name);
+    const nouveau = path.join(dossierDocumentsClubs, nouveauNom);
+    if (!fs.existsSync(nouveau)) fs.renameSync(ancien, nouveau);
+  });
+}
+migrerAnciensDossiers();
 
 function cheminComplet(clubId, nomFichierStocke) {
   return path.join(dossierClub(clubId), nomFichierStocke);
