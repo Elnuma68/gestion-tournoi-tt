@@ -18,6 +18,7 @@ const fs = require('fs');
 const multer = require('multer');
 const { dossierBase } = require('../db/cheminsBase');
 const clubsDb = require('../db/requetes/clubs');
+const db = require('../db/connexion');
 
 const dossierDocumentsClubs = path.join(dossierBase, 'documents_clubs');
 
@@ -73,6 +74,36 @@ function nettoyerNomFichier(nomOriginal) {
   return (nomOriginal || 'fichier').replace(/[\\/]/g, '_');
 }
 
+// busboy (utilise par multer) decode par defaut le nom de fichier envoye
+// dans l'en-tete multipart en latin1, alors que les navigateurs modernes
+// l'envoient en UTF-8 — un nom accentue ("complété.pdf") ressort donc mal
+// encode ("complÃ©tÃ©.pdf"). Re-decodage manuel (pas d'option busboy
+// equivalente dans la version utilisee ici). Sans effet sur un nom deja
+// correct : le motif "Ã" suivi d'un octet de continuation (0x80-0xBF) est
+// la signature precise d'un octet UTF-8 mal redecode, quasiment impossible
+// a produire autrement — sur de l'ASCII pur (donc identique en latin1 et
+// UTF-8), la fonction ne change de toute facon rien.
+function corrigerEncodageNomFichier(nom) {
+  if (!nom || !/Ã[\x80-\xBF]/.test(nom)) return nom;
+  return Buffer.from(nom, 'latin1').toString('utf8');
+}
+
+// Corrige une bonne fois pour toutes les noms "originaux" deja enregistres
+// avant l'ajout du re-decodage ci-dessus — idempotent (grace au motif
+// reconnu par corrigerEncodageNomFichier), donc sans risque meme execute a
+// chaque redemarrage. Ne touche pas le nom de fichier deja ecrit sur le
+// disque (invisible pour l'utilisateur, seul nom_fichier_original compte :
+// affiche dans l'appli et utilise comme nom de telechargement).
+function corrigerEncodageEngagementsExistants() {
+  const lignes = db.prepare('SELECT id, nom_fichier_original FROM engagements_clubs').all();
+  const maj = db.prepare('UPDATE engagements_clubs SET nom_fichier_original = ? WHERE id = ?');
+  lignes.forEach((ligne) => {
+    const corrige = corrigerEncodageNomFichier(ligne.nom_fichier_original);
+    if (corrige !== ligne.nom_fichier_original) maj.run(corrige, ligne.id);
+  });
+}
+corrigerEncodageEngagementsExistants();
+
 const stockage = multer.diskStorage({
   destination: (req, file, cb) => {
     const dossier = dossierClub(req.params.clubId);
@@ -80,6 +111,7 @@ const stockage = multer.diskStorage({
     cb(null, dossier);
   },
   filename: (req, file, cb) => {
+    file.originalname = corrigerEncodageNomFichier(file.originalname);
     cb(null, `${Date.now()}_${nettoyerNomFichier(file.originalname)}`);
   },
 });
