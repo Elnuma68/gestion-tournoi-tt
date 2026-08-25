@@ -179,6 +179,13 @@ function construireDiaposTableau(tournoi) {
 const TYPE_PAR_GROUPE = { adultes: 'classement', jeunes: 'age' };
 
 router.get('/', (req, res) => {
+  // Jamais mis en cache par le navigateur : l'ecran salle se recharge tout
+  // seul en boucle (cf. public/js/ecranSalle.js) precisement pour repartir
+  // des donnees a jour a chaque fois — une reponse servie depuis le cache
+  // local viderait ce rechargement de son interet (l'ecran semblerait
+  // "actualise" sans que le contenu ait vraiment change).
+  res.set('Cache-Control', 'no-store');
+
   const phase = res.locals.phaseActif;
   const groupe = res.locals.groupeActif;
 

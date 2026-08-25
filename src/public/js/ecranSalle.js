@@ -10,13 +10,33 @@
   // delai tolere est large (1 a 2 minutes, cf. discussion), un rechargement
   // complet a cette frequence est largement assez discret sur un ecran de
   // salle regarde de loin.
+  //
+  // window.location.reload() direct n'est PAS utilise : si le reseau a un
+  // micro-coupure PILE a ce moment (wifi de la salle, machine qui heberge
+  // l'appli qui rame un instant...), la navigation echoue et le navigateur
+  // affiche SA PAGE D'ERREUR — notre script ne tourne plus dessus, l'ecran
+  // reste fige dessus jusqu'a intervention manuelle (c'est le "probleme de
+  // rafraichissement" signale : l'heure de "Actualise a" se fige alors que
+  // plus rien ne peut la remettre a jour). On verifie donc D'ABORD que le
+  // serveur repond (requete legere, sans navigation) avant de recharger : si
+  // ca echoue, on reessaie plus vite sans jamais quitter la page actuelle,
+  // qui reste au moins affichable en attendant.
   var DELAI_RAFRAICHISSEMENT = 90000;
+  var DELAI_NOUVELLE_TENTATIVE = 10000;
+  function tenterRafraichissement() {
+    fetch(window.location.href, { method: 'HEAD', cache: 'no-store' })
+      .then(function (reponse) {
+        if (reponse.ok) window.location.reload();
+        else setTimeout(tenterRafraichissement, DELAI_NOUVELLE_TENTATIVE);
+      })
+      .catch(function () { setTimeout(tenterRafraichissement, DELAI_NOUVELLE_TENTATIVE); });
+  }
   // Programme AVANT tout le reste (meme si la page n'a actuellement aucune
   // diapositive, cf. ci-dessous) : sinon un ecran affichant "Aucune categorie
   // en cours" au demarrage du tournoi resterait bloque sur ce message pour
   // toujours, sans jamais revenir verifier si une categorie a demarre entre
   // temps.
-  setTimeout(function () { window.location.reload(); }, DELAI_RAFRAICHISSEMENT);
+  setTimeout(tenterRafraichissement, DELAI_RAFRAICHISSEMENT);
 
   // Repere de fraicheur : rassure que l'ecran est bien vivant (pas fige/
   // plante) plutot que d'esperer que le rechargement periodique se voie tout
