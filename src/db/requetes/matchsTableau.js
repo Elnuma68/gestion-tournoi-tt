@@ -155,6 +155,33 @@ function listerMatchsPretsSansTableParPhase(phaseId) {
     .all(phaseId);
 }
 
+// Matchs "imprimables" d'un tournoi (categorie) donne, tous tableaux
+// confondus (Haut + Bas) — les deux adversaires sont connus ET le match
+// n'est pas encore tranche (cf. feuilles de match vierges a imprimer avant
+// le jour J ou juste avant le match, routes/tableaux.js). Independant de
+// numero_table : une feuille peut etre imprimee avant meme l'attribution
+// d'une table.
+function listerMatchsImprimablesTournoi(tournoiId) {
+  return db
+    .prepare(
+      `SELECT m.id, m.tour, m.position_dans_tour, m.numero_table,
+              t.type_bracket, t.taille,
+              j1.nom AS joueur1_nom, j1.prenom AS joueur1_prenom, j1.classement AS joueur1_classement, cl1.nom AS joueur1_club,
+              j2.nom AS joueur2_nom, j2.prenom AS joueur2_prenom, j2.classement AS joueur2_classement, cl2.nom AS joueur2_club
+       FROM matchs_tableau m
+       JOIN tableaux t ON t.id = m.tableau_id
+       JOIN joueurs j1 ON j1.id = m.joueur1_id
+       JOIN joueurs j2 ON j2.id = m.joueur2_id
+       LEFT JOIN clubs cl1 ON cl1.id = j1.club_id
+       LEFT JOIN clubs cl2 ON cl2.id = j2.club_id
+       WHERE t.tournoi_id = ?
+         AND m.joueur1_id IS NOT NULL AND m.joueur2_id IS NOT NULL
+         AND m.vainqueur_id IS NULL
+       ORDER BY t.type_bracket, m.tour, m.position_dans_tour`
+    )
+    .all(tournoiId);
+}
+
 // Annule le score d'un match (erreur de saisie) : efface aussi, en cascade,
 // tous les matchs des tours SUIVANTS qui en dependaient directement (leur
 // resultat n'a plus de sens puisque les joueurs qualifies pour ces tours-la
@@ -298,4 +325,5 @@ module.exports = {
   retirerTable,
   listerMatchsAvecTableParPhase,
   listerMatchsPretsSansTableParPhase,
+  listerMatchsImprimablesTournoi,
 };

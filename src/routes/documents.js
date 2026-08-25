@@ -16,29 +16,12 @@ const matchsPouleDb = require('../db/requetes/matchsPoule');
 const tableauxDb = require('../db/requetes/tableaux');
 const matchsTableauDb = require('../db/requetes/matchsTableau');
 const affectationsTableDb = require('../db/requetes/affectationsTable');
-const categoriesDb = require('../db/requetes/categories');
 const phasesDb = require('../db/requetes/phases');
 const resultatsPointsDb = require('../db/requetes/resultatsPoints');
 const classementPouleService = require('../services/classementPouleService');
 const pointsService = require('../services/pointsService');
 const pdfService = require('../services/pdfService');
-const { CLASSEMENTS_VALIDES } = require('../db/classementsValides');
-
-// "Echelon" de la feuille de match officielle : liste des classements valides
-// de la categorie, du plus fort au plus faible numeriquement (ex. categorie
-// "80-75-70" -> "70, 75 et 80"). Sans objet pour les categories d'age
-// (jeunes) : on affiche alors simplement le nom de la categorie.
-function formaterEchelon(tournoi) {
-  if (tournoi.categorie_type !== 'classement') return tournoi.categorie_nom;
-  const categorie = categoriesDb.obtenirCategorie(tournoi.categorie_id);
-  const valeurs = CLASSEMENTS_VALIDES.filter(
-    (v) =>
-      (categorie.borne_forte === null || categorie.borne_forte === undefined || v >= categorie.borne_forte) &&
-      (categorie.borne_faible === null || categorie.borne_faible === undefined || v <= categorie.borne_faible)
-  ).sort((a, b) => a - b);
-  if (valeurs.length <= 1) return String(valeurs[0] ?? '');
-  return `${valeurs.slice(0, -1).join(', ')} et ${valeurs[valeurs.length - 1]}`;
-}
+const { formaterEchelon } = pdfService;
 
 function chargerTournoi(req, res) {
   const tournoi = tournoisDb.obtenirTournoi(req.params.tournoiId);

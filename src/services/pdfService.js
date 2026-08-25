@@ -8,6 +8,25 @@
 
 const fs = require('fs');
 const PDFDocument = require('pdfkit');
+const categoriesDb = require('../db/requetes/categories');
+const { CLASSEMENTS_VALIDES } = require('../db/classementsValides');
+
+// "Echelon" de la feuille de match officielle : liste des classements valides
+// de la categorie, du plus fort au plus faible numeriquement (ex. categorie
+// "80-75-70" -> "70, 75 et 80"). Sans objet pour les categories d'age
+// (jeunes) : on affiche alors simplement le nom de la categorie. Utilisee par
+// toutes les feuilles de match officielles (poules ET tableaux).
+function formaterEchelon(tournoi) {
+  if (tournoi.categorie_type !== 'classement') return tournoi.categorie_nom;
+  const categorie = categoriesDb.obtenirCategorie(tournoi.categorie_id);
+  const valeurs = CLASSEMENTS_VALIDES.filter(
+    (v) =>
+      (categorie.borne_forte === null || categorie.borne_forte === undefined || v >= categorie.borne_forte) &&
+      (categorie.borne_faible === null || categorie.borne_faible === undefined || v <= categorie.borne_faible)
+  ).sort((a, b) => a - b);
+  if (valeurs.length <= 1) return String(valeurs[0] ?? '');
+  return `${valeurs.slice(0, -1).join(', ')} et ${valeurs[valeurs.length - 1]}`;
+}
 
 function demarrerDocument(res, nomFichier) {
   res.setHeader('Content-Type', 'application/pdf');
@@ -377,6 +396,151 @@ function genererFeuillesPoules(res, tournoi, poules) {
     cellule(doc, '', xJugeArbitre, yJugeArbitre + 16, 220, 24);
     cellule(doc, 'Signature', xJugeArbitre, yJugeArbitre + 40, 220, 16, { gras: true, fond: '#d9d9d9', align: 'center', taille: 8 });
     cellule(doc, '', xJugeArbitre, yJugeArbitre + 56, 220, 40);
+  });
+
+  doc.end();
+}
+
+// --- 2bis. Feuilles de match individuelles du tableau final (norme du club, --
+// cf. template/feuille_de_match_tableaux.pdf) — 4 fiches par page A4 (grille
+// 2x2, traits pointillés pour découper), jamais moins : raison écologique/
+// économique explicite de l'organisateur, imposée côté selection (cf.
+// routes/tableaux.js, qui refuse tout multiple non exact de 4 avant d'appeler
+// cette fonction — ELLE ne revérifie pas ce nombre, elle fait juste 4 par
+// page quel que soit le total reçu).
+
+// Repartit 2 champs "label + valeur" sur une largeur donnee, a poids egal par
+// defaut (utilise pour Tour/Table, Categorie/Echelon, Arbitre/Heure).
+function ligneChamps(doc, x, y, largeurTotale, paires, hauteur = 15, taille = 7.5) {
+  const totalPoids = paires.reduce((s, p) => s + (p.poidsLabel || 1) + (p.poidsValeur || 1.4), 0);
+  let xx = x;
+  paires.forEach((p) => {
+    const wLabel = (largeurTotale * (p.poidsLabel || 1)) / totalPoids;
+    const wValeur = (largeurTotale * (p.poidsValeur || 1.4)) / totalPoids;
+    cellule(doc, p.label, xx, y, wLabel, hauteur, { gras: true, fond: '#d9d9d9', taille, align: 'center' });
+    xx += wLabel;
+    cellule(doc, p.valeur, xx, y, wValeur, hauteur, { align: 'center', taille });
+    xx += wValeur;
+  });
+}
+
+// "NOM Prenom Club Classement" a partir des champs joueurN_* de
+// listerMatchsImprimablesTournoi (forme differente de descripteurJoueur, qui
+// attend un objet joueur direct plutot que des champs prefixes joueur1_/joueur2_).
+function descripteurJoueurTableau(m, n) {
+  const nom = n === 1 ? m.joueur1_nom : m.joueur2_nom;
+  const prenom = n === 1 ? m.joueur1_prenom : m.joueur2_prenom;
+  const club = n === 1 ? m.joueur1_club : m.joueur2_club;
+  const classement = n === 1 ? m.joueur1_classement : m.joueur2_classement;
+  return `${nom} ${prenom} ${club || ''} ${classement}`.replace(/\s+/g, ' ').trim();
+}
+
+// Dessine une fiche complete dans le rectangle (x, y, largeur, hauteur) fourni
+// — jamais de flux automatique pdfkit ici, tout est positionne a la main pour
+// tenir dans un quart de page tout en restant fidele au format officiel.
+function dessinerFicheMatchTableau(doc, x, y, largeur, hauteur, tournoi, m, libelleTour, libelleBracket) {
+  doc.rect(x, y, largeur, hauteur).strokeColor('#888').lineWidth(1).stroke();
+  const xi = x + 10;
+  const li = largeur - 20;
+  let yy = y + 12;
+
+  cellule(doc, null, xi, yy, li, 19, { fond: 'black' });
+  doc.fillColor('white').font('Helvetica-Bold').fontSize(10).text('Individuels FSCF-AGR', xi, yy + 5, { width: li, align: 'center' });
+  doc.fillColor('black');
+  yy += 19 + 8;
+
+  ligneChamps(doc, xi, yy, li, [
+    { label: 'Tour', valeur: `${libelleTour} ${libelleBracket}`.trim(), poidsLabel: 0.8 },
+    { label: 'Table', valeur: m.numero_table || '', poidsLabel: 0.8, poidsValeur: 0.8 },
+  ], 19, 9);
+  yy += 19;
+  ligneChamps(doc, xi, yy, li, [
+    { label: 'Catégorie', valeur: tournoi.categorieLabel, poidsLabel: 1.15 },
+    { label: 'Echelon', valeur: tournoi.echelon, poidsLabel: 0.9 },
+  ], 19, 8);
+  yy += 19;
+  ligneChamps(doc, xi, yy, li, [
+    { label: 'Arbitre', valeur: '', poidsLabel: 0.8, poidsValeur: 1.8 },
+    { label: 'Heure', valeur: '', poidsLabel: 0.8, poidsValeur: 0.8 },
+  ], 20, 9);
+  yy += 20 + 10;
+
+  // --- Grille joueurs / manches --------------------------------------------
+  // Plus de largeur au joueur qu'aux manches (celles-ci n'ont besoin que
+  // d'assez de place pour un score ecrit a la main) : un "NOM Prenom Club
+  // Classement" complet tient rarement sur une seule ligne a cette echelle,
+  // hauteurJoueur est donc dimensionnee pour absorber un retour a la ligne
+  // sans deborder de la cellule.
+  const largeurManches = li * 0.36;
+  const largeurJoueur = li - largeurManches;
+  const largeurManche = largeurManches / 5;
+  const hauteurJoueur = 34;
+
+  cellule(doc, 'Joueur', xi, yy, largeurJoueur, 16, { gras: true, fond: '#f5c98b', align: 'center', taille: 8 });
+  for (let s = 1; s <= 5; s += 1) {
+    cellule(doc, String(s), xi + largeurJoueur + (s - 1) * largeurManche, yy, largeurManche, 16, {
+      gras: true, fond: '#f5c98b', align: 'center', taille: 8,
+    });
+  }
+  yy += 16;
+
+  cellule(doc, descripteurJoueurTableau(m, 1), xi, yy, largeurJoueur, hauteurJoueur, { taille: 8.5 });
+  for (let s = 0; s < 5; s += 1) cellule(doc, '', xi + largeurJoueur + s * largeurManche, yy, largeurManche, hauteurJoueur);
+  yy += hauteurJoueur;
+
+  cellule(doc, 'contre', xi, yy, li, 14, { fond: '#f5c98b', align: 'center', taille: 8 });
+  yy += 14;
+
+  cellule(doc, descripteurJoueurTableau(m, 2), xi, yy, largeurJoueur, hauteurJoueur, { taille: 8.5 });
+  for (let s = 0; s < 5; s += 1) cellule(doc, '', xi + largeurJoueur + s * largeurManche, yy, largeurManche, hauteurJoueur);
+  yy += hauteurJoueur + 10;
+
+  // --- Cartons (compact, 1 ligne par joueur) -------------------------------
+  const largeurCartonsLabel = li - li * 0.4;
+  const largeurCarton = (li * 0.4) / 3;
+  cellule(doc, 'Cartons', xi, yy, largeurCartonsLabel, 14, { gras: true, fond: '#d9d9d9', taille: 8 });
+  ['J', 'J+R1', 'J+R2'].forEach((c, i) => cellule(doc, c, xi + largeurCartonsLabel + i * largeurCarton, yy, largeurCarton, 14, { gras: true, fond: '#d9d9d9', align: 'center', taille: 7 }));
+  yy += 14;
+  [1, 2].forEach(() => {
+    cellule(doc, '', xi, yy, largeurCartonsLabel, 16);
+    for (let i = 0; i < 3; i += 1) cellule(doc, '', xi + largeurCartonsLabel + i * largeurCarton, yy, largeurCarton, 16);
+    yy += 16;
+  });
+  yy += 10;
+
+  doc.font('Helvetica').fontSize(8).fillColor('black').text('Signature de l\'Arbitre :', xi, yy, { width: li });
+}
+
+// matchs : issus de matchsTableauDb.listerMatchsImprimablesTournoi, filtres
+// et selectionnes cote route (routes/tableaux.js). tournoi doit porter
+// echelon + categorieLabel (memes conventions que genererFeuillesPoules).
+function genererFeuillesMatchsTableau(res, tournoi, matchs) {
+  const doc = demarrerDocument(res, nomFichierDocument('feuilles-matchs-tableau', tournoi));
+  const xGauche = doc.page.margins.left;
+  const yHaut = doc.page.margins.top;
+  const largeurPage = doc.page.width - doc.page.margins.left - doc.page.margins.right;
+  const hauteurPage = doc.page.height - doc.page.margins.top - doc.page.margins.bottom;
+  const gouttiere = 12;
+  const largeurFiche = (largeurPage - gouttiere) / 2;
+  const hauteurFiche = (hauteurPage - gouttiere) / 2;
+  const totalToursElimination = (m) => Math.log2(m.taille);
+
+  matchs.forEach((m, index) => {
+    const dansPage = index % 4;
+    if (dansPage === 0 && index > 0) doc.addPage();
+    if (dansPage === 0) {
+      // Traits pointilles de decoupe, dessines une seule fois par page.
+      doc.dash(3, { space: 2 }).strokeColor('#bbb').lineWidth(0.75);
+      doc.moveTo(xGauche + largeurFiche + gouttiere / 2, yHaut).lineTo(xGauche + largeurFiche + gouttiere / 2, yHaut + hauteurPage).stroke();
+      doc.moveTo(xGauche, yHaut + hauteurFiche + gouttiere / 2).lineTo(xGauche + largeurPage, yHaut + hauteurFiche + gouttiere / 2).stroke();
+      doc.undash().strokeColor('black');
+    }
+    const colonne = dansPage % 2;
+    const ligne = Math.floor(dansPage / 2);
+    const x = xGauche + colonne * (largeurFiche + gouttiere);
+    const y = yHaut + ligne * (hauteurFiche + gouttiere);
+    const libelleBracket = m.type_bracket === 'haut' ? 'Haut' : 'Bas';
+    dessinerFicheMatchTableau(doc, x, y, largeurFiche, hauteurFiche, tournoi, m, nomTour(m.tour, totalToursElimination(m)), libelleBracket);
   });
 
   doc.end();
@@ -752,5 +916,7 @@ module.exports = {
   genererTableauxPdf,
   genererClassementPdf,
   genererClassementPdfVersFichier,
+  genererFeuillesMatchsTableau,
   nomTour,
+  formaterEchelon,
 };

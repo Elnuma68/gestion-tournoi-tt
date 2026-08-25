@@ -1,0 +1,85 @@
+<%- include('../partials/entete', { titre, cheminActuel }) %>
+
+<h1>Imprimer des fiches de match</h1>
+<p class="sous-titre">
+  <%= tournoi.categorie_nom %> — <%= tournoi.competition_nom %> — <%= tournoi.phase_nom %>.
+  Pour des raisons écologiques et économiques, l'impression se fait uniquement par multiple de 4 fiches
+  (4, 8, 12…) — 4 fiches par feuille A4, à découper aux traits pointillés.
+</p>
+
+<div class="carte">
+  <p><a class="bouton petit secondaire" href="/tableaux">← Retour aux tableaux</a></p>
+
+  <% if (!matchs.length) { %>
+    <p><em>Aucun match imprimable pour l'instant : il faut que les deux adversaires soient connus et que le match ne soit pas déjà tranché.</em></p>
+  <% } else { %>
+    <form id="form-impression" method="post" action="/tableaux/<%= tournoi.id %>/imprimer">
+      <div class="barre-actions">
+        <div>
+          <button type="button" class="bouton petit secondaire" id="btn-tout-cocher">Tout cocher</button>
+          <button type="button" class="bouton petit secondaire" id="btn-tout-decocher">Tout décocher</button>
+        </div>
+        <div>
+          <span id="compteur-selection" class="badge info">0 sélectionné(s)</span>
+          <button type="submit" class="bouton succes" id="btn-confirmer" disabled>🖨️ Confirmer l'impression</button>
+        </div>
+      </div>
+
+      <%
+        // Regroupe par bracket (Haut/Bas) puis par tour, dans l'ordre deja
+        // fourni par la route (tri SQL : type_bracket, tour, position).
+        const groupes = [];
+        matchs.forEach(function(m) {
+          const cleGroupe = m.libelleBracket + '|' + m.libelleTour;
+          let dernier = groupes[groupes.length - 1];
+          if (!dernier || dernier.cle !== cleGroupe) {
+            dernier = { cle: cleGroupe, bracket: m.libelleBracket, tour: m.libelleTour, matchs: [] };
+            groupes.push(dernier);
+          }
+          dernier.matchs.push(m);
+        });
+      %>
+
+      <% groupes.forEach(function(g) { %>
+        <h3 style="margin-bottom:0.4rem"><%= g.tour %> — Tableau <%= g.bracket %></h3>
+        <table style="margin-bottom:1rem">
+          <thead><tr><th style="width:36px"></th><th>Match</th><th style="width:80px">Table</th></tr></thead>
+          <tbody>
+            <% g.matchs.forEach(function(m) { %>
+              <tr>
+                <td><input type="checkbox" class="case-match" name="matchIds" value="<%= m.id %>"></td>
+                <td><%= m.joueur1_nom %> <%= m.joueur1_prenom %> <strong>vs</strong> <%= m.joueur2_nom %> <%= m.joueur2_prenom %></td>
+                <td><%= m.numero_table || '—' %></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      <% }) %>
+    </form>
+  <% } %>
+</div>
+
+<script>
+  (function () {
+    var cases = Array.prototype.slice.call(document.querySelectorAll('.case-match'));
+    var compteur = document.getElementById('compteur-selection');
+    var btnConfirmer = document.getElementById('btn-confirmer');
+
+    function majCompteur() {
+      var n = cases.filter(function (c) { return c.checked; }).length;
+      var multipleDe4 = n > 0 && n % 4 === 0;
+      compteur.textContent = n + ' sélectionné(s)' + (n > 0 && !multipleDe4 ? ' — doit être un multiple de 4' : '');
+      compteur.className = 'badge ' + (multipleDe4 ? 'succes' : (n > 0 ? 'alerte' : 'info'));
+      btnConfirmer.disabled = !multipleDe4;
+    }
+
+    cases.forEach(function (c) { c.addEventListener('change', majCompteur); });
+    var btnTout = document.getElementById('btn-tout-cocher');
+    var btnAucun = document.getElementById('btn-tout-decocher');
+    if (btnTout) btnTout.addEventListener('click', function () { cases.forEach(function (c) { c.checked = true; }); majCompteur(); });
+    if (btnAucun) btnAucun.addEventListener('click', function () { cases.forEach(function (c) { c.checked = false; }); majCompteur(); });
+    majCompteur();
+  })();
+</script>
+
+<%- include('../partials/pied') %>

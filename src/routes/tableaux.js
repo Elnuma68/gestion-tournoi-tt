@@ -14,6 +14,7 @@ const matchsTableauDb = require('../db/requetes/matchsTableau');
 const classementPouleService = require('../services/classementPouleService');
 const sortieService = require('../services/sortieService');
 const tableService = require('../services/tableService');
+const pdfService = require('../services/pdfService');
 const { construireTours } = require('../services/arbreTableauService');
 
 // Calcule le classement de chaque poule d'un tournoi (utilise pour la
@@ -177,6 +178,64 @@ router.post('/:tournoiId/matchs/:matchId/table', (req, res) => {
 router.post('/:tournoiId/matchs/:matchId/table/retirer', (req, res) => {
   matchsTableauDb.retirerTable(req.params.matchId);
   res.redirect('/tableaux');
+});
+
+// Libelle "Categorie" tel qu'attendu par les feuilles de match officielles
+// (memes valeurs que routes/documents.js) — Adultes/Jeunes, pas le nom fin
+// de la categorie (deja porte par tournoi.categorie_nom pour l'affichage).
+function categorieLabel(tournoi) {
+  return tournoi.categorie_type === 'classement' ? 'Adultes' : 'Jeunes';
+}
+
+// Page de selection des matchs a imprimer (feuilles individuelles vierges du
+// tableau final, cf. pdfService.genererFeuillesMatchsTableau) : seuls les
+// matchs dont les 2 adversaires sont connus et non encore tranches sont
+// proposables (cf. matchsTableauDb.listerMatchsImprimablesTournoi). Raison
+// ecologique/economique de l'organisateur : la confirmation (POST ci-dessous)
+// impose un multiple de 4, jamais moins — appliquee cote client (bouton
+// desactive tant que ce n'est pas le cas) ET revalidee cote serveur.
+router.get('/:tournoiId/imprimer', (req, res) => {
+  const tournoi = tournoisDb.obtenirTournoi(req.params.tournoiId);
+  if (!tournoi) return res.render('erreur', { message: 'Tournoi introuvable.', cheminActuel: req.path });
+
+  const matchs = matchsTableauDb.listerMatchsImprimablesTournoi(tournoi.id).map((m) => ({
+    ...m,
+    libelleTour: pdfService.nomTour(m.tour, Math.log2(m.taille)),
+    libelleBracket: m.type_bracket === 'haut' ? 'Haut' : 'Bas',
+  }));
+
+  res.render('tableaux/imprimer', {
+    titre: 'Imprimer des fiches de match',
+    cheminActuel: req.path,
+    tournoi,
+    matchs,
+  });
+});
+
+// Genere directement le PDF (reponse = telechargement/affichage inline,
+// comme les autres documents de routes/documents.js) — pas de redirection
+// intermediaire, la selection ne sert qu'une fois.
+router.post('/:tournoiId/imprimer', (req, res) => {
+  const tournoi = tournoisDb.obtenirTournoi(req.params.tournoiId);
+  if (!tournoi) return res.render('erreur', { message: 'Tournoi introuvable.', cheminActuel: req.path });
+
+  const idsDemandes = [].concat(req.body.matchIds || []).map(Number).filter(Boolean);
+  const disponibles = matchsTableauDb.listerMatchsImprimablesTournoi(tournoi.id);
+  // Re-verification cote serveur (pas seulement cote client) : un match peut
+  // avoir ete tranche entre l'affichage de la page de selection et la
+  // confirmation — on ne retient donc que ceux encore reellement disponibles,
+  // dans l'ordre du tableau (tour puis position), pas l'ordre de coche.
+  const matchs = disponibles.filter((m) => idsDemandes.includes(m.id));
+
+  if (!matchs.length || matchs.length % 4 !== 0) {
+    return res.render('erreur', {
+      message: `L'impression nécessite un multiple de 4 matchs (4, 8, 12…). ${matchs.length} match(s) sélectionné(s) et encore disponible(s) — un ou plusieurs ont peut-être été tranchés entre-temps, merci de refaire une sélection.`,
+      cheminActuel: req.path,
+    });
+  }
+
+  const tournoiPourPdf = { ...tournoi, echelon: pdfService.formaterEchelon(tournoi), categorieLabel: categorieLabel(tournoi) };
+  pdfService.genererFeuillesMatchsTableau(res, tournoiPourPdf, matchs);
 });
 
 module.exports = router;
