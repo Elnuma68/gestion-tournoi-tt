@@ -450,8 +450,8 @@ function dessinerFicheMatchTableau(doc, x, y, largeur, hauteur, tournoi, m, libe
   yy += 19 + 8;
 
   ligneChamps(doc, xi, yy, li, [
-    { label: 'Tour', valeur: `${libelleTour} ${libelleBracket}`.trim(), poidsLabel: 0.8 },
-    { label: 'Table', valeur: m.numero_table || '', poidsLabel: 0.8, poidsValeur: 0.8 },
+    { label: 'Tour', valeur: `${libelleTour} ${libelleBracket}`.trim(), poidsLabel: 0.7, poidsValeur: 2.2 },
+    { label: 'Table', valeur: m.numero_table || '', poidsLabel: 0.7, poidsValeur: 0.8 },
   ], 19, 9);
   yy += 19;
   ligneChamps(doc, xi, yy, li, [
@@ -459,10 +459,7 @@ function dessinerFicheMatchTableau(doc, x, y, largeur, hauteur, tournoi, m, libe
     { label: 'Echelon', valeur: tournoi.echelon, poidsLabel: 0.9 },
   ], 19, 8);
   yy += 19;
-  ligneChamps(doc, xi, yy, li, [
-    { label: 'Arbitre', valeur: '', poidsLabel: 0.8, poidsValeur: 1.8 },
-    { label: 'Heure', valeur: '', poidsLabel: 0.8, poidsValeur: 0.8 },
-  ], 20, 9);
+  ligneChamps(doc, xi, yy, li, [{ label: 'Arbitre', valeur: '', poidsLabel: 0.6, poidsValeur: 3 }], 20, 9);
   yy += 20 + 10;
 
   // --- Grille joueurs / manches --------------------------------------------
