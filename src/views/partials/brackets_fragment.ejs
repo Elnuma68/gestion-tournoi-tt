@@ -27,23 +27,16 @@
   <% } %>
 
   <div data-panneau-groupe="bracket-<%= tournoi.id %>" data-panneau="haut">
-    <%- include('arbre_tableau', { bracket: brackets.haut, tournoiId: tournoi.id, titreBracket: 'Tableau Haut (1ers / 2èmes)', tablesLibres }) %>
+    <%- include('arbre_tableau', { bracket: brackets.haut, tournoiId: tournoi.id, titreBracket: 'Tableau Haut (1ers / 2èmes)', typeBracket: 'haut', tablesLibres }) %>
   </div>
 
   <% if (brackets.bas) { %>
     <div data-panneau-groupe="bracket-<%= tournoi.id %>" data-panneau="bas" hidden>
-      <%- include('arbre_tableau', { bracket: brackets.bas, tournoiId: tournoi.id, titreBracket: 'Tableau Bas (3èmes / 4èmes)', tablesLibres }) %>
+      <%- include('arbre_tableau', { bracket: brackets.bas, tournoiId: tournoi.id, titreBracket: 'Tableau Bas (3èmes / 4èmes)', typeBracket: 'bas', tablesLibres }) %>
     </div>
   <% } %>
 
   <div class="barre-actions">
     <a class="bouton" href="/resultats">Voir le classement et les points →</a>
-    <div>
-      <a class="bouton secondaire" href="/documents/tableau/<%= tournoi.id %>/haut" target="_blank">📄 Tableau Haut (PDF)</a>
-      <% if (brackets.bas) { %>
-        <a class="bouton secondaire" href="/documents/tableau/<%= tournoi.id %>/bas" target="_blank">📄 Tableau Bas (PDF)</a>
-      <% } %>
-      <a class="bouton secondaire" href="/tableaux/<%= tournoi.id %>/imprimer" target="_blank">🖨️ Imprimer des fiches de match</a>
-    </div>
   </div>
 </div>

@@ -1,16 +1,21 @@
 <%
 // Partial partage : dessine un tableau a elimination directe (Haut ou Bas).
 // Attend : bracket = { tableau, positions, tours }, tournoiId, titreBracket,
+// typeBracket ('haut'|'bas', pour le lien PDF propre a ce bracket),
 // tablesLibres (numeros de table 1..16 actuellement libres, pour proposer
 // une attribution sur chaque case de match decidable).
 %>
 <div class="carte" style="overflow-x:auto">
+  <div style="display:flex; gap:0.5rem; flex-wrap:wrap; align-items:center; margin-bottom:0.6rem">
+    <a class="bouton petit secondaire" href="/documents/tableau/<%= tournoiId %>/<%= typeBracket %>" target="_blank">📄 Tableau <%= typeBracket === 'haut' ? 'Haut' : 'Bas' %> (PDF)</a>
+    <a class="bouton petit secondaire" href="/tableaux/<%= tournoiId %>/imprimer" target="_blank">🖨️ Imprimer des fiches de match</a>
+  </div>
   <h3><%= titreBracket %> (<%= bracket.tableau.taille %> places)</h3>
   <div class="arbre-tableau">
     <% bracket.tours.forEach(function(t) { %>
       <div class="colonne-tour">
         <% if (t.numero === 0) { %>
-          <div class="sous-titre" style="margin-bottom:0.4rem">Avant-tour</div>
+          <div class="sous-titre" style="margin-bottom:0.4rem"><%= t.libelle %></div>
           <% t.matchsAlignes.forEach(function(m) { %>
             <% if (m) { %>
               <%- include('case_match_tableau', { m, tournoiId, tablesLibres }) %>

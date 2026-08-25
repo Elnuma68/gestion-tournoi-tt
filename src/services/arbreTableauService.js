@@ -12,6 +12,7 @@
 
 const tableauxDb = require('../db/requetes/tableaux');
 const matchsTableauDb = require('../db/requetes/matchsTableau');
+const { nomTour } = require('./pdfService');
 
 // Aligne chaque avant-tour EN FACE du match du 1er tour qu'il alimente (par
 // slot_cible), avec un "trou" (null) pour les 1ers tours sans avant-tour —
@@ -28,9 +29,13 @@ function construireTours(tableau) {
   const tours = [];
   const avantTours = matchs.filter((m) => m.tour === 0);
   const tour1 = matchs.filter((m) => m.tour === 1);
-  if (avantTours.length) tours.push({ numero: 0, matchsAlignes: alignerAvantToursSurTour1(avantTours, tour1) });
+  // libelle calcule ici (au lieu d'un texte fixe cote vue) : le tour 0 n'est
+  // pas toujours un "avant-tour" generique, son vrai nom depend de la taille
+  // du tableau (1/32, 1/16... cf. nomTour) — meme calcul que partout ailleurs
+  // ou un libelle de tour est affiche (ecran salle, PDF).
+  if (avantTours.length) tours.push({ numero: 0, libelle: nomTour(0, nbTours), matchsAlignes: alignerAvantToursSurTour1(avantTours, tour1) });
   for (let tour = 1; tour <= nbTours; tour += 1) {
-    tours.push({ numero: tour, matchs: matchs.filter((m) => m.tour === tour) });
+    tours.push({ numero: tour, libelle: nomTour(tour, nbTours), matchs: matchs.filter((m) => m.tour === tour) });
   }
   return { tableau, positions, tours };
 }

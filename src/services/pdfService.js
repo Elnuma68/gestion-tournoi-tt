@@ -583,15 +583,17 @@ function genererResultatsPoulesPdf(res, tournoi, poules) {
   doc.end();
 }
 
-// Le tour 0 (avant-tour, s'il existe) ne compte pas dans le decompte
-// "Finale / Demi-finales / ..." des tours d'elimination directe. Au-dela des
-// quarts, le nom usuel est la fraction du nombre de matchs de ce tour
-// (8 matchs = 1/8, 16 matchs = 1/16, ...) plutot qu'un numero de tour brut
-// qui ne dit rien de la position dans le tableau. Nombre de matchs de ce
+// Au-dela des quarts, le nom usuel est la fraction du nombre de matchs de ce
+// tour (8 matchs = 1/8, 16 matchs = 1/16, ...) plutot qu'un numero de tour
+// brut qui ne dit rien de la position dans le tableau. Nombre de matchs de ce
 // tour = 2^restant (ex. restant=3 -> 8 matchs -> "1/8", cf. Finale/Demi/Quart
-// qui sont les cas restant=0/1/2 de cette meme progression).
+// qui sont les cas restant=0/1/2 de cette meme progression). Le tour 0
+// (avant-tour, s'il existe) suit exactement la meme progression : restant =
+// totalToursElimination (aucun tour retranche), ce qui donne bien "1/32"
+// avant un 1er tour "1/16", "1/16" avant un 1er tour "1/8", etc. — jamais de
+// cas Finale/Demi/Quart en pratique a ce niveau (un avant-tour n'existe que
+// pour un tableau d'au moins 8 places, cf. placementQualifiesReference).
 function nomTour(numero, totalToursElimination) {
-  if (numero === 0) return 'Avant-tour';
   const restant = totalToursElimination - numero;
   if (restant === 0) return 'Finale';
   if (restant === 1) return 'Demi-finales';
@@ -716,7 +718,7 @@ function dessinerArborescence(doc, titre, tours) {
   // Libelles des tours en tete de colonne.
   const totalToursElimination = toursElimination.length;
   doc.font('Helvetica-Bold').fontSize(8).fillColor('#555');
-  if (tourAvant) doc.text('Avant-tour', margeGauche, yDepart - 12, { width: largeurCase, align: 'center' });
+  if (tourAvant) doc.text(nomTour(0, totalToursElimination), margeGauche, yDepart - 12, { width: largeurCase, align: 'center' });
   toursElimination.forEach((tour, indexTour) => {
     const x = margeGauche + largeurColonne * (indexTour + decalageAvantTour);
     doc.text(nomTour(tour.numero, totalToursElimination), x, yDepart - 12, { width: largeurCase, align: 'center' });
