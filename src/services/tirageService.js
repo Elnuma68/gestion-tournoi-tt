@@ -18,12 +18,13 @@
 //      joueurs du meme club sont places en positions 1/2 de la poule pour
 //      s'affronter en tout premier (cf. placerConflitsClubEnPremier).
 //   C) Pas deux femmes dans la meme poule.
-//   E) Les joueurs de meme club/famille repartis dans des poules dont les
-//      NUMEROS sont aussi eloignes que possible dans l'arborescence du
-//      tableau final, pour se rencontrer le plus tard possible s'ils
-//      terminent tous deux 1er de leur poule (finale pour 2 joueurs,
-//      demi-finale pour 4, etc.) — reutilise le meme algorithme de
-//      repartition en groupes de puissance de 2 que le tableau final.
+//   E) Les joueurs de meme club/famille, ET les femmes entre elles, sont
+//      repartis dans des poules dont les NUMEROS sont aussi eloignes que
+//      possible dans l'arborescence du tableau final, pour se rencontrer le
+//      plus tard possible s'ils/elles terminent tous 1er de leur poule
+//      (finale pour 2 joueurs, demi-finale pour 4, etc.) — reutilise le meme
+//      algorithme de repartition en groupes de puissance de 2 que le tableau
+//      final.
 //
 // Les violations qui n'ont pas pu etre reparees (cas d'exception, ex. plus de
 // joueuses que de poules) sont retournees pour etre affichees a
@@ -269,8 +270,13 @@ function ordrePoulesIsolees(nombrePoules) {
   return poulesIsolees;
 }
 
-// Regroupe les joueurs par club et par famille (groupes de taille >= 2).
-function trouverGroupesLies(joueurs) {
+// Regroupe les joueurs par club, par famille, et l'ensemble des femmes entre
+// elles (groupes de taille >= 2) — ce sont les 3 groupes a isoler le plus
+// possible dans l'arborescence du tableau final (regle E). Les femmes sont
+// deja garanties de ne jamais partager une poule (regle C) ; ce groupe sert
+// uniquement a rapprocher leurs poules respectives des slots de bracket les
+// plus eloignes, pas a eviter un conflit de poule qui n'existe deja plus.
+function trouverGroupesAIsoler(joueurs) {
   const groupes = [];
   const parClub = new Map();
   const parFamille = new Map();
@@ -290,6 +296,10 @@ function trouverGroupesLies(joueurs) {
 
   parClub.forEach((liste) => { if (liste.length >= 2) groupes.push(liste); });
   parFamille.forEach((liste) => { if (liste.length >= 2) groupes.push(liste); });
+
+  const femmes = joueurs.filter((j) => j.sexe === 'F');
+  if (femmes.length >= 2) groupes.push(femmes);
+
   return groupes;
 }
 
@@ -300,17 +310,21 @@ function numeroPouleDuJoueur(poules, joueurId) {
   return null;
 }
 
-// Passe de reparation (regle E) : pour chaque groupe de joueurs lies
-// (club/famille) deja separes en poules differentes (regles A/B), tente de
-// les rapprocher des numeros de poule les plus "isoles" possibles via des
-// echanges qui ne cassent pas les regles A/B/C. Best-effort : si aucun
-// echange valide n'est trouve, le joueur reste ou il est.
-function reparerSeparationClubFamille(poules, nombrePoules) {
+// Passe de reparation (regle E) : pour chaque groupe a isoler (club, famille,
+// ou l'ensemble des femmes — cf. trouverGroupesAIsoler) deja separe en poules
+// differentes (regles A/B/C), tente de rapprocher ses membres des numeros de
+// poule les plus "isoles" possibles via des echanges qui ne cassent pas les
+// regles A/B/C. Best-effort : si aucun echange valide n'est trouve, le
+// joueur reste ou il est. Les groupes sont traites independamment les uns des
+// autres (memes slots "les plus isoles" vises par chacun) : en cas de
+// chevauchement (ex. une femme fait aussi partie d'un groupe club/famille),
+// le dernier groupe traite a la main sur le placement final.
+function reparerIsolementGroupesLies(poules, nombrePoules) {
   const tousJoueurs = poules.flat();
-  const groupesLies = trouverGroupesLies(tousJoueurs);
+  const groupesAIsoler = trouverGroupesAIsoler(tousJoueurs);
   const ordrePoules = ordrePoulesIsolees(nombrePoules);
 
-  groupesLies.forEach((groupe) => {
+  groupesAIsoler.forEach((groupe) => {
     const groupeTrie = [...groupe].sort((a, b) => a.classement - b.classement);
     const poulesCibles = ordrePoules.slice(0, groupeTrie.length);
 
@@ -380,7 +394,7 @@ function reparerSeparationClubFamille(poules, nombrePoules) {
 // Remet chaque poule dans l'ordre position 1 = joueur le plus fort, position
 // 2 = 2e plus fort, etc. — invariant attendu par l'organisateur (feuille de
 // poule papier), mais que les echanges de reparerViolations/
-// reparerSeparationClubFamille cassent forcement : un echange remplace un
+// reparerIsolementGroupesLies cassent forcement : un echange remplace un
 // joueur par un autre A SA PLACE (meme position), sans egard a son
 // classement relatif aux autres membres de la poule. A appliquer apres tous
 // les echanges, juste avant placerConflitsClubEnPremier (seule exception
@@ -460,7 +474,7 @@ function composerPoules(joueursPresents, nombrePoules, ordreSeedForce = null) {
       : trierAvecAleaSurEgalite(joueursPresents);
   const poules = remplirEnSerpent(joueursTries, nombrePoules);
   reparerViolations(poules);
-  reparerSeparationClubFamille(poules, nombrePoules);
+  reparerIsolementGroupesLies(poules, nombrePoules);
   const violationsRestantes = reparerViolations(poules); // filet de securite apres les echanges de la regle E
   trierPoulesParClassement(poules); // position 1 = plus fort, 2 = 2e plus fort, etc.
   placerConflitsClubEnPremier(poules); // regle B (exception) : les 2 joueurs du meme club s'affrontent en 1er (positions 1/4)

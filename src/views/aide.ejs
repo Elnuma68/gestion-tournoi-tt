@@ -60,10 +60,19 @@
   <h2>5. Poules : tirage, validation, résultats</h2>
   <p>Le menu <strong>Poules</strong> propose, pour chaque catégorie du groupe actif :</p>
   <ol>
-    <li><strong>Tirage au sort</strong> : génère une proposition de répartition en poules (respecte les contraintes du club — clubs différents, familles séparées, pas deux femmes dans la même poule autant que possible). Vous pouvez régénérer, ou déplacer un joueur à la main d'une poule à l'autre.</li>
+    <li><strong>Tirage au sort</strong> : génère une proposition de répartition en poules. Vous pouvez régénérer, ou déplacer un joueur à la main d'une poule à l'autre.</li>
     <li><strong>Validation</strong> : une fois satisfait de la répartition, validez-la — les poules sont figées et les feuilles de match peuvent être imprimées.</li>
     <li><strong>Résultats</strong> : indiquez juste la place finale de chaque joueur (1er, 2e, 3e…) au clic — pas besoin de ressaisir chaque score, vous suivez les matchs sur la feuille de poule papier. Dès qu'une poule est entièrement classée, sa table se libère automatiquement.</li>
   </ol>
+  <p>Le tirage au sort respecte les contraintes suivantes, dans cet ordre de priorité :</p>
+  <ul>
+    <li>Poules de 3 ou 4 joueurs uniquement, réparties par niveau pour équilibrer les poules entre elles.</li>
+    <li>Jamais deux joueurs de la même famille dans la même poule.</li>
+    <li>Jamais deux joueurs du même club dans la même poule — quand c'est vraiment impossible à éviter, ils sont placés pour s'affronter dès le premier match de la poule.</li>
+    <li>Jamais deux femmes dans la même poule.</li>
+    <li>Les joueurs d'une même famille ou d'un même club séparés en poules différentes, ainsi que les femmes entre elles, sont en plus répartis vers les poules les plus éloignées possible dans le tableau final — pour ne se rencontrer qu'au tour le plus tardif possible (finale, demi-finale…) s'ils/elles terminent tous 1er de leur poule.</li>
+  </ul>
+  <p class="sous-titre">Si une de ces contraintes ne peut vraiment pas être respectée (ex. plus de femmes que de poules), une exception est signalée sur la page pour que vous ajustiez manuellement.</p>
 </div>
 
 <div class="carte" id="tables">
