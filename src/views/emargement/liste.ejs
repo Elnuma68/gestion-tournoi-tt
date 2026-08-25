@@ -141,8 +141,14 @@
             <tr class="<%= j.absent ? 'ligne-absent' : (j.potentiellement_absent ? 'ligne-potentiel' : '') %>">
               <td>
                 <div class="statut-toggle">
+                  <%
+                    // Une seule pastille "actif" a la fois (present reste
+                    // force a 1 en base tant que potentiellement_absent est
+                    // pose, cf. presencesDb — mais ca ne doit jamais se voir
+                    // comme 2 pastilles allumees en meme temps ici).
+                  %>
                   <% [
-                    { champ: 'present', classe: 'pastille-present', actif: j.present, titre: 'Présent', symbole: '✓' },
+                    { champ: 'present', classe: 'pastille-present', actif: j.present && !j.potentiellement_absent && !j.absent, titre: 'Présent', symbole: '✓' },
                     { champ: 'potentiel', classe: 'pastille-potentiel', actif: j.potentiellement_absent, titre: 'Potentiellement absent', symbole: '⚠' },
                     { champ: 'absent', classe: 'pastille-absent', actif: j.absent, titre: 'Absent', symbole: '✗' },
                   ].forEach(function(p) { %>

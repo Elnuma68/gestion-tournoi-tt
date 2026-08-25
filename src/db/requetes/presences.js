@@ -13,6 +13,15 @@
 //     filtrer qui est tire au sort dans les poules ET, si modifie APRES le
 //     tirage (poule deja validee), pour detecter un forfait (le joueur reste
 //     dans sa poule mais est classe dernier, cf. classementPouleService).
+//
+// Cote emargement/liste.ejs, un seul des 3 signaux doit apparaitre "actif" a
+// la fois (l'organisateur voit 3 pastilles qui doivent se comporter comme un
+// choix unique) : poser l'un des 3 efface donc TOUJOURS les 2 autres (cf.
+// chaque fonction ci-dessous). SAUF present, qui reste force a 1 en interne
+// tant que potentiellement_absent est actif (le joueur doit continuer a etre
+// tire au sort malgre le doute) — ce forcage est invisible cote affichage,
+// qui priorise potentiellement_absent sur present (cf. la condition
+// "!j.potentiellement_absent" sur la pastille Present d'emargement/liste.ejs).
 // ============================================================================
 
 const db = require('../connexion');
@@ -82,11 +91,20 @@ function listerPresencesPhase(phaseId) {
     .all(phaseId);
 }
 
+// Confirmer "présent" tranche définitivement le statut : efface un éventuel
+// tag "potentiellement absent" (résolu : l'organisateur vient de confirmer
+// que ce n'était pas fondé) et une éventuelle marque "absent" (résolu :
+// finalement là) — sans ça, cliquer "Présent" sur un joueur déjà tagué
+// laissait les deux pastilles allumées en même temps (signalé par
+// l'organisateur : impression de saisie qui "ne marche pas").
 function definirPresence(tournoiId, joueurId, present) {
   db.prepare(
     `INSERT INTO presences (tournoi_id, joueur_id, present)
      VALUES (?, ?, ?)
-     ON CONFLICT (tournoi_id, joueur_id) DO UPDATE SET present = excluded.present`
+     ON CONFLICT (tournoi_id, joueur_id) DO UPDATE SET
+       present = excluded.present,
+       potentiellement_absent = CASE WHEN excluded.present = 1 THEN 0 ELSE potentiellement_absent END,
+       absent = CASE WHEN excluded.present = 1 THEN 0 ELSE absent END`
   ).run(tournoiId, joueurId, present ? 1 : 0);
 }
 
@@ -105,13 +123,21 @@ const definirPresenceMasse = db.transaction((tournoiId, joueurIds) => {
 // deja absent, qui reste prioritaire), sans jamais le repasser a 0 quand on
 // retire le tag (l'organisateur peut l'avoir decoche "present" lui-meme entre
 // temps, on ne veut pas ecraser ce choix manuel).
+// Poser le tag efface aussi une eventuelle marque "absent" devenue obsolete
+// (meme raisonnement que definirAbsent/definirPresence : un seul des 3
+// signaux doit rester visible a la fois cote emargement — cf. entete de
+// fichier). present reste force a 1 sans condition sur l'ancien "absent" :
+// les deux colonnes sont mises a jour dans la MEME instruction, donc se
+// baser sur l'ancienne valeur d'"absent" ici serait incoherent avec le 0
+// qu'on vient de lui assigner juste en dessous.
 function definirPotentiellementAbsent(tournoiId, joueurId, valeur) {
   db.prepare(
-    `INSERT INTO presences (tournoi_id, joueur_id, potentiellement_absent, present)
-     VALUES (?, ?, ?, ?)
+    `INSERT INTO presences (tournoi_id, joueur_id, potentiellement_absent, present, absent)
+     VALUES (?, ?, ?, ?, 0)
      ON CONFLICT (tournoi_id, joueur_id) DO UPDATE SET
        potentiellement_absent = excluded.potentiellement_absent,
-       present = CASE WHEN excluded.potentiellement_absent = 1 AND absent = 0 THEN 1 ELSE present END`
+       present = CASE WHEN excluded.potentiellement_absent = 1 THEN 1 ELSE present END,
+       absent = CASE WHEN excluded.potentiellement_absent = 1 THEN 0 ELSE absent END`
   ).run(tournoiId, joueurId, valeur ? 1 : 0, valeur ? 1 : 0);
 }
 
