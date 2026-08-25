@@ -423,14 +423,19 @@ function genererResultatsPoulesPdf(res, tournoi, poules) {
 }
 
 // Le tour 0 (avant-tour, s'il existe) ne compte pas dans le decompte
-// "Finale / Demi-finales / ..." des tours d'elimination directe.
+// "Finale / Demi-finales / ..." des tours d'elimination directe. Au-dela des
+// quarts, le nom usuel est la fraction du nombre de matchs de ce tour
+// (8 matchs = 1/8, 16 matchs = 1/16, ...) plutot qu'un numero de tour brut
+// qui ne dit rien de la position dans le tableau. Nombre de matchs de ce
+// tour = 2^restant (ex. restant=3 -> 8 matchs -> "1/8", cf. Finale/Demi/Quart
+// qui sont les cas restant=0/1/2 de cette meme progression).
 function nomTour(numero, totalToursElimination) {
   if (numero === 0) return 'Avant-tour';
   const restant = totalToursElimination - numero;
   if (restant === 0) return 'Finale';
   if (restant === 1) return 'Demi-finales';
   if (restant === 2) return 'Quarts de finale';
-  return `Tour ${numero}`;
+  return `1/${2 ** restant}`;
 }
 
 // Case d'un match dans l'arborescence dessinee : 2 lignes joueur (nom du
