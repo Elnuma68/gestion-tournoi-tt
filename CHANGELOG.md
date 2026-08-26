@@ -4,6 +4,14 @@ Ce fichier résume les évolutions apportées à l'application, dans un langage 
 
 ## Non publié (en cours)
 
+## 1.5.0 — 2026-08-26
+
+- **Émargement** : liste PDF repensée (police réduite, espaces resserrés, rappel du club en cas de saut de page) et impression par catégorie (un bouton dédié par catégorie, plus de bouton global ambigu). L'aperçu "Poules proposées" montre désormais le scénario réellement atteignable compte tenu des tables disponibles, et l'alerte de capacité maximale tient enfin compte du partage d'une table entre deux poules de 3.
+- **Documents** : nouveau document "Récapitulatif des présences" — une liste par club des présents/absents pour le 1er et le 2nd tour, jeunes et adultes confondus, sur une à deux feuilles.
+- **Tirage des poules** : plusieurs correctifs de fond sur l'équité et le respect des priorités du club — équilibre aussi les joueurs de même classement entre les poules ; corrige l'isolement femmes/club/famille dans le tableau final (priorité femmes puis club puis famille, plus de regroupement accidentel des meilleurs joueurs dans une seule poule) ; la position 1 d'une poule (son meilleur classement) est désormais une priorité absolue, jamais déplacée pour résoudre un autre problème ; le premier tirage proposé est maintenant le meilleur possible (plusieurs essais internes avant affichage, régénérer ne donne plus un moins bon résultat) ; un avertissement non bloquant apparaît si une redistribution manuelle (glisser-déposer) casse l'isolement d'un groupe.
+- **Paramétrage** : nouveau bouton "Réinitialiser cette catégorie" sur la page d'un tournoi — supprime ses poules/tableau/résultats en conservant les joueurs et l'émargement, pour retester un tirage sans devoir vider toute la base.
+- **Correctif** : un joueur trop jeune même pour la catégorie Poussins passait quand même le filtre d'éligibilité et apparaissait dans le tournoi Adulte.
+
 ## 1.4.0 — 2026-08-26
 
 - **Écran salle** : nouvel affichage public (vidéoprojecteur/TV) montrant les catégories en cours du tournoi actif — poules paginées ou arborescence du tableau final selon ce qui est le plus lisible, défilement et actualisation automatiques, bascule manuelle d'affichage par catégorie. Résistant aux micro-coupures réseau (ne reste plus bloqué sur une page d'erreur si le réseau a un blanc au moment de l'actualisation).
