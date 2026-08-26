@@ -83,6 +83,43 @@
   <p>Le nombre de tables disponibles se règle par tour (16 par défaut) dans <strong>Paramétrage → Saisons</strong>, à côté de la date et du lieu. Le menu <strong>Tables</strong> affiche le plan de la salle correspondant et la liste des poules/matchs prêts à démarrer, avec deux vues au choix (bouton en haut) : <strong>Liste</strong> (scannable, noms complets) ou <strong>Plan de salle</strong> (mini-tables numérotées par colonne, disposition proche de la réalité).</p>
   <p>Cliquez simplement sur <strong>"▶ Démarrer"</strong> à côté d'une poule ou d'un match : la meilleure table libre est attribuée automatiquement (les tables centrales sont privilégiées, avec de l'espace entre deux matchs actifs). Vous pouvez aussi attribuer une table directement depuis les pages Poules ou Tableaux, sans repasser par ce menu.</p>
   <p class="sous-titre">Retirer une table (bouton ✕) la rend immédiatement disponible pour un autre match.</p>
+
+  <h3 style="margin-top:1.2rem">Combien de joueurs peut-on accueillir avec 16 tables ?</h3>
+  <p>Une table accueille soit <strong>1 poule de 4</strong>, soit <strong>1 poule de 3</strong>, soit <strong>2 poules de 3</strong> (partage). Pour un nombre de poules donné (N), le nombre maximum de joueurs s'obtient en poules de 3 partagées uniquement le strict nécessaire pour tenir dans les tables disponibles (T) — chaque poule de 3 "coûte" un joueur de moins qu'une poule de 4, donc on en garde le moins possible :</p>
+  <ul>
+    <li>Si N ≤ T : aucun partage nécessaire, toutes les poules peuvent être des poules de 4 → <strong>maximum = 4 × N</strong>.</li>
+    <li>Si T &lt; N ≤ 2×T : <strong>maximum = 2 × (N + T)</strong> (formule détaillée à la demande de l'organisateur, vérifiée poule par poule ci-dessous).</li>
+  </ul>
+  <p class="sous-titre">Avec T = 16 tables, cela donne, poule de 4 par poule de 4 :</p>
+  <div style="overflow-x:auto">
+    <table>
+      <thead><tr><th>Poules</th><th>Poules de 4</th><th>Poules de 3</th><th>Joueurs max</th><th>Tables utilisées</th><th></th></tr></thead>
+      <tbody>
+        <%
+          const T_EXEMPLE = 16;
+          const lignesCapacite = [];
+          for (let n = 10; n <= 32; n++) {
+            const b = Math.max(0, 2 * (n - T_EXEMPLE));
+            const a = n - b;
+            const joueurs = 4 * a + 3 * b;
+            const tables = a + Math.ceil(b / 2);
+            lignesCapacite.push({ n, a, b, joueurs, tables, disponible: n <= 20 });
+          }
+        %>
+        <% lignesCapacite.forEach(function(l) { %>
+          <tr>
+            <td><%= l.n %></td>
+            <td><%= l.a %></td>
+            <td><%= l.b %></td>
+            <td><strong><%= l.joueurs %></strong></td>
+            <td><%= l.tables %></td>
+            <td><% if (!l.disponible) { %><span class="badge alerte" title="Au-delà de 20 poules, le placement des qualifiés dans le tableau final n'est pas encore disponible dans l'application">proposition — pas encore disponible</span><% } %></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+  <p class="sous-titre">Au-delà de 20 poules, le nombre de tables ne bloque plus rien (16 tables suffisent jusqu'à 32 poules) — c'est le placement des 2èmes de poule dans le tableau final qui n'est pour l'instant défini que jusqu'à 20 poules.</p>
 </div>
 
 <div class="carte" id="tableaux">
