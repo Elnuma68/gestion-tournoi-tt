@@ -448,10 +448,41 @@ function reparerIsolementGroupesLies(poules, nombrePoules) {
   const groupesAIsoler = trouverGroupesAIsoler(tousJoueurs);
   const ordrePoules = ordrePoulesIsolees(nombrePoules);
   const idsProteges = new Set();
+  // Numeros de poule deja assignes comme "poule la plus isolee" a un groupe
+  // DEJA traite (femmes, ou un club/famille precedent) — persiste sur toute
+  // la boucle groupesAIsoler, tous types confondus. Sans ca, CHAQUE groupe
+  // (femmes, mais aussi chaque club et chaque famille pris separement)
+  // recalculait poulesCibles depuis le tout debut de ordrePoules : le membre
+  // le plus fort de chaque groupe visait alors systematiquement LA MEME
+  // poule "la plus isolee" (typiquement la poule 1, qui recoit deja le rang
+  // 1 global via le serpent) — et comme un joueur protege ne peut plus etre
+  // choisi comme candidat sortant, cette poule ACCUMULAIT un occupant fort
+  // par groupe traite au lieu d'en perdre un a chaque fois. Constate
+  // concretement : les 3 meilleurs classements du tirage regroupes dans la
+  // poule 1 apres isolement femmes + club + famille. Desormais, un groupe
+  // ne peut plus viser une poule deja reservee par un groupe precedent : il
+  // recoit les poules isolees SUIVANTES, disponibles, dans l'ordre de
+  // priorite du club (femmes d'abord, puis chaque club, puis chaque
+  // famille).
+  const poulesReservees = new Set();
 
   groupesAIsoler.forEach(({ joueurs: groupe }) => {
     const groupeTrie = [...groupe].sort((a, b) => a.classement - b.classement);
-    const poulesCibles = ordrePoules.slice(0, groupeTrie.length);
+    const poulesCibles = [];
+    ordrePoules.forEach((p) => {
+      if (poulesCibles.length < groupeTrie.length && !poulesReservees.has(p)) poulesCibles.push(p);
+    });
+    // Filet de securite : plus de poules isolees disponibles (beaucoup de
+    // groupes/poules deja reservees) que necessaire pour ce groupe — on
+    // complete avec les poules deja reservees plutot que de laisser ce
+    // groupe sans cible du tout (best-effort, cf. index >= poulesCibles.length
+    // plus bas qui laisse alors les derniers membres ou ils sont).
+    if (poulesCibles.length < groupeTrie.length) {
+      ordrePoules.forEach((p) => {
+        if (poulesCibles.length < groupeTrie.length && !poulesCibles.includes(p)) poulesCibles.push(p);
+      });
+    }
+    poulesCibles.forEach((p) => poulesReservees.add(p));
 
     groupeTrie.forEach((joueur, index) => {
       // Un joueur peut appartenir a PLUSIEURS groupes a la fois (ex. une
