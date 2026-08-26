@@ -150,15 +150,31 @@ function listerToutesLesViolations(poules) {
 // serpent (regle D) et pouvait regrouper plusieurs joueurs de meme classement
 // dans une seule poule pendant qu'une autre n'en avait aucun. Retourne true
 // si un echange a ete applique.
+//
+// Priorite absolue (cf. entete de reparerIsolementGroupesLies plus bas,
+// meme regle) : l'ancre d'une poule (son meilleur classement, qui merite sa
+// position 1) n'est JAMAIS celle qu'on echange, ni comme source ni comme
+// cible. Une violation entre l'ancre d'une poule et un autre de ses membres
+// est toujours listee DEUX FOIS par listerToutesLesViolations (une fois par
+// joueur impliqué) : refuser ici l'echange cote ancre laisse
+// systematiquement reparerViolations reussir via l'autre entree (l'autre
+// membre du conflit, forcement un non-ancre — une poule n'a qu'une seule
+// ancre). Sans ca, un ordre de tentative defavorable pouvait echanger
+// l'ancre a la place (constate concretement : un joueur classe 80 devenu
+// ancre d'une poule pendant que deux joueurs mieux classes, 75, se
+// retrouvaient tous deux relegues dans une autre poule).
 function tenterEchangePourResoudre(poules, indexPouleSource, joueur) {
   const pouleSource = poules[indexPouleSource];
+  if (ancreDeLaPoule(pouleSource).id === joueur.id) return false;
   let meilleur = null; // { indexCible, candidat, ecart }
 
   for (let indexCible = 0; indexCible < poules.length; indexCible += 1) {
     if (indexCible === indexPouleSource) continue;
 
     const pouleCible = poules[indexCible];
+    const ancreCible = ancreDeLaPoule(pouleCible);
     for (const candidat of pouleCible) {
+      if (candidat.id === ancreCible.id) continue;
       const conflitsCandidatDansSource = listerConflitsDuJoueurDansPoule(pouleSource, candidat, joueur.id);
       const conflitsJoueurDansCible = listerConflitsDuJoueurDansPoule(pouleCible, joueur, candidat.id);
 
@@ -246,15 +262,26 @@ function listerDoublonsClassementDansPoule(poule) {
 // un echange qui ne ferait que deplacer le probleme ailleurs est rejete.
 // Meme preference "classement le plus proche" que tenterEchangePourResoudre :
 // minimise la perturbation du reste de l'equilibre du tirage.
+//
+// Meme priorite absolue que tenterEchangePourResoudre (cf. son entete) :
+// l'ancre d'une poule n'est jamais echangee. Quand un doublon de classement
+// implique l'ancre (deux joueurs a egalite de classement, dont l'ancre —
+// choisie arbitrairement parmi les ex-aequo par ancreDeLaPoule), cette
+// tentative-la echoue simplement : reparerEquilibreClassement retente alors
+// avec l'autre joueur du doublon (cf. listerDoublonsClassementDansPoule, qui
+// liste les DEUX), qui n'est jamais l'ancre puisqu'une poule n'en a qu'une.
 function tenterEchangeEquilibrage(poules, indexPouleSource, joueur) {
   const pouleSource = poules[indexPouleSource];
+  if (ancreDeLaPoule(pouleSource).id === joueur.id) return false;
   let meilleur = null; // { indexCible, candidat, ecart }
 
   for (let indexCible = 0; indexCible < poules.length; indexCible += 1) {
     if (indexCible === indexPouleSource) continue;
 
     const pouleCible = poules[indexCible];
+    const ancreCible = ancreDeLaPoule(pouleCible);
     for (const candidat of pouleCible) {
+      if (candidat.id === ancreCible.id) continue;
       if (candidat.classement === joueur.classement) continue; // n'apporte rien
 
       const conflitsCandidatDansSource = listerConflitsDuJoueurDansPoule(pouleSource, candidat, joueur.id);
