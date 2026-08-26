@@ -150,18 +150,26 @@ router.get('/', (req, res) => {
   });
 });
 
-// Impression groupee de la feuille d'emargement (toutes les categories du
-// groupe actif, une par page) — en plus du telechargement categorie par
-// categorie deja possible depuis Documents (cf. routes/documents.js, GET
-// /emargement/:tournoiId) : accessible directement depuis la page ou
-// l'organisateur travaille le jour meme, sans naviguer vers Documents.
+// Impression de la feuille d'emargement — en plus du telechargement
+// categorie par categorie deja possible depuis Documents (cf.
+// routes/documents.js, GET /emargement/:tournoiId) : accessible directement
+// depuis la page ou l'organisateur travaille le jour meme, sans naviguer
+// vers Documents. Sans categorieId : toutes les categories du groupe actif,
+// une par page (bouton du haut de page) — avec categorieId (bouton par
+// ligne de l'apercu par categorie) : uniquement celle-la, sur une seule
+// page. Meme generateur PDF dans les deux cas (une liste d'1 seule categorie
+// n'est qu'un cas particulier de la liste groupee).
 router.get('/imprimer', (req, res) => {
   const phase = res.locals.phaseActif;
   const groupe = res.locals.groupeActif;
   if (!phase || !groupe) return res.redirect('/emargement');
 
+  const categorieId = req.query.categorieId ? Number(req.query.categorieId) : null;
   const typeGroupe = TYPE_PAR_GROUPE[groupe];
-  const tournoisGroupe = tournoisDb.listerTournoisParPhase(phase.id).filter((t) => t.categorie_type === typeGroupe);
+  const tournoisGroupe = tournoisDb
+    .listerTournoisParPhase(phase.id)
+    .filter((t) => t.categorie_type === typeGroupe)
+    .filter((t) => !categorieId || t.categorie_id === categorieId);
   const categoriesAvecJoueurs = tournoisGroupe
     .map((t) => ({ tournoi: t, joueurs: presencesDb.listerPresencesTournoiParClub(t.id, t.competition_id, t.categorie_id) }))
     // Categorie sans aucun inscrit : rien a emarger, on ne gaspille pas une

@@ -10,7 +10,7 @@
       <h2 style="margin:0"><%= phase.competition_nom %> — <%= phase.nom %> — <%= groupe === 'jeunes' ? 'Jeunes' : 'Adultes' %></h2>
       <div style="display:flex; gap:0.5rem; align-items:center">
         <span class="badge info" id="compteur-presents"><%= nbPresents %> / <%= joueurs.length %> présents</span>
-        <a class="bouton petit secondaire" href="/emargement/imprimer" target="_blank">🖨️ Imprimer la feuille d'émargement</a>
+        <a class="bouton petit secondaire" href="/emargement/imprimer" target="_blank" title="Toutes les catégories ci-dessous, une par page">🖨️ Imprimer toutes les catégories</a>
       </div>
     </div>
     <p class="sous-titre">
@@ -28,7 +28,7 @@
     <div style="overflow-x:auto">
       <table>
         <thead>
-          <tr><th>Catégorie</th><th>Inscrits</th><th>Hommes</th><th>Femmes</th><th>Max. même club</th><th>Max. même famille</th><th>Poules proposées (scénario idéal)</th></tr>
+          <tr><th>Catégorie</th><th>Inscrits</th><th>Hommes</th><th>Femmes</th><th>Max. même club</th><th>Max. même famille</th><th>Poules proposées (scénario idéal)</th><th></th></tr>
         </thead>
         <tbody>
           <% categoriesApercu.forEach(function(a) { %>
@@ -48,9 +48,14 @@
                   <%= a.decompositionIdeale.totalPoules %> (<%= a.decompositionIdeale.nbPoulesDe4 %> de 4<% if (a.decompositionIdeale.nbPoulesDe3) { %> + <%= a.decompositionIdeale.nbPoulesDe3 %> de 3<% } %>) · <%= a.decompositionIdeale.tablesMinRequises %> table(s)
                 <% } %>
               </td>
+              <td>
+                <% if (a.indicateurs.total) { %>
+                  <a class="bouton petit secondaire" href="/emargement/imprimer?categorieId=<%= a.categorieId %>" target="_blank" title="Imprimer uniquement <%= a.categorieNom %>">🖨️</a>
+                <% } %>
+              </td>
             </tr>
           <% }) %>
-          <% if (!categoriesApercu.length) { %><tr><td colspan="7"><em>Aucune catégorie <%= groupe === 'jeunes' ? 'jeune' : 'adulte' %> pour ce tour.</em></td></tr><% } %>
+          <% if (!categoriesApercu.length) { %><tr><td colspan="8"><em>Aucune catégorie <%= groupe === 'jeunes' ? 'jeune' : 'adulte' %> pour ce tour.</em></td></tr><% } %>
         </tbody>
       </table>
     </div>

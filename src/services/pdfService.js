@@ -191,9 +191,14 @@ function genererListeEmargement(res, tournoi, joueurs) {
 // page (une feuille par catégorie reste plus pratique a distribuer/tenir
 // club par club le jour J qu'un enchainement continu sans repere).
 function genererListeEmargementGroupe(res, phase, groupe, categoriesAvecJoueurs) {
-  const nomFichier = `emargement-${phase.competition_nom}-${phase.nom}-${groupe}`
-    .replace(/[^a-zA-Z0-9]/g, '-')
-    .replace(/-+/g, '-') + '.pdf';
+  // Une seule categorie (impression ciblee depuis l'apercu, cf.
+  // routes/emargement.js) : meme convention de nom de fichier que le
+  // telechargement individuel depuis Documents, plutot que le nom generique
+  // du groupe entier.
+  const nomFichier =
+    categoriesAvecJoueurs.length === 1
+      ? nomFichierDocument('emargement', categoriesAvecJoueurs[0].tournoi)
+      : `${`emargement-${phase.competition_nom}-${phase.nom}-${groupe}`.replace(/[^a-zA-Z0-9]/g, '-').replace(/-+/g, '-')}.pdf`;
   const doc = demarrerDocument(res, nomFichier);
 
   categoriesAvecJoueurs.forEach(({ tournoi, joueurs }, index) => {
