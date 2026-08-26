@@ -70,9 +70,13 @@ router.get('/presences-tresoriere/:competitionId', (req, res) => {
   // ensuite par (joueur, categorie) : une meme inscription (au niveau
   // competition, pas phase, cf. presencesDb) peut avoir un statut de
   // presence different d'un tour a l'autre.
+  // Seulement present/absent : ce recapitulatif n'a pas vocation a montrer un
+  // statut "incertain" (demande explicite) — a ce stade, la presence doit
+  // etre tranchee. present reste vrai tant que "potentiellement absent" n'a
+  // pas ete confirme absent (cf. presencesDb.definirPotentiellementAbsent),
+  // donc l'inclure ici dans "present" reste coherent avec le reste de l'appli.
   const statutLigne = (l) => {
     if (l.absent) return 'absent';
-    if (l.potentiellement_absent) return 'potentiel';
     if (l.present) return 'present';
     return null;
   };

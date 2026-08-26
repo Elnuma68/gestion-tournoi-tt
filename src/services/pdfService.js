@@ -275,25 +275,26 @@ function genererListeEmargementGroupe(res, phase, groupe, categoriesAvecJoueurs)
   doc.end();
 }
 
-// --- 1bis. Récapitulatif des présences par club, pour la trésorière ---------
-// Document a part (pas une variante des feuilles d'emargement) : 2 tours ET
-// les 2 groupes (jeunes/adultes) y apparaissent COTE A COTE par joueur, la
-// tresoriere ayant besoin d'une vue d'ensemble par club plutot que
-// categorie par categorie. Mise en page en 2 colonnes de page (comme
-// genererTableauxPdf) et police compacte : pense pour tenir sur 1 a 2 pages
-// meme avec un nombre important de joueurs, plutot qu'une longue liste
-// verticale a 1 seule colonne.
+// --- 1bis. Récapitulatif des présences par club ------------------------------
+// Document a part (pas une variante des feuilles d'emargement), destine a la
+// tresoriere : 2 tours ET les 2 groupes (jeunes/adultes) y apparaissent COTE
+// A COTE par joueur, plutot qu'une vue d'ensemble categorie par categorie.
+// Mise en page en 2 colonnes de page (comme genererTableauxPdf) et police
+// compacte : pense pour tenir sur 1 a 2 pages meme avec un nombre important
+// de joueurs, plutot qu'une longue liste verticale a 1 seule colonne.
 //
 // clubs : [{ club, lignes: [{ nom, prenom, categorie_nom, categorie_ordre,
 // statuts: [statutTour1, statutTour2, ...] }] }] (cf. routes/documents.js,
-// deja trie club puis categorie puis nom). statut ∈ 'present'|'potentiel'|
-// 'absent'|null (non renseigne — emargement pas encore fait pour ce tour).
+// deja trie club puis categorie puis nom). statut ∈ 'present'|'absent'|null
+// (non renseigne — emargement pas encore fait pour ce tour) — pas d'etat
+// "incertain" ici (demande explicite : a ce stade la presence doit deja
+// etre tranchee, cf. routes/documents.js).
 function genererPresencesTresoriere(res, competition, phases, clubs) {
   const nomFichier = `presences-${competition.nom}`.replace(/[^a-zA-Z0-9]/g, '-').replace(/-+/g, '-') + '.pdf';
   const doc = demarrerDocument(res, nomFichier);
-  entete(doc, 'Récapitulatif des présences par club', `${competition.nom} — ${phases.map((p) => p.nom).join(' puis ')} — toutes catégories (jeunes et adultes)`);
+  entete(doc, 'Récapitulatif des présences', `${competition.nom} — ${phases.map((p) => p.nom).join(' puis ')} — toutes catégories (jeunes et adultes)`);
   doc.font('Helvetica').fontSize(8).fillColor('#555')
-    .text('P Présent   I Incertain (potentiellement absent)   A Absent   — Non renseigné', { align: 'center' });
+    .text('P Présent   A Absent   — Non renseigné', { align: 'center' });
   doc.fillColor('black');
   doc.moveDown(0.5);
 
@@ -341,7 +342,6 @@ function genererPresencesTresoriere(res, competition, phases, clubs) {
   // probleme ailleurs dans l'appli.
   function libelleStatut(s) {
     if (s === 'present') return 'P';
-    if (s === 'potentiel') return 'I';
     if (s === 'absent') return 'A';
     return '—';
   }
