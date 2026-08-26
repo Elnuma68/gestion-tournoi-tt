@@ -119,8 +119,14 @@ function tableauSimple(doc, colonnes, lignes, options = {}) {
 // Joueurs tries par club (ordre alphabetique) puis nom de famille au sein du
 // club (cf. presencesDb.listerPresencesTournoiParClub) — une case a cocher
 // remplace la signature pour un pointage rapide le jour J.
-function genererListeEmargement(res, tournoi, joueurs) {
-  const doc = demarrerDocument(res, nomFichierDocument('emargement', tournoi));
+//
+// remplirListeEmargement(doc, ...) fait le travail ; genererListeEmargement
+// l'enveloppe pour UN tournoi (telechargement direct depuis Documents,
+// cf. routes/documents.js) ; genererListeEmargementGroupe l'enchaine pour
+// TOUTES les categories d'un groupe dans un seul document (bouton
+// d'impression directement depuis la page Emargement, cf. routes/emargement.js)
+// — meme principe de separation que genererClassementPdf/remplirClassementPdf.
+function remplirListeEmargement(doc, tournoi, joueurs) {
   entete(doc, 'Liste d\'émargement', `${tournoi.competition_nom} — ${tournoi.phase_nom} — ${tournoi.categorie_nom}`);
 
   const largeurPage = doc.page.width - doc.page.margins.left - doc.page.margins.right;
@@ -171,6 +177,28 @@ function genererListeEmargement(res, tournoi, joueurs) {
         .strokeColor('#cbd5e1').lineWidth(0.75).stroke();
       doc.strokeColor('black');
     }
+  });
+}
+
+function genererListeEmargement(res, tournoi, joueurs) {
+  const doc = demarrerDocument(res, nomFichierDocument('emargement', tournoi));
+  remplirListeEmargement(doc, tournoi, joueurs);
+  doc.end();
+}
+
+// categoriesAvecJoueurs : [{ tournoi, joueurs }] (une entree par categorie du
+// groupe actif, cf. routes/emargement.js) — chaque categorie sur sa propre
+// page (une feuille par catégorie reste plus pratique a distribuer/tenir
+// club par club le jour J qu'un enchainement continu sans repere).
+function genererListeEmargementGroupe(res, phase, groupe, categoriesAvecJoueurs) {
+  const nomFichier = `emargement-${phase.competition_nom}-${phase.nom}-${groupe}`
+    .replace(/[^a-zA-Z0-9]/g, '-')
+    .replace(/-+/g, '-') + '.pdf';
+  const doc = demarrerDocument(res, nomFichier);
+
+  categoriesAvecJoueurs.forEach(({ tournoi, joueurs }, index) => {
+    if (index > 0) doc.addPage();
+    remplirListeEmargement(doc, tournoi, joueurs);
   });
 
   doc.end();
@@ -910,6 +938,7 @@ function genererClassementPdfVersFichier(cheminFichier, tournoi, classementHomme
 
 module.exports = {
   genererListeEmargement,
+  genererListeEmargementGroupe,
   genererFeuillesPoules,
   genererResultatsPoulesPdf,
   genererTableauxPdf,

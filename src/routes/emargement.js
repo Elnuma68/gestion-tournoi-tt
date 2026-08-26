@@ -25,6 +25,7 @@ const categoriesDb = require('../db/requetes/categories');
 const tournoisDb = require('../db/requetes/tournois');
 const tirageService = require('../services/tirageService');
 const indicateursCategorieService = require('../services/indicateursCategorieService');
+const pdfService = require('../services/pdfService');
 
 const TYPE_PAR_GROUPE = { adultes: 'classement', jeunes: 'age' };
 
@@ -147,6 +148,31 @@ router.get('/', (req, res) => {
     nbPresents: joueurs.filter((j) => j.present).length,
     capaciteMaxJoueurs: tirageService.capaciteMaxJoueurs(tirageService.NOMBRE_POULES_MAX_REFERENCE, phase.nombre_tables),
   });
+});
+
+// Impression groupee de la feuille d'emargement (toutes les categories du
+// groupe actif, une par page) — en plus du telechargement categorie par
+// categorie deja possible depuis Documents (cf. routes/documents.js, GET
+// /emargement/:tournoiId) : accessible directement depuis la page ou
+// l'organisateur travaille le jour meme, sans naviguer vers Documents.
+router.get('/imprimer', (req, res) => {
+  const phase = res.locals.phaseActif;
+  const groupe = res.locals.groupeActif;
+  if (!phase || !groupe) return res.redirect('/emargement');
+
+  const typeGroupe = TYPE_PAR_GROUPE[groupe];
+  const tournoisGroupe = tournoisDb.listerTournoisParPhase(phase.id).filter((t) => t.categorie_type === typeGroupe);
+  const categoriesAvecJoueurs = tournoisGroupe
+    .map((t) => ({ tournoi: t, joueurs: presencesDb.listerPresencesTournoiParClub(t.id, t.competition_id, t.categorie_id) }))
+    // Categorie sans aucun inscrit : rien a emarger, on ne gaspille pas une
+    // page vierge a l'impression pour autant (raison ecologique/economique
+    // deja explicite ailleurs dans l'appli, cf. impression des fiches de
+    // match par lot de 4).
+    .filter((c) => c.joueurs.length > 0);
+
+  if (!categoriesAvecJoueurs.length) return res.redirect('/emargement');
+
+  pdfService.genererListeEmargementGroupe(res, phase, groupe, categoriesAvecJoueurs);
 });
 
 // Sauvegarde immediate au clic d'un seul signal (present / potentiel /
