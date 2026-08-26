@@ -969,8 +969,7 @@ function detecterAvertissementsIsolement(poulesAvecJoueurs, nombrePoules) {
       const [j1, j2, pouleA, pouleB] = pirePaire;
       avertissements.push(
         `Isolement ${LIBELLE_TYPE_GROUPE[type]} : ${j1.prenom} ${j1.nom} (poule ${pouleA}) et ${j2.prenom} ${j2.nom} (poule ${pouleB}) ` +
-          `pourraient se rencontrer dès ${libelleTourPourAvertissement(pire, totalTours)} s'ils/elles terminent tous deux 1ers de leur poule — ` +
-          `un placement plus éloigné dans le tableau final était possible.`
+          `pourraient se rencontrer dès ${libelleTourPourAvertissement(pire, totalTours)} s'ils/elles terminent tous deux 1ers de leur poule.`
       );
     }
   });
