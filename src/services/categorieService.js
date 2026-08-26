@@ -51,8 +51,24 @@ function calculerCategoriesJoueur(joueur, saison, categories) {
   const age = calculerAgeDansSaison(joueur.annee_naissance, saison);
   const correspondantes = categories.filter((c) => categorieCorrespond(c, joueur, age));
 
-  const categorieAge = correspondantes.find((c) => c.type === 'age');
-  if (categorieAge && CODES_AGE_SANS_ADULTE.includes(categorieAge.code)) {
+  // Exclusion basee sur l'AGE lui-meme, pas seulement sur une correspondance
+  // effective a une categorie Poussins/Benjamins : un joueur encore plus
+  // jeune que la plus jeune categorie d'age definie (annee de naissance
+  // erronee, saisie fautive...) ne correspond a AUCUNE categorie d'age et
+  // passait donc ce filtre sans etre reconnu comme "trop jeune", se
+  // retrouvant eligible a une categorie adulte par son seul classement (bug
+  // constate : un joueur ne en 2019, trop jeune meme pour les Poussins,
+  // apparaissait a tort dans le 1er tour Adultes). Seuil = borne haute de la
+  // plus agee categorie "sans adulte" (Benjamins) — tout age lui etant
+  // inferieur ou egal est exclu, qu'il corresponde ou non a une categorie
+  // d'age precise.
+  const bornesSansAdulte = categories
+    .filter((c) => c.type === 'age' && CODES_AGE_SANS_ADULTE.includes(c.code))
+    .map((c) => c.borne_faible)
+    .filter((v) => v !== null && v !== undefined);
+  const seuilAgeSansAdulte = bornesSansAdulte.length ? Math.max(...bornesSansAdulte) : null;
+
+  if (age !== null && seuilAgeSansAdulte !== null && age <= seuilAgeSansAdulte) {
     return correspondantes.filter((c) => c.type !== 'classement');
   }
   return correspondantes;
