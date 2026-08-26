@@ -8,10 +8,7 @@
   <div class="carte">
     <div class="barre-actions">
       <h2 style="margin:0"><%= phase.competition_nom %> — <%= phase.nom %> — <%= groupe === 'jeunes' ? 'Jeunes' : 'Adultes' %></h2>
-      <div style="display:flex; gap:0.5rem; align-items:center">
-        <span class="badge info" id="compteur-presents"><%= nbPresents %> / <%= joueurs.length %> présents</span>
-        <a class="bouton petit secondaire" href="/emargement/imprimer" target="_blank" title="Toutes les catégories ci-dessous, une par page">🖨️ Imprimer toutes les catégories</a>
-      </div>
+      <span class="badge info" id="compteur-presents"><%= nbPresents %> / <%= joueurs.length %> présents</span>
     </div>
     <p class="sous-titre">
       Chaque case se sauvegarde immédiatement au clic, pas besoin de bouton "Enregistrer".
