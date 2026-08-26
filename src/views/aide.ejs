@@ -13,9 +13,10 @@
     <li><a href="#poules">5. Poules : tirage, validation, résultats</a></li>
     <li><a href="#tables">6. Attribuer les tables de jeu</a></li>
     <li><a href="#tableaux">7. Tableaux finaux (élimination directe)</a></li>
-    <li><a href="#resultats-documents">8. Résultats et documents à imprimer</a></li>
-    <li><a href="#sauvegardes">9. Sauvegarder / restaurer la base</a></li>
-    <li><a href="#clubs">10. Gérer les clubs</a></li>
+    <li><a href="#ecran-salle">8. Écran salle (affichage public)</a></li>
+    <li><a href="#resultats-documents">9. Résultats et documents à imprimer</a></li>
+    <li><a href="#sauvegardes">10. Sauvegarder / restaurer la base</a></li>
+    <li><a href="#clubs">11. Gérer les clubs</a></li>
   </ul>
 </div>
 
@@ -53,6 +54,8 @@
   <ul>
     <li>Un joueur non coché n'est pas tiré au sort dans les poules.</li>
     <li>"Potentiellement absent" sert à signaler un doute (ex. deux joueurs en retard dans la même poule) sans le retirer — un avertissement apparaîtra sur la page Poules tant que ce n'est pas confirmé.</li>
+    <li>Les 3 statuts (Présent / Potentiellement absent / Absent) sont exclusifs : en cliquer un efface les 2 autres pour ce joueur.</li>
+    <li>Le filtre "Présence" (à côté du filtre Club) affiche le nombre de joueurs dans chaque statut et permet de n'afficher qu'une catégorie de joueurs.</li>
   </ul>
 </div>
 
@@ -77,7 +80,7 @@
 
 <div class="carte" id="tables">
   <h2>6. Attribuer les tables de jeu</h2>
-  <p>Le nombre de tables disponibles se règle par tour (16 par défaut) dans <strong>Paramétrage → Saisons</strong>, à côté de la date et du lieu. Le menu <strong>Tables</strong> affiche le plan de la salle correspondant et la liste des poules/matchs prêts à démarrer.</p>
+  <p>Le nombre de tables disponibles se règle par tour (16 par défaut) dans <strong>Paramétrage → Saisons</strong>, à côté de la date et du lieu. Le menu <strong>Tables</strong> affiche le plan de la salle correspondant et la liste des poules/matchs prêts à démarrer, avec deux vues au choix (bouton en haut) : <strong>Liste</strong> (scannable, noms complets) ou <strong>Plan de salle</strong> (mini-tables numérotées par colonne, disposition proche de la réalité).</p>
   <p>Cliquez simplement sur <strong>"▶ Démarrer"</strong> à côté d'une poule ou d'un match : la meilleure table libre est attribuée automatiquement (les tables centrales sont privilégiées, avec de l'espace entre deux matchs actifs). Vous pouvez aussi attribuer une table directement depuis les pages Poules ou Tableaux, sans repasser par ce menu.</p>
   <p class="sous-titre">Retirer une table (bouton ✕) la rend immédiatement disponible pour un autre match.</p>
 </div>
@@ -90,22 +93,36 @@
     <li><strong>Tableau Bas</strong> : les 3e et 4e de chaque poule (uniquement s'il y a des poules de 4).</li>
   </ul>
   <p>Pour chaque match, cliquez sur le nom du vainqueur pour valider le résultat — le tableau se met à jour automatiquement. "▶ Démarrer" attribue une table comme pour les poules. Un match annulé par erreur peut être repris via le bouton "Annuler".</p>
+  <p>Les tours sont nommés par fraction (1/64, 1/32… puis Quarts de finale, Demi-finales, Finale), y compris un éventuel "avant-tour" préliminaire quand le nombre de qualifiés ne tombe pas juste sur une puissance de 2.</p>
+  <p>En haut de chaque tableau (Haut/Bas) : <strong>"📄 Tableau (PDF)"</strong> télécharge la vue complète (liste + arborescence), et <strong>"🖨️ Imprimer des fiches de match"</strong> ouvre une sélection des matchs prêts à jouer (adversaires connus, résultat pas encore saisi) pour imprimer des feuilles de match individuelles vierges — par lot de 4 uniquement (4, 8, 12…), 4 fiches par feuille A4 à découper.</p>
+</div>
+
+<div class="carte" id="ecran-salle">
+  <h2>8. Écran salle (affichage public)</h2>
+  <p>Le bouton <strong>"Écran salle"</strong> (menu principal) ouvre, dans un nouvel onglet, un affichage pensé pour un vidéoprojecteur ou une TV : les joueurs y retrouvent leur poule/table/match sans avoir à demander à l'arbitre.</p>
+  <ul>
+    <li>Affiche uniquement les catégories du tournoi actif ayant démarré (tirage validé) — une catégorie peut être masquée manuellement le temps de finaliser son tirage, via le bouton dédié sur la page Poules.</li>
+    <li>Défile automatiquement d'une catégorie à l'autre, et se réactualise seul (utile en continu, sans manipulation).</li>
+    <li>Bascule automatiquement entre la liste des poules et l'arborescence du tableau final selon ce qui est le plus lisible à l'instant.</li>
+  </ul>
 </div>
 
 <div class="carte" id="resultats-documents">
-  <h2>8. Résultats et documents à imprimer</h2>
+  <h2>9. Résultats et documents à imprimer</h2>
   <p>Le menu <strong>Résultats</strong> affiche le classement final (hommes et femmes séparément) d'une catégorie, avec cumul sur les deux tours si applicable.</p>
   <p>Le menu <strong>Documents</strong> regroupe tous les PDF imprimables pour un tournoi : liste d'émargement, feuilles de match de poule, tableaux, classement. Le bouton <strong>"📦 Exporter tous les résultats"</strong> génère en un clic le classement de toutes les catégories du tour actif et les enregistre dans le dossier <code>restitution</code>, à côté de l'application — pratique pour garder une trace de chaque tournoi sans avoir à télécharger chaque PDF un par un.</p>
 </div>
 
 <div class="carte" id="sauvegardes">
-  <h2>9. Sauvegarder / restaurer la base</h2>
+  <h2>10. Sauvegarder / restaurer la base</h2>
   <p>Dans <strong>Paramétrage → Sauvegardes</strong>, vous pouvez créer une copie complète de la base de données à tout moment (avant une opération risquée, ou simplement en fin de journée). En cas de besoin, une sauvegarde peut être restaurée — l'application redémarre automatiquement après la restauration.</p>
+  <p>Une sauvegarde automatique (badge <strong>"Auto"</strong>) est aussi créée toutes les 30 minutes, avec les 10 plus récentes conservées — un filet de sécurité en plus des sauvegardes manuelles, pas besoin d'y penser.</p>
 </div>
 
 <div class="carte" id="clubs">
-  <h2>10. Gérer les clubs</h2>
-  <p>Le menu <strong>Clubs</strong> liste les clubs connus (renommer un club met à jour son nom partout où il apparaît, automatiquement). La page <strong>Engagements</strong> centralise les documents d'engagement envoyés par chaque club pour la compétition en cours.</p>
+  <h2>11. Gérer les clubs</h2>
+  <p>Le menu <strong>Clubs</strong> liste les clubs connus (renommer un club met à jour son nom partout où il apparaît, automatiquement), avec un <strong>référent</strong> optionnel (email/téléphone) et une case <strong>"Traité"</strong> pour suivre quels clubs ont déjà été saisis pour la compétition en cours — le nombre de clubs restants apparaît sur le tableau de bord.</p>
+  <p>Chaque club peut déposer jusqu'à 4 documents d'engagement (adultes/jeunes × 1er/2nd tour) directement depuis cette page — classés automatiquement dans un dossier <code>documents_clubs/&lt;nom du club&gt;</code>, à côté de l'application. Deux vues au choix : Liste ou Cartes.</p>
 </div>
 
 <%- include('partials/pied') %>

@@ -4,6 +4,19 @@ Ce fichier résume les évolutions apportées à l'application, dans un langage 
 
 ## Non publié (en cours)
 
+## 1.4.0 — 2026-08-26
+
+- **Écran salle** : nouvel affichage public (vidéoprojecteur/TV) montrant les catégories en cours du tournoi actif — poules paginées ou arborescence du tableau final selon ce qui est le plus lisible, défilement et actualisation automatiques, bascule manuelle d'affichage par catégorie. Résistant aux micro-coupures réseau (ne reste plus bloqué sur une page d'erreur si le réseau a un blanc au moment de l'actualisation).
+- **Sauvegardes automatiques** toutes les 30 minutes (badge "Auto", 10 plus récentes conservées), en plus des sauvegardes manuelles.
+- **Tableau de bord** repensé : accès rapide agrandi avec meilleures descriptions, widget "Aujourd'hui" (taux de présence, tables libres), indicateur du nombre de clubs encore "à traiter".
+- **Clubs** : la page "Engagements" est fusionnée directement dans la page Clubs (plus de page séparée), avec un référent par club, une case "Traité" par compétition, et jusqu'à 4 documents d'engagement par club (adultes/jeunes × 1er/2nd tour) — dossiers nommés d'après le nom réel du club plutôt qu'un identifiant technique, correctif d'un bug d'encodage des noms de fichiers accentués.
+- **Émargement** : filtre par statut de présence (présent/incertain/absent) avec compteurs à côté du filtre club ; les 3 statuts sont désormais vraiment exclusifs (confirmer "Présent" efface un tag "potentiellement absent" ou "absent" laissé par erreur, au lieu de laisser les deux affichés en même temps).
+- **Tables de jeu** : deux vues au choix (Liste / Plan de salle réaliste avec passage central et numérotation par colonne), correctif de taille des tables 9 à 12 sur le plan, correctif de l'algorithme d'attribution automatique (respectait mal la disposition physique réelle de la salle).
+- **Tirage des poules** : les femmes sont désormais isolées dans le tableau final au même titre que les clubs/familles (ne se rencontrent qu'au tour le plus tardif possible si elles terminent 1ères de leur poule) ; toutes les règles du tirage sont listées clairement dans la page d'aide.
+- **Tableaux finaux** : les tours sont nommés par fraction (1/64, 1/32… puis Quarts de finale, Demi-finales, Finale) au lieu de "Tour 1, Tour 2…", y compris les avant-tours préliminaires. Nouveau bouton **"🖨️ Imprimer des fiches de match"** par catégorie : sélection des matchs prêts à jouer, impression par lot de 4 uniquement (raison écologique/économique), 4 fiches par feuille A4 à découper. Les boutons PDF et impression sont remontés en haut de chaque tableau Haut/Bas.
+- **Correctif** : "Vider la base des joueurs" échouait dès qu'un résultat avait été saisi (poule ou tableau) — fonctionne maintenant même en fin de tournoi, comme "Vider toute la base".
+- **Paramétrage** : les sections Saisons, Compétitions, Catégories et Sauvegardes sont désormais des blocs repliables directement sur la page (plus besoin de naviguer vers des sous-pages séparées).
+
 ## 1.3.0 — 2026-08-07
 
 - **Plus aucun rechargement de page dans toute l'application** : chaque bouton, chaque formulaire (paramétrage, joueurs, clubs, émargement, poules, tableaux, tables) ne met désormais à jour que la portion d'écran concernée, comme c'était déjà le cas sur Tables/Tableaux/Résultats de poule depuis la version précédente. Navigation plus fluide, position de défilement conservée, aucune installation supplémentaire requise pour les postes utilisateurs.
