@@ -18,6 +18,12 @@
 //      joueurs du meme club sont places en positions 1/2 de la poule pour
 //      s'affronter en tout premier (cf. placerConflitsClubEnPremier).
 //   C) Pas deux femmes dans la meme poule.
+//   D2) Pas deux joueurs du MEME classement dans la meme poule, dans la
+//      mesure du possible (best-effort, jamais au prix de A/B/C) — le
+//      serpent equilibre bien le niveau global, mais un classement tres
+//      represente (ex. 13 joueurs a 90 sur 34) peut par hasard se retrouver
+//      double dans une poule pendant qu'une autre poule cumule un doublon du
+//      classement le plus fort restant.
 //   E) Les joueurs de meme club/famille, ET les femmes entre elles, sont
 //      repartis dans des poules dont les NUMEROS sont aussi eloignes que
 //      possible dans l'arborescence du tableau final, pour se rencontrer le
@@ -193,6 +199,99 @@ function reparerViolations(poules) {
   }
 
   return violations;
+}
+
+// Regle D2 (equilibrage fin, best-effort) : evite, dans la mesure du
+// possible, deux joueurs du MEME classement dans la meme poule. Le tirage en
+// serpent (regle D) equilibre bien le niveau GLOBAL de chaque poule, mais
+// quand un classement compte beaucoup de joueurs (ex. 13 joueurs a 90 sur
+// 34), le hasard du depart-egalite (trierAvecAleaSurEgalite) peut regrouper
+// 2 joueurs de ce classement dans une poule pendant qu'une autre cumule 2
+// joueurs du classement le plus fort restant — signale par l'organisateur
+// comme "pas tres juste" (concrètement : une poule avec 70/85/90/90 pendant
+// qu'une autre a 85/95/95). Best-effort comme les regles A/B/C : un
+// classement qui compte plus de joueurs que de poules laisse forcement un
+// doublon quelque part (aucune exception n'est levee pour ca pour autant,
+// contrairement a A/B/C — c'est un raffinement, pas une contrainte dure).
+function listerDoublonsClassementDansPoule(poule) {
+  const parClassement = new Map();
+  poule.forEach((j) => {
+    const liste = parClassement.get(j.classement) || [];
+    liste.push(j);
+    parClassement.set(j.classement, liste);
+  });
+  const doublons = [];
+  parClassement.forEach((liste) => {
+    if (liste.length >= 2) doublons.push(...liste);
+  });
+  return doublons;
+}
+
+// Cherche, parmi toutes les autres poules, le meilleur echange qui retire
+// `joueur` de sa poule sans jamais casser les regles A/B/C NI creer un
+// nouveau doublon de classement (dans la poule de depart comme d'arrivee) —
+// un echange qui ne ferait que deplacer le probleme ailleurs est rejete.
+// Meme preference "classement le plus proche" que tenterEchangePourResoudre :
+// minimise la perturbation du reste de l'equilibre du tirage.
+function tenterEchangeEquilibrage(poules, indexPouleSource, joueur) {
+  const pouleSource = poules[indexPouleSource];
+  let meilleur = null; // { indexCible, candidat, ecart }
+
+  for (let indexCible = 0; indexCible < poules.length; indexCible += 1) {
+    if (indexCible === indexPouleSource) continue;
+
+    const pouleCible = poules[indexCible];
+    for (const candidat of pouleCible) {
+      if (candidat.classement === joueur.classement) continue; // n'apporte rien
+
+      const conflitsCandidatDansSource = listerConflitsDuJoueurDansPoule(pouleSource, candidat, joueur.id);
+      const conflitsJoueurDansCible = listerConflitsDuJoueurDansPoule(pouleCible, joueur, candidat.id);
+      if (conflitsCandidatDansSource.length > 0 || conflitsJoueurDansCible.length > 0) continue;
+
+      const doublonDansCible = pouleCible.some((j) => j.id !== candidat.id && j.classement === joueur.classement);
+      if (doublonDansCible) continue;
+      const doublonDansSource = pouleSource.some((j) => j.id !== joueur.id && j.classement === candidat.classement);
+      if (doublonDansSource) continue;
+
+      const ecart = Math.abs(candidat.classement - joueur.classement);
+      if (!meilleur || ecart < meilleur.ecart) {
+        meilleur = { indexCible, candidat, ecart };
+      }
+    }
+  }
+
+  if (!meilleur) return false;
+
+  const pouleCible = poules[meilleur.indexCible];
+  const posSource = pouleSource.findIndex((j) => j.id === joueur.id);
+  const posCible = pouleCible.findIndex((j) => j.id === meilleur.candidat.id);
+  pouleSource[posSource] = meilleur.candidat;
+  pouleCible[posCible] = joueur;
+  return true;
+}
+
+// Chaque echange applique par tenterEchangeEquilibrage reduit strictement
+// (jamais n'augmente) le nombre total de joueurs en doublon de classement,
+// donc la boucle termine forcement — le compteur de tentatives n'est qu'un
+// filet de securite supplementaire, pas le mecanisme d'arret normal.
+function reparerEquilibreClassement(poules) {
+  let progressePendantPasse = true;
+  let tentatives = 0;
+  const tentativesMax = poules.length * 20;
+
+  while (progressePendantPasse && tentatives < tentativesMax) {
+    progressePendantPasse = false;
+    tentatives += 1;
+    for (let indexPoule = 0; indexPoule < poules.length && !progressePendantPasse; indexPoule += 1) {
+      const doublons = listerDoublonsClassementDansPoule(poules[indexPoule]);
+      for (const joueur of doublons) {
+        if (tenterEchangeEquilibrage(poules, indexPoule, joueur)) {
+          progressePendantPasse = true;
+          break;
+        }
+      }
+    }
+  }
 }
 
 function prochainePuissanceDeDeux(n) {
@@ -474,6 +573,7 @@ function composerPoules(joueursPresents, nombrePoules, ordreSeedForce = null) {
       : trierAvecAleaSurEgalite(joueursPresents);
   const poules = remplirEnSerpent(joueursTries, nombrePoules);
   reparerViolations(poules);
+  reparerEquilibreClassement(poules); // regle D2 : apres A/B/C (jamais casse), avant E (qui prefere deja l'ecart de classement minimal et ne devrait donc pas gravement redefaire ce lissage)
   reparerIsolementGroupesLies(poules, nombrePoules);
   const violationsRestantes = reparerViolations(poules); // filet de securite apres les echanges de la regle E
   trierPoulesParClassement(poules); // position 1 = plus fort, 2 = 2e plus fort, etc.
