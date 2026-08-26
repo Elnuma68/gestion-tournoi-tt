@@ -28,4 +28,18 @@ const viderDonneesSaufClubsEtTournois = db.transaction(() => {
   db.prepare("UPDATE tournois SET statut = 'preparation'").run();
 });
 
-module.exports = { viderDonneesSaufClubsEtTournois };
+// Reinitialise UN SEUL tournoi (une categorie d'un tour) a l'etat "avant
+// tirage des poules" : supprime ses poules, son tableau final (Haut/Bas) et
+// ses resultats de points, mais conserve tout le reste — joueurs,
+// inscriptions, presences/emargement compris. Demande de l'organisateur :
+// pouvoir retester le tirage d'une seule categorie (regenerer, ajuster) sans
+// devoir vider toute la base des joueurs et re-emarger tout le monde a
+// chaque essai.
+const reinitialiserTournoi = db.transaction((tournoiId) => {
+  db.prepare('DELETE FROM tableaux WHERE tournoi_id = ?').run(tournoiId); // cascade : positions_tableau, matchs_tableau
+  db.prepare('DELETE FROM poules WHERE tournoi_id = ?').run(tournoiId); // cascade : poule_joueurs, matchs_poule, affectations_table
+  db.prepare('DELETE FROM resultats_points WHERE tournoi_id = ?').run(tournoiId);
+  db.prepare("UPDATE tournois SET statut = 'preparation' WHERE id = ?").run(tournoiId);
+});
+
+module.exports = { viderDonneesSaufClubsEtTournois, reinitialiserTournoi };

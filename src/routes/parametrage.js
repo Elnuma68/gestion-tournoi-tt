@@ -15,6 +15,11 @@ const saisonService = require('../services/saisonService');
 const sauvegardeService = require('../services/sauvegardeService');
 const reinitialisationDb = require('../db/requetes/reinitialisation');
 
+// Memes options que routes/tournoiActif.js (meme mecanisme de cookies) —
+// utilise uniquement par POST /tournois/:id/reinitialiser pour basculer le
+// tournoi actif sur la categorie reinitialisee.
+const COOKIE_OPTIONS_TOURNOI_ACTIF = { httpOnly: true, sameSite: 'lax', maxAge: 1000 * 60 * 60 * 24 * 365 };
+
 // Saisons + leurs phases — reutilise par l'accueil du parametrage (section
 // repliable "Saisons", cf. discussion : tout sur une seule page plutot que
 // des boutons "Gerer les X" vers des pages separees) et par la redirection
@@ -214,6 +219,25 @@ router.post('/tournois/:id/supprimer', (req, res) => {
   const tournoi = tournoisDb.obtenirTournoi(req.params.id);
   tournoisDb.supprimerTournoi(req.params.id);
   res.redirect(tournoi ? `/parametrage/competitions/${tournoi.competition_id}` : '/parametrage');
+});
+
+// Reinitialise UNIQUEMENT ce tournoi (poules, tableau, resultats) sans
+// toucher aux joueurs/inscriptions/presences des AUTRES categories — pense
+// pour retester un tirage (cf. reinitialisationDb.reinitialiserTournoi).
+// Bascule aussi le tournoi actif sur cette categorie et renvoie directement
+// a l'emargement (demande explicite de l'organisateur : "revenir a l'etape
+// d'emargement quand j'appuie sur le bouton"), plutot que de le laisser
+// re-selectionner sa categorie a la main ensuite.
+router.post('/tournois/:id/reinitialiser', (req, res) => {
+  const tournoi = tournoisDb.obtenirTournoi(req.params.id);
+  if (!tournoi) return res.render('erreur', { message: 'Tournoi introuvable.', cheminActuel: req.path });
+
+  reinitialisationDb.reinitialiserTournoi(req.params.id);
+
+  const groupe = tournoi.categorie_type === 'age' ? 'jeunes' : 'adultes';
+  res.cookie('phaseActifId', String(tournoi.phase_id), COOKIE_OPTIONS_TOURNOI_ACTIF);
+  res.cookie('groupeActif', groupe, COOKIE_OPTIONS_TOURNOI_ACTIF);
+  res.redirect('/emargement');
 });
 
 // --- Sauvegarde / restauration de la base de données ------------------------
