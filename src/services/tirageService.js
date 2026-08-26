@@ -30,7 +30,10 @@
 //      plus tard possible s'ils/elles terminent tous 1er de leur poule
 //      (finale pour 2 joueurs, demi-finale pour 4, etc.) — reutilise le meme
 //      algorithme de repartition en groupes de puissance de 2 que le tableau
-//      final.
+//      final. Priorite explicite entre groupes a isoler (demande du club) :
+//      FEMMES d'abord, puis CLUB, puis FAMILLE — un joueur deja isole par un
+//      groupe de priorite superieure n'est plus jamais deplace par un groupe
+//      traite ensuite (cf. reparerIsolementGroupesLies).
 //
 // Les violations qui n'ont pas pu etre reparees (cas d'exception, ex. plus de
 // joueuses que de poules) sont retournees pour etre affichees a
@@ -375,11 +378,24 @@ function ordrePoulesIsolees(nombrePoules) {
 // deja garanties de ne jamais partager une poule (regle C) ; ce groupe sert
 // uniquement a rapprocher leurs poules respectives des slots de bracket les
 // plus eloignes, pas a eviter un conflit de poule qui n'existe deja plus.
+//
+// ORDRE = priorite explicite du club (femmes, puis club, puis famille) :
+// reparerIsolementGroupesLies traite les groupes dans CET ordre et protege
+// un joueur deja isole par un groupe traite plus tot contre tout echange
+// ulterieur — sans cette priorite, le groupe traite EN DERNIER "avait la
+// main" sur le placement final (cf. reparerIsolementGroupesLies), et les
+// femmes etaient jusqu'ici traitees en dernier : un club ou une famille
+// pouvait donc reclamer les poules les plus isolees en premier et laisser
+// les femmes sans bon emplacement disponible — constate concretement (deux
+// femmes 1eres de poule retrouvees dans la meme moitie de tableau).
 function trouverGroupesAIsoler(joueurs) {
   const groupes = [];
+
+  const femmes = joueurs.filter((j) => j.sexe === 'F');
+  if (femmes.length >= 2) groupes.push(femmes);
+
   const parClub = new Map();
   const parFamille = new Map();
-
   joueurs.forEach((j) => {
     if (j.club_id) {
       const liste = parClub.get(j.club_id) || [];
@@ -396,9 +412,6 @@ function trouverGroupesAIsoler(joueurs) {
   parClub.forEach((liste) => { if (liste.length >= 2) groupes.push(liste); });
   parFamille.forEach((liste) => { if (liste.length >= 2) groupes.push(liste); });
 
-  const femmes = joueurs.filter((j) => j.sexe === 'F');
-  if (femmes.length >= 2) groupes.push(femmes);
-
   return groupes;
 }
 
@@ -409,25 +422,44 @@ function numeroPouleDuJoueur(poules, joueurId) {
   return null;
 }
 
-// Passe de reparation (regle E) : pour chaque groupe a isoler (club, famille,
-// ou l'ensemble des femmes — cf. trouverGroupesAIsoler) deja separe en poules
-// differentes (regles A/B/C), tente de rapprocher ses membres des numeros de
-// poule les plus "isoles" possibles via des echanges qui ne cassent pas les
-// regles A/B/C. Best-effort : si aucun echange valide n'est trouve, le
-// joueur reste ou il est. Les groupes sont traites independamment les uns des
-// autres (memes slots "les plus isoles" vises par chacun) : en cas de
-// chevauchement (ex. une femme fait aussi partie d'un groupe club/famille),
-// le dernier groupe traite a la main sur le placement final.
+// Passe de reparation (regle E) : pour chaque groupe a isoler (femmes, club,
+// famille, dans cet ordre de priorite — cf. trouverGroupesAIsoler) deja
+// separe en poules differentes (regles A/B/C), tente de rapprocher ses
+// membres des numeros de poule les plus "isoles" possibles via des echanges
+// qui ne cassent pas les regles A/B/C. Best-effort : si aucun echange valide
+// n'est trouve, le joueur reste ou il est.
+//
+// idsProteges memorise chaque joueur DEJA place par un groupe de priorite
+// superieure (femmes avant club, club avant famille) : un groupe traite plus
+// tard ne peut alors plus jamais le prendre comme candidat d'echange, meme
+// si ca l'empeche lui-meme de s'isoler — sans cette protection, le DERNIER
+// groupe traite avait la main sur le placement final et pouvait
+// silencieusement defaire l'isolement d'un groupe de priorite superieure deja
+// en place (constate concretement : deux femmes 1eres de poule retrouvees
+// dans la meme moitie de tableau, une paire club/famille traitee avant elles
+// ayant occupe entre-temps les poules les plus isolees).
 function reparerIsolementGroupesLies(poules, nombrePoules) {
   const tousJoueurs = poules.flat();
   const groupesAIsoler = trouverGroupesAIsoler(tousJoueurs);
   const ordrePoules = ordrePoulesIsolees(nombrePoules);
+  const idsProteges = new Set();
 
   groupesAIsoler.forEach((groupe) => {
     const groupeTrie = [...groupe].sort((a, b) => a.classement - b.classement);
     const poulesCibles = ordrePoules.slice(0, groupeTrie.length);
 
     groupeTrie.forEach((joueur, index) => {
+      // Un joueur peut appartenir a PLUSIEURS groupes a la fois (ex. une
+      // femme d'un club nombreux, comme constate concretement : 2 femmes
+      // isolees avec succes, mais aussi membres d'un groupe club de 8
+      // personnes traite juste apres — celui-ci tentait de les redeplacer
+      // vers SA propre cible, defaisant silencieusement leur isolement
+      // pourtant deja correct). Si ce joueur est deja protege par un groupe
+      // de priorite superieure, on ne tente MEME PAS de le deplacer ici :
+      // il reste ou il est, le reste de son groupe actuel (club/famille)
+      // s'isole du mieux possible autour de lui.
+      if (idsProteges.has(joueur.id)) return;
+
       // Groupe plus grand que le nombre de poules (ex. 3 joueurs lies pour 2
       // poules) : impossible d'isoler tout le monde, on laisse ce joueur ou
       // il est plutot que de planter sur un index hors bornes.
@@ -435,46 +467,57 @@ function reparerIsolementGroupesLies(poules, nombrePoules) {
 
       const poolCibleIndex = poulesCibles[index] - 1;
       const poolActuelIndex = numeroPouleDuJoueur(poules, joueur.id) - 1;
-      if (poolActuelIndex === poolCibleIndex) return;
+      if (poolActuelIndex === poolCibleIndex) {
+        idsProteges.add(joueur.id);
+        return;
+      }
 
       const pouleCible = poules[poolCibleIndex];
       const pouleActuelle = poules[poolActuelIndex];
 
-      // Garde-fou dans les deux sens : ni pouleActuelle (que `joueur` quitte)
-      // ni pouleCible (dont `candidat` part) ne doivent voir leur meilleur
-      // classement se degrader — l'isolement bracket (regle E) est purement
-      // cosmetique, il ne doit jamais couter la position 1 (regle D) d'UNE
-      // SEULE poule, meme si l'autre y gagne.
+      // Cout (PAS un rejet dur) : dans quelle mesure pouleActuelle (que
+      // `joueur` quitte) et pouleCible (dont `candidat` part) perdent leur
+      // meilleur classement. Une premiere version rejetait purement et
+      // simplement tout echange degradant l'une ou l'autre — mais des que la
+      // poule cible la plus isolee contient deja LE meilleur classement de
+      // tout le tirage (frequent : c'est justement elle qui recoit le rang 1
+      // du serpent), aucun echange ne peut a la fois isoler le joueur ET
+      // preserver ce rang 1 : le rejet dur bloquait alors purement et
+      // simplement l'isolement (constate concretement : une joueuse jamais
+      // isolee, 100% des essais). Isoler correctement les femmes/clubs/
+      // familles etant la demande explicite de l'organisateur (pas un
+      // simple cosmetique), on minimise desormais le degat plutot que de
+      // l'interdire : entre plusieurs echanges valides, celui qui degrade le
+      // moins les deux poules l'emporte, l'ecart de classement ne servant
+      // qu'a departager une egalite de degat.
       const autresDePouleActuelle = pouleActuelle.filter((j) => j.id !== joueur.id);
       const meilleurClassementActuelAvant = Math.min(...pouleActuelle.map((j) => j.classement));
       const meilleurClassementCibleAvant = Math.min(...pouleCible.map((j) => j.classement));
 
-      // Meme preference "classement le plus proche" que tenterEchangePourResoudre
-      // (regle D) : sans elle, isoler ce joueur (regle E) pouvait echanger sa
-      // place avec un candidat de classement tres different et desequilibrer
-      // le tirage.
       let meilleurCandidat = null;
+      let meilleurDegradation = Infinity;
       let meilleurEcart = Infinity;
       for (const candidat of pouleCible) {
+        // Ne jamais deloger un joueur deja isole par un groupe de priorite
+        // superieure (cf. entete de fonction) — cette poule cible restera
+        // simplement hors de portee pour ce joueur-ci si c'est le seul
+        // obstacle, il reste ou il est (best-effort).
+        if (idsProteges.has(candidat.id)) continue;
         const conflitsCandidatDansActuelle = listerConflitsDuJoueurDansPoule(pouleActuelle, candidat, joueur.id);
         const conflitsJoueurDansCible = listerConflitsDuJoueurDansPoule(pouleCible, joueur, candidat.id);
         if (conflitsCandidatDansActuelle.length > 0 || conflitsJoueurDansCible.length > 0) continue;
 
-        // Garde-fou pouleActuelle : si `joueur` est le SEUL representant de
-        // son niveau, l'echanger contre un `candidat` plus faible ferait
-        // perdre la position 1 a pouleActuelle.
         const meilleurActuelApres = Math.min(candidat.classement, ...autresDePouleActuelle.map((j) => j.classement));
-        if (meilleurActuelApres > meilleurClassementActuelAvant) continue;
+        const degradationActuelle = Math.max(0, meilleurActuelApres - meilleurClassementActuelAvant);
 
-        // Garde-fou pouleCible (symetrique) : si `candidat` est le SEUL
-        // representant de son niveau dans pouleCible, le remplacer par un
-        // `joueur` plus faible lui ferait perdre SA position 1.
         const autresDePouleCible = pouleCible.filter((j) => j.id !== candidat.id);
         const meilleurCibleApres = Math.min(joueur.classement, ...autresDePouleCible.map((j) => j.classement));
-        if (meilleurCibleApres > meilleurClassementCibleAvant) continue;
+        const degradationCible = Math.max(0, meilleurCibleApres - meilleurClassementCibleAvant);
 
+        const degradation = degradationActuelle + degradationCible;
         const ecart = Math.abs(candidat.classement - joueur.classement);
-        if (ecart < meilleurEcart) {
+        if (degradation < meilleurDegradation || (degradation === meilleurDegradation && ecart < meilleurEcart)) {
+          meilleurDegradation = degradation;
           meilleurEcart = ecart;
           meilleurCandidat = candidat;
         }
@@ -485,6 +528,7 @@ function reparerIsolementGroupesLies(poules, nombrePoules) {
         const posCible = pouleCible.findIndex((j) => j.id === meilleurCandidat.id);
         pouleActuelle[posActuelle] = meilleurCandidat;
         pouleCible[posCible] = joueur;
+        idsProteges.add(joueur.id);
       }
     });
   });
