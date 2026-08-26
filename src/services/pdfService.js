@@ -126,6 +126,17 @@ function tableauSimple(doc, colonnes, lignes, options = {}) {
 // TOUTES les categories d'un groupe dans un seul document (bouton
 // d'impression directement depuis la page Emargement, cf. routes/emargement.js)
 // — meme principe de separation que genererClassementPdf/remplirClassementPdf.
+// Dessine "a la main" (pas via tableauSimple, generique et partagee avec le
+// classement) : ce format a besoin d'un comportement propre au saut de page
+// (rappeler le nom du club en cours) que tableauSimple n'a pas a connaitre.
+// Police et interlignage volontairement compacts (police reduite, hauteur de
+// ligne fixe plutot qu'un moveDown proportionnel a la police) — demande
+// explicite de l'organisateur : la personne qui emarge le jour J n'est pas a
+// l'aise avec beaucoup de pages, mais la liste doit rester lisible (pas de
+// reduction de police excessive pour autant).
+const EMARGEMENT_TAILLE_POLICE = 8.5;
+const EMARGEMENT_HAUTEUR_LIGNE = 14;
+
 function remplirListeEmargement(doc, tournoi, joueurs) {
   entete(doc, 'Liste d\'émargement', `${tournoi.competition_nom} — ${tournoi.phase_nom} — ${tournoi.categorie_nom}`);
 
@@ -137,11 +148,12 @@ function remplirListeEmargement(doc, tournoi, joueurs) {
     { titre: 'Sexe', champ: 'sexe', largeur: 45 },
     { titre: 'Présent', champ: null, largeur: 120, type: 'case' },
   ];
+  const limiteBasPage = doc.page.height - doc.page.margins.bottom;
 
   // Regroupe les joueurs (deja tries club puis nom, cf.
   // presencesDb.listerPresencesTournoiParClub) par club consecutif — chaque
-  // groupe est precede du nom du club en grand et centre, avec de l'espace
-  // avant/apres, pour le reperer d'un coup d'oeil en tournant les pages.
+  // groupe est precede du nom du club en grand et centre, pour le reperer
+  // d'un coup d'oeil en tournant les pages.
   const groupes = [];
   joueurs.forEach((j) => {
     const dernier = groupes[groupes.length - 1];
@@ -149,34 +161,88 @@ function remplirListeEmargement(doc, tournoi, joueurs) {
     else groupes.push({ club: j.club_nom, joueurs: [j] });
   });
 
+  // Nom du club en tete de groupe — extrait en fonction plutot qu'inline
+  // pour pouvoir le rappeler identique en cas de saut de page en plein
+  // milieu d'un club nombreux (sinon la page suivante reprend sans rappel de
+  // club, illisible pour quelqu'un qui emarge poste par poste).
+  function dessinerNomClub(club) {
+    doc.font('Helvetica-Bold').fontSize(12).fillColor('#1d4ed8')
+      .text(club || 'Sans club', doc.page.margins.left, doc.y, { align: 'center', width: largeurPage });
+    doc.fillColor('black');
+    return doc.y + 3;
+  }
+
+  function dessinerEnteteColonnes(y) {
+    doc.font('Helvetica-Bold').fontSize(EMARGEMENT_TAILLE_POLICE);
+    let x = doc.page.margins.left;
+    let yLigne = y;
+    colonnes.forEach((c) => {
+      doc.text(c.titre, x, y, { width: c.largeur });
+      yLigne = doc.y; // hauteur reellement rendue par pdfkit a cette police, pas une estimation
+      x += c.largeur;
+    });
+    doc.moveTo(doc.page.margins.left, yLigne).lineTo(doc.page.margins.left + largeurPage, yLigne).strokeColor('#ccc').lineWidth(0.75).stroke();
+    doc.strokeColor('black');
+    return yLigne + 4;
+  }
+
+  function dessinerCadre(yHaut, yBas) {
+    doc.rect(doc.page.margins.left - 6, yHaut - 4, largeurPage + 12, yBas - yHaut + 2)
+      .strokeColor('#cbd5e1').lineWidth(0.75).stroke();
+    doc.strokeColor('black');
+  }
+
+  // Hauteur necessaire pour le nom du club + l'entete de colonnes + au
+  // moins 1 ligne, utilisee pour decider d'un saut de page AVANT de
+  // commencer un nouveau club (evite un nom de club/entete orphelin en tout
+  // bas d'une page, suivi d'un rappel sur la page suivante sans aucune ligne
+  // en dessous sur la 1ere page). Interroge les vraies metriques de police
+  // pdfkit (currentLineHeight) plutot que des hauteurs devinees a la main,
+  // qui sous-estimaient legerement la hauteur reelle et laissaient passer
+  // exactement ce cas orphelin lors des tests.
+  doc.font('Helvetica-Bold').fontSize(12);
+  const hauteurNomClub = doc.currentLineHeight();
+  doc.font('Helvetica-Bold').fontSize(EMARGEMENT_TAILLE_POLICE);
+  const hauteurEnteteColonnes = doc.currentLineHeight();
+  const HAUTEUR_ENTETE_GROUPE = hauteurNomClub + 3 + hauteurEnteteColonnes + 4;
+
   groupes.forEach((groupe, index) => {
-    // Assez de place pour le nom du club + l'entete + au moins une ligne,
-    // sinon nouvelle page (evite un petit tableau de club coupe en deux).
-    if (doc.y > doc.page.height - doc.page.margins.bottom - 115) doc.addPage();
-    else if (index > 0) doc.moveDown(1);
+    if (doc.y + HAUTEUR_ENTETE_GROUPE + EMARGEMENT_HAUTEUR_LIGNE > limiteBasPage) doc.addPage();
+    else if (index > 0) doc.moveDown(0.6);
 
     doc.x = doc.page.margins.left;
-    doc.font('Helvetica-Bold').fontSize(13.5).fillColor('#1d4ed8').text(groupe.club || 'Sans club', { align: 'center', width: largeurPage });
-    doc.fillColor('black');
-    doc.moveDown(0.4);
+    let y = dessinerNomClub(groupe.club);
+    let yHautCadre = y;
+    y = dessinerEnteteColonnes(y);
 
-    // Chaque club forme son propre petit tableau (entete de colonnes
-    // repetee + cadre), plutot qu'une liste continue sous un entete unique —
-    // plus facile a distinguer visuellement club par club.
-    const yAvant = doc.y;
-    tableauSimple(doc, colonnes, groupe.joueurs, { afficherEntete: true });
-    const yApres = doc.y;
-    if (yApres > yAvant) {
-      // Le cadre doit ENGLOBER tout le contenu deja dessine (entete +
-      // lignes) sans jamais empieter dessus : yApres inclut deja le
-      // retrait (moveDown) apres la derniere ligne, donc pas besoin (et
-      // surtout pas question) de reduire la hauteur davantage — une
-      // reduction trop agressive faisait passer le trait du bas EN PLEIN
-      // milieu du nom du dernier joueur.
-      doc.rect(doc.page.margins.left - 6, yAvant - 4, largeurPage + 12, yApres - yAvant + 2)
-        .strokeColor('#cbd5e1').lineWidth(0.75).stroke();
+    groupe.joueurs.forEach((j) => {
+      if (y + EMARGEMENT_HAUTEUR_LIGNE > limiteBasPage) {
+        dessinerCadre(yHautCadre, y);
+        doc.addPage();
+        y = dessinerNomClub(groupe.club); // rappel du club sur la page suivante
+        yHautCadre = y;
+        y = dessinerEnteteColonnes(y);
+      }
+
+      let x = doc.page.margins.left;
+      doc.font('Helvetica').fontSize(EMARGEMENT_TAILLE_POLICE);
+      doc.text(j.nom, x, y, { width: colonnes[0].largeur });
+      x += colonnes[0].largeur;
+      doc.text(j.prenom, x, y, { width: colonnes[1].largeur });
+      x += colonnes[1].largeur;
+      doc.text(String(j.classement), x, y, { width: colonnes[2].largeur });
+      x += colonnes[2].largeur;
+      doc.text(j.sexe, x, y, { width: colonnes[3].largeur });
+      x += colonnes[3].largeur;
+      doc.rect(x + 2, y, 10, 10).lineWidth(0.75).strokeColor('#333').stroke();
       doc.strokeColor('black');
-    }
+
+      y += EMARGEMENT_HAUTEUR_LIGNE;
+    });
+
+    dessinerCadre(yHautCadre, y);
+    doc.x = doc.page.margins.left;
+    doc.y = y + 2;
   });
 }
 
