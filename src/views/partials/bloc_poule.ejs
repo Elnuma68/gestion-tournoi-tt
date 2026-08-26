@@ -157,6 +157,15 @@ const tournoi = bloc.tournoi;
           </div>
         <% } %>
 
+        <% if (bloc.avertissementsIsolement && bloc.avertissementsIsolement.length) { %>
+          <div class="message-flash alerte">
+            <strong>⚠ Placement des poules dans le tableau final à vérifier :</strong>
+            <ul>
+              <% bloc.avertissementsIsolement.forEach(function(a) { %><li><%= a %></li><% }) %>
+            </ul>
+          </div>
+        <% } %>
+
         <p class="aide-glisser">🖱️ Glissez-déposez un joueur d'une poule à l'autre pour le redistribuer (ou vers « + Nouvelle poule » pour en créer une). <span class="legende-potentiel">⚠ = potentiellement absent (compte quand même dans la poule).</span></p>
 
         <div class="grille-cartes grille-cartes-poules" data-tournoi-id="<%= tournoi.id %>">

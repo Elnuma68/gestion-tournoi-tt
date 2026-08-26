@@ -388,11 +388,16 @@ function ordrePoulesIsolees(nombrePoules) {
 // pouvait donc reclamer les poules les plus isolees en premier et laisser
 // les femmes sans bon emplacement disponible — constate concretement (deux
 // femmes 1eres de poule retrouvees dans la meme moitie de tableau).
+// Chaque groupe est tague d'un `type` ('femmes'|'club'|'famille') : reutilise
+// aussi bien par reparerIsolementGroupesLies (tirage automatique) que par
+// detecterAvertissementsIsolement (avertissement apres redistribution
+// manuelle, cf. plus bas) — une seule source de verite pour "quels groupes
+// doivent etre isoles", peu importe qui appelle.
 function trouverGroupesAIsoler(joueurs) {
   const groupes = [];
 
   const femmes = joueurs.filter((j) => j.sexe === 'F');
-  if (femmes.length >= 2) groupes.push(femmes);
+  if (femmes.length >= 2) groupes.push({ type: 'femmes', joueurs: femmes });
 
   const parClub = new Map();
   const parFamille = new Map();
@@ -409,8 +414,8 @@ function trouverGroupesAIsoler(joueurs) {
     }
   });
 
-  parClub.forEach((liste) => { if (liste.length >= 2) groupes.push(liste); });
-  parFamille.forEach((liste) => { if (liste.length >= 2) groupes.push(liste); });
+  parClub.forEach((liste) => { if (liste.length >= 2) groupes.push({ type: 'club', joueurs: liste }); });
+  parFamille.forEach((liste) => { if (liste.length >= 2) groupes.push({ type: 'famille', joueurs: liste }); });
 
   return groupes;
 }
@@ -444,7 +449,7 @@ function reparerIsolementGroupesLies(poules, nombrePoules) {
   const ordrePoules = ordrePoulesIsolees(nombrePoules);
   const idsProteges = new Set();
 
-  groupesAIsoler.forEach((groupe) => {
+  groupesAIsoler.forEach(({ joueurs: groupe }) => {
     const groupeTrie = [...groupe].sort((a, b) => a.classement - b.classement);
     const poulesCibles = ordrePoules.slice(0, groupeTrie.length);
 
@@ -735,6 +740,124 @@ function detecterExceptions(poules) {
   );
 }
 
+// A quel tour (1 = 1er tour, plus haut = plus tardif, jusqu'a log2(mainSize)
+// = la finale) 2 poules se rencontreraient-elles si leurs 1ers (ou 3emes,
+// meme placement pour le tableau bas) gagnent tous leurs matchs jusque la —
+// s'appuie sur le meme placement officiel que le reste du tirage (regle E).
+// Retourne null si l'une des 2 poules n'a pas de 1er identifiable dans ce
+// placement (nombrePoules hors plage, ou numero de poule invalide — ex.
+// apres une redistribution manuelle ayant cree une poule au-dela du nombre
+// de poules connu du tableau final).
+function calculerTourDeRencontre(nombrePoules, pouleA, pouleB) {
+  const reference = obtenirReferencePlacement(nombrePoules);
+  if (!reference) return null;
+  const mainSize = reference.mainSize;
+  const ordre = ordreSeedsDansTableau(mainSize);
+  const positionDuSeed = new Map(ordre.map((seed, position) => [seed, position]));
+
+  function seedDuRang1(poule) {
+    for (let seed = 1; seed <= mainSize; seed += 1) {
+      const contenu = reference.slots[seed];
+      if (contenu && contenu.rang === 1 && contenu.poule === poule) return seed;
+    }
+    return null;
+  }
+
+  const seedA = seedDuRang1(pouleA);
+  const seedB = seedDuRang1(pouleB);
+  if (seedA === null || seedB === null) return null;
+  const posA = positionDuSeed.get(seedA);
+  const posB = positionDuSeed.get(seedB);
+
+  let tour = 1;
+  while (Math.floor(posA / 2 ** tour) !== Math.floor(posB / 2 ** tour)) tour += 1;
+  return tour;
+}
+
+// Meilleur "pire tour de rencontre" atteignable EN THEORIE pour un groupe de
+// `tailleGroupe` joueurs lies (isolement parfait, les poules les plus
+// isolees de ordrePoulesIsolees) — sert de reference pour juger si un
+// placement REEL (tirage automatique degrade par la contention entre
+// groupes, ou redistribution manuelle libre) est significativement en
+// dessous de ce qui serait possible.
+function meilleurPireTourPourGroupe(nombrePoules, tailleGroupe) {
+  const poulesIdeales = ordrePoulesIsolees(nombrePoules).slice(0, tailleGroupe);
+  let pire = Infinity;
+  for (let a = 0; a < poulesIdeales.length; a += 1) {
+    for (let b = a + 1; b < poulesIdeales.length; b += 1) {
+      const tour = calculerTourDeRencontre(nombrePoules, poulesIdeales[a], poulesIdeales[b]);
+      if (tour !== null) pire = Math.min(pire, tour);
+    }
+  }
+  return pire === Infinity ? null : pire;
+}
+
+function libelleTourPourAvertissement(tour, totalTours) {
+  const restant = totalTours - tour;
+  if (restant === 0) return 'la finale';
+  if (restant === 1) return 'les demi-finales';
+  if (restant === 2) return 'les quarts de finale';
+  return `les 1/${2 ** restant} de finale`;
+}
+
+const LIBELLE_TYPE_GROUPE = { femmes: 'des femmes', club: 'de joueurs du même club', famille: 'de joueurs de la même famille' };
+
+// Avertissement (PAS un blocage, contrairement a detecterExceptions) : pour
+// l'etat ACTUEL des poules — apres tirage automatique OU redistribution
+// manuelle (drag&drop, qui ne suit aucune des regles A/B/C/E du tirage) —
+// signale les groupes lies (femmes/club/famille) dont 2 membres se
+// rencontreraient significativement plus tot que l'isolement ideal ne le
+// permettrait s'ils terminent tous deux 1ers de leur poule. Demande
+// explicite de l'organisateur : la meme alerte doit apparaitre apres une
+// redistribution manuelle, ou rien ne garantit plus l'isolement.
+//
+// poulesAvecJoueurs : [{ numero, joueurs: [{ id, nom, prenom, sexe,
+// classement, club_id, groupe_familial }] }] (cf.
+// poulesDb.listerPoulesAvecJoueursEtPresence — numero REEL de la poule, pas
+// un index de tableau, pour rester correct meme apres une redistribution
+// qui a pu creer une poule hors de l'ordre d'origine).
+function detecterAvertissementsIsolement(poulesAvecJoueurs, nombrePoules) {
+  const reference = obtenirReferencePlacement(nombrePoules);
+  if (!reference || poulesAvecJoueurs.length < 2) return [];
+  const totalTours = Math.log2(reference.mainSize);
+
+  const pouleDuJoueur = new Map();
+  poulesAvecJoueurs.forEach((p) => p.joueurs.forEach((j) => pouleDuJoueur.set(j.id, p.numero)));
+  const tousJoueurs = poulesAvecJoueurs.flatMap((p) => p.joueurs);
+
+  const avertissements = [];
+  trouverGroupesAIsoler(tousJoueurs).forEach(({ type, joueurs: groupe }) => {
+    const ideal = meilleurPireTourPourGroupe(nombrePoules, groupe.length);
+    if (ideal === null) return;
+
+    let pire = null;
+    let pirePaire = null;
+    for (let a = 0; a < groupe.length; a += 1) {
+      for (let b = a + 1; b < groupe.length; b += 1) {
+        const pouleA = pouleDuJoueur.get(groupe[a].id);
+        const pouleB = pouleDuJoueur.get(groupe[b].id);
+        if (!pouleA || !pouleB || pouleA === pouleB) continue; // meme poule : deja couvert par les exceptions A/B/C
+        const tour = calculerTourDeRencontre(nombrePoules, pouleA, pouleB);
+        if (tour === null) continue;
+        if (pire === null || tour < pire) {
+          pire = tour;
+          pirePaire = [groupe[a], groupe[b], pouleA, pouleB];
+        }
+      }
+    }
+
+    if (pire !== null && pire < ideal) {
+      const [j1, j2, pouleA, pouleB] = pirePaire;
+      avertissements.push(
+        `Isolement ${LIBELLE_TYPE_GROUPE[type]} : ${j1.prenom} ${j1.nom} (poule ${pouleA}) et ${j2.prenom} ${j2.nom} (poule ${pouleB}) ` +
+          `pourraient se rencontrer dès ${libelleTourPourAvertissement(pire, totalTours)} s'ils/elles terminent tous deux 1ers de leur poule — ` +
+          `un placement plus éloigné dans le tableau final était possible.`
+      );
+    }
+  });
+  return avertissements;
+}
+
 module.exports = {
   composerPoules,
   calculerDecompositionsPoules,
@@ -742,6 +865,7 @@ module.exports = {
   tablesMinimumRequises,
   capaciteMaxJoueurs,
   detecterExceptions,
+  detecterAvertissementsIsolement,
   ordreSeedsDansTableau,
   prochainePuissanceDeDeux,
   NOMBRE_POULES_MAX_REFERENCE,

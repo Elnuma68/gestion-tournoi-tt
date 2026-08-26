@@ -34,6 +34,14 @@ function construireBlocPoule(tournoi) {
   const exceptions = poulesExistantes.length
     ? tirageService.detecterExceptions(poulesExistantes.map((p) => p.joueurs))
     : [];
+  // Avertissement (non bloquant) : contrairement a exceptions ci-dessus, ne
+  // porte pas sur les REGLES de composition d'une poule mais sur le
+  // PLACEMENT des poules entre elles dans le tableau final — reste
+  // pertinent meme apres une redistribution manuelle (drag&drop), qui ne
+  // suit aucune des regles automatiques du tirage.
+  const avertissementsIsolement = poulesExistantes.length
+    ? tirageService.detecterAvertissementsIsolement(poulesExistantes, poulesExistantes.length)
+    : [];
   const decompositions = tirageService.calculerDecompositionsPoules(presents.length);
   // Par defaut, coche la repartition la plus proche de la taille de poule
   // cible du tournoi ET, a egalite, celle qui tient dans les tables
@@ -92,6 +100,7 @@ function construireBlocPoule(tournoi) {
     indicateurs: indicateursCategorieService.calculerIndicateursCategorie(presents),
     poulesExistantes,
     exceptions,
+    avertissementsIsolement,
     decompositions,
     decompositionParDefaut,
     depassePlafondPoules,
