@@ -33,11 +33,21 @@
 //      final. Priorite explicite entre groupes a isoler (demande du club) :
 //      FEMMES d'abord, puis CLUB, puis FAMILLE — un joueur deja isole par un
 //      groupe de priorite superieure n'est plus jamais deplace par un groupe
-//      traite ensuite (cf. reparerIsolementGroupesLies).
+//      traite ensuite (cf. reparerIsolementGroupesLies). PRIORITE ABSOLUE,
+//      superieure meme a cet isolement : la position 1 de la poule K
+//      (meilleur classement de cette poule) reste TOUJOURS le Ke meilleur
+//      joueur du tirage, issu du serpent (regle D) — la regle E ne peut
+//      echanger entre poules que les occupants des positions 2/3/4, jamais
+//      cette "ancre" (cf. ancreDeLaPoule).
 //
 // Les violations qui n'ont pas pu etre reparees (cas d'exception, ex. plus de
 // joueuses que de poules) sont retournees pour etre affichees a
 // l'organisateur, qui peut ensuite ajuster manuellement (redistributionService).
+//
+// composerPoules essaie plusieurs tirages en interne (ESSAIS_TIRAGE) et
+// retient le meilleur au sens des priorites ci-dessus (cf. scoreTirage) :
+// le tirage propose en premier est deja le meilleur atteignable, pas un
+// essai aleatoire unique.
 // ============================================================================
 
 const { NOMBRE_POULES_MAX_REFERENCE, obtenirReferencePlacement } = require('./placementQualifiesReference');
@@ -427,12 +437,29 @@ function numeroPouleDuJoueur(poules, joueurId) {
   return null;
 }
 
+// La position 1 d'une poule (cf. trierPoulesParClassement, appelee en toute
+// fin de composerPoules) est TOUJOURS occupee par le meilleur classement de
+// cette poule — priorite absolue, non negociable, rappelee explicitement par
+// l'organisateur : "la position 1 de la poule 1 est reservee au meilleur
+// joueur, la position 1 de la poule 2 au 2e meilleur, etc." Cette passe (et
+// elle seule, les regles A/B/C dures gardent la main si un conflit ne peut
+// vraiment pas etre resolu autrement) ne doit donc JAMAIS deplacer ce
+// "meilleur de la poule" (ni comme joueur a isoler, ni comme candidat
+// d'echange) : seuls les occupants des positions 2/3/4 (les autres membres
+// de la poule) peuvent etre echanges entre poules pour ameliorer
+// l'isolement — cf. ancreDeLaPoule ci-dessous.
+function ancreDeLaPoule(poule) {
+  return poule.reduce((meilleur, j) => (j.classement < meilleur.classement ? j : meilleur));
+}
+
 // Passe de reparation (regle E) : pour chaque groupe a isoler (femmes, club,
 // famille, dans cet ordre de priorite — cf. trouverGroupesAIsoler) deja
 // separe en poules differentes (regles A/B/C), tente de rapprocher ses
 // membres des numeros de poule les plus "isoles" possibles via des echanges
-// qui ne cassent pas les regles A/B/C. Best-effort : si aucun echange valide
-// n'est trouve, le joueur reste ou il est.
+// qui ne cassent pas les regles A/B/C ET ne deplacent jamais l'ancre d'une
+// poule (cf. ci-dessus). Best-effort : si aucun echange valide n'est trouve
+// (ou si le joueur a isoler EST l'ancre de sa poule — sa position n'est
+// alors plus a discuter du tout), le joueur reste ou il est.
 //
 // idsProteges memorise chaque joueur DEJA place par un groupe de priorite
 // superieure (femmes avant club, club avant famille) : un groupe traite plus
@@ -511,29 +538,21 @@ function reparerIsolementGroupesLies(poules, nombrePoules) {
       const pouleCible = poules[poolCibleIndex];
       const pouleActuelle = poules[poolActuelIndex];
 
-      // Cout (PAS un rejet dur) : dans quelle mesure pouleActuelle (que
-      // `joueur` quitte) et pouleCible (dont `candidat` part) perdent leur
-      // meilleur classement. Une premiere version rejetait purement et
-      // simplement tout echange degradant l'une ou l'autre — mais des que la
-      // poule cible la plus isolee contient deja LE meilleur classement de
-      // tout le tirage (frequent : c'est justement elle qui recoit le rang 1
-      // du serpent), aucun echange ne peut a la fois isoler le joueur ET
-      // preserver ce rang 1 : le rejet dur bloquait alors purement et
-      // simplement l'isolement (constate concretement : une joueuse jamais
-      // isolee, 100% des essais). Isoler correctement les femmes/clubs/
-      // familles etant la demande explicite de l'organisateur (pas un
-      // simple cosmetique), on minimise desormais le degat plutot que de
-      // l'interdire : entre plusieurs echanges valides, celui qui degrade le
-      // moins les deux poules l'emporte, l'ecart de classement ne servant
-      // qu'a departager une egalite de degat.
-      const autresDePouleActuelle = pouleActuelle.filter((j) => j.id !== joueur.id);
-      const meilleurClassementActuelAvant = Math.min(...pouleActuelle.map((j) => j.classement));
-      const meilleurClassementCibleAvant = Math.min(...pouleCible.map((j) => j.classement));
+      // Priorite absolue (demande explicite de l'organisateur, cf. entete de
+      // fonction) : le meilleur classement de pouleActuelle occupera la
+      // position 1 de la feuille de poule — cette passe ne le deplace
+      // jamais, meme si c'est LUI qui aurait le mieux isole son groupe.
+      // Best-effort : ce joueur reste ou il est, le reste de son groupe
+      // s'isole du mieux possible autour de lui.
+      if (ancreDeLaPoule(pouleActuelle).id === joueur.id) return;
+      const ancreCible = ancreDeLaPoule(pouleCible);
 
       let meilleurCandidat = null;
-      let meilleurDegradation = Infinity;
       let meilleurEcart = Infinity;
       for (const candidat of pouleCible) {
+        // Meme priorite absolue cote poule cible : l'ancre de pouleCible
+        // n'est jamais delogee, quel que soit le benefice d'isolement.
+        if (candidat.id === ancreCible.id) continue;
         // Ne jamais deloger un joueur deja isole par un groupe de priorite
         // superieure (cf. entete de fonction) — cette poule cible restera
         // simplement hors de portee pour ce joueur-ci si c'est le seul
@@ -543,17 +562,12 @@ function reparerIsolementGroupesLies(poules, nombrePoules) {
         const conflitsJoueurDansCible = listerConflitsDuJoueurDansPoule(pouleCible, joueur, candidat.id);
         if (conflitsCandidatDansActuelle.length > 0 || conflitsJoueurDansCible.length > 0) continue;
 
-        const meilleurActuelApres = Math.min(candidat.classement, ...autresDePouleActuelle.map((j) => j.classement));
-        const degradationActuelle = Math.max(0, meilleurActuelApres - meilleurClassementActuelAvant);
-
-        const autresDePouleCible = pouleCible.filter((j) => j.id !== candidat.id);
-        const meilleurCibleApres = Math.min(joueur.classement, ...autresDePouleCible.map((j) => j.classement));
-        const degradationCible = Math.max(0, meilleurCibleApres - meilleurClassementCibleAvant);
-
-        const degradation = degradationActuelle + degradationCible;
+        // L'ancre etant hors de portee, l'echange ne peut plus degrader le
+        // meilleur classement d'aucune des deux poules : seul l'ecart de
+        // classement depart le choix, pour perturber le moins possible
+        // l'equilibre global du serpent (regle D).
         const ecart = Math.abs(candidat.classement - joueur.classement);
-        if (degradation < meilleurDegradation || (degradation === meilleurDegradation && ecart < meilleurEcart)) {
-          meilleurDegradation = degradation;
+        if (ecart < meilleurEcart) {
           meilleurEcart = ecart;
           meilleurCandidat = candidat;
         }
@@ -632,21 +646,11 @@ function trierSelonOrdreForce(joueursPresents, ordreSeedForce) {
   return [...partieOrdonnee, ...trierAvecAleaSurEgalite(restants)];
 }
 
-/**
- * Compose les poules d'un tournoi a partir des joueurs presents.
- * @param {Array} joueursPresents - joueurs (id, nom, prenom, sexe, classement, club_id, groupe_familial)
- * @param {number} nombrePoules
- * @param {Array<number>|null} ordreSeedForce - ids de joueurs, du plus fort
- *   au plus faible, pour imposer l'ordre de tete de serie (2nd tour : classement
- *   general du tour precedent) au lieu du classement federal statique. Absent
- *   ou vide -> comportement habituel (regle D, tri par classement).
- * @returns {{ poules: Array<Array>, exceptions: Array<string> }}
- */
-function composerPoules(joueursPresents, nombrePoules, ordreSeedForce = null) {
-  if (nombrePoules < 1) {
-    throw new Error('Le nombre de poules doit être au moins 1.');
-  }
-
+// Un seul essai de tirage (une seule composition possible du depart-egalite
+// aleatoire entre classements identiques, cf. trierAvecAleaSurEgalite).
+// Isole de composerPoules pour permettre a ce dernier d'en essayer plusieurs
+// et de retenir le meilleur (cf. scoreTirage/ESSAIS_TIRAGE ci-dessous).
+function composerPoulesUneFois(joueursPresents, nombrePoules, ordreSeedForce) {
   const joueursTries =
     ordreSeedForce && ordreSeedForce.length
       ? trierSelonOrdreForce(joueursPresents, ordreSeedForce)
@@ -664,6 +668,63 @@ function composerPoules(joueursPresents, nombrePoules, ordreSeedForce = null) {
   );
 
   return { poules, exceptions };
+}
+
+// Score un essai de tirage : plus petit = meilleur. Reprend STRICTEMENT
+// l'ordre de priorite des regles du club (cf. entete de fichier) : d'abord
+// les exceptions A/B/C non reparees (poids tres largement dominant — ne
+// devrait quasiment jamais arriver, mais reste la priorite absolue si ca
+// arrive malgre tout), puis les doublons de classement restants (regle D2),
+// puis la qualite de l'isolement femmes/club/famille (regle E, cf.
+// detecterAvertissementsIsolement) — chaque niveau ne depart les egalites
+// du niveau precedent que sans jamais pouvoir le degrader.
+function scoreTirage(resultat, nombrePoules) {
+  const doublons = resultat.poules.reduce((total, poule) => total + listerDoublonsClassementDansPoule(poule).length, 0);
+  const poulesAvecJoueurs = resultat.poules.map((joueurs, i) => ({ numero: i + 1, joueurs }));
+  const avertissements = detecterAvertissementsIsolement(poulesAvecJoueurs, nombrePoules).length;
+  return resultat.exceptions.length * 10000 + doublons * 100 + avertissements;
+}
+
+// Nombre d'essais internes tentes par composerPoules avant de retenir le
+// meilleur (cf. scoreTirage) — chaque essai ne differe que par le hasard du
+// depart-egalite entre classements identiques (trierAvecAleaSurEgalite),
+// tout le reste du calcul etant deterministe. Reste rapide : chaque essai
+// est O(n^2) sur au plus quelques dizaines de joueurs.
+const ESSAIS_TIRAGE = 30;
+
+/**
+ * Compose les poules d'un tournoi a partir des joueurs presents. Tente
+ * plusieurs tirages en interne et retient le meilleur (cf. scoreTirage) —
+ * demande explicite de l'organisateur : le PREMIER tirage propose doit deja
+ * etre le meilleur possible selon les priorites du club, pas un essai
+ * aleatoire unique livre tel quel (ce qui rend aussi une regeneration
+ * rarement pire que la precedente, puisque chaque regeneration refait elle
+ * aussi cette recherche du meilleur).
+ * @param {Array} joueursPresents - joueurs (id, nom, prenom, sexe, classement, club_id, groupe_familial)
+ * @param {number} nombrePoules
+ * @param {Array<number>|null} ordreSeedForce - ids de joueurs, du plus fort
+ *   au plus faible, pour imposer l'ordre de tete de serie (2nd tour : classement
+ *   general du tour precedent) au lieu du classement federal statique. Absent
+ *   ou vide -> comportement habituel (regle D, tri par classement).
+ * @returns {{ poules: Array<Array>, exceptions: Array<string> }}
+ */
+function composerPoules(joueursPresents, nombrePoules, ordreSeedForce = null) {
+  if (nombrePoules < 1) {
+    throw new Error('Le nombre de poules doit être au moins 1.');
+  }
+
+  let meilleur = null;
+  let meilleurScore = Infinity;
+  for (let essai = 0; essai < ESSAIS_TIRAGE; essai += 1) {
+    const resultat = composerPoulesUneFois(joueursPresents, nombrePoules, ordreSeedForce);
+    const score = scoreTirage(resultat, nombrePoules);
+    if (score < meilleurScore) {
+      meilleur = resultat;
+      meilleurScore = score;
+      if (meilleurScore === 0) break; // deja parfait sur toutes les regles, inutile de continuer
+    }
+  }
+  return meilleur;
 }
 
 // Nombre minimum de tables necessaires pour demarrer TOUTES les poules d'une
