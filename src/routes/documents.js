@@ -10,6 +10,7 @@ const router = express.Router();
 
 const { dossierRestitution } = require('../db/cheminsBase');
 const tournoisDb = require('../db/requetes/tournois');
+const competitionsDb = require('../db/requetes/competitions');
 const presencesDb = require('../db/requetes/presences');
 const poulesDb = require('../db/requetes/poules');
 const matchsPouleDb = require('../db/requetes/matchsPoule');
@@ -34,6 +35,7 @@ function chargerTournoi(req, res) {
 
 router.get('/', (req, res) => {
   const tournoisDisponibles = tournoisDb.listerTousTournois();
+  const competitionsDisponibles = competitionsDb.listerCompetitions();
   const messageFlash = req.query.exportTout === 'ok'
     ? `${req.query.nombre} classement(s) exporté(s) dans ${req.query.dossier}.`
     : null;
@@ -41,9 +43,72 @@ router.get('/', (req, res) => {
     titre: 'Documents',
     cheminActuel: req.path,
     tournoisDisponibles,
+    competitionsDisponibles,
     messageFlash,
     messageFlashType: 'succes',
   });
+});
+
+// --- Récapitulatif des présences par club, pour la trésorière ---------------
+// Contrairement a tout le reste de /documents (scope = UN tournoi = une
+// phase x une categorie), ce document est a l'echelle de la COMPETITION
+// entiere : les 2 tours (1er/2nd) ET les 2 groupes (jeunes/adultes) y
+// apparaissent ensemble, cote a cote par joueur — la tresoriere a besoin
+// d'une vue d'ensemble par club, pas categorie par categorie.
+router.get('/presences-tresoriere/:competitionId', (req, res) => {
+  const competition = competitionsDb.obtenirCompetition(req.params.competitionId);
+  if (!competition) return res.render('erreur', { message: 'Compétition introuvable.', cheminActuel: req.path });
+
+  const phases = phasesDb.listerPhasesParCompetition(competition.id);
+  if (!phases.length) {
+    return res.render('erreur', { message: 'Aucun tour créé pour cette compétition.', cheminActuel: req.path });
+  }
+
+  // listerPresencesPhase ramene DEJA toutes les categories (jeunes+adultes)
+  // d'une phase en une seule liste (contrairement aux routes/vues normales,
+  // toujours filtrees par groupe) — exactement ce qu'il faut ici. Fusionne
+  // ensuite par (joueur, categorie) : une meme inscription (au niveau
+  // competition, pas phase, cf. presencesDb) peut avoir un statut de
+  // presence different d'un tour a l'autre.
+  const statutLigne = (l) => {
+    if (l.absent) return 'absent';
+    if (l.potentiellement_absent) return 'potentiel';
+    if (l.present) return 'present';
+    return null;
+  };
+  const parCle = new Map();
+  phases.forEach((phase, indexPhase) => {
+    presencesDb.listerPresencesPhase(phase.id).forEach((l) => {
+      const cle = `${l.joueur_id}-${l.categorie_id}`;
+      if (!parCle.has(cle)) {
+        parCle.set(cle, {
+          nom: l.nom,
+          prenom: l.prenom,
+          club_nom: l.club_nom,
+          categorie_nom: l.categorie_nom,
+          categorie_ordre: l.categorie_ordre,
+          statuts: new Array(phases.length).fill(null),
+        });
+      }
+      parCle.get(cle).statuts[indexPhase] = statutLigne(l);
+    });
+  });
+
+  const lignes = [...parCle.values()].sort(
+    (a, b) =>
+      (a.club_nom || '').localeCompare(b.club_nom || '') ||
+      a.categorie_ordre - b.categorie_ordre ||
+      a.nom.localeCompare(b.nom)
+  );
+
+  const clubs = [];
+  lignes.forEach((l) => {
+    const dernier = clubs[clubs.length - 1];
+    if (dernier && dernier.club === l.club_nom) dernier.lignes.push(l);
+    else clubs.push({ club: l.club_nom, lignes: [l] });
+  });
+
+  pdfService.genererPresencesTresoriere(res, competition, phases, clubs);
 });
 
 // --- Liste d'émargement -------------------------------------------------------

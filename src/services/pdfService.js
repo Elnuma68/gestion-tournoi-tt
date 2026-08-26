@@ -275,6 +275,145 @@ function genererListeEmargementGroupe(res, phase, groupe, categoriesAvecJoueurs)
   doc.end();
 }
 
+// --- 1bis. Récapitulatif des présences par club, pour la trésorière ---------
+// Document a part (pas une variante des feuilles d'emargement) : 2 tours ET
+// les 2 groupes (jeunes/adultes) y apparaissent COTE A COTE par joueur, la
+// tresoriere ayant besoin d'une vue d'ensemble par club plutot que
+// categorie par categorie. Mise en page en 2 colonnes de page (comme
+// genererTableauxPdf) et police compacte : pense pour tenir sur 1 a 2 pages
+// meme avec un nombre important de joueurs, plutot qu'une longue liste
+// verticale a 1 seule colonne.
+//
+// clubs : [{ club, lignes: [{ nom, prenom, categorie_nom, categorie_ordre,
+// statuts: [statutTour1, statutTour2, ...] }] }] (cf. routes/documents.js,
+// deja trie club puis categorie puis nom). statut ∈ 'present'|'potentiel'|
+// 'absent'|null (non renseigne — emargement pas encore fait pour ce tour).
+function genererPresencesTresoriere(res, competition, phases, clubs) {
+  const nomFichier = `presences-${competition.nom}`.replace(/[^a-zA-Z0-9]/g, '-').replace(/-+/g, '-') + '.pdf';
+  const doc = demarrerDocument(res, nomFichier);
+  entete(doc, 'Récapitulatif des présences par club', `${competition.nom} — ${phases.map((p) => p.nom).join(' puis ')} — toutes catégories (jeunes et adultes)`);
+  doc.font('Helvetica').fontSize(8).fillColor('#555')
+    .text('P Présent   I Incertain (potentiellement absent)   A Absent   — Non renseigné', { align: 'center' });
+  doc.fillColor('black');
+  doc.moveDown(0.5);
+
+  const TAILLE = 7.5;
+  const HAUTEUR_LIGNE = 11;
+  const largeurPageDisponible = doc.page.width - doc.page.margins.left - doc.page.margins.right;
+  const gouttiere = 18;
+  const largeurColonnePage = (largeurPageDisponible - gouttiere) / 2;
+  const xColonnesPage = [doc.page.margins.left, doc.page.margins.left + largeurColonnePage + gouttiere];
+  const limiteBasPage = doc.page.height - doc.page.margins.bottom;
+  const yHautColonnes = doc.y;
+
+  const largeurTour = 24;
+  const lNom = largeurColonnePage * 0.28;
+  const lPrenom = largeurColonnePage * 0.24;
+  const lCategorie = largeurColonnePage - lNom - lPrenom - largeurTour * phases.length;
+
+  // Hauteurs reelles des polices utilisees (pas une estimation a la main,
+  // cf. le meme correctif applique a remplirListeEmargement) : evite un nom
+  // de club/en-tete orphelin en bas de colonne.
+  doc.font('Helvetica-Bold').fontSize(8.5);
+  const hauteurNomClub = doc.currentLineHeight();
+  doc.font('Helvetica-Bold').fontSize(TAILLE);
+  const hauteurEntete = doc.currentLineHeight();
+  const HAUTEUR_ENTETE_CLUB = hauteurNomClub + 2 + hauteurEntete + 2;
+
+  let colonnePage = 0;
+  let y = yHautColonnes;
+
+  function passerColonneSuivante() {
+    if (colonnePage === 0) {
+      colonnePage = 1;
+      y = yHautColonnes;
+    } else {
+      doc.addPage();
+      colonnePage = 0;
+      y = doc.page.margins.top;
+    }
+  }
+
+  // Lettres plutot que symboles (✓/⚠/✗) : les polices standard de pdfkit
+  // (Helvetica, WinAnsiEncoding) ne couvrent pas ces caracteres Unicode et
+  // les rendent en glyphes corrompus — constate a l'affichage, corrige ici.
+  // L'em-dash (—) fait en revanche partie de WinAnsi, deja utilise sans
+  // probleme ailleurs dans l'appli.
+  function libelleStatut(s) {
+    if (s === 'present') return 'P';
+    if (s === 'potentiel') return 'I';
+    if (s === 'absent') return 'A';
+    return '—';
+  }
+
+  function dessinerEnteteColonnes(x, yy) {
+    doc.font('Helvetica-Bold').fontSize(TAILLE);
+    let xx = x;
+    doc.text('Nom', xx, yy, { width: lNom });
+    xx += lNom;
+    doc.text('Prénom', xx, yy, { width: lPrenom });
+    xx += lPrenom;
+    doc.text('Catégorie', xx, yy, { width: lCategorie });
+    xx += lCategorie;
+    let yLigne = yy;
+    phases.forEach((p, i) => {
+      doc.text(p.nom.replace(/tour/i, '').trim() || `T${i + 1}`, xx, yy, { width: largeurTour, align: 'center' });
+      yLigne = doc.y;
+      xx += largeurTour;
+    });
+    doc.moveTo(x, yLigne).lineTo(x + largeurColonnePage, yLigne).strokeColor('#ccc').lineWidth(0.5).stroke();
+    doc.strokeColor('black');
+    return yLigne + 2;
+  }
+
+  function dessinerNomClub(x, yy, club) {
+    doc.font('Helvetica-Bold').fontSize(8.5).fillColor('#1d4ed8')
+      .text(club || 'Sans club', x, yy, { width: largeurColonnePage });
+    doc.fillColor('black');
+    return doc.y + 2;
+  }
+
+  clubs.forEach((groupeClub) => {
+    if (y + HAUTEUR_ENTETE_CLUB + HAUTEUR_LIGNE > limiteBasPage) passerColonneSuivante();
+
+    let x = xColonnesPage[colonnePage];
+    y = dessinerNomClub(x, y, groupeClub.club);
+    y = dessinerEnteteColonnes(x, y);
+
+    groupeClub.lignes.forEach((ligne) => {
+      if (y + HAUTEUR_LIGNE > limiteBasPage) {
+        passerColonneSuivante();
+        x = xColonnesPage[colonnePage];
+        y = dessinerNomClub(x, y, groupeClub.club);
+        y = dessinerEnteteColonnes(x, y);
+      }
+
+      let xx = x;
+      doc.font('Helvetica').fontSize(TAILLE);
+      // ellipsis: force une seule ligne quelle que soit la longueur du nom
+      // (ex. nom compose long) — la hauteur de ligne est fixe (HAUTEUR_LIGNE),
+      // un retour a la ligne sans ce garde-fou ferait deborder sur la ligne
+      // suivante (constate a l'affichage avec un nom compose de 17 caracteres).
+      doc.text(ligne.nom, xx, y, { width: lNom, height: HAUTEUR_LIGNE, ellipsis: true });
+      xx += lNom;
+      doc.text(ligne.prenom, xx, y, { width: lPrenom, height: HAUTEUR_LIGNE, ellipsis: true });
+      xx += lPrenom;
+      doc.text(ligne.categorie_nom, xx, y, { width: lCategorie, height: HAUTEUR_LIGNE, ellipsis: true });
+      xx += lCategorie;
+      ligne.statuts.forEach((s) => {
+        doc.text(libelleStatut(s), xx, y, { width: largeurTour, align: 'center' });
+        xx += largeurTour;
+      });
+
+      y += HAUTEUR_LIGNE;
+    });
+
+    y += 5;
+  });
+
+  doc.end();
+}
+
 // --- 2. Feuilles de matchs de poule (norme du club, cf. template/feuille_de_match_poules.pdf) --
 // Grille dessinee "a la main" (rectangles + texte positionnes) plutot que le
 // flux automatique de pdfkit : necessaire pour reproduire fidelement la
@@ -1010,6 +1149,7 @@ function genererClassementPdfVersFichier(cheminFichier, tournoi, classementHomme
 module.exports = {
   genererListeEmargement,
   genererListeEmargementGroupe,
+  genererPresencesTresoriere,
   genererFeuillesPoules,
   genererResultatsPoulesPdf,
   genererTableauxPdf,
