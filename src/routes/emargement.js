@@ -41,21 +41,34 @@ router.get('/', (req, res) => {
   const tournoisGroupe = tournoisDb.listerTournoisParPhase(phase.id).filter((t) => t.categorie_type === typeGroupe);
 
   // Aperçu par catégorie, AVANT confirmation des présences : indicateurs de
-  // composition (H/F, plus gros club/famille) et proposition de répartition
-  // en poules en supposant que TOUS les inscrits viennent — donne une idée
-  // du nombre de poules et de tables a prevoir avant meme l'émargement du
-  // jour J. La génération réelle (poules.js) repartira, elle, des présents
-  // effectivement confirmés.
+  // composition (H/F, plus gros club/famille) et scénario IDÉAL de
+  // répartition en poules en supposant que TOUS les inscrits viennent —
+  // donne une idée du nombre de poules et de tables a prevoir avant meme
+  // l'émargement du jour J. La génération réelle (poules.js) repartira, elle,
+  // des présents effectivement confirmés, et laisse l'organisateur choisir
+  // parmi toutes les répartitions valides (pas seulement l'idéal montré ici).
+  //
+  // "Idéal" = la répartition qui tient dans les tables réellement
+  // disponibles (nombre_tables) ET qui, parmi celles-ci, minimise le nombre
+  // de poules (donc de poules de 3 à partager) — PAS simplement la
+  // répartition avec le moins de poules dans l'absolu : celle-ci peut tres
+  // bien depasser le nombre de tables (ex. 72 joueurs / 16 tables : la
+  // repartition la plus compacte, 18 poules de 4, demanderait 18 tables,
+  // alors que 20 poules — 12 de 4 + 8 de 3 partagees 2 par 2 — tiennent
+  // exactement dans les 16 tables). Reutilise choisirDecompositionParDefaut
+  // (page Poules) en forçant cible=4 : meme logique de priorite "tient dans
+  // les tables d'abord", mais sans tenir compte de la taille de poule cible
+  // du tournoi (qui n'a pas sa place dans un simple aperçu de planification).
   const categoriesApercu = tournoisGroupe.map((t) => {
     const inscritsCategorie = joueursGroupe.filter((j) => j.categorie_id === t.categorie_id);
     const decompositions = tirageService.calculerDecompositionsPoules(inscritsCategorie.length);
-    const poulesMinNecessaires = Math.ceil(inscritsCategorie.length / 4);
+    const capaciteMax = tirageService.capaciteMaxJoueurs(tirageService.NOMBRE_POULES_MAX_REFERENCE, phase.nombre_tables);
     return {
       categorieId: t.categorie_id,
       categorieNom: t.categorie_nom,
       indicateurs: indicateursCategorieService.calculerIndicateursCategorie(inscritsCategorie),
-      decompositionParDefaut: tirageService.choisirDecompositionParDefaut(decompositions, t.taille_poule_cible, phase.nombre_tables),
-      depassePlafondPoules: inscritsCategorie.length >= 3 && poulesMinNecessaires > tirageService.NOMBRE_POULES_MAX_REFERENCE,
+      decompositionIdeale: tirageService.choisirDecompositionParDefaut(decompositions, 4, phase.nombre_tables),
+      depassePlafondPoules: inscritsCategorie.length > capaciteMax,
     };
   });
 
@@ -132,7 +145,7 @@ router.get('/', (req, res) => {
     tri,
     ordre,
     nbPresents: joueurs.filter((j) => j.present).length,
-    capaciteMaxJoueurs: tirageService.NOMBRE_POULES_MAX_REFERENCE * 4,
+    capaciteMaxJoueurs: tirageService.capaciteMaxJoueurs(tirageService.NOMBRE_POULES_MAX_REFERENCE, phase.nombre_tables),
   });
 });
 

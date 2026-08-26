@@ -100,8 +100,8 @@ const tournoi = bloc.tournoi;
             </div>
           <% } else if (bloc.depassePlafondPoules) { %>
             <div class="message-flash erreur">
-              🚫 <%= bloc.presents.length %> joueur(s) présent(s) nécessiteraient plus de 20 poules, le maximum pris en charge pour le placement dans le tableau final.
-              Cette catégorie ne peut pas dépasser <strong><%= bloc.capaciteMaxJoueurs %> joueurs</strong> (20 poules de 4).
+              🚫 <%= bloc.presents.length %> joueur(s) présent(s) dépassent la capacité de cette catégorie compte tenu du maximum de 20 poules pris en charge pour le placement dans le tableau final et des <%= bloc.nombreTables %> table(s) disponible(s).
+              Cette catégorie ne peut pas dépasser <strong><%= bloc.capaciteMaxJoueurs %> joueurs</strong>.
               Retirez au moins <%= bloc.presents.length - bloc.capaciteMaxJoueurs %> joueur(s) (émargement, ou désinscription) avant de générer les poules.
             </div>
           <% } else { %>

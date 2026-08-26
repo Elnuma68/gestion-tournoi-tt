@@ -50,10 +50,11 @@ function construireBlocPoule(tournoi) {
   // le cas qui nous interesse ici — meme la repartition la plus compacte
   // (poules de 4 uniquement) depasserait les 20 poules prises en charge par
   // le tableau final (cf. placementQualifiesReference.js). Alerte
-  // l'organisateur avec la capacite maximale absolue plutot que de le
-  // laisser deviner pourquoi rien ne s'affiche.
-  const poulesMinNecessaires = Math.ceil(presents.length / 4);
-  const depassePlafondPoules = presents.length >= 3 && poulesMinNecessaires > tirageService.NOMBRE_POULES_MAX_REFERENCE;
+  // l'organisateur avec la capacite maximale REELLE (poules ET tables, cf.
+  // tirageService.capaciteMaxJoueurs) plutot que de le laisser deviner
+  // pourquoi rien ne s'affiche.
+  const capaciteMaxJoueurs = tirageService.capaciteMaxJoueurs(tirageService.NOMBRE_POULES_MAX_REFERENCE, tournoi.phase_nombre_tables);
+  const depassePlafondPoules = presents.length >= 3 && presents.length > capaciteMaxJoueurs;
 
   const { pret, erreursTailles, avertissementsAbsents } = poulesExistantes.length
     ? redistributionService.verifierPretPourValidation(poulesExistantes)
@@ -94,7 +95,7 @@ function construireBlocPoule(tournoi) {
     decompositions,
     decompositionParDefaut,
     depassePlafondPoules,
-    capaciteMaxJoueurs: tirageService.NOMBRE_POULES_MAX_REFERENCE * 4,
+    capaciteMaxJoueurs,
     nombreTables: tournoi.phase_nombre_tables,
     pret,
     erreursTailles,

@@ -498,6 +498,25 @@ function tablesMinimumRequises(nbPoulesDe4, nbPoulesDe3) {
   return nbPoulesDe4 + Math.ceil(nbPoulesDe3 / 2);
 }
 
+// Capacite maximale REELLE de joueurs, compte tenu a la fois du plafond de
+// poules (nombrePoulesMax, cf. NOMBRE_POULES_MAX_REFERENCE) ET du nombre de
+// tables disponibles (une table = 1 poule de 4, 1 poule de 3, ou 2 poules de
+// 3 partagees) — PAS simplement nombrePoulesMax*4, qui suppose a tort que
+// toutes les poules seraient des poules de 4 sans jamais se soucier des
+// tables. Au-dela de nombreTables poules, chaque poule de 3 supplementaire
+// (par paire, partagee) "coute" un joueur de moins qu'une poule de 4 mais
+// libere une demi-table ; le nombre de poules de 3 minimum a introduire pour
+// tenir dans les tables disponibles est 2*(N-T), d'ou la formule maximale
+// 4*N - 2*(N-T) = 2*(N+T). Repli sur nombrePoulesMax*4 quand nombreTables est
+// absent/nul (config non renseignee) ou suffisant a lui seul (N<=T, aucun
+// partage necessaire).
+function capaciteMaxJoueurs(nombrePoulesMax, nombreTables) {
+  if (!nombreTables || nombrePoulesMax <= nombreTables) return nombrePoulesMax * 4;
+  const nPoulesEffectif = Math.min(nombrePoulesMax, 2 * nombreTables);
+  if (nPoulesEffectif <= nombreTables) return nPoulesEffectif * 4;
+  return 2 * (nPoulesEffectif + nombreTables);
+}
+
 // Calcule toutes les repartitions valides d'un nombre de joueurs en poules
 // de 3 et/ou 4 UNIQUEMENT (jamais de poule de 2 ni de 5+). Pour un total de
 // poules P donne, x poules de 4 + (P-x) poules de 3 = 3P + x joueurs : donc
@@ -577,6 +596,7 @@ module.exports = {
   calculerDecompositionsPoules,
   choisirDecompositionParDefaut,
   tablesMinimumRequises,
+  capaciteMaxJoueurs,
   detecterExceptions,
   ordreSeedsDansTableau,
   prochainePuissanceDeDeux,
