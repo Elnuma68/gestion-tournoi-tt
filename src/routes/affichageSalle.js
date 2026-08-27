@@ -96,9 +96,13 @@ function construireDiaposPoules(tournoi) {
 
 // Taille (nombre de matchs) du tour le plus avance encore en jeu, a partir de
 // laquelle l'arbre complet redevient assez petit pour tenir sur l'ecran —
-// 4 = quarts de finale (donc arbre limite a quarts + demies + finale, jamais
-// les tours anterieurs deja largement joues/exempts, cf. groupementRondes).
-const SEUIL_TAILLE_ARBRE = 4;
+// 8 = 1/8 de finale (donc arbre limite a 1/8 + quarts + demies + finale,
+// jamais les tours anterieurs deja largement joues/exempts, cf.
+// groupementRondes). Mise a 4 (quarts uniquement) a l'origine, etendue a la
+// demande de l'organisateur : la mise en page en colonnes flexibles
+// (ecran-salle.css, .es-bracket/.es-ronde) s'adapte deja automatiquement au
+// nombre de tours affiches, sans limite dure supplementaire.
+const SEUIL_TAILLE_ARBRE = 8;
 
 // Plus petit tour (le plus avance) ayant encore au moins un match non
 // tranche — determine si le tableau est "assez petit" pour basculer vers
