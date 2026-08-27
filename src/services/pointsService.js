@@ -200,7 +200,7 @@ function calculerClassementCumule(tournoisAvecPoints) {
   tournoisAvecPoints.forEach((t) => {
     t.points.forEach((p) => {
       const entree = totalParJoueur.get(p.joueur_id) || {
-        joueur: { id: p.joueur_id, nom: p.nom, prenom: p.prenom, sexe: p.sexe, classement: p.classement },
+        joueur: { id: p.joueur_id, nom: p.nom, prenom: p.prenom, sexe: p.sexe, classement: p.classement, club_nom: p.club_nom },
         total: 0,
         details: [],
       };

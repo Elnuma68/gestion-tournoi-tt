@@ -28,9 +28,10 @@ function enregistrerPoints(tournoiId, entrees) {
 function listerParTournoi(tournoiId) {
   return db
     .prepare(
-      `SELECT rp.*, j.nom, j.prenom, j.sexe, j.classement
+      `SELECT rp.*, j.nom, j.prenom, j.sexe, j.classement, cl.nom AS club_nom
        FROM resultats_points rp
        JOIN joueurs j ON j.id = rp.joueur_id
+       LEFT JOIN clubs cl ON cl.id = j.club_id
        WHERE rp.tournoi_id = ?
        ORDER BY (rp.rang IS NULL), rp.rang`
     )

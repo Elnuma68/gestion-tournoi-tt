@@ -1065,6 +1065,8 @@ function remplirClassementPdf(doc, tournoi, classementHommes, classementFemmes, 
     const lignes = liste.map((c) => ({
       rang: c.rang !== null ? c.rang : '—',
       joueur: `${c.joueur.nom} ${c.joueur.prenom}${!c.present ? ' (absent)' : ''}`,
+      classement: c.joueur.classement,
+      club: c.joueur.club_nom || '',
       points: c.points,
     }));
     doc.font('Helvetica-Bold').fontSize(12).text(titre);
@@ -1072,9 +1074,11 @@ function remplirClassementPdf(doc, tournoi, classementHommes, classementFemmes, 
     tableauSimple(
       doc,
       [
-        { titre: 'Rang', champ: 'rang', largeur: 50 },
-        { titre: 'Joueur', champ: 'joueur', largeur: 260 },
-        { titre: 'Points', champ: 'points', largeur: 60 },
+        { titre: 'Rang', champ: 'rang', largeur: 40 },
+        { titre: 'Joueur', champ: 'joueur', largeur: 180 },
+        { titre: 'Classement', champ: 'classement', largeur: 65 },
+        { titre: 'Club', champ: 'club', largeur: 130 },
+        { titre: 'Points', champ: 'points', largeur: 50 },
       ],
       lignes
     );
@@ -1100,6 +1104,8 @@ function remplirClassementPdf(doc, tournoi, classementHommes, classementFemmes, 
       const lignes = liste.map((c) => ({
         rang: c.rang,
         joueur: `${c.joueur.nom} ${c.joueur.prenom}`,
+        classement: c.joueur.classement,
+        club: c.joueur.club_nom || '',
         detail: c.details.map((d) => `${d.phaseNom}: ${d.points}`).join(' + '),
         total: c.total,
       }));
@@ -1108,10 +1114,12 @@ function remplirClassementPdf(doc, tournoi, classementHommes, classementFemmes, 
       tableauSimple(
         doc,
         [
-          { titre: 'Rang', champ: 'rang', largeur: 40 },
-          { titre: 'Joueur', champ: 'joueur', largeur: 160 },
-          { titre: 'Détail', champ: 'detail', largeur: 180 },
-          { titre: 'Total', champ: 'total', largeur: 50 },
+          { titre: 'Rang', champ: 'rang', largeur: 35 },
+          { titre: 'Joueur', champ: 'joueur', largeur: 120 },
+          { titre: 'Classement', champ: 'classement', largeur: 60 },
+          { titre: 'Club', champ: 'club', largeur: 95 },
+          { titre: 'Détail', champ: 'detail', largeur: 145 },
+          { titre: 'Total', champ: 'total', largeur: 45 },
         ],
         lignes
       );
@@ -1147,15 +1155,19 @@ function genererClassementGeneralPdf(res, tournoi, classementGeneral) {
     rang: c.rang !== null ? c.rang : '—',
     joueur: `${c.joueur.nom} ${c.joueur.prenom}${!c.present ? ' (absent)' : ''}`,
     sexe: c.joueur.sexe === 'F' ? 'F' : 'H',
+    classement: c.joueur.classement,
+    club: c.joueur.club_nom || '',
     points: c.points,
   }));
   tableauSimple(
     doc,
     [
-      { titre: 'Rang', champ: 'rang', largeur: 50 },
-      { titre: 'Joueur', champ: 'joueur', largeur: 240 },
-      { titre: 'Sexe', champ: 'sexe', largeur: 40 },
-      { titre: 'Points', champ: 'points', largeur: 60 },
+      { titre: 'Rang', champ: 'rang', largeur: 35 },
+      { titre: 'Joueur', champ: 'joueur', largeur: 155 },
+      { titre: 'Sexe', champ: 'sexe', largeur: 35 },
+      { titre: 'Classement', champ: 'classement', largeur: 65 },
+      { titre: 'Club', champ: 'club', largeur: 125 },
+      { titre: 'Points', champ: 'points', largeur: 45 },
     ],
     lignes
   );
