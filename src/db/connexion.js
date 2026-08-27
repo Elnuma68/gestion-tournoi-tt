@@ -209,6 +209,13 @@ if (!colonnesPhasesDateJeunes.includes('date_jeunes')) {
   db.exec('ALTER TABLE phases ADD COLUMN date_jeunes TEXT');
 }
 
+// Instantane du dernier tirage genere automatiquement (cf. schema.sql) —
+// permet de revenir a la proposition d'origine apres des ajustements
+// manuels (glisser-deposer).
+if (!colonnesTournois.includes('tirage_initial_json')) {
+  db.exec('ALTER TABLE tournois ADD COLUMN tirage_initial_json TEXT');
+}
+
 // Repare l'ordre des matchs de poule generes avant la correction de l'ordre
 // officiel des rencontres (1 vs 4 en premier pour une poule de 4, pas 1 vs
 // 2) — uniquement les poules dont AUCUN score n'est encore enregistre.

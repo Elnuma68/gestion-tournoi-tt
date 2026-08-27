@@ -86,6 +86,21 @@ function supprimerTournoi(id) {
   db.prepare('DELETE FROM tournois WHERE id = ?').run(id);
 }
 
+// Enregistre l'instantane du tirage qui vient d'etre genere automatiquement
+// (cf. schema.sql) — poulesParIds : tableau de tableaux d'ids joueurs, un
+// sous-tableau par poule, dans l'ordre de position. Remplace tout instantane
+// precedent (une seule "proposition d'origine" a la fois, la plus recente).
+function enregistrerTirageInitial(id, poulesParIds) {
+  db.prepare('UPDATE tournois SET tirage_initial_json = ? WHERE id = ?').run(JSON.stringify(poulesParIds), id);
+}
+
+// Efface l'instantane (ex. reinitialisation complete de la categorie, cf.
+// reinitialisationDb) — sans poules, une "proposition d'origine" n'a plus de
+// sens.
+function effacerTirageInitial(id) {
+  db.prepare('UPDATE tournois SET tirage_initial_json = NULL WHERE id = ?').run(id);
+}
+
 module.exports = {
   listerTournoisParCompetition,
   listerTousTournois,
@@ -97,4 +112,6 @@ module.exports = {
   modifierStatutTournoi,
   basculerMasqueEcranSalle,
   supprimerTournoi,
+  enregistrerTirageInitial,
+  effacerTirageInitial,
 };

@@ -25,7 +25,9 @@ const viderDonneesSaufClubsEtTournois = db.transaction(() => {
 
   // Les tournois restent (structure conservee), mais leur statut ('poules_en_cours',
   // 'tableau_final', ...) deviendrait mensonger une fois leurs donnees videes.
-  db.prepare("UPDATE tournois SET statut = 'preparation'").run();
+  // Idem pour l'instantane du dernier tirage (tirage_initial_json) : sans
+  // poules, il n'y a plus de "proposition d'origine" a laquelle revenir.
+  db.prepare("UPDATE tournois SET statut = 'preparation', tirage_initial_json = NULL").run();
 });
 
 // Reinitialise UN SEUL tournoi (une categorie d'un tour) a l'etat "avant
@@ -39,7 +41,7 @@ const reinitialiserTournoi = db.transaction((tournoiId) => {
   db.prepare('DELETE FROM tableaux WHERE tournoi_id = ?').run(tournoiId); // cascade : positions_tableau, matchs_tableau
   db.prepare('DELETE FROM poules WHERE tournoi_id = ?').run(tournoiId); // cascade : poule_joueurs, matchs_poule, affectations_table
   db.prepare('DELETE FROM resultats_points WHERE tournoi_id = ?').run(tournoiId);
-  db.prepare("UPDATE tournois SET statut = 'preparation' WHERE id = ?").run(tournoiId);
+  db.prepare("UPDATE tournois SET statut = 'preparation', tirage_initial_json = NULL WHERE id = ?").run(tournoiId);
 });
 
 module.exports = { viderDonneesSaufClubsEtTournois, reinitialiserTournoi };

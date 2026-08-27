@@ -121,13 +121,22 @@ const tournoi = bloc.tournoi;
       <% if (bloc.poulesExistantes.length) { %>
         <div class="barre-actions" style="margin-top:1rem">
           <h3 style="margin:0">Brouillon du tirage (non validé)</h3>
-          <form method="post" action="/poules/<%= tournoi.id %>/valider"
-                hx-post="/poules/<%= tournoi.id %>/valider" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML" hx-push-url="true"
-                hx-confirm="Valider ce tirage ? Les feuilles de matchs de poule seront générées. Vous pourrez encore annuler cette validation tant qu'aucune poule n'aura de classement saisi.">
-            <button class="bouton succes" type="submit" <%- !bloc.pret ? 'disabled title="Corrigez les poules invalides ci-dessous avant de valider."' : '' %>>
-              ✅ Valider ce tirage
-            </button>
-          </form>
+          <div>
+            <% if (tournoi.tirage_initial_json) { %>
+              <form method="post" action="/poules/<%= tournoi.id %>/tirage-initial/restaurer" style="display:inline"
+                    hx-post="/poules/<%= tournoi.id %>/tirage-initial/restaurer" hx-target="#bloc-poule-<%= tournoi.id %>" hx-select="#bloc-poule-<%= tournoi.id %>" hx-swap="outerHTML"
+                    hx-confirm="Annuler tous les ajustements manuels et revenir à la proposition d'origine de ce tirage ?">
+                <button class="bouton petit secondaire" type="submit">↩️ Revenir au tirage initial</button>
+              </form>
+            <% } %>
+            <form method="post" action="/poules/<%= tournoi.id %>/valider"
+                  hx-post="/poules/<%= tournoi.id %>/valider" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML" hx-push-url="true"
+                  hx-confirm="Valider ce tirage ? Les feuilles de matchs de poule seront générées. Vous pourrez encore annuler cette validation tant qu'aucune poule n'aura de classement saisi.">
+              <button class="bouton succes" type="submit" <%- !bloc.pret ? 'disabled title="Corrigez les poules invalides ci-dessous avant de valider."' : '' %>>
+                ✅ Valider ce tirage
+              </button>
+            </form>
+          </div>
         </div>
 
         <% if (bloc.erreursTailles.length) { %>

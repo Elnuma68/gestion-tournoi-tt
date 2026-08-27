@@ -176,6 +176,47 @@ router.post('/:tournoiId/generer', (req, res) => {
     joueursPoule.forEach((joueur, position) => poulesDb.ajouterJoueurPoule(pouleId, joueur.id, position + 1));
   });
 
+  // Instantane de CETTE proposition (avant tout ajustement manuel), pour
+  // pouvoir y revenir plus tard (cf. POST /:tournoiId/tirage-initial/restaurer)
+  // — remplace l'instantane precedent, il n'y a qu'une seule "proposition
+  // d'origine" a la fois : la plus recente generation.
+  tournoisDb.enregistrerTirageInitial(tournoiId, poules.map((joueursPoule) => joueursPoule.map((j) => j.id)));
+
+  res.redirect('/poules');
+});
+
+// Restaure la composition des poules telle que PROPOSEE par la derniere
+// generation automatique (avant tout ajustement manuel via glisser-deposer)
+// — demande explicite de l'organisateur : pouvoir annuler ses ajustements
+// manuels pour revenir a la proposition d'origine, sans devoir regenerer un
+// tirage totalement different (le tirage est partiellement aleatoire).
+// Filtre defensif sur les joueurs encore presents : si l'emargement a change
+// depuis la generation (rare, mais possible), un joueur devenu absent est
+// simplement omis plutot que de faire echouer la restauration.
+router.post('/:tournoiId/tirage-initial/restaurer', (req, res) => {
+  const tournoiId = Number(req.params.tournoiId);
+  const tournoi = tournoisDb.obtenirTournoi(tournoiId);
+  if (!tournoi || !tournoi.tirage_initial_json) return res.redirect('/poules');
+
+  let poulesParIds;
+  try {
+    poulesParIds = JSON.parse(tournoi.tirage_initial_json);
+  } catch (erreur) {
+    return res.redirect('/poules');
+  }
+
+  const presentsParId = new Map(
+    presencesDb.listerJoueursPresents(tournoiId, tournoi.competition_id, tournoi.categorie_id).map((j) => [j.id, j])
+  );
+
+  poulesDb.supprimerPoulesTournoi(tournoiId);
+  poulesParIds.forEach((idsPoule, index) => {
+    const idsPresents = idsPoule.filter((id) => presentsParId.has(id));
+    if (!idsPresents.length) return; // toute la poule a disparu (tous absents) : rien a recreer
+    const pouleId = poulesDb.creerPoule(tournoiId, index + 1);
+    idsPresents.forEach((joueurId, position) => poulesDb.ajouterJoueurPoule(pouleId, joueurId, position + 1));
+  });
+
   res.redirect('/poules');
 });
 

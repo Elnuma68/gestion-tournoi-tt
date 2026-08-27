@@ -126,6 +126,13 @@ CREATE TABLE IF NOT EXISTS tournois (
   format_match           TEXT NOT NULL DEFAULT '3 manches gagnantes sur 5',
   bareme_points_json     TEXT,
   masque_ecran_salle     INTEGER NOT NULL DEFAULT 0,
+  -- Instantane du DERNIER tirage genere automatiquement (tableau de tableaux
+  -- d'ids joueurs, un sous-tableau par poule, dans l'ordre de position) —
+  -- permet a l'organisateur de revenir a cette proposition d'origine apres
+  -- des ajustements manuels (glisser-deposer), sans devoir regenerer un
+  -- tirage totalement different (le tirage est partiellement aleatoire, cf.
+  -- tirageService). Efface/remplace a chaque nouvelle generation.
+  tirage_initial_json    TEXT,
   UNIQUE (phase_id, categorie_id)
 );
 
