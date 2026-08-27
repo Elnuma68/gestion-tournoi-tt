@@ -78,6 +78,15 @@ router.post('/saisons', (req, res) => {
   res.redirect('/parametrage#saisons');
 });
 
+// Suppression manuelle d'une saison entiere (demande de l'organisateur) —
+// cascade (cf. schema.sql) vers competitions/phases/tournois/poules/
+// tableaux/resultats/inscriptions de cette saison. Les joueurs eux-memes ne
+// sont jamais touches (ils ne dependent pas d'une saison).
+router.post('/saisons/:id/supprimer', (req, res) => {
+  saisonsDb.supprimerSaison(req.params.id);
+  res.redirect('/parametrage#saisons');
+});
+
 // --- Nombre de tables d'un tour (peut differer d'une salle a l'autre) -------
 router.post('/phases/:id/tables', (req, res) => {
   const nombreTables = Number(req.body.nombreTables);
@@ -133,7 +142,12 @@ router.post('/competitions', (req, res) => {
 });
 
 router.post('/competitions/:id/supprimer', (req, res) => {
+  const competition = competitionsDb.obtenirCompetition(req.params.id);
   competitionsDb.supprimerCompetition(req.params.id);
+  // Nettoyage automatique : une saison qui se retrouve sans aucun tournoi
+  // (sa seule competition vient d'etre supprimee) est elle-meme supprimee,
+  // plutot que de laisser une coquille vide dans Parametrage.
+  if (competition) saisonsDb.supprimerSaisonSiVide(competition.saison_id);
   res.redirect('/parametrage#competitions');
 });
 
@@ -218,7 +232,14 @@ router.post('/tournois/:id', (req, res) => {
 router.post('/tournois/:id/supprimer', (req, res) => {
   const tournoi = tournoisDb.obtenirTournoi(req.params.id);
   tournoisDb.supprimerTournoi(req.params.id);
-  res.redirect(tournoi ? `/parametrage/competitions/${tournoi.competition_id}` : '/parametrage');
+  // Nettoyage automatique : si ce tournoi etait le dernier de sa saison
+  // (tous les autres deja supprimes un par un), la saison n'a plus lieu
+  // d'etre conservee (cf. supprimerCompetition, meme logique) — auquel cas
+  // sa competition n'existe plus non plus (cascade), donc pas question d'y
+  // rediriger.
+  const saisonSupprimee = tournoi ? saisonsDb.supprimerSaisonSiVide(tournoi.saison_id) : false;
+  if (!tournoi || saisonSupprimee) return res.redirect('/parametrage#saisons');
+  res.redirect(`/parametrage/competitions/${tournoi.competition_id}`);
 });
 
 // Reinitialise UNIQUEMENT ce tournoi (poules, tableau, resultats) sans

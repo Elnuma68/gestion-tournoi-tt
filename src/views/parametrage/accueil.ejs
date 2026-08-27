@@ -59,7 +59,14 @@
     <% saisons.forEach(function(s) { %>
       <div class="barre-actions">
         <h4 style="margin:0"><%= s.libelle %></h4>
-        <a class="bouton succes" href="/tournoi-actif?saison=<%= s.id %>&retour=%2Fjoueurs">🏓 Choisir un tournoi de cette saison</a>
+        <div>
+          <a class="bouton succes" href="/tournoi-actif?saison=<%= s.id %>&retour=%2Fjoueurs">🏓 Choisir un tournoi de cette saison</a>
+          <form method="post" action="/parametrage/saisons/<%= s.id %>/supprimer" style="display:inline"
+                hx-post="/parametrage/saisons/<%= s.id %>/supprimer" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML show:#saisons:top"
+                hx-confirm="Supprimer entièrement la saison « <%= s.libelle %> » ? Compétitions, tours, tournois, poules, tableaux, résultats et inscriptions de cette saison seront tous supprimés définitivement. Les joueurs eux-mêmes ne sont pas touchés.">
+            <button class="bouton danger petit" type="submit">Supprimer la saison</button>
+          </form>
+        </div>
       </div>
       <div style="overflow-x:auto">
       <table>
