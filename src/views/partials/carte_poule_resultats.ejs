@@ -75,7 +75,11 @@ const cibleCarte = '#carte-poule-' + poule.id;
           </li>
         <% }) %>
       </ol>
-      <button type="submit" class="bouton petit <%= poule.pouleComplete ? 'secondaire' : 'succes' %>" <%= verrouille ? 'disabled' : '' %>>✓ Valider ce classement</button>
+      <button type="submit" class="bouton petit <%= poule.pouleComplete ? 'secondaire' : 'succes' %>"
+              <%= (verrouille || joueursIncertains.length) ? 'disabled' : '' %>
+              <%= (!verrouille && joueursIncertains.length) ? 'title="Confirmez d\'abord au-dessus si le(s) joueur(s) potentiellement absent(s) étaient finalement présents ou non."' : '' %>>
+        ✓ Valider ce classement
+      </button>
     </form>
   <% } %>
   <% if (absentsPoule.length) { %>

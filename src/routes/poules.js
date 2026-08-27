@@ -346,6 +346,15 @@ router.post('/:tournoiId/classement', (req, res) => {
     .map(Number)
     .filter((id) => Number.isInteger(id) && id > 0);
 
+  // Un joueur "potentiellement absent" doit d'abord etre confirme present ou
+  // absent (cf. resolution-incertains, carte_poule_resultats.ejs) avant de
+  // valider le classement — demande explicite de l'organisateur, pour ne
+  // jamais figer un classement sur une incertitude. Le bouton est deja
+  // desactive cote client dans ce cas ; ce controle serveur est le
+  // veritable garde-fou (jamais confiance a un attribut disabled seul).
+  const incertain = pouleId && poulesDb.listerJoueursPouleAvecPresence(pouleId, tournoiId).some((j) => j.potentiellement_absent);
+  if (incertain) return res.redirect(`/poules?actif=${tournoiId}`);
+
   if (pouleId && ordre.length) {
     poulesDb.definirClassementPoule(pouleId, ordre);
     // Poule desormais entierement classee -> libere automatiquement la ou
