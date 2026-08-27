@@ -85,11 +85,23 @@ function construireBlocPoule(tournoi) {
       const { classement, pouleComplete } = classementPouleService.calculerClassementPoule(poule.joueurs);
       return { ...poule, classement, pouleComplete, tables: affectationsParPoule.get(poule.id) || [] };
     });
+    // Rappel informatif du nombre de tables necessaires pour demarrer TOUTES
+    // les poules en meme temps (meme formule que la preparation du tirage,
+    // cf. tirageService.tablesMinimumRequises — 2 poules de 3 peuvent
+    // partager une table, jamais une poule de 4). Purement indicatif,
+    // demande explicite de l'organisateur : pas de verification/blocage
+    // associe, juste un chiffre pour anticiper.
+    const nbPoulesDe4 = poulesResultats.filter((p) => p.joueurs.length === 4).length;
+    const nbPoulesDe3 = poulesResultats.filter((p) => p.joueurs.length === 3).length;
+    const nbPoulesAutre = poulesResultats.length - nbPoulesDe4 - nbPoulesDe3;
+    const tablesRequises = tirageService.tablesMinimumRequises(nbPoulesDe4, nbPoulesDe3) + nbPoulesAutre;
+
     resultats = {
       poules: poulesResultats,
       verrouille: tableauxDb.tournoiAUneEliminationJouee(tournoiId),
       poulesSansTable: poulesResultats.filter((p) => !p.pouleComplete && (!p.tables || !p.tables.length)),
       uneSeulePouleTerminee: poulesResultats.some((p) => p.pouleComplete),
+      tablesRequises,
     };
   }
 
