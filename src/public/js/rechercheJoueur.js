@@ -10,7 +10,16 @@
   var minuteur = null;
 
   function libelleLocalisation(loc) {
-    var texteTable = loc.tables && loc.tables.length ? ' (table ' + loc.tables.join(' et ') + ')' : '';
+    var texteTable = '';
+    if (loc.tables && loc.tables.length) {
+      texteTable = ' (table ' + loc.tables.join(' et ') + ')';
+    } else if (loc.tableAttendue) {
+      // Une table est normalement attendue a ce stade (poule en cours, ou
+      // match de tableau avec les 2 adversaires connus) mais aucune n'est
+      // encore attribuee — le signaler explicitement plutot que de le
+      // laisser deviner (demande explicite de l'organisateur).
+      texteTable = ' (aucune table attribuée)';
+    }
     return loc.categorieNom + ' — ' + loc.statut + texteTable;
   }
 

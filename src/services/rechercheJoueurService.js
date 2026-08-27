@@ -40,18 +40,32 @@ function determinerStatutTableau(tournoiId, joueurId) {
 
     if (dernierMatch.vainqueur_id === joueurId) {
       if (dernierMatch.tour === nbTours) {
-        return { libelle: `🏆 Vainqueur du tableau ${libelleBracket}`, numeroTable: null };
+        return { libelle: `🏆 Vainqueur du tableau ${libelleBracket}`, numeroTable: null, tableAttendue: false };
       }
-      return { libelle: `Qualifié pour ${nomTour(dernierMatch.tour + 1, nbTours)} (${libelleBracket}), en attente d'adversaire`, numeroTable: null };
+      // Son match precedent est termine et le prochain (tour+1) n'a pas
+      // encore ses 2 adversaires connus (sinon il apparaitrait deja dans CE
+      // match, trouve en premier grace au tri par tour decroissant plus
+      // haut) : "termine, en attente d'un autre match" — demande explicite
+      // de l'organisateur, pas de table a ce stade (match pas encore forme).
+      return {
+        libelle: `Match terminé — qualifié pour ${nomTour(dernierMatch.tour + 1, nbTours)} (${libelleBracket}), en attente de son prochain match`,
+        numeroTable: null,
+        tableAttendue: false,
+      };
     }
     if (dernierMatch.vainqueur_id && dernierMatch.vainqueur_id !== joueurId) {
-      return { libelle: `Éliminé en ${nomTour(dernierMatch.tour, nbTours)} (${libelleBracket})`, numeroTable: null };
+      return { libelle: `❌ Éliminé en ${nomTour(dernierMatch.tour, nbTours)} (tableau ${libelleBracket})`, numeroTable: null, tableAttendue: false };
     }
 
     const decidable = dernierMatch.joueur1_id && dernierMatch.joueur2_id;
     return {
       libelle: `${decidable ? 'À jouer en' : 'En attente —'} ${nomTour(dernierMatch.tour, nbTours)} (${libelleBracket})`,
       numeroTable: dernierMatch.numero_table || null,
+      // Une table n'a de sens que si le match est reellement forme (les 2
+      // adversaires connus) — sinon (un adversaire encore inconnu) aucune
+      // table ne peut de toute facon etre attribuee, ce n'est pas une
+      // omission a signaler.
+      tableAttendue: Boolean(decidable),
     };
   }
   return null;
@@ -114,6 +128,7 @@ function rechercherJoueurs(phaseId, texteRecherche) {
             groupe,
             statut: statutTableau.libelle,
             tables: statutTableau.numeroTable ? [statutTableau.numeroTable] : [],
+            tableAttendue: statutTableau.tableAttendue,
           };
         }
         // Tableaux generes mais joueur absent des deux (elimine avant le
@@ -121,11 +136,16 @@ function rechercherJoueurs(phaseId, texteRecherche) {
       }
 
       const poule = poulesDb.trouverPouleDuJoueur(t.tournoi_id, joueur.id);
+      const tablesPoule = poule ? tablesParPoule.get(poule.id) || [] : [];
       return {
         categorieNom: t.categorie_nom,
         groupe,
-        statut: poule ? `Poule ${poule.numero}` : 'pas encore de poule',
-        tables: poule ? tablesParPoule.get(poule.id) || [] : [],
+        // rang_joueur deja saisi = sa participation a cette poule est
+        // terminee (table probablement liberee) : "Poule N (terminée)"
+        // plutot que de laisser croire qu'une table manque encore.
+        statut: poule ? `Poule ${poule.numero}${poule.rang_joueur ? ' (terminée)' : ''}` : 'pas encore de poule',
+        tables: tablesPoule,
+        tableAttendue: Boolean(poule) && !poule.rang_joueur,
       };
     });
     return { id: joueur.id, nom: joueur.nom, prenom: joueur.prenom, clubNom: joueur.club_nom, localisations };

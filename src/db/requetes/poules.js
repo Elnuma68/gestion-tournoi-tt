@@ -178,10 +178,14 @@ function definirClassementPoule(pouleId, ordreJoueurIds) {
 // utilise par la redistribution manuelle pour deduire la poule source sans
 // avoir a la faire remonter depuis le formulaire (un seul bouton "deplacer"
 // partage entre toutes les poules de la categorie, cf. routes/poules.js).
+// pj.rang inclus (cf. rechercheJoueurService) : un rang deja saisi pour CE
+// joueur signifie que sa participation a la poule est terminee (table
+// probablement liberee), utile pour distinguer "en attente d'une table" de
+// "n'en a plus besoin".
 function trouverPouleDuJoueur(tournoiId, joueurId) {
   return db
     .prepare(
-      `SELECT p.* FROM poules p
+      `SELECT p.*, pj.rang AS rang_joueur FROM poules p
        JOIN poule_joueurs pj ON pj.poule_id = p.id
        WHERE p.tournoi_id = ? AND pj.joueur_id = ?`
     )
