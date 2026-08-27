@@ -44,7 +44,7 @@ const tournoi = bloc.tournoi;
     <% if (bloc.estValide) { %>
       <div class="barre-actions" style="margin-top:0.85rem">
         <div>
-          <form method="post" action="/poules/<%= tournoi.id %>/annuler-validation" style="display:inline"
+          <form method="post" action="/poules/<%= tournoi.id %>/annuler-validation" style="display:inline" data-protege
                 hx-post="/poules/<%= tournoi.id %>/annuler-validation" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML" hx-push-url="true"
                 hx-confirm="Annuler la validation de ce tirage ? Vous reviendrez à l'écran de préparation : la composition des poules est conservée (vous pourrez encore déplacer des joueurs ou régénérer un tirage).">
             <button class="bouton petit secondaire" type="submit"

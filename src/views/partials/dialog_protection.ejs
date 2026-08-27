@@ -1,0 +1,19 @@
+<%
+// Pop-up de saisie du mot de passe de protection, partagee par toute
+// l'application (incluse UNE SEULE FOIS ici, dans entete.ejs) — demandee en
+// plus (jamais a la place) de la confirmation habituelle sur une action
+// destructrice marquee data-protege, uniquement quand la protection est
+// active (cf. protectionService, public/js/protection.js).
+%>
+<dialog id="dialog-protection" class="dialog-confirmation">
+  <p>🔒 Cette action est protégée par mot de passe.</p>
+  <div class="champ">
+    <label for="dialog-protection-champ">Mot de passe</label>
+    <input type="password" id="dialog-protection-champ" autocomplete="off">
+  </div>
+  <p id="dialog-protection-erreur" class="message-flash erreur" hidden>Mot de passe incorrect.</p>
+  <div class="dialog-confirmation-actions">
+    <button type="button" class="bouton secondaire" onclick="this.closest('dialog').close()">Annuler</button>
+    <button type="button" class="bouton danger" id="dialog-protection-confirmer">Continuer</button>
+  </div>
+</dialog>

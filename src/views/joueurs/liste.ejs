@@ -6,7 +6,7 @@
   <div class="barre-actions">
     <h2 style="margin:0">Base des joueurs (<%= joueursAvecCategorie.length %>)</h2>
     <div>
-      <form method="post" action="/joueurs/vider"
+      <form method="post" action="/joueurs/vider" data-protege
             hx-post="/joueurs/vider" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML" hx-push-url="true"
             style="display:inline"
             hx-confirm="Vider ENTIÈREMENT la base des joueurs ? Tous les joueurs seront supprimés, ainsi que leurs inscriptions, présences, poules, tableaux finaux et résultats (les clubs et la structure des tournois restent). Cette action est irréversible. Continuer ?">

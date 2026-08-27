@@ -107,12 +107,19 @@
       </div>
     </div>
   </header>
+  <script>
+    // Lu par public/js/confirmation.js (etape mot de passe additionnelle sur
+    // les formulaires data-protege) — evite un aller-retour serveur pour
+    // savoir si la protection est active.
+    window.protectionActive = <%= typeof protectionActive !== 'undefined' && protectionActive ? 'true' : 'false' %>;
+  </script>
   <script src="/js/htmx.min.js"></script>
   <script src="/js/rechercheJoueur.js" defer></script>
   <script src="/js/modeSombre.js" defer></script>
   <script src="/js/dialogs.js" defer></script>
   <script src="/js/confirmation.js" defer></script>
   <%- include('dialog_confirmation') %>
+  <%- include('dialog_protection') %>
   <main class="contenu" id="contenu">
     <% if (typeof messageFlash !== 'undefined' && messageFlash) { %>
       <div class="message-flash <%= typeof messageFlashType !== 'undefined' ? messageFlashType : 'info' %>"><%= messageFlash %></div>

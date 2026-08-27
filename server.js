@@ -32,6 +32,7 @@ app.use(express.static(path.join(__dirname, 'src', 'public')));
 const { obtenirPhaseDetaillee } = require('./src/db/requetes/phases');
 const tournoiActifService = require('./src/services/tournoiActifService');
 const tableService = require('./src/services/tableService');
+const protectionService = require('./src/services/protectionService');
 const GROUPES_VALIDES = ['adultes', 'jeunes'];
 // Duplique le mapping deja present dans plusieurs routes (tables.js,
 // poules.js, ...) plutot que d'en faire une dependance partagee pour un seul
@@ -70,6 +71,11 @@ app.use((req, res, next) => {
   // Options du selecteur rapide de tournoi actif, dans le bandeau de nav
   // (cf. entete.ejs) — memes donnees que la page dediee /tournoi-actif.
   res.locals.groupesParCompetitionNav = tournoiActifService.construireGroupesParCompetition(null);
+  // Protection par mot de passe des actions destructrices (cf.
+  // protectionService) — expose globalement (toutes les pages, pas
+  // seulement Parametrage) car les formulaires proteges vivent dans
+  // plusieurs menus (Poules, Tableaux, Joueurs...), cf. public/js/protection.js.
+  res.locals.protectionActive = protectionService.estActive();
   next();
 });
 

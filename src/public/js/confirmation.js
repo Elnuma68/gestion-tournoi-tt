@@ -34,6 +34,19 @@
 // partageant le meme formulaire), on pose data-confirmer sur le BOUTON et on
 // le retrouve ici via un ecouteur de CAPTURE (doit s'executer avant le
 // gestionnaire de clic que htmx attache directement sur le bouton).
+//
+// Protection par mot de passe (cf. services/protectionService.js) : un
+// formulaire marque data-protege declenche, EN PLUS de la confirmation
+// habituelle (jamais a la place), une demande de mot de passe si la
+// protection est active (window.protectionActive, injecte par entete.ejs) —
+// verifiee via une requete AJAX (POST /parametrage/protection/verifier,
+// retour immediat en cas d'erreur) puis injectee dans un champ cache
+// (motDePasseProtection) avant de laisser la requete reelle partir : le vrai
+// garde-fou reste le controle serveur (protectionService.exigerMotDePasse)
+// sur chaque route protegee, ceci n'est qu'un confort d'interface. Geree ICI
+// (pas dans un fichier separe) pour rester dans la MEME chaine
+// confirmation -> action, sans faire courir deux ecouteurs independants sur
+// les memes evenements htmx:confirm/submit.
 var dernierBoutonAvecConfirmation = null;
 document.body.addEventListener(
   'click',
@@ -77,18 +90,119 @@ document.body.addEventListener(
     els.dialogue.showModal();
   }
 
+  function elementsProtection() {
+    var dialogue = document.getElementById('dialog-protection');
+    if (!dialogue) return null;
+    return {
+      dialogue: dialogue,
+      champ: document.getElementById('dialog-protection-champ'),
+      erreur: document.getElementById('dialog-protection-erreur'),
+      confirmer: document.getElementById('dialog-protection-confirmer'),
+    };
+  }
+
+  // Demande le mot de passe de protection, le verifie par requete AJAX
+  // (retour immediat en cas d'erreur, l'utilisateur peut resaisir sans
+  // refermer le pop-up), puis appelle suite(motDePasse) une fois verifie.
+  // N'appelle jamais suite() si l'utilisateur annule.
+  function demanderMotDePasse(suite) {
+    var els = elementsProtection();
+    if (!els) { suite(''); return; } // pop-up absent (ne devrait pas arriver) : ne bloque pas silencieusement l'action
+
+    els.champ.value = '';
+    els.erreur.hidden = true;
+
+    function verifier() {
+      var motDePasse = els.champ.value;
+      fetch('/parametrage/protection/verifier', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'motDePasse=' + encodeURIComponent(motDePasse),
+      })
+        .then(function (r) { return r.json(); })
+        .then(function (reponse) {
+          if (reponse && reponse.ok) {
+            els.confirmer.removeEventListener('click', verifier);
+            els.dialogue.close();
+            suite(motDePasse);
+          } else {
+            els.erreur.hidden = false;
+            els.champ.focus();
+          }
+        })
+        .catch(function () { els.erreur.hidden = false; });
+    }
+
+    els.confirmer.addEventListener('click', verifier);
+    els.champ.addEventListener('keydown', function surEntree(evenement) {
+      if (evenement.key === 'Enter') { evenement.preventDefault(); verifier(); }
+    });
+    els.dialogue.showModal();
+    els.champ.focus();
+  }
+
+  // Cree (si besoin) puis remplit le champ cache attendu cote serveur par
+  // protectionService.exigerMotDePasse (cf. routes protegees).
+  function injecterMotDePasse(form, motDePasse) {
+    var champ = form.querySelector('input[name="motDePasseProtection"]');
+    if (!champ) {
+      champ = document.createElement('input');
+      champ.type = 'hidden';
+      champ.name = 'motDePasseProtection';
+      form.appendChild(champ);
+    }
+    champ.value = motDePasse;
+  }
+
+  function estProtege(cible) {
+    return Boolean(window.protectionActive) && cible && cible.closest && cible.closest('[data-protege]');
+  }
+
   document.body.addEventListener('htmx:confirm', function (evenement) {
     var question = (dernierBoutonAvecConfirmation && dernierBoutonAvecConfirmation.dataset.confirmer) || evenement.detail.question;
-    if (!question) return;
+    var formProtege = estProtege(evenement.target);
+    if (!question && !formProtege) return;
     evenement.preventDefault();
-    demanderConfirmation(question, function () { evenement.detail.issueRequest(true); });
+
+    function proceder() {
+      if (formProtege) {
+        demanderMotDePasse(function (motDePasse) {
+          injecterMotDePasse(formProtege, motDePasse);
+          evenement.detail.issueRequest(true);
+        });
+      } else {
+        evenement.detail.issueRequest(true);
+      }
+    }
+
+    if (question) demanderConfirmation(question, proceder);
+    else proceder();
   });
 
   document.body.addEventListener('submit', function (evenement) {
     var form = evenement.target;
+    // Un formulaire htmx (hx-post/hx-get) est deja gere par le handler
+    // htmx:confirm ci-dessus — l'evenement natif "submit" lui parvient AUSSI
+    // (preventDefault n'arrete pas la propagation), mais data-protege ne doit
+    // etre traite qu'une seule fois, jamais ici pour un formulaire htmx.
+    var estHtmx = form.hasAttribute && (form.hasAttribute('hx-post') || form.hasAttribute('hx-get'));
     var message = form.dataset && form.dataset.confirmer;
-    if (!message) return;
+    var formProtege = !estHtmx && estProtege(form);
+    if (!message && !formProtege) return;
     evenement.preventDefault();
-    demanderConfirmation(message, function () { form.submit(); });
+
+    function proceder() {
+      if (formProtege) {
+        demanderMotDePasse(function (motDePasse) {
+          injecterMotDePasse(formProtege, motDePasse);
+          form.submit();
+        });
+      } else {
+        form.submit();
+      }
+    }
+
+    if (message) demanderConfirmation(message, proceder);
+    else proceder();
   });
 })();

@@ -285,6 +285,23 @@ CREATE TABLE IF NOT EXISTS engagements_clubs (
   UNIQUE (club_id, phase_id, groupe)
 );
 
+-- Protection par mot de passe des actions destructrices (annuler un tirage
+-- valide, annuler un match de tableau, vider la base joueurs, ...) — jamais
+-- des actions de progression normale (saisir un resultat, valider un
+-- tirage/une poule, consulter les tableaux). Desactivee par defaut. Une
+-- seule ligne (id=1) : pas de notion multi-utilisateurs, juste un frein
+-- contre une saisie malveillante quand l'organisateur s'absente de la table
+-- d'arbitrage — PAS un systeme de securite a proprement parler (mot de passe
+-- hashe mais jamais salte/renforce). Desactiver la protection ne demande
+-- JAMAIS le mot de passe (garde-fou explicite : l'organisateur ne doit
+-- jamais rester bloque s'il l'a oublie), cf. protectionService.
+CREATE TABLE IF NOT EXISTS protection (
+  id                  INTEGER PRIMARY KEY CHECK (id = 1),
+  active              INTEGER NOT NULL DEFAULT 0,
+  mot_de_passe_hash   TEXT
+);
+INSERT OR IGNORE INTO protection (id, active, mot_de_passe_hash) VALUES (1, 0, NULL);
+
 -- Index utiles pour les recherches frequentes
 CREATE INDEX IF NOT EXISTS idx_joueurs_club ON joueurs(club_id);
 CREATE INDEX IF NOT EXISTS idx_inscriptions_categorie ON inscriptions(categorie_id, competition_id);

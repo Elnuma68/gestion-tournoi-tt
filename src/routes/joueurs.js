@@ -9,6 +9,7 @@ const router = express.Router();
 const multer = require('multer');
 
 const joueursDb = require('../db/requetes/joueurs');
+const protectionService = require('../services/protectionService');
 const reinitialisationDb = require('../db/requetes/reinitialisation');
 const clubsDb = require('../db/requetes/clubs');
 const categoriesDb = require('../db/requetes/categories');
@@ -543,7 +544,7 @@ router.post('/suppressions/masse', (req, res) => {
 // final avait deja ete saisi (meme un tournoi termine depuis longtemps),
 // ce qui rendait le bouton quasi inutilisable en pratique (cf. discussion :
 // l'utilisateur doit pouvoir repartir a zero une fois la saison terminee).
-router.post('/vider', (req, res) => {
+router.post('/vider', protectionService.exigerMotDePasse, (req, res) => {
   const nombreAvant = joueursDb.listerJoueurs().length;
   try {
     reinitialisationDb.viderDonneesSaufClubsEtTournois();

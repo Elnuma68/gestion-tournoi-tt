@@ -63,7 +63,7 @@
         <h4 style="margin:0"><%= s.libelle %></h4>
         <div>
           <a class="bouton succes" href="/tournoi-actif?saison=<%= s.id %>&retour=%2Fjoueurs">🏓 Choisir un tournoi de cette saison</a>
-          <form method="post" action="/parametrage/saisons/<%= s.id %>/supprimer" style="display:inline"
+          <form method="post" action="/parametrage/saisons/<%= s.id %>/supprimer" style="display:inline" data-protege
                 hx-post="/parametrage/saisons/<%= s.id %>/supprimer" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML show:#saisons:top"
                 hx-confirm="Supprimer entièrement la saison « <%= s.libelle %> » ? Compétitions, tours, tournois, poules, tableaux, résultats et inscriptions de cette saison seront tous supprimés définitivement. Les joueurs eux-mêmes ne sont pas touchés.">
             <button class="bouton danger petit" type="submit">Supprimer la saison</button>
@@ -125,7 +125,7 @@
             <td style="white-space:nowrap">
               <%# Volontairement SANS attributs htmx : le processus s'arrete (process.exit) apres reponse, incompatible avec un echange en page.
                   data-confirmer (au lieu de hx-confirm) : ce formulaire n'etant pas htmx, c'est public/js/confirmation.js qui l'intercepte via l'evenement natif "submit". %>
-              <form method="post" action="/parametrage/sauvegardes/<%= encodeURIComponent(s.nom) %>/restaurer" style="display:inline"
+              <form method="post" action="/parametrage/sauvegardes/<%= encodeURIComponent(s.nom) %>/restaurer" style="display:inline" data-protege
                     data-confirmer="Restaurer cette sauvegarde ? Toute modification faite depuis le <%= new Date(s.dateCreation).toLocaleString('fr-FR') %> sera définitivement perdue, et l'application va s'arrêter (à relancer manuellement ensuite). Continuer ?">
                 <button class="bouton petit danger" type="submit">Restaurer</button>
               </form>
@@ -146,12 +146,64 @@
   <div style="margin-top:1.5rem; padding-top:1.25rem; border-top:1px solid var(--couleur-bordure)">
     <h3 style="margin-top:0">⚠ Zone à risque</h3>
     <p>Vide entièrement la base de données <strong>sauf les clubs et la structure des tournois</strong> (saisons, compétitions, tours, catégories, tournois — leurs libellés restent, prêts à réutiliser). Tout le reste disparaît : joueurs, inscriptions, présences, poules, tableaux, résultats, documents d'engagement de club. Pensez à créer une sauvegarde ci-dessus avant de continuer si vous n'êtes pas sûr.</p>
-    <form method="post" action="/parametrage/reinitialiser"
+    <form method="post" action="/parametrage/reinitialiser" data-protege
           hx-post="/parametrage/reinitialiser" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML show:#sauvegardes:top" hx-push-url="true"
           hx-confirm="Vider TOUTE la base de données, sauf les clubs et les tournois (leurs libellés) ? Tous les joueurs, inscriptions, présences, poules, tableaux et résultats seront définitivement supprimés. Cette action est irréversible. Continuer ?">
       <button class="bouton danger" type="submit">🗑️ Vider toute la base (sauf clubs et tournois)</button>
     </form>
   </div>
+</details>
+
+<details class="carte" id="protection">
+  <summary><span class="resume-titre">Protection par mot de passe</span> <span class="badge <%= protectionActive ? 'succes' : 'neutre' %>"><%= protectionActive ? 'Activée' : 'Désactivée' %></span></summary>
+  <p class="sous-titre" style="margin-top:0.85rem">Empêche une saisie malveillante quand vous vous absentez de la table d'arbitrage : le mot de passe est demandé pour annuler un tirage validé, annuler un résultat de tableau, réinitialiser une catégorie, vider la base des joueurs, supprimer une saison/compétition/tour, ou restaurer une sauvegarde. Il n'est <strong>jamais</strong> demandé pour saisir un résultat, valider un tirage ou une poule, ni pour consulter les tableaux.</p>
+
+  <% if (!protectionActive) { %>
+    <form class="formulaire" method="post" action="/parametrage/protection/activer"
+          hx-post="/parametrage/protection/activer" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML show:#protection:top" hx-push-url="true">
+      <div class="champ">
+        <label for="protection-mdp">Mot de passe</label>
+        <input type="password" id="protection-mdp" name="motDePasse" autocomplete="new-password" required>
+      </div>
+      <div class="champ">
+        <label for="protection-mdp-confirmation">Confirmer le mot de passe</label>
+        <input type="password" id="protection-mdp-confirmation" name="motDePasseConfirmation" autocomplete="new-password" required>
+      </div>
+      <div>
+        <button class="bouton" type="submit">🔒 Activer la protection</button>
+      </div>
+    </form>
+  <% } else { %>
+    <div class="barre-actions">
+      <p style="margin:0">La protection est active.</p>
+      <%# Volontairement SANS mot de passe demande : garde-fou explicite pour ne jamais rester bloque en cas d'oubli. %>
+      <form method="post" action="/parametrage/protection/desactiver" style="display:inline"
+            hx-post="/parametrage/protection/desactiver" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML show:#protection:top" hx-push-url="true"
+            hx-confirm="Désactiver la protection par mot de passe ? Aucune action ne sera plus protégée.">
+        <button class="bouton secondaire" type="submit">Désactiver la protection</button>
+      </form>
+    </div>
+
+    <h3 style="margin-top:1.2rem">Changer le mot de passe</h3>
+    <form class="formulaire" method="post" action="/parametrage/protection/changer"
+          hx-post="/parametrage/protection/changer" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML show:#protection:top" hx-push-url="true">
+      <div class="champ">
+        <label for="protection-ancien-mdp">Mot de passe actuel</label>
+        <input type="password" id="protection-ancien-mdp" name="ancienMotDePasse" autocomplete="current-password" required>
+      </div>
+      <div class="champ">
+        <label for="protection-nouveau-mdp">Nouveau mot de passe</label>
+        <input type="password" id="protection-nouveau-mdp" name="nouveauMotDePasse" autocomplete="new-password" required>
+      </div>
+      <div class="champ">
+        <label for="protection-nouveau-mdp-confirmation">Confirmer le nouveau mot de passe</label>
+        <input type="password" id="protection-nouveau-mdp-confirmation" name="nouveauMotDePasseConfirmation" autocomplete="new-password" required>
+      </div>
+      <div>
+        <button class="bouton secondaire" type="submit">Changer le mot de passe</button>
+      </div>
+    </form>
+  <% } %>
 </details>
 
 <details class="carte" id="competitions">
@@ -171,7 +223,7 @@
             <td><a href="/parametrage/competitions/<%= c.id %>"><%= c.nom %></a></td>
             <td><%= c.saison_libelle || '—' %></td>
             <td>
-              <form method="post" action="/parametrage/competitions/<%= c.id %>/supprimer"
+              <form method="post" action="/parametrage/competitions/<%= c.id %>/supprimer" data-protege
                     hx-post="/parametrage/competitions/<%= c.id %>/supprimer" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML show:#competitions:top" hx-push-url="true"
                     style="display:inline"
                     hx-confirm="Supprimer cette compétition et toutes ses phases/tournois ?">
@@ -218,7 +270,7 @@
         </tr>
         <form id="<%= idf %>" method="post" action="/parametrage/categories/<%= cat.id %>"
               hx-post="/parametrage/categories/<%= cat.id %>" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML show:#categories:top" hx-push-url="true"></form>
-        <form id="form-cat-suppr-<%= index %>" method="post" action="/parametrage/categories/<%= cat.id %>/supprimer"
+        <form id="form-cat-suppr-<%= index %>" method="post" action="/parametrage/categories/<%= cat.id %>/supprimer" data-protege
               hx-post="/parametrage/categories/<%= cat.id %>/supprimer" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML show:#categories:top" hx-push-url="true"
               hx-confirm="Supprimer cette catégorie ?"></form>
       <% }) %>

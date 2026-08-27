@@ -13,6 +13,7 @@ const tournoisDb = require('../db/requetes/tournois');
 const saisonsDb = require('../db/requetes/saisons');
 const saisonService = require('../services/saisonService');
 const sauvegardeService = require('../services/sauvegardeService');
+const protectionService = require('../services/protectionService');
 const reinitialisationDb = require('../db/requetes/reinitialisation');
 
 // Memes options que routes/tournoiActif.js (meme mecanisme de cookies) —
@@ -93,7 +94,7 @@ router.post('/saisons', (req, res) => {
 // cascade (cf. schema.sql) vers competitions/phases/tournois/poules/
 // tableaux/resultats/inscriptions de cette saison. Les joueurs eux-memes ne
 // sont jamais touches (ils ne dependent pas d'une saison).
-router.post('/saisons/:id/supprimer', (req, res) => {
+router.post('/saisons/:id/supprimer', protectionService.exigerMotDePasse, (req, res) => {
   saisonsDb.supprimerSaison(req.params.id);
   res.redirect('/parametrage#saisons');
 });
@@ -136,7 +137,7 @@ router.post('/categories/:id', (req, res) => {
   res.redirect('/parametrage#categories');
 });
 
-router.post('/categories/:id/supprimer', (req, res) => {
+router.post('/categories/:id/supprimer', protectionService.exigerMotDePasse, (req, res) => {
   categoriesDb.supprimerCategorie(req.params.id);
   res.redirect('/parametrage#categories');
 });
@@ -152,7 +153,7 @@ router.post('/competitions', (req, res) => {
   res.redirect(`/parametrage/competitions/${id}`);
 });
 
-router.post('/competitions/:id/supprimer', (req, res) => {
+router.post('/competitions/:id/supprimer', protectionService.exigerMotDePasse, (req, res) => {
   const competition = competitionsDb.obtenirCompetition(req.params.id);
   competitionsDb.supprimerCompetition(req.params.id);
   // Nettoyage automatique : une saison qui se retrouve sans aucun tournoi
@@ -205,7 +206,7 @@ router.post('/competitions/:id/phases', (req, res) => {
   res.redirect(`/parametrage/competitions/${req.params.id}`);
 });
 
-router.post('/phases/:id/supprimer', (req, res) => {
+router.post('/phases/:id/supprimer', protectionService.exigerMotDePasse, (req, res) => {
   const phase = phasesDb.obtenirPhase(req.params.id);
   phasesDb.supprimerPhase(req.params.id);
   res.redirect(phase ? `/parametrage/competitions/${phase.competition_id}` : '/parametrage');
@@ -240,7 +241,7 @@ router.post('/tournois/:id', (req, res) => {
   res.redirect(`/parametrage/competitions/${tournoi.competition_id}`);
 });
 
-router.post('/tournois/:id/supprimer', (req, res) => {
+router.post('/tournois/:id/supprimer', protectionService.exigerMotDePasse, (req, res) => {
   const tournoi = tournoisDb.obtenirTournoi(req.params.id);
   tournoisDb.supprimerTournoi(req.params.id);
   // Nettoyage automatique : si ce tournoi etait le dernier de sa saison
@@ -260,7 +261,7 @@ router.post('/tournois/:id/supprimer', (req, res) => {
 // a l'emargement (demande explicite de l'organisateur : "revenir a l'etape
 // d'emargement quand j'appuie sur le bouton"), plutot que de le laisser
 // re-selectionner sa categorie a la main ensuite.
-router.post('/tournois/:id/reinitialiser', (req, res) => {
+router.post('/tournois/:id/reinitialiser', protectionService.exigerMotDePasse, (req, res) => {
   const tournoi = tournoisDb.obtenirTournoi(req.params.id);
   if (!tournoi) return res.render('erreur', { message: 'Tournoi introuvable.', cheminActuel: req.path });
 
@@ -278,7 +279,7 @@ router.post('/sauvegardes', (req, res) => {
   res.redirect('/parametrage#sauvegardes');
 });
 
-router.post('/sauvegardes/:nomFichier/restaurer', (req, res) => {
+router.post('/sauvegardes/:nomFichier/restaurer', protectionService.exigerMotDePasse, (req, res) => {
   const ok = sauvegardeService.restaurerSauvegarde(req.params.nomFichier);
   if (!ok) return res.render('erreur', { message: 'Sauvegarde introuvable.', cheminActuel: req.path });
 
@@ -296,8 +297,53 @@ router.post('/sauvegardes/:nomFichier/supprimer', (req, res) => {
   res.redirect('/parametrage#sauvegardes');
 });
 
+// --- Protection par mot de passe des actions destructrices -------------------
+// (cf. protectionService pour le detail des garde-fous). Desactivee par
+// defaut, activable ici. Ne protege JAMAIS la progression normale (saisie de
+// resultats, validation d'un tirage/d'une poule, consultation des
+// tableaux) — uniquement les actions qui annulent/detruisent quelque chose
+// deja fait (cf. les usages de protectionService.exigerMotDePasse dans
+// poules.js, tableaux.js et plus haut dans ce fichier).
+router.post('/protection/activer', (req, res) => {
+  const { motDePasse, motDePasseConfirmation } = req.body;
+  if (!motDePasse || motDePasse !== motDePasseConfirmation) {
+    return res.render('erreur', { message: 'Les deux mots de passe saisis ne correspondent pas (ou sont vides).', cheminActuel: req.path });
+  }
+  protectionService.activer(motDePasse);
+  res.redirect('/parametrage#protection');
+});
+
+// Ne demande JAMAIS le mot de passe (garde-fou explicite demande par
+// l'organisateur : ne jamais rester bloque en cas d'oubli — au pire,
+// desactiver puis reactiver avec un nouveau mot de passe).
+router.post('/protection/desactiver', (req, res) => {
+  protectionService.desactiver();
+  res.redirect('/parametrage#protection');
+});
+
+router.post('/protection/changer', (req, res) => {
+  const { ancienMotDePasse, nouveauMotDePasse, nouveauMotDePasseConfirmation } = req.body;
+  if (!nouveauMotDePasse || nouveauMotDePasse !== nouveauMotDePasseConfirmation) {
+    return res.render('erreur', { message: 'Les deux nouveaux mots de passe saisis ne correspondent pas (ou sont vides).', cheminActuel: req.path });
+  }
+  if (!protectionService.changerMotDePasse(ancienMotDePasse, nouveauMotDePasse)) {
+    return res.render('erreur', { message: 'Ancien mot de passe incorrect.', cheminActuel: req.path });
+  }
+  res.redirect('/parametrage#protection');
+});
+
+// Verification AJAX (JSON) utilisee par le prompt de mot de passe cote client
+// (cf. public/js/protection.js) avant de soumettre reellement une action
+// protegee — donne un retour immediat ("mot de passe incorrect") sans passer
+// par un rendu de page complet. Le VRAI garde-fou reste le controle serveur
+// sur chaque route protegee (exigerMotDePasse) : celui-ci n'est qu'un
+// confort d'interface.
+router.post('/protection/verifier', (req, res) => {
+  res.json({ ok: protectionService.verifierMotDePasse(req.body.motDePasse) });
+});
+
 // --- Reinitialisation complete (garde-fou : confirmation cote vue) ----------
-router.post('/reinitialiser', (req, res) => {
+router.post('/reinitialiser', protectionService.exigerMotDePasse, (req, res) => {
   try {
     reinitialisationDb.viderDonneesSaufClubsEtTournois();
   } catch (erreur) {

@@ -8,6 +8,7 @@ const express = require('express');
 const router = express.Router();
 
 const tournoisDb = require('../db/requetes/tournois');
+const protectionService = require('../services/protectionService');
 const poulesDb = require('../db/requetes/poules');
 const presencesDb = require('../db/requetes/presences');
 const matchsPouleDb = require('../db/requetes/matchsPoule');
@@ -302,7 +303,7 @@ router.post('/:tournoiId/valider', (req, res) => {
 // Refusée si au moins une poule a déjà un classement complet (au cas où le
 // bouton, normalement désactivé côté client dans ce cas, serait quand même
 // soumis) : annuler ferait alors perdre un résultat réellement saisi.
-router.post('/:tournoiId/annuler-validation', (req, res) => {
+router.post('/:tournoiId/annuler-validation', protectionService.exigerMotDePasse, (req, res) => {
   const tournoiId = Number(req.params.tournoiId);
   const poules = poulesDb.listerPoulesAvecJoueursEtPresence(tournoiId);
 
@@ -383,7 +384,7 @@ router.post('/:tournoiId/classement', (req, res) => {
 // (cf. poulesDb.annulerClassementPoule). Meme garde-fou que la validation :
 // bloque des qu'une elimination du tableau final a deja ete jouee (les
 // resultats de poule ont deja servi a construire ce tableau).
-router.post('/:tournoiId/classement/:pouleId/annuler', (req, res) => {
+router.post('/:tournoiId/classement/:pouleId/annuler', protectionService.exigerMotDePasse, (req, res) => {
   const tournoiId = Number(req.params.tournoiId);
   if (tableauxDb.tournoiAUneEliminationJouee(tournoiId)) {
     return res.redirect(`/poules?actif=${tournoiId}`);

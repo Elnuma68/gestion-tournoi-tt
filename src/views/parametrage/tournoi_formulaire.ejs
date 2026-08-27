@@ -31,14 +31,14 @@
   <h2>Recommencer cette catégorie</h2>
   <p class="sous-titre">Supprime les poules, le tableau final et les résultats de cette seule catégorie — les joueurs, inscriptions et présences (émargement) sont conservés, ainsi que les autres catégories. Pratique pour retester un tirage. Vous serez renvoyé à l'émargement de cette catégorie.</p>
   <%# Volontairement SANS attributs htmx : bascule le tournoi actif (comme le bouton "aller aux poules" ci-dessus), qui affecte aussi le bandeau d'en-tete hors #contenu. %>
-  <form method="post" action="/parametrage/tournois/<%= tournoi.id %>/reinitialiser"
+  <form method="post" action="/parametrage/tournois/<%= tournoi.id %>/reinitialiser" data-protege
         data-confirmer="Réinitialiser cette catégorie ? Les poules, le tableau final et les résultats seront supprimés (les joueurs et l'émargement sont conservés). Cette action est irréversible.">
     <button class="bouton secondaire" type="submit">↩️ Réinitialiser cette catégorie (retour à l'émargement)</button>
   </form>
 </div>
 
 <div class="carte">
-  <form method="post" action="/parametrage/tournois/<%= tournoi.id %>/supprimer"
+  <form method="post" action="/parametrage/tournois/<%= tournoi.id %>/supprimer" data-protege
         hx-post="/parametrage/tournois/<%= tournoi.id %>/supprimer" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML" hx-push-url="true"
         hx-confirm="Supprimer ce tournoi (poules, tableau et résultats associés) ?">
     <button class="bouton danger" type="submit">Supprimer ce tournoi</button>

@@ -8,6 +8,7 @@ const express = require('express');
 const router = express.Router();
 
 const tournoisDb = require('../db/requetes/tournois');
+const protectionService = require('../services/protectionService');
 const poulesDb = require('../db/requetes/poules');
 const tableauxDb = require('../db/requetes/tableaux');
 const matchsTableauDb = require('../db/requetes/matchsTableau');
@@ -141,7 +142,7 @@ router.post('/:tournoiId/matchs/:matchId/gagnant', (req, res) => {
 
 // Annule un score errone : efface aussi, en cascade, les tours suivants qui
 // en dependaient (cf. matchsTableauDb.annulerScoreMatch).
-router.post('/:tournoiId/matchs/:matchId/annuler', (req, res) => {
+router.post('/:tournoiId/matchs/:matchId/annuler', protectionService.exigerMotDePasse, (req, res) => {
   const tableauId = matchsTableauDb.obtenirTableauIdDuMatch(req.params.matchId);
   matchsTableauDb.annulerScoreMatch(req.params.matchId);
 
