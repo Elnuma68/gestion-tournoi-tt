@@ -22,7 +22,7 @@ const INSTRUCTIONS = [
   ['Classement', 'Non (vide = NC)', CLASSEMENTS_VALIDES.join(', ') + ' (ou "NC" pour 95)'],
   ['Club', 'Non', 'Texte libre (cree automatiquement s\'il n\'existe pas encore)'],
   ['Groupe familial', 'Non', 'Un nombre entier ; le meme numero pour deux joueurs = meme famille'],
-  ['Annee de naissance', 'Non', 'Une annee (ex. 2010), utile pour les categories jeunes'],
+  ['Annee de naissance', 'Oui en jeunes, non en adultes', 'Une annee (ex. 2010) ; indispensable au calcul d\'une categorie jeunes (par age)'],
   [],
   ['Attention', '', 'Chaque import remplace la base : un joueur present en base mais absent du'],
   ['', '', 'fichier sera propose a la suppression (confirmation demandee avant toute'],
@@ -79,7 +79,11 @@ function normaliserCleJoueur(numeroLicence) {
 // Parse un classeur (buffer xls/xlsx/csv) et retourne soit des lignes
 // valides, soit la liste des erreurs de saisie (auquel cas rien ne doit etre
 // applique : on refuse un import partiellement invalide).
-function parserFichierJoueurs(buffer) {
+// `groupe` ('jeunes'|'adultes', cf. res.locals.groupeActif) : en "jeunes",
+// l'annee de naissance devient obligatoire (indispensable au calcul d'une
+// categorie d'age, cf. categorieService — sans elle une ligne importee
+// n'aurait aucune categorie eligible).
+function parserFichierJoueurs(buffer, groupe) {
   let classeur;
   try {
     classeur = XLSX.read(buffer, { type: 'buffer', codepage: 65001 });
@@ -163,6 +167,10 @@ function parserFichierJoueurs(buffer) {
       }
     }
 
+    if (!anneeNaissanceBrut && groupe === 'jeunes') {
+      erreurs.push(`Ligne ${numeroLigne} (${nom} ${prenom}) : Annee de naissance obligatoire pour un import en categorie jeunes.`);
+      continue;
+    }
     let anneeNaissance = null;
     if (anneeNaissanceBrut) {
       anneeNaissance = Number(anneeNaissanceBrut);

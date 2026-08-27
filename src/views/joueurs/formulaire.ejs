@@ -40,8 +40,8 @@
     </select>
   </div>
   <div class="champ">
-    <label for="anneeNaissance">Année de naissance (pour les catégories jeunes)</label>
-    <input type="number" id="anneeNaissance" name="anneeNaissance" value="<%= joueur && joueur.annee_naissance ? joueur.annee_naissance : '' %>" placeholder="ex. 2014">
+    <label for="anneeNaissance">Année de naissance <%= groupeActif === 'jeunes' ? '(obligatoire en jeunes)' : '(pour les catégories jeunes)' %></label>
+    <input type="number" id="anneeNaissance" name="anneeNaissance" value="<%= joueur && joueur.annee_naissance ? joueur.annee_naissance : '' %>" placeholder="ex. 2014" <%= groupeActif === 'jeunes' ? 'required' : '' %>>
   </div>
   <div class="champ">
     <label for="club">Club</label>
