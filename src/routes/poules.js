@@ -316,6 +316,20 @@ router.post('/:tournoiId/classement', (req, res) => {
   res.redirect(`/poules?actif=${tournoiId}`);
 });
 
+// Annule le classement d'une poule marquee "Terminee" par erreur (ex.
+// resultats saisis dans la mauvaise poule) : repasse la poule en "En cours"
+// (cf. poulesDb.annulerClassementPoule). Meme garde-fou que la validation :
+// bloque des qu'une elimination du tableau final a deja ete jouee (les
+// resultats de poule ont deja servi a construire ce tableau).
+router.post('/:tournoiId/classement/:pouleId/annuler', (req, res) => {
+  const tournoiId = Number(req.params.tournoiId);
+  if (tableauxDb.tournoiAUneEliminationJouee(tournoiId)) {
+    return res.redirect(`/poules?actif=${tournoiId}`);
+  }
+  poulesDb.annulerClassementPoule(req.params.pouleId);
+  res.redirect(`/poules?actif=${tournoiId}`);
+});
+
 // Attribution de table directement depuis la page resultats de poule
 // (equivalent au menu Tables global, cf. routes/tables.js, mais sans quitter
 // la categorie en cours). Purement indicatif/facultatif. Clic sur

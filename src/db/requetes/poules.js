@@ -174,6 +174,17 @@ function definirClassementPoule(pouleId, ordreJoueurIds) {
   transaction();
 }
 
+// Efface le classement d'une poule (tous les rangs remis a NULL) : fait
+// redevenir "En cours" une poule marquee "Terminee" par erreur (mauvaise
+// poule validee par erreur, cf. carte_poule_resultats.ejs) — demande
+// explicite de l'organisateur. La table associee n'est pas re-attribuee
+// automatiquement (elle a deja ete liberee a la validation) : le bouton
+// "Demarrer" redevient simplement disponible, comme pour toute poule non
+// terminee.
+function annulerClassementPoule(pouleId) {
+  db.prepare('UPDATE poule_joueurs SET rang = NULL WHERE poule_id = ?').run(pouleId);
+}
+
 // Retrouve la poule (du tournoi donne) qui contient actuellement ce joueur —
 // utilise par la redistribution manuelle pour deduire la poule source sans
 // avoir a la faire remonter depuis le formulaire (un seul bouton "deplacer"
@@ -239,6 +250,7 @@ module.exports = {
   deplacerJoueurVersPoule,
   deplacerPositionPoule,
   definirClassementPoule,
+  annulerClassementPoule,
   trouverPouleDuJoueur,
   prochainNumeroPoule,
   retirerJoueurDesPoulesNonValidees,
