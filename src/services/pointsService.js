@@ -124,11 +124,49 @@ function calculerClassementTournoi(tournoi, inscritsAvecPresence, poulesAvecResu
 }
 
 /**
+ * Classement general (hommes ET femmes melanges dans un seul ordre), avec
+ * points et absents inclus — pour le document PDF "Classement général" (cf.
+ * routes/documents.js), demande explicite de l'organisateur pour voir d'un
+ * coup d'oeil le classement toutes sexes confondus d'une categorie, EN PLUS
+ * des classements officiels masculin/feminin (qui restent inchanges : ce
+ * classement general est purement informatif, jamais persiste dans
+ * resultats_points, qui reste la seule source des points officiels par
+ * sexe). Meme logique de tri que calculerClassementTournoi (classerParCriteres
+ * + calculerPointsPourRang), simplement sans separer par sexe au depart.
+ * @param {Object} tournoi - ligne tournois (avec bareme_points_json)
+ * @param {Array} inscritsAvecPresence - [{ id, nom, prenom, sexe, classement, present }]
+ * @param {Array} poulesAvecResultats - [{ classement: [{joueur, rang}] }]
+ * @param {Array|null} matchsHaut
+ * @param {Array|null} matchsBas
+ * @returns {Array} classement general (presents classes puis absents), avec rang, points, present
+ */
+function calculerClassementGeneralTournoi(tournoi, inscritsAvecPresence, poulesAvecResultats, matchsHaut, matchsBas) {
+  const presents = inscritsAvecPresence.filter((j) => j.present);
+  const absents = inscritsAvecPresence.filter((j) => !j.present);
+
+  const profondeurHaut = calculerProfondeurDepuisMatchs(matchsHaut);
+  const profondeurBas = calculerProfondeurDepuisMatchs(matchsBas);
+
+  const infoPouleParJoueur = new Map();
+  poulesAvecResultats.forEach((p) => {
+    p.classement.forEach((c) => infoPouleParJoueur.set(c.joueur.id, { rangEnPoule: c.rang }));
+  });
+
+  const classes = classerParCriteres(presents, profondeurHaut, profondeurBas, infoPouleParJoueur);
+  classes.forEach((c) => { c.points = calculerPointsPourRang(c.rang, tournoi.bareme_points_json); });
+
+  const classesAbsents = absents.map((joueur) => ({ joueur, rang: null, points: 0, present: false, profondeurTableau: null }));
+
+  return [...classes, ...classesAbsents];
+}
+
+/**
  * Classement general (hommes ET femmes melanges dans un seul ordre, sans
- * points) d'un tournoi deja joue — sert uniquement a ensemencer le tirage
- * des poules du tour suivant (cf. seedingService.construireOrdreSeedTour2),
- * jamais affiche tel quel (l'affichage reste strictement H/F separe, cf.
- * calculerClassementTournoi).
+ * points, absents exclus) d'un tournoi deja joue — sert UNIQUEMENT a
+ * ensemencer le tirage des poules du tour suivant (cf.
+ * seedingService.construireOrdreSeedTour2). Pour le document PDF "Classement
+ * général" affiche a l'organisateur, voir calculerClassementGeneralTournoi
+ * ci-dessus (points + absents inclus), pas cette fonction-ci.
  * @param {Array} inscritsAvecPresence - [{ id, sexe, classement, present }]
  * @param {Array} poulesAvecResultats - [{ classement: [{joueur, rang}] }]
  * @param {Array|null} matchsHaut
@@ -186,6 +224,7 @@ function calculerClassementCumule(tournoisAvecPoints) {
 module.exports = {
   calculerPointsPourRang,
   calculerClassementTournoi,
+  calculerClassementGeneralTournoi,
   calculerOrdreGeneralTournoi,
   calculerClassementCumule,
 };

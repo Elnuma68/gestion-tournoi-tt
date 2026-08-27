@@ -12,6 +12,7 @@
     <div class="barre-actions">
       <h2 style="margin:0"><%= tournoi.competition_nom %> — <%= tournoi.phase_nom %> — <%= tournoi.categorie_nom %></h2>
       <a class="bouton secondaire" href="/documents/classement/<%= tournoi.id %>" target="_blank">📄 Classement PDF</a>
+      <a class="bouton secondaire" href="/documents/classement-general/<%= tournoi.id %>" target="_blank">📄 Classement général</a>
     </div>
     <%- include('../partials/onglets_categories', {
       mode: 'lien',

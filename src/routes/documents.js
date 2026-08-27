@@ -265,6 +265,28 @@ router.get('/classement/:tournoiId', (req, res) => {
   pdfService.genererClassementPdf(res, tournoi, classementHommes, classementFemmes, classementCumuleHommes, classementCumuleFemmes);
 });
 
+// Classement general (tous sexes confondus) — purement informatif, en plus
+// des classements masculin/feminin ci-dessus (ne les remplace pas, cf.
+// pointsService.calculerClassementGeneralTournoi).
+router.get('/classement-general/:tournoiId', (req, res) => {
+  const tournoi = chargerTournoi(req, res);
+  if (!tournoi) return;
+
+  const inscritsAvecPresence = presencesDb.listerPresencesTournoi(tournoi.id, tournoi.competition_id, tournoi.categorie_id);
+  const poulesAvecResultats = poulesDb.listerPoulesAvecJoueursEtPresence(tournoi.id).map((poule) => {
+    const { classement } = classementPouleService.calculerClassementPoule(poule.joueurs);
+    return { pouleId: poule.id, pouleNumero: poule.numero, classement };
+  });
+  const tableauHaut = tableauxDb.obtenirTableau(tournoi.id, 'haut');
+  const tableauBas = tableauxDb.obtenirTableau(tournoi.id, 'bas');
+  const matchsHaut = tableauHaut ? matchsTableauDb.listerMatchs(tableauHaut.id) : null;
+  const matchsBas = tableauBas ? matchsTableauDb.listerMatchs(tableauBas.id) : null;
+
+  const classementGeneral = pointsService.calculerClassementGeneralTournoi(tournoi, inscritsAvecPresence, poulesAvecResultats, matchsHaut, matchsBas);
+
+  pdfService.genererClassementGeneralPdf(res, tournoi, classementGeneral);
+});
+
 // --- Export groupe des classements (dossier de restitution) -----------------------
 // Enleve tout caractere non sur pour un nom de fichier/dossier Windows.
 function assainirNomFichier(nom) {

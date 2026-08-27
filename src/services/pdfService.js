@@ -1129,6 +1129,39 @@ function genererClassementPdf(res, tournoi, classementHommes, classementFemmes, 
   doc.end();
 }
 
+// --- 4bis. Classement général (tous sexes confondus) -------------------------
+// Vue purement informative en plus des classements officiels masculin/
+// féminin (jamais persistée, cf. pointsService.calculerClassementGeneralTournoi)
+// — demande explicite de l'organisateur pour voir le classement d'une
+// catégorie sans distinction de sexe.
+function genererClassementGeneralPdf(res, tournoi, classementGeneral) {
+  const doc = demarrerDocument(res, nomFichierDocument('classement-general', tournoi));
+  entete(doc, 'Classement général (tous sexes confondus)', `${tournoi.competition_nom} — ${tournoi.phase_nom} — ${tournoi.categorie_nom}`);
+  doc.font('Helvetica').fontSize(9).fillColor('#555').text(
+    'Vue informative uniquement — les classements officiels masculin et féminin, calculés séparément, restent inchangés.'
+  );
+  doc.fillColor('black');
+  doc.moveDown(0.6);
+
+  const lignes = classementGeneral.map((c) => ({
+    rang: c.rang !== null ? c.rang : '—',
+    joueur: `${c.joueur.nom} ${c.joueur.prenom}${!c.present ? ' (absent)' : ''}`,
+    sexe: c.joueur.sexe === 'F' ? 'F' : 'H',
+    points: c.points,
+  }));
+  tableauSimple(
+    doc,
+    [
+      { titre: 'Rang', champ: 'rang', largeur: 50 },
+      { titre: 'Joueur', champ: 'joueur', largeur: 240 },
+      { titre: 'Sexe', champ: 'sexe', largeur: 40 },
+      { titre: 'Points', champ: 'points', largeur: 60 },
+    ],
+    lignes
+  );
+  doc.end();
+}
+
 // Variante fichier (pas de reponse HTTP) — utilisee par l'export groupe des
 // classements vers le dossier de restitution (cf. routes/documents.js,
 // POST /export-tout). L'ecriture sur disque etant asynchrone, on attend la
@@ -1154,6 +1187,7 @@ module.exports = {
   genererResultatsPoulesPdf,
   genererTableauxPdf,
   genererClassementPdf,
+  genererClassementGeneralPdf,
   genererClassementPdfVersFichier,
   genererFeuillesMatchsTableau,
   nomTour,
