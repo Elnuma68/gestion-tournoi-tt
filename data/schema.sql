@@ -211,6 +211,10 @@ CREATE TABLE IF NOT EXISTS affectations_table (
   tournoi_id    INTEGER NOT NULL REFERENCES tournois(id) ON DELETE CASCADE,
   poule_id      INTEGER NOT NULL REFERENCES poules(id) ON DELETE CASCADE,
   numero_table  INTEGER NOT NULL CHECK (numero_table BETWEEN 1 AND 99),
+  -- Horodatage de l'attribution (UTC) — sert uniquement au chrono par table
+  -- du Plan de salle (cf. tableService/public/js/chronoPlanSalle.js), pour
+  -- reperer les poules qui trainent en longueur.
+  assigne_le    TEXT DEFAULT (datetime('now')),
   UNIQUE (poule_id, numero_table)
 );
 
@@ -249,6 +253,10 @@ CREATE TABLE IF NOT EXISTS matchs_tableau (
   manches             TEXT,
   vainqueur_id        INTEGER REFERENCES joueurs(id),
   numero_table        INTEGER CHECK (numero_table IS NULL OR numero_table BETWEEN 1 AND 99),
+  -- Horodatage de l'attribution de numero_table (UTC), remis a NULL des que
+  -- la table est liberee — meme usage que affectations_table.assigne_le
+  -- (chrono du Plan de salle).
+  assigne_le          TEXT,
   UNIQUE (tableau_id, tour, position_dans_tour)
 );
 

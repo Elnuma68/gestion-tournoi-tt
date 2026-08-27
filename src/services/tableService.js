@@ -82,6 +82,19 @@ function construireGrilleTables(affectations, matchsTableau, nombreTables) {
   });
   grille.forEach((table) => {
     table.partagePoulesDe3 = table.poules.length >= 2 && table.poules.every((p) => p.taille_poule === 3);
+    // Chrono du Plan de salle (cf. case_table_plan.ejs) : secondes ecoulees
+    // depuis l'attribution la PLUS ANCIENNE parmi les poules/matchs de cette
+    // table (rare mais possible que 2 poules de 3 partagent une table a des
+    // instants differents) — representatif de depuis quand la table est
+    // reellement occupee en continu. Calcule ici (secondes, pas une chaine de
+    // date) pour que le client n'ait jamais a parser/interpreter un fuseau
+    // horaire : datetime('now') de SQLite est en UTC, mais le format
+    // "AAAA-MM-JJ HH:MM:SS" (sans 'T' ni 'Z') est interprete comme une heure
+    // LOCALE par new Date(...) dans la plupart des moteurs JS — d'ou le 'T'
+    // et le 'Z' ajoutes explicitement avant de parser.
+    const horodatages = [...table.poules, ...table.matchs].map((occupant) => occupant.assigne_le).filter(Boolean);
+    const plusAncien = horodatages.length ? horodatages.sort()[0] : null;
+    table.chronoDepuisSecondes = plusAncien ? Math.max(0, Math.round((Date.now() - Date.parse(`${plusAncien.replace(' ', 'T')}Z`)) / 1000)) : null;
   });
   return grille;
 }

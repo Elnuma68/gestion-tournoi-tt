@@ -9,6 +9,9 @@ const occupee = t.poules.length || t.matchs.length;
   <div class="plateau <%= !occupee ? 'libre' : (t.partagePoulesDe3 ? 'partagee' : 'occ') %>"
        <%- (!occupee && !rienEnAttente) ? 'role="button" tabindex="0" title="Cliquer pour démarrer un match sur cette table" onclick="document.getElementById(\'dialog-table-' + t.numero + '\').showModal()" onkeydown="if (event.key === \'Enter\' || event.key === \' \') { event.preventDefault(); this.click(); }"' : '' %>>
     <span class="plateau-numero"><%= t.numero %></span>
+    <% if (occupee && t.chronoDepuisSecondes !== null) { %>
+      <span class="plateau-chrono" data-chrono-depuis="<%= t.chronoDepuisSecondes %>" title="Durée d'occupation de cette table">--:--</span>
+    <% } %>
   </div>
   <div class="plan-detail">
     <% if (!occupee) { %>

@@ -87,7 +87,7 @@ function enregistrerScoreMatch(matchId, score1, score2, manches) {
   // numero_table remis a NULL : le match est tranche, sa table est
   // immediatement libre pour le suivant (liberation automatique, pas besoin
   // d'un retrait manuel).
-  db.prepare('UPDATE matchs_tableau SET score1 = ?, score2 = ?, manches = ?, vainqueur_id = ?, numero_table = NULL WHERE id = ?').run(
+  db.prepare('UPDATE matchs_tableau SET score1 = ?, score2 = ?, manches = ?, vainqueur_id = ?, numero_table = NULL, assigne_le = NULL WHERE id = ?').run(
     score1,
     score2,
     manches || null,
@@ -99,11 +99,11 @@ function enregistrerScoreMatch(matchId, score1, score2, manches) {
 // Attribution de table a un match de tableau (purement indicative/facultative
 // — independante de la saisie du resultat, cf. entete du fichier).
 function assignerTable(matchId, numeroTable) {
-  db.prepare('UPDATE matchs_tableau SET numero_table = ? WHERE id = ?').run(numeroTable, matchId);
+  db.prepare("UPDATE matchs_tableau SET numero_table = ?, assigne_le = datetime('now') WHERE id = ?").run(numeroTable, matchId);
 }
 
 function retirerTable(matchId) {
-  db.prepare('UPDATE matchs_tableau SET numero_table = NULL WHERE id = ?').run(matchId);
+  db.prepare('UPDATE matchs_tableau SET numero_table = NULL, assigne_le = NULL WHERE id = ?').run(matchId);
 }
 
 // Tous les matchs de tableau ayant une table attribuee, pour une phase
@@ -112,7 +112,7 @@ function retirerTable(matchId) {
 function listerMatchsAvecTableParPhase(phaseId) {
   return db
     .prepare(
-      `SELECT m.id, m.tour, m.numero_table, m.joueur1_id, m.joueur2_id,
+      `SELECT m.id, m.tour, m.numero_table, m.assigne_le, m.joueur1_id, m.joueur2_id,
               j1.nom AS joueur1_nom, j1.prenom AS joueur1_prenom,
               j2.nom AS joueur2_nom, j2.prenom AS joueur2_prenom,
               t.id AS tableau_id, t.tournoi_id, t.taille, t.type_bracket,

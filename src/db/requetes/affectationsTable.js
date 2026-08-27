@@ -53,8 +53,12 @@ function listerPoulesNonAffecteesPhase(phaseId) {
 }
 
 function assignerTable(tournoiId, pouleId, numeroTable) {
+  // assigne_le explicite (pas seulement le DEFAULT de schema.sql) : une base
+  // deja existante avant l'ajout de cette colonne l'a recue par ALTER TABLE
+  // SANS DEFAULT (SQLite l'interdit pour un DEFAULT non constant) — seul un
+  // schema.sql tout neuf beneficie du DEFAULT a la creation.
   db.prepare(
-    'INSERT OR IGNORE INTO affectations_table (tournoi_id, poule_id, numero_table) VALUES (?, ?, ?)'
+    "INSERT OR IGNORE INTO affectations_table (tournoi_id, poule_id, numero_table, assigne_le) VALUES (?, ?, ?, datetime('now'))"
   ).run(tournoiId, pouleId, numeroTable);
 }
 
