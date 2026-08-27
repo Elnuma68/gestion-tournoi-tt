@@ -4,9 +4,17 @@
 
 const db = require('../connexion');
 
+// phase_date : la date des tournois ADULTES (p.date) et celle des tournois
+// JEUNES (p.date_jeunes) different d'un jour (convention du club : samedi
+// puis dimanche, cf. saisonService) — ce tournoi-ci a une categorie precise
+// (c.type), donc une seule des deux s'applique reellement a lui. Choisie ici
+// une fois pour toutes (CASE) plutot que de laisser chaque consommateur
+// (PDF, affichage...) refaire ce choix independamment.
 const SELECT_DETAILLE = `
   SELECT t.*, p.nom AS phase_nom, p.ordre AS phase_ordre, p.competition_id,
-         p.phase_precedente_id, p.date AS phase_date, p.lieu AS phase_lieu,
+         p.phase_precedente_id,
+         CASE WHEN c.type = 'age' THEN COALESCE(p.date_jeunes, p.date) ELSE p.date END AS phase_date,
+         p.lieu AS phase_lieu,
          p.nombre_tables AS phase_nombre_tables,
          c.nom AS categorie_nom, c.code AS categorie_code, c.type AS categorie_type,
          co.nom AS competition_nom, co.saison_id

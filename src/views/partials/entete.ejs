@@ -45,11 +45,12 @@
     </div>
     <div class="barre-tournoi-actif">
       <% if (phaseActif && groupeActif) { %>
+        <% const dateActif = groupeActif === 'jeunes' ? (phaseActif.date_jeunes || phaseActif.date) : phaseActif.date; %>
         <div class="tournoi-actif-libelle-groupe">
           <span class="tournoi-actif-libelle">
             🏓 <strong><%= phaseActif.competition_nom %></strong> — <%= phaseActif.nom %> — <%= groupeActif === 'jeunes' ? 'Jeunes' : 'Adultes' %>
-            <% if (phaseActif.date || phaseActif.lieu) { %>
-              (<%= phaseActif.date || 'date ?' %><% if (phaseActif.lieu) { %> — <%= phaseActif.lieu %><% } %>)
+            <% if (dateActif || phaseActif.lieu) { %>
+              (<%= dateActif || 'date ?' %><% if (phaseActif.lieu) { %> — <%= phaseActif.lieu %><% } %>)
             <% } %>
           </span>
           <% if (typeof tablesLibresNav !== 'undefined' && tablesLibresNav) { %>

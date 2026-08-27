@@ -18,11 +18,12 @@
       <h2><%= nomCompetition %></h2>
       <div class="grille-cartes">
         <% options.forEach(function(o) { %>
+          <% const dateOption = o.groupe === 'jeunes' ? (o.phase.date_jeunes || o.phase.date) : o.phase.date; %>
           <form method="post" action="/tournoi-actif/<%= o.phase.id %>/<%= o.groupe %>">
             <input type="hidden" name="retour" value="<%= retour %>">
             <button class="bouton secondaire" type="submit" style="width:100%; text-align:left">
               <%= o.phase.nom %> — <%= o.libelleGroupe %>
-              <% if (o.phase.date || o.phase.lieu) { %><br><small><%= o.phase.date || 'date ?' %><% if (o.phase.lieu) { %> — <%= o.phase.lieu %><% } %></small><% } %>
+              <% if (dateOption || o.phase.lieu) { %><br><small><%= dateOption || 'date ?' %><% if (o.phase.lieu) { %> — <%= o.phase.lieu %><% } %></small><% } %>
             </button>
           </form>
         <% }) %>

@@ -201,6 +201,14 @@ if (!colonnesTournois.includes('masque_ecran_salle')) {
   db.exec('ALTER TABLE tournois ADD COLUMN masque_ecran_salle INTEGER NOT NULL DEFAULT 0');
 }
 
+// Date des tournois JEUNES d'un tour, distincte de celle des adultes
+// (convention du club : adultes le samedi, jeunes le dimanche suivant) — cf.
+// saisonService, qui la calcule automatiquement a partir de la date adultes.
+const colonnesPhasesDateJeunes = db.prepare('PRAGMA table_info(phases)').all().map((c) => c.name);
+if (!colonnesPhasesDateJeunes.includes('date_jeunes')) {
+  db.exec('ALTER TABLE phases ADD COLUMN date_jeunes TEXT');
+}
+
 // Repare l'ordre des matchs de poule generes avant la correction de l'ordre
 // officiel des rencontres (1 vs 4 en premier pour une poule de 4, pas 1 vs
 // 2) — uniquement les poules dont AUCUN score n'est encore enregistre.

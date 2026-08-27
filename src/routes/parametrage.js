@@ -69,6 +69,17 @@ router.post('/saisons', (req, res) => {
     return res.render('erreur', { message: `La saison ${annee}-${annee + 1} existe déjà.`, cheminActuel: req.path });
   }
 
+  // Convention du club : les adultes jouent le samedi (les jeunes jouent
+  // automatiquement le dimanche suivant, cf. saisonService) — uniquement
+  // verifie si une date est effectivement saisie (elle reste facultative,
+  // ex. lieu/date pas encore fixes).
+  if (dateTour1 && !saisonService.estUnSamedi(dateTour1)) {
+    return res.render('erreur', { message: `La date du 1er tour (${dateTour1}) doit être un samedi.`, cheminActuel: req.path });
+  }
+  if (dateTour2 && !saisonService.estUnSamedi(dateTour2)) {
+    return res.render('erreur', { message: `La date du 2nd tour (${dateTour2}) doit être un samedi.`, cheminActuel: req.path });
+  }
+
   saisonService.genererSaisonTournoi({
     anneeDebut: annee,
     tour1: { date: dateTour1, lieu: lieuTour1, nombreTables: Number(nombreTablesTour1) || 16 },

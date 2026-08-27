@@ -39,13 +39,13 @@ function obtenirPhaseSuivante(phaseId) {
   return db.prepare('SELECT * FROM phases WHERE phase_precedente_id = ?').get(phaseId);
 }
 
-function creerPhase({ competitionId, nom, ordre, phasePrecedenteId, date, lieu, nombreTables }) {
+function creerPhase({ competitionId, nom, ordre, phasePrecedenteId, date, dateJeunes, lieu, nombreTables }) {
   const resultat = db
     .prepare(
-      `INSERT INTO phases (competition_id, nom, ordre, phase_precedente_id, date, lieu, nombre_tables)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`
+      `INSERT INTO phases (competition_id, nom, ordre, phase_precedente_id, date, date_jeunes, lieu, nombre_tables)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
     )
-    .run(competitionId, nom, ordre || 0, phasePrecedenteId || null, date || null, lieu || null, nombreTables || 16);
+    .run(competitionId, nom, ordre || 0, phasePrecedenteId || null, date || null, dateJeunes || null, lieu || null, nombreTables || 16);
   return resultat.lastInsertRowid;
 }
 

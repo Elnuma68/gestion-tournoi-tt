@@ -102,7 +102,12 @@ CREATE TABLE IF NOT EXISTS phases (
   nom                   TEXT NOT NULL,
   ordre                 INTEGER NOT NULL DEFAULT 0,
   phase_precedente_id   INTEGER REFERENCES phases(id) ON DELETE SET NULL,
+  -- `date` = date des tournois adultes (convention du club : un samedi).
+  -- `date_jeunes` = date des tournois jeunes du meme tour (le lendemain,
+  -- dimanche) — memes lieu/tables, calculee automatiquement a la creation
+  -- de la saison (cf. saisonService), jamais saisie manuellement.
   date                  TEXT,
+  date_jeunes           TEXT,
   lieu                  TEXT,
   -- Nombre de tables de jeu physiquement disponibles pour ce tour (peut
   -- varier d'une salle a l'autre) — 16 par defaut (salle habituelle du

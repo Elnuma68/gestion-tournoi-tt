@@ -9,13 +9,14 @@
     <p><em>Aucune phase. Ajoutez par exemple "1er tour", "2nd tour" (lié au 1er).</em></p>
   <% } else { %>
     <table>
-      <thead><tr><th>Ordre</th><th>Nom</th><th>Date</th><th>Lieu</th><th>Tables</th><th>Phase précédente</th><th></th></tr></thead>
+      <thead><tr><th>Ordre</th><th>Nom</th><th>Date adultes</th><th>Date jeunes</th><th>Lieu</th><th>Tables</th><th>Phase précédente</th><th></th></tr></thead>
       <tbody>
         <% phases.forEach(function(p) { %>
           <tr>
             <td><%= p.ordre %></td>
             <td><%= p.nom %></td>
             <td><%= p.date || '—' %></td>
+            <td><%= p.date_jeunes || '—' %></td>
             <td><%= p.lieu || '—' %></td>
             <td>
               <form method="post" action="/parametrage/phases/<%= p.id %>/tables"

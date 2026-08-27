@@ -18,8 +18,9 @@
     <fieldset style="border:1px solid var(--couleur-bordure); border-radius:6px; padding:0.75rem">
       <legend>1er tour</legend>
       <div class="champ">
-        <label for="dateTour1">Date</label>
+        <label for="dateTour1">Date des adultes (samedi)</label>
         <input type="date" id="dateTour1" name="dateTour1">
+        <p class="sous-titre" style="margin:0.2rem 0 0">Les jeunes joueront automatiquement le dimanche suivant, même lieu.</p>
       </div>
       <div class="champ">
         <label for="lieuTour1">Lieu</label>
@@ -34,8 +35,9 @@
     <fieldset style="border:1px solid var(--couleur-bordure); border-radius:6px; padding:0.75rem">
       <legend>2nd tour</legend>
       <div class="champ">
-        <label for="dateTour2">Date</label>
+        <label for="dateTour2">Date des adultes (samedi)</label>
         <input type="date" id="dateTour2" name="dateTour2">
+        <p class="sous-titre" style="margin:0.2rem 0 0">Les jeunes joueront automatiquement le dimanche suivant, même lieu.</p>
       </div>
       <div class="champ">
         <label for="lieuTour2">Lieu</label>
@@ -70,12 +72,13 @@
       </div>
       <div style="overflow-x:auto">
       <table>
-        <thead><tr><th>Phase</th><th>Date</th><th>Lieu</th><th>Tables</th></tr></thead>
+        <thead><tr><th>Phase</th><th>Date adultes</th><th>Date jeunes</th><th>Lieu</th><th>Tables</th></tr></thead>
         <tbody>
           <% s.phases.forEach(function(p) { %>
             <tr>
               <td><%= p.nom %></td>
               <td><%= p.date || '—' %></td>
+              <td><%= p.date_jeunes || '—' %></td>
               <td><%= p.lieu || '—' %></td>
               <td>
                 <form method="post" action="/parametrage/phases/<%= p.id %>/tables"
@@ -87,7 +90,7 @@
               </td>
             </tr>
           <% }) %>
-          <% if (!s.phases.length) { %><tr><td colspan="4"><em>Aucune phase.</em></td></tr><% } %>
+          <% if (!s.phases.length) { %><tr><td colspan="5"><em>Aucune phase.</em></td></tr><% } %>
         </tbody>
       </table>
       </div>

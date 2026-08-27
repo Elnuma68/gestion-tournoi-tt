@@ -16,6 +16,25 @@ const phasesDb = require('../db/requetes/phases');
 const categoriesDb = require('../db/requetes/categories');
 const tournoisDb = require('../db/requetes/tournois');
 
+// Convention du club : les adultes jouent le samedi, les jeunes jouent le
+// dimanche suivant (meme lieu, memes tables) — l'organisateur ne saisit que
+// la date adultes, la date jeunes est calculee automatiquement (JJ+1).
+// Constructeur `T00:00:00` explicite (plutot que `new Date(dateIso)` seul,
+// interprete en UTC) pour que getDay() reflete le jour calendaire saisi,
+// quel que soit le fuseau horaire du poste.
+function estUnSamedi(dateIso) {
+  return new Date(`${dateIso}T00:00:00`).getDay() === 6;
+}
+
+// Construit/formate entierement en UTC (Date.UTC + toISOString, jamais un
+// Date local) : melanger les deux, comme `new Date(local).toISOString()`,
+// decale silencieusement la date d'un jour des que le fuseau local est en
+// avance sur UTC (ex. France, UTC+1/+2 — le cas constate lors des tests).
+function lendemain(dateIso) {
+  const [annee, mois, jour] = dateIso.split('-').map(Number);
+  return new Date(Date.UTC(annee, mois - 1, jour + 1)).toISOString().slice(0, 10);
+}
+
 function genererSaisonTournoi({ anneeDebut, tour1, tour2 }) {
   const libelle = `${anneeDebut}-${anneeDebut + 1}`;
 
@@ -36,6 +55,7 @@ function genererSaisonTournoi({ anneeDebut, tour1, tour2 }) {
     nom: '1er tour',
     ordre: 1,
     date: tour1.date,
+    dateJeunes: tour1.date ? lendemain(tour1.date) : null,
     lieu: tour1.lieu,
     nombreTables: tour1.nombreTables,
   });
@@ -45,6 +65,7 @@ function genererSaisonTournoi({ anneeDebut, tour1, tour2 }) {
     ordre: 2,
     phasePrecedenteId: phase1Id,
     date: tour2.date,
+    dateJeunes: tour2.date ? lendemain(tour2.date) : null,
     lieu: tour2.lieu,
     nombreTables: tour2.nombreTables,
   });
@@ -63,4 +84,5 @@ function genererSaisonTournoi({ anneeDebut, tour1, tour2 }) {
 
 module.exports = {
   genererSaisonTournoi,
+  estUnSamedi,
 };
