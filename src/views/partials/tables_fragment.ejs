@@ -94,6 +94,7 @@
               <% if (tablesLibres.length) { %>
                 <form method="post" action="/tableaux/<%= m.tournoi_id %>/matchs/<%= m.id %>/table"
                       hx-post="/tableaux/<%= m.tournoi_id %>/matchs/<%= m.id %>/table" hx-target="#tables-fragment" hx-select="#tables-fragment" hx-swap="outerHTML">
+                  <input type="hidden" name="retour" value="/tables">
                   <button class="bouton petit" type="submit">▶ Démarrer</button>
                 </form>
               <% } %>
@@ -227,6 +228,7 @@
                 <form method="post" action="/tableaux/<%= m.tournoi_id %>/matchs/<%= m.id %>/table"
                       hx-post="/tableaux/<%= m.tournoi_id %>/matchs/<%= m.id %>/table" hx-target="#tables-fragment" hx-select="#tables-fragment" hx-swap="outerHTML">
                   <input type="hidden" name="numeroTable" value="<%= t.numero %>">
+                  <input type="hidden" name="retour" value="/tables">
                   <button class="bouton petit" type="submit">Assigner ici</button>
                 </form>
               </li>

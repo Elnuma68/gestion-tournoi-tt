@@ -158,9 +158,19 @@ router.post('/:tournoiId/matchs/:matchId/annuler', protectionService.exigerMotDe
 // (pas de numeroTable soumis) -> attribution automatique de la meilleure
 // table libre (cf. tableService.choisirMeilleureTableLibre) ; un match de
 // tableau n'occupe jamais qu'une seule table, jamais de partage possible.
+// Route partagee par DEUX pages : les cases de match de /tableaux
+// (case_match_tableau.ejs, cible htmx #brackets-<id>) ET la page /tables
+// (tables_fragment.ejs, cible htmx #tables-fragment — ni "Demarrer" ni le
+// choix precis d'une table dans le pop-up par table libre). Chacune doit
+// retomber sur SA PROPRE page apres coup, jamais toujours sur /tableaux :
+// sinon l'echange htmx cible un id (#tables-fragment) absent de la reponse
+// /tableaux et se retrouve vide, donnant l'impression d'être "redirige"
+// vers une page qui ne correspond plus à ce qu'on regardait. Chaque
+// formulaire precise donc sa page d'origine via un champ cache "retour"
+// (meme convention que emargement/statut) ; repli sur /tableaux si absent.
 router.post('/:tournoiId/matchs/:matchId/table', (req, res) => {
   const tournoi = tournoisDb.obtenirTournoi(req.params.tournoiId);
-  if (!tournoi) return res.redirect('/tableaux');
+  if (!tournoi) return res.redirect(req.body.retour || '/tableaux');
 
   const tablesOccupees = tableService.calculerTablesOccupeesGroupe(tournoi.phase_id, tournoi.categorie_type);
   const numeroTable = req.body.numeroTable
@@ -173,12 +183,12 @@ router.post('/:tournoiId/matchs/:matchId/table', (req, res) => {
     // qu'une autre table a ete attribuee entre-temps ailleurs).
     matchsTableauDb.assignerTable(req.params.matchId, numeroTable);
   }
-  res.redirect('/tableaux');
+  res.redirect(req.body.retour || '/tableaux');
 });
 
 router.post('/:tournoiId/matchs/:matchId/table/retirer', (req, res) => {
   matchsTableauDb.retirerTable(req.params.matchId);
-  res.redirect('/tableaux');
+  res.redirect(req.body.retour || '/tableaux');
 });
 
 // Libelle "Categorie" tel qu'attendu par les feuilles de match officielles

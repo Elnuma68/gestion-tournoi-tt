@@ -52,6 +52,7 @@ const estTermine = m.score1 !== null && m.score2 !== null;
       <% } else if (listeTablesLibres.length) { %>
         <form method="post" action="/tableaux/<%= tournoiId %>/matchs/<%= m.id %>/table"
               hx-post="/tableaux/<%= tournoiId %>/matchs/<%= m.id %>/table" hx-target="#brackets-<%= tournoiId %>" hx-select="#brackets-<%= tournoiId %>" hx-swap="outerHTML">
+          <input type="hidden" name="retour" value="/tableaux">
           <button class="icone-ronde demarrer" type="submit" title="Démarrer sur une table libre">▶</button>
         </form>
       <% } %>
