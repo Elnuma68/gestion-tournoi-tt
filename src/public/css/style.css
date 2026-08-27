@@ -696,7 +696,13 @@ button.badge { border: none; cursor: pointer; font-family: inherit; }
    par colonne plutot que ligne par ligne — sans avoir besoin de reordonner
    les donnees : table 1,2,3,4 remplissent la 1ere colonne de haut en bas,
    puis 5,6,7,8 la 2eme, etc. */
-.plan-salle { display: flex; align-items: stretch; gap: 1.75rem; max-width: 900px; }
+/* Pas de max-width fige : ce plan est parfois projete tel quel sur un
+   ecran/videoprojecteur de salle, pas seulement consulte sur un poste
+   organisateur — il doit remplir l'espace disponible (jusqu'au plafond deja
+   impose par .contenu) plutot que de rester coince dans une colonne etroite
+   sur un grand ecran. grid-auto-columns en 1fr (ci-dessous) fait grossir les
+   mini-tables proportionnellement des que la largeur disponible augmente. */
+.plan-salle { display: flex; align-items: stretch; gap: 1.75rem; width: 100%; }
 .grille-plan {
   display: grid;
   grid-template-rows: repeat(4, auto);
