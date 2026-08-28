@@ -28,7 +28,7 @@
     <% if (aucunTournoiActif) { %>
       <p class="es-vide">Aucun tournoi actif sélectionné.<br>Choisissez un tournoi actif dans l'application pour que l'écran salle s'affiche.</p>
     <% } else if (!diapos.length) { %>
-      <p class="es-vide">Aucune catégorie en cours actuellement.<br>L'affichage démarre automatiquement dès qu'un tirage de poules est validé.</p>
+      <p class="es-vide">Pas de matchs pour le moment.<br>Tirages / Vérifications en cours ... </p>
     <% } else { %>
       <% diapos.forEach(function(d, index) { %>
         <section class="es-diapo <%= index === 0 ? 'actif' : '' %>" data-duree="<%= d.duree %>">
