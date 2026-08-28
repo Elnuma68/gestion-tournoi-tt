@@ -9,6 +9,7 @@ const router = express.Router();
 
 const tournoisDb = require('../db/requetes/tournois');
 const protectionService = require('../services/protectionService');
+const { envoyerErreur } = require('../services/erreurService');
 const poulesDb = require('../db/requetes/poules');
 const presencesDb = require('../db/requetes/presences');
 const matchsPouleDb = require('../db/requetes/matchsPoule');
@@ -169,7 +170,7 @@ router.get('/', (req, res) => {
 router.post('/:tournoiId/generer', (req, res) => {
   const tournoiId = Number(req.params.tournoiId);
   const tournoi = tournoisDb.obtenirTournoi(tournoiId);
-  if (!tournoi) return res.render('erreur', { message: 'Tournoi introuvable.', cheminActuel: req.path });
+  if (!tournoi) return envoyerErreur(req, res, 'Tournoi introuvable.', 404);
 
   const presents = presencesDb.listerJoueursPresents(tournoiId, tournoi.competition_id, tournoi.categorie_id);
   // Priorite au nombre personnalise s'il est renseigne, sinon la repartition
@@ -278,10 +279,7 @@ router.post('/:tournoiId/valider', (req, res) => {
 
   const { pret } = redistributionService.verifierPretPourValidation(poules);
   if (!pret) {
-    return res.render('erreur', {
-      message: 'Certaines poules ne contiennent pas 3 ou 4 joueurs. Corrigez la répartition avant de valider.',
-      cheminActuel: req.path,
-    });
+    return envoyerErreur(req, res, 'Certaines poules ne contiennent pas 3 ou 4 joueurs. Corrigez la répartition avant de valider.');
   }
 
   poules.forEach((poule) => {

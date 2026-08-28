@@ -11,6 +11,7 @@ const clubsDb = require('../db/requetes/clubs');
 const clubsTraitementDb = require('../db/requetes/clubsTraitement');
 const engagementsClubsDb = require('../db/requetes/engagementsClubs');
 const engagementsClubsService = require('../services/engagementsClubsService');
+const { envoyerErreur } = require('../services/erreurService');
 
 const GROUPES_VALIDES = ['adultes', 'jeunes'];
 
@@ -94,7 +95,7 @@ router.post('/:clubId/engagements/:groupe', (req, res) => {
 
 router.get('/engagements/:clubId/:phaseId/:groupe/telecharger', (req, res) => {
   const engagement = engagementsClubsDb.obtenirEngagement(req.params.clubId, req.params.phaseId, req.params.groupe);
-  if (!engagement) return res.render('erreur', { message: 'Document introuvable.', cheminActuel: req.path });
+  if (!engagement) return envoyerErreur(req, res, 'Document introuvable.', 404);
   res.download(engagementsClubsService.cheminComplet(req.params.clubId, engagement.nom_fichier_stocke), engagement.nom_fichier_original);
 });
 

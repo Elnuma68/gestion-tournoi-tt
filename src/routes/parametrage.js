@@ -15,6 +15,7 @@ const saisonService = require('../services/saisonService');
 const sauvegardeService = require('../services/sauvegardeService');
 const protectionService = require('../services/protectionService');
 const reinitialisationDb = require('../db/requetes/reinitialisation');
+const { envoyerErreur } = require('../services/erreurService');
 
 // Memes options que routes/tournoiActif.js (meme mecanisme de cookies) —
 // utilise uniquement par POST /tournois/:id/reinitialiser pour basculer le
@@ -62,24 +63,42 @@ router.get('/saisons', (req, res) => res.redirect('/parametrage#saisons'));
 router.get('/sauvegardes', (req, res) => res.redirect('/parametrage#sauvegardes'));
 
 // --- Saisons (génère automatiquement la structure standard : 2 tours liés) --
+
+// Verifie qu'une date de tour (adultes) tombe bien un samedi ET dans
+// l'intervalle de la saison saisie (01/09/annee au 31/08/annee+1) — un
+// samedi hors de cet intervalle serait accepte par la seule verification
+// "samedi" mais n'aurait aucun sens pour CETTE saison. La borne haute est
+// STRICTE (< dateFinSaison, pas <=) : le dimanche jeunes (JJ+1, cf.
+// saisonService.lendemain) doit lui aussi rester dans la saison — un tour
+// adultes le tout dernier jour de la saison (31/08) ferait deborder les
+// jeunes sur la saison suivante (01/09).
+function erreurDateTour(libelleTour, date, annee) {
+  if (!date) return null;
+  if (!saisonService.estUnSamedi(date)) return `La date du ${libelleTour} (${date}) doit être un samedi.`;
+  const dateDebutSaison = `${annee}-09-01`;
+  const dateFinSaison = `${annee + 1}-08-31`;
+  if (date < dateDebutSaison || date >= dateFinSaison) {
+    return `La date du ${libelleTour} (${date}) doit être comprise dans la saison ${annee}-${annee + 1} (du 01/09/${annee} au 31/08/${annee + 1}).`;
+  }
+  return null;
+}
+
 router.post('/saisons', (req, res) => {
   const { anneeDebut, dateTour1, lieuTour1, nombreTablesTour1, dateTour2, lieuTour2, nombreTablesTour2 } = req.body;
   const annee = Number(anneeDebut);
 
   if (saisonsDb.obtenirSaisonParAnnee(annee)) {
-    return res.render('erreur', { message: `La saison ${annee}-${annee + 1} existe déjà.`, cheminActuel: req.path });
+    return envoyerErreur(req, res, `La saison ${annee}-${annee + 1} existe déjà.`);
   }
 
   // Convention du club : les adultes jouent le samedi (les jeunes jouent
   // automatiquement le dimanche suivant, cf. saisonService) — uniquement
   // verifie si une date est effectivement saisie (elle reste facultative,
   // ex. lieu/date pas encore fixes).
-  if (dateTour1 && !saisonService.estUnSamedi(dateTour1)) {
-    return res.render('erreur', { message: `La date du 1er tour (${dateTour1}) doit être un samedi.`, cheminActuel: req.path });
-  }
-  if (dateTour2 && !saisonService.estUnSamedi(dateTour2)) {
-    return res.render('erreur', { message: `La date du 2nd tour (${dateTour2}) doit être un samedi.`, cheminActuel: req.path });
-  }
+  const erreurTour1 = erreurDateTour('1er tour', dateTour1, annee);
+  if (erreurTour1) return envoyerErreur(req, res, erreurTour1);
+  const erreurTour2 = erreurDateTour('2nd tour', dateTour2, annee);
+  if (erreurTour2) return envoyerErreur(req, res, erreurTour2);
 
   saisonService.genererSaisonTournoi({
     anneeDebut: annee,
@@ -166,7 +185,7 @@ router.post('/competitions/:id/supprimer', protectionService.exigerMotDePasse, (
 // Détail d'une compétition : gestion des phases et des tournois (phase x catégorie)
 router.get('/competitions/:id', (req, res) => {
   const competition = competitionsDb.obtenirCompetition(req.params.id);
-  if (!competition) return res.render('erreur', { message: 'Compétition introuvable.', cheminActuel: req.path });
+  if (!competition) return envoyerErreur(req, res, 'Compétition introuvable.', 404);
 
   const phases = phasesDb.listerPhasesParCompetition(competition.id);
   const categories = categoriesDb.listerCategories();
@@ -227,7 +246,7 @@ router.post('/tournois', (req, res) => {
 
 router.get('/tournois/:id', (req, res) => {
   const tournoi = tournoisDb.obtenirTournoi(req.params.id);
-  if (!tournoi) return res.render('erreur', { message: 'Tournoi introuvable.', cheminActuel: req.path });
+  if (!tournoi) return envoyerErreur(req, res, 'Tournoi introuvable.', 404);
   res.render('parametrage/tournoi_formulaire', { titre: 'Paramètres du tournoi', cheminActuel: req.path, tournoi });
 });
 
@@ -263,7 +282,7 @@ router.post('/tournois/:id/supprimer', protectionService.exigerMotDePasse, (req,
 // re-selectionner sa categorie a la main ensuite.
 router.post('/tournois/:id/reinitialiser', protectionService.exigerMotDePasse, (req, res) => {
   const tournoi = tournoisDb.obtenirTournoi(req.params.id);
-  if (!tournoi) return res.render('erreur', { message: 'Tournoi introuvable.', cheminActuel: req.path });
+  if (!tournoi) return envoyerErreur(req, res, 'Tournoi introuvable.', 404);
 
   reinitialisationDb.reinitialiserTournoi(req.params.id);
 
@@ -281,7 +300,7 @@ router.post('/sauvegardes', (req, res) => {
 
 router.post('/sauvegardes/:nomFichier/restaurer', protectionService.exigerMotDePasse, (req, res) => {
   const ok = sauvegardeService.restaurerSauvegarde(req.params.nomFichier);
-  if (!ok) return res.render('erreur', { message: 'Sauvegarde introuvable.', cheminActuel: req.path });
+  if (!ok) return envoyerErreur(req, res, 'Sauvegarde introuvable.', 404);
 
   // La reponse doit etre effectivement envoyee AVANT d'arreter le processus
   // (la connexion db vient d'etre fermee par restaurerSauvegarde : impossible
@@ -307,7 +326,7 @@ router.post('/sauvegardes/:nomFichier/supprimer', (req, res) => {
 router.post('/protection/activer', (req, res) => {
   const { motDePasse, motDePasseConfirmation } = req.body;
   if (!motDePasse || motDePasse !== motDePasseConfirmation) {
-    return res.render('erreur', { message: 'Les deux mots de passe saisis ne correspondent pas (ou sont vides).', cheminActuel: req.path });
+    return envoyerErreur(req, res, 'Les deux mots de passe saisis ne correspondent pas (ou sont vides).');
   }
   protectionService.activer(motDePasse);
   res.redirect('/parametrage#protection');
@@ -324,10 +343,10 @@ router.post('/protection/desactiver', (req, res) => {
 router.post('/protection/changer', (req, res) => {
   const { ancienMotDePasse, nouveauMotDePasse, nouveauMotDePasseConfirmation } = req.body;
   if (!nouveauMotDePasse || nouveauMotDePasse !== nouveauMotDePasseConfirmation) {
-    return res.render('erreur', { message: 'Les deux nouveaux mots de passe saisis ne correspondent pas (ou sont vides).', cheminActuel: req.path });
+    return envoyerErreur(req, res, 'Les deux nouveaux mots de passe saisis ne correspondent pas (ou sont vides).');
   }
   if (!protectionService.changerMotDePasse(ancienMotDePasse, nouveauMotDePasse)) {
-    return res.render('erreur', { message: 'Ancien mot de passe incorrect.', cheminActuel: req.path });
+    return envoyerErreur(req, res, 'Ancien mot de passe incorrect.');
   }
   res.redirect('/parametrage#protection');
 });
@@ -348,10 +367,11 @@ router.post('/reinitialiser', protectionService.exigerMotDePasse, (req, res) => 
     reinitialisationDb.viderDonneesSaufClubsEtTournois();
   } catch (erreur) {
     if (erreur.code && erreur.code.startsWith('SQLITE_CONSTRAINT')) {
-      return res.render('erreur', {
-        message: "Impossible de réinitialiser : une donnée bloque encore la suppression. Aucune modification n'a été appliquée.",
-        cheminActuel: req.path,
-      });
+      return envoyerErreur(
+        req,
+        res,
+        "Impossible de réinitialiser : une donnée bloque encore la suppression. Aucune modification n'a été appliquée."
+      );
     }
     throw erreur;
   }

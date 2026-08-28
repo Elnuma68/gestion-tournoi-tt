@@ -16,6 +16,7 @@ const router = express.Router();
 
 const phasesDb = require('../db/requetes/phases');
 const tournoiActifService = require('../services/tournoiActifService');
+const { envoyerErreur } = require('../services/erreurService');
 
 const COOKIE_OPTIONS = { httpOnly: true, sameSite: 'lax', maxAge: 1000 * 60 * 60 * 24 * 365 };
 const LIBELLE_GROUPE = tournoiActifService.LIBELLE_GROUPE;
@@ -34,8 +35,8 @@ router.get('/', (req, res) => {
 
 router.post('/:phaseId/:groupe', (req, res) => {
   const phase = phasesDb.obtenirPhaseDetaillee(req.params.phaseId);
-  if (!phase) return res.render('erreur', { message: 'Tour introuvable.', cheminActuel: req.path });
-  if (!LIBELLE_GROUPE[req.params.groupe]) return res.render('erreur', { message: 'Groupe invalide.', cheminActuel: req.path });
+  if (!phase) return envoyerErreur(req, res, 'Tour introuvable.', 404);
+  if (!LIBELLE_GROUPE[req.params.groupe]) return envoyerErreur(req, res, 'Groupe invalide.');
 
   res.cookie('phaseActifId', String(phase.id), COOKIE_OPTIONS);
   res.cookie('groupeActif', req.params.groupe, COOKIE_OPTIONS);

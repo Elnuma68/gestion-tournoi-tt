@@ -1,0 +1,13 @@
+<%
+// Pop-up d'erreur "maison", partagee par toute l'application (incluse UNE
+// SEULE FOIS ici, dans entete.ejs) — affiche le message d'une reponse
+// d'erreur htmx (statut 4xx, cf. services/erreurService.js) sans remplacer
+// la page en cours (formulaire compris), contrairement a l'ancienne page
+// erreur.ejs complete. Pilotee par public/js/erreurPopup.js.
+%>
+<dialog id="dialog-erreur" class="dialog-confirmation">
+  <p>⚠ <span id="dialog-erreur-message"></span></p>
+  <div class="dialog-confirmation-actions">
+    <button type="button" class="bouton" onclick="this.closest('dialog').close()">OK</button>
+  </div>
+</dialog>

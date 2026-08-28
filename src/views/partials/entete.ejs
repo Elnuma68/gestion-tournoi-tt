@@ -118,8 +118,10 @@
   <script src="/js/modeSombre.js" defer></script>
   <script src="/js/dialogs.js" defer></script>
   <script src="/js/confirmation.js" defer></script>
+  <script src="/js/erreurPopup.js" defer></script>
   <%- include('dialog_confirmation') %>
   <%- include('dialog_protection') %>
+  <%- include('dialog_erreur') %>
   <main class="contenu" id="contenu">
     <% if (typeof messageFlash !== 'undefined' && messageFlash) { %>
       <div class="message-flash <%= typeof messageFlashType !== 'undefined' ? messageFlashType : 'info' %>"><%= messageFlash %></div>

@@ -9,6 +9,7 @@ const router = express.Router();
 
 const tournoisDb = require('../db/requetes/tournois');
 const protectionService = require('../services/protectionService');
+const { envoyerErreur } = require('../services/erreurService');
 const poulesDb = require('../db/requetes/poules');
 const tableauxDb = require('../db/requetes/tableaux');
 const matchsTableauDb = require('../db/requetes/matchsTableau');
@@ -76,12 +77,12 @@ router.get('/', (req, res) => {
 router.post('/:tournoiId/generer', (req, res) => {
   const tournoiId = Number(req.params.tournoiId);
   const tournoi = tournoisDb.obtenirTournoi(tournoiId);
-  if (!tournoi) return res.render('erreur', { message: 'Tournoi introuvable.', cheminActuel: req.path });
+  if (!tournoi) return envoyerErreur(req, res, 'Tournoi introuvable.', 404);
 
   const resultatsPoules = calculerResultatsPoules(tournoiId);
   const toutesPoulesTerminees = resultatsPoules.length > 0 && resultatsPoules.every((p) => p.pouleComplete);
   if (!toutesPoulesTerminees) {
-    return res.render('erreur', { message: 'Toutes les poules doivent être terminées avant de générer les tableaux finaux.', cheminActuel: req.path });
+    return envoyerErreur(req, res, 'Toutes les poules doivent être terminées avant de générer les tableaux finaux.');
   }
 
   let haut;
@@ -89,7 +90,7 @@ router.post('/:tournoiId/generer', (req, res) => {
   try {
     ({ haut, bas } = sortieService.genererTableauxHautBas(resultatsPoules));
   } catch (erreur) {
-    return res.render('erreur', { message: erreur.message, cheminActuel: req.path });
+    return envoyerErreur(req, res, erreur.message);
   }
 
   function persister(typeBracket, placement) {
@@ -126,7 +127,7 @@ router.post('/:tournoiId/generer', (req, res) => {
 router.post('/:tournoiId/matchs/:matchId/gagnant', (req, res) => {
   const gagnant = req.body.gagnant; // 'joueur1' | 'joueur2'
   if (gagnant !== 'joueur1' && gagnant !== 'joueur2') {
-    return res.render('erreur', { message: 'Requete invalide : vainqueur non precise.', cheminActuel: req.path });
+    return envoyerErreur(req, res, 'Requete invalide : vainqueur non precise.');
   }
   const score1 = gagnant === 'joueur1' ? 1 : 0;
   const score2 = gagnant === 'joueur2' ? 1 : 0;
@@ -207,7 +208,7 @@ function categorieLabel(tournoi) {
 // desactive tant que ce n'est pas le cas) ET revalidee cote serveur.
 router.get('/:tournoiId/imprimer', (req, res) => {
   const tournoi = tournoisDb.obtenirTournoi(req.params.tournoiId);
-  if (!tournoi) return res.render('erreur', { message: 'Tournoi introuvable.', cheminActuel: req.path });
+  if (!tournoi) return envoyerErreur(req, res, 'Tournoi introuvable.', 404);
 
   const matchs = matchsTableauDb.listerMatchsImprimablesTournoi(tournoi.id).map((m) => ({
     ...m,
@@ -228,7 +229,7 @@ router.get('/:tournoiId/imprimer', (req, res) => {
 // intermediaire, la selection ne sert qu'une fois.
 router.post('/:tournoiId/imprimer', (req, res) => {
   const tournoi = tournoisDb.obtenirTournoi(req.params.tournoiId);
-  if (!tournoi) return res.render('erreur', { message: 'Tournoi introuvable.', cheminActuel: req.path });
+  if (!tournoi) return envoyerErreur(req, res, 'Tournoi introuvable.', 404);
 
   const idsDemandes = [].concat(req.body.matchIds || []).map(Number).filter(Boolean);
   const disponibles = matchsTableauDb.listerMatchsImprimablesTournoi(tournoi.id);
@@ -239,10 +240,11 @@ router.post('/:tournoiId/imprimer', (req, res) => {
   const matchs = disponibles.filter((m) => idsDemandes.includes(m.id));
 
   if (!matchs.length || matchs.length % 4 !== 0) {
-    return res.render('erreur', {
-      message: `L'impression nécessite un multiple de 4 matchs (4, 8, 12…). ${matchs.length} match(s) sélectionné(s) et encore disponible(s) — un ou plusieurs ont peut-être été tranchés entre-temps, merci de refaire une sélection.`,
-      cheminActuel: req.path,
-    });
+    return envoyerErreur(
+      req,
+      res,
+      `L'impression nécessite un multiple de 4 matchs (4, 8, 12…). ${matchs.length} match(s) sélectionné(s) et encore disponible(s) — un ou plusieurs ont peut-être été tranchés entre-temps, merci de refaire une sélection.`
+    );
   }
 
   const tournoiPourPdf = { ...tournoi, echelon: pdfService.formaterEchelon(tournoi), categorieLabel: categorieLabel(tournoi) };

@@ -22,12 +22,13 @@ const resultatsPointsDb = require('../db/requetes/resultatsPoints');
 const classementPouleService = require('../services/classementPouleService');
 const pointsService = require('../services/pointsService');
 const pdfService = require('../services/pdfService');
+const { envoyerErreur } = require('../services/erreurService');
 const { formaterEchelon } = pdfService;
 
 function chargerTournoi(req, res) {
   const tournoi = tournoisDb.obtenirTournoi(req.params.tournoiId);
   if (!tournoi) {
-    res.render('erreur', { message: 'Tournoi introuvable.', cheminActuel: req.path });
+    envoyerErreur(req, res, 'Tournoi introuvable.', 404);
     return null;
   }
   return tournoi;
@@ -57,11 +58,11 @@ router.get('/', (req, res) => {
 // d'une vue d'ensemble par club, pas categorie par categorie.
 router.get('/presences-tresoriere/:competitionId', (req, res) => {
   const competition = competitionsDb.obtenirCompetition(req.params.competitionId);
-  if (!competition) return res.render('erreur', { message: 'Compétition introuvable.', cheminActuel: req.path });
+  if (!competition) return envoyerErreur(req, res, 'Compétition introuvable.', 404);
 
   const phases = phasesDb.listerPhasesParCompetition(competition.id);
   if (!phases.length) {
-    return res.render('erreur', { message: 'Aucun tour créé pour cette compétition.', cheminActuel: req.path });
+    return envoyerErreur(req, res, 'Aucun tour créé pour cette compétition.', 404);
   }
 
   // listerPresencesPhase ramene DEJA toutes les categories (jeunes+adultes)
@@ -180,7 +181,7 @@ router.get('/tableau/:tournoiId', (req, res) => {
   const tournoi = chargerTournoi(req, res);
   if (!tournoi) return;
   const tableauHaut = tableauxDb.obtenirTableau(tournoi.id, 'haut');
-  if (!tableauHaut) return res.render('erreur', { message: 'Les tableaux finaux n\'ont pas encore été générés.', cheminActuel: req.path });
+  if (!tableauHaut) return envoyerErreur(req, res, "Les tableaux finaux n'ont pas encore été générés.");
   const tableauBas = tableauxDb.obtenirTableau(tournoi.id, 'bas');
 
   pdfService.genererTableauxPdf(res, tournoi, {
@@ -194,7 +195,7 @@ router.get('/tableau/:tournoiId/haut', (req, res) => {
   const tournoi = chargerTournoi(req, res);
   if (!tournoi) return;
   const tableauHaut = tableauxDb.obtenirTableau(tournoi.id, 'haut');
-  if (!tableauHaut) return res.render('erreur', { message: 'Le tableau Haut n\'a pas encore été généré.', cheminActuel: req.path });
+  if (!tableauHaut) return envoyerErreur(req, res, "Le tableau Haut n'a pas encore été généré.");
 
   pdfService.genererTableauxPdf(res, tournoi, { haut: construireTours(tableauHaut), bas: null });
 });
@@ -204,7 +205,7 @@ router.get('/tableau/:tournoiId/bas', (req, res) => {
   const tournoi = chargerTournoi(req, res);
   if (!tournoi) return;
   const tableauBas = tableauxDb.obtenirTableau(tournoi.id, 'bas');
-  if (!tableauBas) return res.render('erreur', { message: 'Le tableau Bas n\'a pas encore été généré (poules de 3 uniquement, ou pas encore généré).', cheminActuel: req.path });
+  if (!tableauBas) return envoyerErreur(req, res, "Le tableau Bas n'a pas encore été généré (poules de 3 uniquement, ou pas encore généré).");
 
   pdfService.genererTableauxPdf(res, tournoi, { haut: null, bas: construireTours(tableauBas) });
 });

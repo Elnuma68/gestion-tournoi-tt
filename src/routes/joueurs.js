@@ -10,6 +10,7 @@ const multer = require('multer');
 
 const joueursDb = require('../db/requetes/joueurs');
 const protectionService = require('../services/protectionService');
+const { envoyerErreur } = require('../services/erreurService');
 const reinitialisationDb = require('../db/requetes/reinitialisation');
 const clubsDb = require('../db/requetes/clubs');
 const categoriesDb = require('../db/requetes/categories');
@@ -522,10 +523,11 @@ router.post('/suppressions/masse', (req, res) => {
     });
   } catch (erreur) {
     if (erreur.code && erreur.code.startsWith('SQLITE_CONSTRAINT')) {
-      return res.render('erreur', {
-        message: `Suppression interrompue après ${nbSupprimes} joueur(s) supprimé(s) : un joueur de la sélection est encore référencé dans des résultats de poule ou de tableau final déjà enregistrés. Décochez-le et recommencez pour supprimer les autres.`,
-        cheminActuel: req.path,
-      });
+      return envoyerErreur(
+        req,
+        res,
+        `Suppression interrompue après ${nbSupprimes} joueur(s) supprimé(s) : un joueur de la sélection est encore référencé dans des résultats de poule ou de tableau final déjà enregistrés. Décochez-le et recommencez pour supprimer les autres.`
+      );
     }
     throw erreur;
   }
@@ -550,10 +552,11 @@ router.post('/vider', protectionService.exigerMotDePasse, (req, res) => {
     reinitialisationDb.viderDonneesSaufClubsEtTournois();
   } catch (erreur) {
     if (erreur.code && erreur.code.startsWith('SQLITE_CONSTRAINT')) {
-      return res.render('erreur', {
-        message: "Impossible de vider la base des joueurs : une donnée inattendue bloque encore la suppression. Aucun joueur n'a été supprimé.",
-        cheminActuel: req.path,
-      });
+      return envoyerErreur(
+        req,
+        res,
+        "Impossible de vider la base des joueurs : une donnée inattendue bloque encore la suppression. Aucun joueur n'a été supprimé."
+      );
     }
     throw erreur;
   }
@@ -562,7 +565,7 @@ router.post('/vider', protectionService.exigerMotDePasse, (req, res) => {
 
 router.get('/:id/modifier', (req, res) => {
   const joueur = joueursDb.obtenirJoueur(req.params.id);
-  if (!joueur) return res.render('erreur', { message: 'Joueur introuvable.', cheminActuel: req.path });
+  if (!joueur) return envoyerErreur(req, res, 'Joueur introuvable.', 404);
   const clubs = clubsDb.listerClubs();
   res.render('joueurs/formulaire', { titre: 'Modifier un joueur', cheminActuel: req.path, joueur, clubs, classementsValides: CLASSEMENTS_VALIDES, erreur: null });
 });
@@ -572,7 +575,7 @@ router.post('/:id', (req, res) => {
   const numeroLicenceNettoye = (numeroLicence || '').trim();
   const clubs = clubsDb.listerClubs();
   const joueurExistant = joueursDb.obtenirJoueur(req.params.id);
-  if (!joueurExistant) return res.render('erreur', { message: 'Joueur introuvable.', cheminActuel: req.path });
+  if (!joueurExistant) return envoyerErreur(req, res, 'Joueur introuvable.', 404);
 
   if (!numeroLicenceNettoye) {
     return res.render('joueurs/formulaire', {

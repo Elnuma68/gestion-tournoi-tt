@@ -19,6 +19,7 @@ const express = require('express');
 const router = express.Router();
 
 const presencesDb = require('../db/requetes/presences');
+const { envoyerErreur } = require('../services/erreurService');
 const poulesDb = require('../db/requetes/poules');
 const clubsDb = require('../db/requetes/clubs');
 const categoriesDb = require('../db/requetes/categories');
@@ -205,7 +206,7 @@ router.post('/statut', (req, res) => {
     presencesDb.definirAbsent(tournoiId, joueurId, valeur);
     if (valeur) poulesDb.retirerJoueurDesPoulesNonValidees(tournoiId, joueurId);
   } else {
-    return res.render('erreur', { message: 'Champ inconnu.', cheminActuel: req.path });
+    return envoyerErreur(req, res, 'Champ inconnu.');
   }
 
   res.redirect(req.body.retour || '/emargement');
