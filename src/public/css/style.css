@@ -575,6 +575,10 @@ input:focus, select:focus, textarea:focus {
 .bouton.succes:hover { box-shadow: 0 4px 10px rgba(22, 163, 74, 0.25); }
 .bouton.petit { padding: 0.3rem 0.65rem; font-size: 0.8rem; }
 .bouton:disabled { background: #94a3b8; cursor: not-allowed; box-shadow: none; transform: none; }
+/* Equivalent de :disabled pour un <a>/<span> affiche comme un bouton (pas
+   d'attribut disabled possible dessus) — ex. "Sortie de poules" tant que les
+   resultats de poule ne sont pas tous saisis. */
+.bouton.desactive { background: #94a3b8; cursor: not-allowed; box-shadow: none; pointer-events: none; }
 
 .badge {
   display: inline-block;

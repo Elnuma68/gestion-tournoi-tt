@@ -60,7 +60,11 @@ const tournoi = bloc.tournoi;
           <% } %>
           <a class="bouton secondaire" href="/documents/feuilles-poules/<%= tournoi.id %>" target="_blank">📄 Feuilles de matchs (PDF)</a>
           <a class="bouton secondaire" href="/documents/resultats-poules/<%= tournoi.id %>" target="_blank">📄 Résultats des poules (PDF)</a>
-          <a class="bouton" href="/tableaux">Sortie de poules →</a>
+          <% if (bloc.resultats.toutesPoulesTerminees) { %>
+            <a class="bouton" href="/tableaux">Sortie de poules →</a>
+          <% } else { %>
+            <span class="bouton desactive" title="Toutes les poules doivent être terminées (classement saisi) avant d'accéder à la sortie de poules">Sortie de poules →</span>
+          <% } %>
         </div>
       </div>
 
@@ -70,10 +74,40 @@ const tournoi = bloc.tournoi;
         <p class="message-flash alerte">🔒 Le tableau final a commencé (au moins un résultat d'élimination a été saisi) : le classement des poules est désormais verrouillé pour ne pas invalider ce qui a déjà été joué.</p>
       <% } %>
 
-      <div class="grille-cartes grille-cartes-poules">
-        <% bloc.resultats.poules.forEach(function(poule) { %>
-          <%- include('carte_poule_resume', { tournoi, poule, verrouille: bloc.resultats.verrouille }) %>
-        <% }) %>
+      <%- include('onglets_categories', {
+        mode: 'js',
+        groupe: 'vue-poules-' + tournoi.id,
+        categories: [
+          { id: 'cartes', nom: '🔲 Cartes', actif: true },
+          { id: 'liste', nom: '📋 Liste', actif: false },
+        ],
+      }) %>
+
+      <div data-panneau-groupe="vue-poules-<%= tournoi.id %>" data-panneau="cartes">
+        <div class="grille-cartes grille-cartes-poules">
+          <% bloc.resultats.poules.forEach(function(poule) { %>
+            <%- include('carte_poule_resume', { tournoi, poule, verrouille: bloc.resultats.verrouille }) %>
+          <% }) %>
+        </div>
+      </div>
+
+      <div data-panneau-groupe="vue-poules-<%= tournoi.id %>" data-panneau="liste">
+        <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th>Poule</th><th>Statut</th><th>1er</th><th>2ème</th><th>3ème</th><th>4ème</th></tr></thead>
+          <tbody>
+            <% bloc.resultats.poules.forEach(function(poule) { %>
+              <tr>
+                <td>Poule <%= poule.numero %></td>
+                <td><span class="badge <%= poule.pouleComplete ? 'succes' : 'alerte' %>"><%= poule.pouleComplete ? 'Terminée' : 'En cours' %></span></td>
+                <% for (let r = 0; r < 4; r++) { %>
+                  <td><%= poule.classement[r] ? poule.classement[r].joueur.nom + ' ' + poule.classement[r].joueur.prenom : '—' %></td>
+                <% } %>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+        </div>
       </div>
     <% } else { %>
 

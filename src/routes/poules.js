@@ -103,6 +103,10 @@ function construireBlocPoule(tournoi) {
       verrouille: tableauxDb.tournoiAUneEliminationJouee(tournoiId),
       poulesSansTable: poulesResultats.filter((p) => !p.pouleComplete && (!p.tables || !p.tables.length)),
       uneSeulePouleTerminee: poulesResultats.some((p) => p.pouleComplete),
+      // Conditionne l'acces a "Sortie de poules" (cf. bloc_poule.ejs) : tant
+      // qu'un seul resultat de poule manque, le lien reste grise plutot que
+      // de renvoyer vers /tableaux pour n'y decouvrir le blocage qu'ensuite.
+      toutesPoulesTerminees: poulesResultats.length > 0 && poulesResultats.every((p) => p.pouleComplete),
       tablesRequises,
     };
   }
