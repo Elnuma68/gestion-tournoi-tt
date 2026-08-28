@@ -113,4 +113,22 @@ router.post('/:id/retirer', (req, res) => {
   res.redirect('/tables');
 });
 
+// Libere d'un coup TOUTES les tables du groupe actif (poules ET matchs de
+// tableau confondus) — pratique en fin de vague de matchs pour tout
+// réattribuer proprement, sans avoir a retirer chaque table une par une.
+// Ne touche ni aux scores/classements ni a la composition des poules,
+// uniquement aux attributions de table : action reversible (il suffit de
+// redémarrer), pas de mot de passe de protection requis.
+router.post('/liberer-tout', (req, res) => {
+  const phase = res.locals.phaseActif;
+  const groupe = res.locals.groupeActif;
+  if (!phase || !groupe) return res.redirect('/tables');
+
+  const typeGroupe = TYPE_PAR_GROUPE[groupe];
+  affectationsTableDb.retirerAffectationsParPhaseEtGroupe(phase.id, typeGroupe);
+  matchsTableauDb.retirerTablesParPhaseEtGroupe(phase.id, typeGroupe);
+
+  res.redirect('/tables');
+});
+
 module.exports = router;

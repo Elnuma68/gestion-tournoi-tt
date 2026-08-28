@@ -75,6 +75,22 @@ function retirerAffectationsPoule(pouleId) {
   db.prepare('DELETE FROM affectations_table WHERE poule_id = ?').run(pouleId);
 }
 
+// Libere TOUTES les tables occupees par des poules d'un groupe (adultes/
+// jeunes) d'une phase d'un coup (bouton "Libérer toutes les tables", menu
+// Tables) — les poules elles-memes ne sont pas touchees, seule leur
+// attribution de table est retiree (elles reapparaissent en "attente").
+function retirerAffectationsParPhaseEtGroupe(phaseId, typeGroupe) {
+  db.prepare(
+    `DELETE FROM affectations_table
+     WHERE id IN (
+       SELECT at.id FROM affectations_table at
+       JOIN tournois t ON t.id = at.tournoi_id
+       JOIN categories c ON c.id = t.categorie_id
+       WHERE t.phase_id = ? AND c.type = ?
+     )`
+  ).run(phaseId, typeGroupe);
+}
+
 module.exports = {
   listerAffectationsParPhase,
   listerAffectationsParTournoi,
@@ -82,4 +98,5 @@ module.exports = {
   assignerTable,
   retirerAffectation,
   retirerAffectationsPoule,
+  retirerAffectationsParPhaseEtGroupe,
 };

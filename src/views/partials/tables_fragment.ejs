@@ -110,9 +110,17 @@
   <% const nbColonnes = Math.ceil(grille.length / 4); %>
   <% const milieuColonnes = Math.floor(nbColonnes / 2); %>
 
+  <% const auMoinsUneTableOccupee = grille.some(function(t) { return t.poules.length || t.matchs.length; }); %>
   <div class="carte">
     <div class="barre-actions">
       <h2 style="margin:0">Les <%= grille.length %> tables</h2>
+      <% if (auMoinsUneTableOccupee) { %>
+        <form method="post" action="/tables/liberer-tout"
+              hx-post="/tables/liberer-tout" hx-target="#tables-fragment" hx-select="#tables-fragment" hx-swap="outerHTML"
+              hx-confirm="Libérer TOUTES les tables occupées (poules ET matchs de tableau) ? Les scores et classements déjà saisis ne sont pas touchés, seules les attributions de table sont retirées.">
+          <button class="bouton petit secondaire" type="submit">🧹 Libérer toutes les tables</button>
+        </form>
+      <% } %>
     </div>
     <p class="sous-titre">Poules ET matchs de tableau final confondus (tous deux partagent les mêmes tables).</p>
 

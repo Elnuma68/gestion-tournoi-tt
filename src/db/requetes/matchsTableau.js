@@ -106,6 +106,25 @@ function retirerTable(matchId) {
   db.prepare('UPDATE matchs_tableau SET numero_table = NULL, assigne_le = NULL WHERE id = ?').run(matchId);
 }
 
+// Libere TOUTES les tables occupees par des matchs de tableau final d'un
+// groupe (adultes/jeunes) d'une phase d'un coup (bouton "Libérer toutes les
+// tables", menu Tables) — le score/vainqueur eventuel n'est jamais touche,
+// seule l'attribution de table est retiree.
+function retirerTablesParPhaseEtGroupe(phaseId, typeGroupe) {
+  db.prepare(
+    `UPDATE matchs_tableau
+     SET numero_table = NULL, assigne_le = NULL
+     WHERE numero_table IS NOT NULL
+       AND id IN (
+         SELECT m.id FROM matchs_tableau m
+         JOIN tableaux t ON t.id = m.tableau_id
+         JOIN tournois tn ON tn.id = t.tournoi_id
+         JOIN categories c ON c.id = tn.categorie_id
+         WHERE tn.phase_id = ? AND c.type = ?
+       )`
+  ).run(phaseId, typeGroupe);
+}
+
 // Tous les matchs de tableau ayant une table attribuee, pour une phase
 // donnee (toutes categories) — utilise par le calcul des tables occupees
 // (cf. tableService.calculerTablesOccupeesGroupe) et par la vue globale /tables.
@@ -323,6 +342,7 @@ module.exports = {
   recalculerTableau,
   assignerTable,
   retirerTable,
+  retirerTablesParPhaseEtGroupe,
   listerMatchsAvecTableParPhase,
   listerMatchsPretsSansTableParPhase,
   listerMatchsImprimablesTournoi,
