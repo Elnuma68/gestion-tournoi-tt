@@ -30,6 +30,7 @@ const matchsTableauDb = require('../db/requetes/matchsTableau');
 const classementPouleService = require('../services/classementPouleService');
 const { construireTours } = require('../services/arbreTableauService');
 const { nomTour } = require('../services/pdfService');
+const { NOMBRE_POULES_MAX_REFERENCE } = require('../services/placementQualifiesReference');
 
 // Une catégorie est à montrer dès qu'elle a quitté l'étape de préparation —
 // c'est-à-dire dès que l'arbitre a validé un tirage (cf. POST
@@ -55,9 +56,15 @@ function determinerEtape(tournoi) {
 }
 
 // Nombre de poules detaillees (nom + table + joueurs) affichables sur un seul
-// ecran sans devenir illisible — au-dela, la categorie est etalee sur
-// plusieurs diapositives successives plutot que de tout compresser.
-const POULES_PAR_PAGE = 6;
+// ecran avant de paginer sur plusieurs diapositives successives — la grille
+// (cf. ecran-salle.css, .es-grille-poules) est responsive et utilise deja
+// tout l'espace disponible (colonnes plus larges avec peu de poules, plus
+// nombreuses avec beaucoup), donc ce plafond n'est qu'un filet de securite
+// pour un nombre de poules exceptionnellement eleve : alignee sur
+// NOMBRE_POULES_MAX_REFERENCE (cf. placementQualifiesReference), le plafond
+// reel de l'application pour une categorie — en pratique, aucune categorie
+// ne declenche donc plus jamais la pagination.
+const POULES_PAR_PAGE = NOMBRE_POULES_MAX_REFERENCE;
 
 // Une categorie en poules devient une ou plusieurs diapositives "poules" —
 // meme niveau de detail (nom des joueurs, table) quelle que soit la taille de

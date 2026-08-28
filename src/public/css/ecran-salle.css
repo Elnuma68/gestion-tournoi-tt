@@ -163,35 +163,41 @@ body {
 .es-mini-point { width: 0.4rem; height: 0.4rem; border-radius: 50%; background: var(--ligne); }
 .es-mini-point.actif { background: var(--accent2); }
 
-.es-grille-poules { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.1rem; align-content: start; }
-.es-carte-poule { background: var(--panneau); border: 1px solid var(--ligne); border-radius: 0.9rem; padding: 1.1rem 1.3rem; }
-.es-carte-poule-tete { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.8rem; }
-.es-carte-poule-nom { font: 700 1.15rem/1 var(--police-affiche); text-transform: uppercase; letter-spacing: 0.02em; }
+/* auto-fit + minmax : utilise toute la largeur de l'ecran quel que soit le
+   nombre de poules — colonnes plus LARGES (jamais plus nombreuses que
+   necessaire) quand il y en a peu, et jusqu'a une largeur minimale lisible
+   (22rem) quand il y en a beaucoup. align-content:center evite que quelques
+   poules seulement restent collees en haut a gauche avec le reste de
+   l'ecran vide en dessous. */
+.es-grille-poules { flex: 1; display: grid; grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr)); gap: 1.3rem; align-content: center; }
+.es-carte-poule { background: var(--panneau); border: 1px solid var(--ligne); border-radius: 1rem; padding: 1.5rem 1.7rem; }
+.es-carte-poule-tete { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.1rem; }
+.es-carte-poule-nom { font: 700 1.5rem/1 var(--police-affiche); text-transform: uppercase; letter-spacing: 0.02em; }
 .es-tag-table {
-  font: 700 0.78rem/1 var(--police-corps);
+  font: 700 0.95rem/1 var(--police-corps);
   color: var(--accent2);
   background: var(--accent2-doux);
   border: 1px solid rgba(53, 199, 194, 0.35);
-  padding: 0.3rem 0.6rem;
+  padding: 0.4rem 0.75rem;
   border-radius: 0.4rem;
   letter-spacing: 0.03em;
   white-space: nowrap;
 }
 .es-tag-table.neutre { color: var(--texte-att); background: transparent; border-color: var(--ligne); }
-.es-liste-joueurs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.42rem; }
-.es-liste-joueurs li { display: flex; align-items: center; gap: 0.6rem; font: 500 0.98rem/1.2 var(--police-corps); }
+.es-liste-joueurs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.6rem; }
+.es-liste-joueurs li { display: flex; align-items: center; gap: 0.8rem; font: 500 1.3rem/1.2 var(--police-corps); }
 .es-rang {
-  width: 1.5rem; height: 1.5rem; flex-shrink: 0; border-radius: 50%;
+  width: 2rem; height: 2rem; flex-shrink: 0; border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
-  font: 700 0.78rem/1 var(--police-affiche);
+  font: 700 1rem/1 var(--police-affiche);
   background: var(--panneau-2); color: var(--texte-att);
 }
-.es-joueur-corps { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.05rem; }
+.es-joueur-corps { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.1rem; }
 .es-joueur-nom { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.es-joueur-meta { font: 500 0.76rem/1.1 var(--police-corps); color: var(--texte-att); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.es-joueur-meta { font: 500 0.98rem/1.1 var(--police-corps); color: var(--texte-att); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .es-liste-joueurs li.classe .es-rang { background: var(--succes-doux); color: var(--succes); }
 .es-liste-joueurs li.en-cours .es-rang { background: var(--accent-doux); color: var(--accent); }
-.es-statut-mini { margin-top: 0.75rem; font: 600 0.78rem/1 var(--police-corps); text-transform: uppercase; letter-spacing: 0.05em; color: var(--texte-att); }
+.es-statut-mini { margin-top: 1rem; font: 600 0.92rem/1 var(--police-corps); text-transform: uppercase; letter-spacing: 0.05em; color: var(--texte-att); }
 .es-statut-mini.termine { color: var(--succes); }
 
 /* --- Diapo "tableau-liste" : uniquement les matchs reellement en train de se
