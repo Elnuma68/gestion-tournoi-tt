@@ -244,14 +244,14 @@ body {
 .es-statut-mini { margin-top: 1rem; font: 600 0.92rem/1 var(--police-corps); text-transform: uppercase; letter-spacing: 0.05em; color: var(--texte-att); }
 .es-statut-mini.termine { color: var(--succes); }
 
-/* --- Diapo "tableau-liste" : uniquement les matchs reellement en train de se
-   jouer sur une table (plafonne naturellement par le nombre de tables), en
-   attendant la bascule vers l'arbre complet (tache suivante). -------------- */
+/* --- Diapo "tableau-liste" : TOUS les matchs du tour le plus avance encore
+   en jeu (pas seulement ceux deja sur une table), chacun avec son propre
+   statut visuel — cf. routes/affichageSalle.js statutMatch. -------------- */
 .es-liste-round { flex: 1; display: flex; flex-direction: column; gap: 0.6rem; overflow: hidden; }
 .es-ligne-match {
-  background: linear-gradient(90deg, var(--accent-doux), var(--panneau) 42%);
+  background: var(--panneau);
   border: 1px solid var(--ligne);
-  border-left: 4px solid var(--accent);
+  border-left: 4px solid var(--ligne);
   border-radius: 0.65rem;
   padding: 0.7rem 1.2rem;
   display: flex;
@@ -259,10 +259,23 @@ body {
   justify-content: space-between;
   gap: 1.2rem;
 }
+.es-ligne-match.en-cours { border-left-color: var(--accent2); background: linear-gradient(90deg, var(--accent2-doux), var(--panneau) 42%); }
+.es-ligne-match.pas-de-table { border-left-color: var(--accent); background: linear-gradient(90deg, var(--accent-doux), var(--panneau) 42%); }
+.es-ligne-match.pas-demarre { opacity: 0.7; }
 .es-ligne-match-joueurs { display: flex; align-items: center; gap: 0.6rem; font: 600 1.08rem/1.2 var(--police-corps); }
 .es-ligne-match-joueurs .es-vs { color: var(--texte-att); font-weight: 400; font-size: 0.9rem; }
 .es-ligne-match-droite { display: flex; align-items: center; gap: 0.7rem; flex-shrink: 0; }
-.es-resume-attente { margin-top: 0.9rem; text-align: center; font: 500 0.9rem/1 var(--police-corps); color: var(--texte-att); }
+.es-tag-statut {
+  font: 700 0.78rem/1 var(--police-corps);
+  padding: 0.3rem 0.6rem;
+  border-radius: 0.4rem;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  border: 1px solid transparent;
+}
+.es-tag-statut.en-cours { color: var(--accent2); background: var(--accent2-doux); border-color: rgba(53, 199, 194, 0.35); }
+.es-tag-statut.pas-de-table { color: var(--accent); background: var(--accent-doux); border-color: rgba(255, 122, 41, 0.35); }
+.es-tag-statut.pas-demarre { color: var(--texte-att); background: transparent; border-color: var(--ligne); }
 
 /* --- Diapo "tableau-arbre" : arbre complet, uniquement une fois le tableau
    redevenu assez petit (quarts de finale ou moins, cf.
