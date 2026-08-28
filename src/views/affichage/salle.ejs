@@ -220,14 +220,19 @@
             <div class="es-grille-tables-salle" style="--es-colonnes-tables: <%= d.nbColonnes %>">
               <% d.grille.forEach(function(t) { %>
                 <% const occupee = t.poules.length || t.matchs.length; %>
+                <% const bracketSeul = t.matchs.length && !t.poules.length ? t.matchs[0].type_bracket : null; %>
                 <div class="es-carte-table-salle <%= !occupee ? 'libre' : '' %>">
                   <div class="es-carte-table-salle-tete">
                     <span class="es-carte-table-salle-numero">Table <%= t.numero %></span>
-                    <% if (!occupee) { %><span class="es-tag-statut pas-demarre">Libre</span><% } %>
+                    <% if (!occupee) { %>
+                      <span class="es-tag-statut pas-demarre">Libre</span>
+                    <% } else if (bracketSeul) { %>
+                      <span class="es-carte-table-salle-bracket <%= bracketSeul %>"><%= bracketSeul === 'haut' ? 'HAUT' : 'BAS' %></span>
+                    <% } %>
                   </div>
                   <% t.poules.forEach(function(p) { %>
                     <div class="es-occupant-table">
-                      <div class="es-occupant-table-tete">🎱 <%= p.categorie_nom %> — Poule <%= p.poule_numero %></div>
+                      <div class="es-occupant-table-tete"><%= p.categorie_nom %> — Poule <%= p.poule_numero %></div>
                       <ul class="es-mini-liste-joueurs">
                         <% p.joueurs.forEach(function(j) { %>
                           <li><%= j.nom %> <%= j.prenom %><span class="es-mini-meta"><%= j.classement %> · <%= j.club_nom || 'Sans club' %></span></li>
@@ -237,7 +242,7 @@
                   <% }) %>
                   <% t.matchs.forEach(function(m) { %>
                     <div class="es-occupant-table">
-                      <div class="es-occupant-table-tete"><%= m.type_bracket === 'haut' ? '🏆 Haut' : '🥈 Bas' %> · <%= m.categorie_nom %> — <%= m.tourLabel %></div>
+                      <div class="es-occupant-table-tete"><%= m.categorie_nom %> — <%= m.tourLabel %></div>
                       <ul class="es-mini-liste-joueurs">
                         <li><%= m.joueur1_nom %> <%= m.joueur1_prenom %><span class="es-mini-meta"><%= m.joueur1_classement %> · <%= m.joueur1_club || 'Sans club' %></span></li>
                         <li><%= m.joueur2_nom %> <%= m.joueur2_prenom %><span class="es-mini-meta"><%= m.joueur2_classement %> · <%= m.joueur2_club || 'Sans club' %></span></li>

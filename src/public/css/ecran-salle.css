@@ -147,7 +147,20 @@ body {
   pointer-events: none;
   transition: opacity 0.5s ease, transform 0.5s ease;
 }
-.es-diapo.actif { opacity: 1; transform: translateY(0); pointer-events: auto; position: relative; inset: auto; }
+.es-diapo.actif {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+  position: relative;
+  inset: auto;
+  /* Sans ca, la diapo active reprend sa taille "naturelle" (contenu) au lieu
+     de remplir l'espace vertical restant de .es-scene — invisible tant que
+     le contenu est deja assez long pour remplir l'ecran (poules, listes de
+     matchs...), mais laissait un grand vide sous une grille compacte comme
+     le plan de salle (bug constate). */
+  flex: 1;
+  min-height: 0;
+}
 
 .es-vide {
   flex: 1;
@@ -365,12 +378,19 @@ body {
 }
 .es-carte-table-salle.libre { border-left-color: var(--ligne); opacity: 0.5; }
 .es-carte-table-salle-tete { display: flex; align-items: center; justify-content: space-between; }
-.es-carte-table-salle-numero { font: 700 1.15rem/1 var(--police-affiche); text-transform: uppercase; letter-spacing: 0.02em; }
-.es-occupant-table { display: flex; flex-direction: column; gap: 0.3rem; }
-.es-occupant-table:not(:last-child) { padding-bottom: 0.5rem; border-bottom: 1px dashed var(--ligne); }
-.es-occupant-table-tete { font: 600 0.9rem/1.25 var(--police-corps); }
-.es-mini-liste-joueurs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.15rem; font: 500 0.88rem/1.3 var(--police-corps); }
-.es-mini-meta { display: block; font: 500 0.74rem/1.1 var(--police-corps); color: var(--texte-att); }
+.es-carte-table-salle-numero { font: 700 1.4rem/1 var(--police-affiche); text-transform: uppercase; letter-spacing: 0.02em; }
+/* Grand libelle Haut/Bas dans l'espace autrement vide a droite de l'entete
+   (uniquement pour une table occupee par un seul match de tableau — jamais
+   de Haut/Bas pour une poule) : remplace les icones utilisees avant pour
+   distinguer les deux brackets. */
+.es-carte-table-salle-bracket { font: 700 1.5rem/1 var(--police-affiche); text-transform: uppercase; letter-spacing: 0.03em; }
+.es-carte-table-salle-bracket.haut { color: var(--accent2); }
+.es-carte-table-salle-bracket.bas { color: var(--accent); }
+.es-occupant-table { display: flex; flex-direction: column; gap: 0.35rem; }
+.es-occupant-table:not(:last-child) { padding-bottom: 0.6rem; border-bottom: 1px dashed var(--ligne); }
+.es-occupant-table-tete { font: 600 1.05rem/1.25 var(--police-corps); }
+.es-mini-liste-joueurs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.2rem; font: 500 1.02rem/1.3 var(--police-corps); }
+.es-mini-meta { display: block; font: 500 0.85rem/1.15 var(--police-corps); color: var(--texte-att); }
 
 /* --- Diapo "tableau-arbre" : arbre complet, uniquement une fois le tableau
    redevenu assez petit (quarts de finale ou moins, cf.
