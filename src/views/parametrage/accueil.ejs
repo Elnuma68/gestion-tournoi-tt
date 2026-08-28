@@ -239,13 +239,13 @@
 
 <details class="carte" id="categories">
   <summary><span class="resume-titre">Catégories</span> <span class="badge neutre"><%= categories.length %></span></summary>
-  <p class="sous-titre" style="margin-top:0.85rem">Les 8 catégories du club sont unisexes et calculées automatiquement pour chaque joueur (classement pour les adultes, année de naissance pour les jeunes) — elles ne sont normalement pas à modifier, sauf ajustement des bornes.</p>
+  <p class="sous-titre" style="margin-top:0.85rem">Les 8 catégories du club sont unisexes et calculées automatiquement pour chaque joueur (classement pour les adultes, année de naissance pour les jeunes) — elles ne sont normalement pas à modifier, sauf ajustement des bornes. Le "Seuil joueurs" (facultatif) déclenche un signalement sur la page Joueurs quand une catégorie approche ou atteint ce nombre d'inscrits.</p>
   <div style="overflow-x:auto">
   <table>
     <thead>
       <tr>
         <th>Ordre</th><th>Code</th><th>Nom</th><th>Type</th>
-        <th>Borne forte</th><th>Borne faible</th><th></th>
+        <th>Borne forte</th><th>Borne faible</th><th>Seuil joueurs</th><th></th>
       </tr>
     </thead>
     <tbody>
@@ -263,6 +263,7 @@
           </td>
           <td><input type="number" name="borneForte" form="<%= idf %>" value="<%= cat.borne_forte !== null ? cat.borne_forte : '' %>" style="width:70px" placeholder="illimité"></td>
           <td><input type="number" name="borneFaible" form="<%= idf %>" value="<%= cat.borne_faible !== null ? cat.borne_faible : '' %>" style="width:70px" placeholder="illimité (NC)"></td>
+          <td><input type="number" name="seuilJoueurs" form="<%= idf %>" value="<%= cat.seuil_joueurs !== null ? cat.seuil_joueurs : '' %>" style="width:70px" min="1" placeholder="aucun"></td>
           <td style="white-space:nowrap">
             <button class="bouton petit" type="submit" form="<%= idf %>">Enregistrer</button>
             <button class="bouton petit danger" type="submit" form="form-cat-suppr-<%= index %>">Suppr.</button>
@@ -283,6 +284,7 @@
         </td>
         <td><input type="number" name="borneForte" form="form-cat-nouvelle" style="width:70px" placeholder="illimité"></td>
         <td><input type="number" name="borneFaible" form="form-cat-nouvelle" style="width:70px" placeholder="illimité"></td>
+        <td><input type="number" name="seuilJoueurs" form="form-cat-nouvelle" style="width:70px" min="1" placeholder="aucun"></td>
         <td><button class="bouton petit succes" type="submit" form="form-cat-nouvelle">+ Ajouter</button></td>
       </tr>
       <form id="form-cat-nouvelle" method="post" action="/parametrage/categories"

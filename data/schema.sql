@@ -33,7 +33,8 @@ CREATE TABLE IF NOT EXISTS categories (
   ordre         INTEGER NOT NULL DEFAULT 0,
   type          TEXT NOT NULL CHECK (type IN ('classement', 'age')),
   borne_forte   INTEGER,
-  borne_faible  INTEGER
+  borne_faible  INTEGER,
+  seuil_joueurs INTEGER
 );
 
 -- Joueurs. Deux joueurs peuvent parfaitement partager le meme nom + prenom

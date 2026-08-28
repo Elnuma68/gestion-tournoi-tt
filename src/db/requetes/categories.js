@@ -12,22 +12,22 @@ function obtenirCategorie(id) {
   return db.prepare('SELECT * FROM categories WHERE id = ?').get(id);
 }
 
-function creerCategorie({ code, nom, ordre, type, borneForte, borneFaible }) {
+function creerCategorie({ code, nom, ordre, type, borneForte, borneFaible, seuilJoueurs }) {
   const resultat = db
     .prepare(
-      `INSERT INTO categories (code, nom, ordre, type, borne_forte, borne_faible)
-       VALUES (?, ?, ?, ?, ?, ?)`
+      `INSERT INTO categories (code, nom, ordre, type, borne_forte, borne_faible, seuil_joueurs)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`
     )
-    .run(code, nom, ordre || 0, type, borneForte, borneFaible);
+    .run(code, nom, ordre || 0, type, borneForte, borneFaible, seuilJoueurs || null);
   return resultat.lastInsertRowid;
 }
 
-function modifierCategorie(id, { code, nom, ordre, type, borneForte, borneFaible }) {
+function modifierCategorie(id, { code, nom, ordre, type, borneForte, borneFaible, seuilJoueurs }) {
   db.prepare(
     `UPDATE categories
-     SET code = ?, nom = ?, ordre = ?, type = ?, borne_forte = ?, borne_faible = ?
+     SET code = ?, nom = ?, ordre = ?, type = ?, borne_forte = ?, borne_faible = ?, seuil_joueurs = ?
      WHERE id = ?`
-  ).run(code, nom, ordre || 0, type, borneForte, borneFaible, id);
+  ).run(code, nom, ordre || 0, type, borneForte, borneFaible, seuilJoueurs || null, id);
 }
 
 function supprimerCategorie(id) {

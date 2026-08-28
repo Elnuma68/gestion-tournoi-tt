@@ -99,18 +99,37 @@ router.get('/', (req, res) => {
   // inversement) — le tournoi adulte et le tournoi jeune sont completement
   // scindes visuellement, meme quand un minime/cadet est inscrit aux deux.
   const inscriptionsParJoueur = new Map();
+  const comptesParCategorie = new Map();
   if (phase) {
     inscriptionsDb.listerInscriptionsParCompetition(phase.competition_id).forEach((i) => {
       if (typeGroupe && i.categorie_type !== typeGroupe) return;
       const liste = inscriptionsParJoueur.get(i.joueur_id) || [];
       liste.push({ inscriptionId: i.inscription_id, categorieId: i.categorie_id, code: i.categorie_code });
       inscriptionsParJoueur.set(i.joueur_id, liste);
+      comptesParCategorie.set(i.categorie_id, (comptesParCategorie.get(i.categorie_id) || 0) + 1);
     });
   }
 
   // Categories proposees dans le filtre "Déjà inscrit" : restreintes au
   // groupe actif elles aussi (jamais une categorie jeune proposee en Adulte).
   const categoriesFiltrables = typeGroupe ? categories.filter((c) => c.type === typeGroupe) : categories;
+
+  // Nombre d'inscrits par categorie du groupe actif, avec signalement si un
+  // seuil a ete defini (Paramétrage > Catégories) : "danger" une fois le
+  // seuil atteint ou dépassé, "alerte" (warning) au-dela de 90% de ce seuil.
+  // Sans tournoi actif, aucun compte n'a de sens (les inscriptions sont
+  // scopees a une competition precise).
+  const compteursCategories = phase
+    ? categoriesFiltrables.map((c) => {
+        const compte = comptesParCategorie.get(c.id) || 0;
+        let niveau = null;
+        if (c.seuil_joueurs) {
+          if (compte >= c.seuil_joueurs) niveau = 'danger';
+          else if (compte >= c.seuil_joueurs * 0.9) niveau = 'alerte';
+        }
+        return { nom: c.nom, compte, seuil: c.seuil_joueurs, niveau };
+      })
+    : [];
 
   const joueursAvecCategorie = joueursFiltres
     .map((j) => {
@@ -186,6 +205,7 @@ router.get('/', (req, res) => {
     groupe,
     saisonDePhase,
     rappelAnneesJeunes,
+    compteursCategories,
     recherche: req.query.recherche || '',
     clubId,
     categorieInscriteId,

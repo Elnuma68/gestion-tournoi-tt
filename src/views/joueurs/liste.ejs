@@ -6,6 +6,11 @@
   <div class="barre-actions">
     <h2 style="margin:0">Base des joueurs (<%= joueursAvecCategorie.length %>)</h2>
     <div>
+      <button class="bouton danger" type="submit" form="form-inscription-masse" formaction="/joueurs/suppressions/masse"
+              data-confirmer="Supprimer DÉFINITIVEMENT les joueurs sélectionnés (fiche, inscriptions, présences, classements de poule) ? Cette action est irréversible."
+              data-protege>
+        🗑️ Supprimer les joueurs sélectionnés
+      </button>
       <form method="post" action="/joueurs/vider" data-protege
             hx-post="/joueurs/vider" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML" hx-push-url="true"
             style="display:inline"
@@ -92,13 +97,15 @@
   </form>
 
   <div class="barre-actions">
-    <span></span>
+    <div class="compteurs-categories">
+      <% compteursCategories.forEach(function(c) { %>
+        <span class="badge <%= c.niveau === 'danger' ? 'danger' : c.niveau === 'alerte' ? 'alerte' : 'neutre' %>"
+              <%- c.seuil ? `title="${c.compte} / ${c.seuil} (seuil de la catégorie)"` : '' %>>
+          <%= c.nom %> : <%= c.compte %><% if (c.seuil) { %>/<%= c.seuil %><% } %>
+        </span>
+      <% }) %>
+    </div>
     <div>
-      <button class="bouton danger" type="submit" form="form-inscription-masse" formaction="/joueurs/suppressions/masse"
-              data-confirmer="Supprimer DÉFINITIVEMENT les joueurs sélectionnés (fiche, inscriptions, présences, classements de poule) ? Cette action est irréversible."
-              data-protege>
-        🗑️ Supprimer les joueurs sélectionnés
-      </button>
       <button class="bouton danger" type="submit" form="form-inscription-masse" formaction="/joueurs/desinscriptions/masse"
               data-confirmer="Désinscrire les joueurs sélectionnés de leurs catégories du groupe actif ?"
               <%- (!phase || !groupe) ? 'disabled title="Sélectionnez un tournoi actif d\'abord"' : '' %>>

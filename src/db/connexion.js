@@ -231,6 +231,14 @@ if (!colonnesMatchsTableauChrono.includes('assigne_le')) {
   db.exec('ALTER TABLE matchs_tableau ADD COLUMN assigne_le TEXT');
 }
 
+// Seuil d'inscrits (facultatif) au-dela duquel une categorie est signalee
+// comme complete sur la page Joueurs (cf. routes/joueurs.js) — aucune
+// alerte affichee tant que l'organisateur n'a pas defini ce seuil.
+const colonnesCategoriesSeuil = db.prepare('PRAGMA table_info(categories)').all().map((c) => c.name);
+if (!colonnesCategoriesSeuil.includes('seuil_joueurs')) {
+  db.exec('ALTER TABLE categories ADD COLUMN seuil_joueurs INTEGER');
+}
+
 // Repare l'ordre des matchs de poule generes avant la correction de l'ordre
 // officiel des rencontres (1 vs 4 en premier pour une poule de 4, pas 1 vs
 // 2) — uniquement les poules dont AUCUN score n'est encore enregistre.
