@@ -63,7 +63,10 @@
                     <% poule.classement.forEach(function(entree) { %>
                       <li class="<%= poule.pouleComplete ? 'classe' : 'en-cours' %>">
                         <span class="es-rang"><%= poule.pouleComplete ? entree.rang : '•' %></span>
-                        <%= entree.joueur.nom %> <%= entree.joueur.prenom %>
+                        <span class="es-joueur-corps">
+                          <span class="es-joueur-nom"><%= entree.joueur.nom %> <%= entree.joueur.prenom %></span>
+                          <span class="es-joueur-meta"><%= entree.joueur.classement %> · <%= entree.joueur.club_nom || 'Sans club' %></span>
+                        </span>
                       </li>
                     <% }) %>
                   </ol>

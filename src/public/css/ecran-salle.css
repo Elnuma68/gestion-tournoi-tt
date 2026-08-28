@@ -186,6 +186,9 @@ body {
   font: 700 0.78rem/1 var(--police-affiche);
   background: var(--panneau-2); color: var(--texte-att);
 }
+.es-joueur-corps { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.05rem; }
+.es-joueur-nom { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.es-joueur-meta { font: 500 0.76rem/1.1 var(--police-corps); color: var(--texte-att); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .es-liste-joueurs li.classe .es-rang { background: var(--succes-doux); color: var(--succes); }
 .es-liste-joueurs li.en-cours .es-rang { background: var(--accent-doux); color: var(--accent); }
 .es-statut-mini { margin-top: 0.75rem; font: 600 0.78rem/1 var(--police-corps); text-transform: uppercase; letter-spacing: 0.05em; color: var(--texte-att); }
