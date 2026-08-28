@@ -10,7 +10,8 @@
     // plein ecran destine a un second appareil (TV/videoprojecteur) — le
     // chrome habituel de l'application n'a aucun sens ici.
     // Attend : diapos (cf. routes/affichageSalle.js), chacune deja prete a
-    // afficher telle quelle (type 'poules' | 'tableau-liste' | 'attente').
+    // afficher telle quelle (type 'plan-salle' | 'poules' | 'tableau-arbre'
+    // | 'tableau-liste' | 'attente').
   %>
   <link rel="stylesheet" href="/css/ecran-salle.css">
   <%
@@ -151,32 +152,96 @@
           <% } else if (d.type === 'tableau-liste') { %>
             <div class="es-carte-tete">
               <h1 class="es-titre"><%= d.tournoi.categorie_nom %></h1>
-              <span class="es-pilule accent"><%= d.bracket.libelle %> — <%= d.bracket.tourLabel %></span>
             </div>
-            <div class="es-liste-round">
-              <% d.bracket.matchs.forEach(function(m) { %>
-                <div class="es-ligne-match <%= m.statut %>">
-                  <div class="es-ligne-match-joueurs">
-                    <span class="es-ligne-match-joueur">
-                      <span class="es-ligne-match-nom"><%= m.joueur1_id ? (m.joueur1_nom + ' ' + m.joueur1_prenom) : '—' %></span>
-                      <% if (m.joueur1_id) { %><span class="es-ligne-match-meta"><%= m.joueur1_classement %> · <%= m.joueur1_club || 'Sans club' %></span><% } %>
-                    </span>
-                    <span class="es-vs">vs</span>
-                    <span class="es-ligne-match-joueur">
-                      <span class="es-ligne-match-nom"><%= m.joueur2_id ? (m.joueur2_nom + ' ' + m.joueur2_prenom) : '—' %></span>
-                      <% if (m.joueur2_id) { %><span class="es-ligne-match-meta"><%= m.joueur2_classement %> · <%= m.joueur2_club || 'Sans club' %></span><% } %>
-                    </span>
+            <div class="es-colonnes-tableau">
+              <% d.colonnes.forEach(function(col) { %>
+                <div class="es-colonne-tableau">
+                  <span class="es-pilule accent"><%= col.libelle %> — <%= col.tourLabel %></span>
+
+                  <% if (col.matchsRappel.length) { %>
+                    <p class="es-rappel-titre">Résultats — <%= col.tourRappelLabel %></p>
+                    <div class="es-liste-round es-liste-rappel">
+                      <% col.matchsRappel.forEach(function(m) { %>
+                        <div class="es-ligne-match rappel">
+                          <div class="es-ligne-match-joueurs">
+                            <span class="es-ligne-match-joueur <%= m.vainqueur_id && m.vainqueur_id === m.joueur1_id ? 'vainqueur' : '' %>">
+                              <span class="es-ligne-match-nom"><%= m.joueur1_id ? (m.joueur1_nom + ' ' + m.joueur1_prenom) : '—' %></span>
+                            </span>
+                            <span class="es-vs">vs</span>
+                            <span class="es-ligne-match-joueur <%= m.vainqueur_id && m.vainqueur_id === m.joueur2_id ? 'vainqueur' : '' %>">
+                              <span class="es-ligne-match-nom"><%= m.joueur2_id ? (m.joueur2_nom + ' ' + m.joueur2_prenom) : '—' %></span>
+                            </span>
+                          </div>
+                          <% if (m.score1 !== null) { %><span class="es-score-rappel"><%= m.score1 %> - <%= m.score2 %></span><% } %>
+                        </div>
+                      <% }) %>
+                    </div>
+                  <% } %>
+
+                  <p class="es-rappel-titre">En cours — <%= col.tourLabel %></p>
+                  <div class="es-liste-round">
+                    <% col.matchsActuels.forEach(function(m) { %>
+                      <div class="es-ligne-match <%= m.statut %>">
+                        <div class="es-ligne-match-joueurs">
+                          <span class="es-ligne-match-joueur">
+                            <span class="es-ligne-match-nom"><%= m.joueur1_id ? (m.joueur1_nom + ' ' + m.joueur1_prenom) : '—' %></span>
+                            <% if (m.joueur1_id) { %><span class="es-ligne-match-meta"><%= m.joueur1_classement %> · <%= m.joueur1_club || 'Sans club' %></span><% } %>
+                          </span>
+                          <span class="es-vs">vs</span>
+                          <span class="es-ligne-match-joueur">
+                            <span class="es-ligne-match-nom"><%= m.joueur2_id ? (m.joueur2_nom + ' ' + m.joueur2_prenom) : '—' %></span>
+                            <% if (m.joueur2_id) { %><span class="es-ligne-match-meta"><%= m.joueur2_classement %> · <%= m.joueur2_club || 'Sans club' %></span><% } %>
+                          </span>
+                        </div>
+                        <div class="es-ligne-match-droite">
+                          <% if (m.statut === 'en-cours') { %>
+                            <span class="es-tag-statut en-cours">En cours</span>
+                            <span class="es-tag-table">Table <%= m.numero_table %></span>
+                          <% } else if (m.statut === 'pas-de-table') { %>
+                            <span class="es-tag-statut pas-de-table">Pas de table</span>
+                          <% } else { %>
+                            <span class="es-tag-statut pas-demarre">Pas démarré</span>
+                          <% } %>
+                        </div>
+                      </div>
+                    <% }) %>
                   </div>
-                  <div class="es-ligne-match-droite">
-                    <% if (m.statut === 'en-cours') { %>
-                      <span class="es-tag-statut en-cours">En cours</span>
-                      <span class="es-tag-table">Table <%= m.numero_table %></span>
-                    <% } else if (m.statut === 'pas-de-table') { %>
-                      <span class="es-tag-statut pas-de-table">Pas de table</span>
-                    <% } else { %>
-                      <span class="es-tag-statut pas-demarre">Pas démarré</span>
-                    <% } %>
+                </div>
+              <% }) %>
+            </div>
+
+          <% } else if (d.type === 'plan-salle') { %>
+            <div class="es-carte-tete">
+              <h1 class="es-titre">Plan de la salle</h1>
+              <span class="es-pilule alerte">Tables en direct</span>
+            </div>
+            <div class="es-grille-tables-salle">
+              <% d.grille.forEach(function(t) { %>
+                <% const occupee = t.poules.length || t.matchs.length; %>
+                <div class="es-carte-table-salle <%= !occupee ? 'libre' : '' %>">
+                  <div class="es-carte-table-salle-tete">
+                    <span class="es-carte-table-salle-numero">Table <%= t.numero %></span>
+                    <% if (!occupee) { %><span class="es-tag-statut pas-demarre">Libre</span><% } %>
                   </div>
+                  <% t.poules.forEach(function(p) { %>
+                    <div class="es-occupant-table">
+                      <div class="es-occupant-table-tete">🎱 <%= p.categorie_nom %> — Poule <%= p.poule_numero %></div>
+                      <ul class="es-mini-liste-joueurs">
+                        <% p.joueurs.forEach(function(j) { %>
+                          <li><%= j.nom %> <%= j.prenom %><span class="es-mini-meta"><%= j.classement %> · <%= j.club_nom || 'Sans club' %></span></li>
+                        <% }) %>
+                      </ul>
+                    </div>
+                  <% }) %>
+                  <% t.matchs.forEach(function(m) { %>
+                    <div class="es-occupant-table">
+                      <div class="es-occupant-table-tete"><%= m.type_bracket === 'haut' ? '🏆 Haut' : '🥈 Bas' %> · <%= m.categorie_nom %> — <%= m.tourLabel %></div>
+                      <ul class="es-mini-liste-joueurs">
+                        <li><%= m.joueur1_nom %> <%= m.joueur1_prenom %><span class="es-mini-meta"><%= m.joueur1_classement %> · <%= m.joueur1_club || 'Sans club' %></span></li>
+                        <li><%= m.joueur2_nom %> <%= m.joueur2_prenom %><span class="es-mini-meta"><%= m.joueur2_classement %> · <%= m.joueur2_club || 'Sans club' %></span></li>
+                      </ul>
+                    </div>
+                  <% }) %>
                 </div>
               <% }) %>
             </div>

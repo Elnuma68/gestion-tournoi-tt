@@ -319,6 +319,44 @@ body {
 .es-tag-statut.pas-de-table { color: var(--accent); background: var(--accent-doux); border-color: rgba(255, 122, 41, 0.35); }
 .es-tag-statut.pas-demarre { color: var(--texte-att); background: transparent; border-color: var(--ligne); }
 
+/* Colonnes Haut/Bas cote a cote (une seule diapo par categorie en mode
+   liste, cf. routes/affichageSalle.js construireDiaposTableau) — chaque
+   colonne rappelle d'abord le tour precedent (deja entierement joue, jamais
+   plus d'un tour de rappel) avant le tour en cours. */
+.es-colonnes-tableau { flex: 1; display: flex; gap: 2.2rem; min-height: 0; }
+.es-colonne-tableau { flex: 1; display: flex; flex-direction: column; gap: 0.55rem; min-width: 0; overflow: hidden; }
+.es-colonne-tableau:not(:first-child) { border-left: 1px solid var(--ligne); padding-left: 2.2rem; }
+.es-rappel-titre { font: 700 0.82rem/1 var(--police-corps); text-transform: uppercase; letter-spacing: 0.06em; color: var(--texte-att); margin: 0.3rem 0 0; }
+.es-liste-rappel { flex: none; max-height: 34%; overflow-y: auto; }
+.es-ligne-match.rappel { opacity: 0.85; padding: 0.55rem 1rem; }
+.es-ligne-match-joueur.vainqueur .es-ligne-match-nom { font-weight: 700; color: var(--succes); }
+.es-score-rappel { font: 700 0.95rem/1 var(--police-affiche); font-variant-numeric: tabular-nums; color: var(--texte-att); flex-shrink: 0; }
+
+/* --- Diapo "plan-salle" : etat de TOUTES les tables du groupe actif,
+   poules et matchs de tableau confondus (commune a toutes les categories,
+   cf. routes/affichageSalle.js construireDiapoPlanSalle) — jamais rien de
+   plus fin qu'un chiffre pour une table libre, pas la peine de detailler ce
+   qui n'existe pas encore. ------------------------------------------------ */
+.es-grille-tables-salle { flex: 1; display: grid; grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr)); gap: 1.1rem; align-content: start; overflow-y: auto; padding-bottom: 0.3rem; }
+.es-carte-table-salle {
+  background: var(--panneau);
+  border: 1px solid var(--ligne);
+  border-left: 4px solid var(--accent2);
+  border-radius: 0.8rem;
+  padding: 0.9rem 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+.es-carte-table-salle.libre { border-left-color: var(--ligne); opacity: 0.5; }
+.es-carte-table-salle-tete { display: flex; align-items: center; justify-content: space-between; }
+.es-carte-table-salle-numero { font: 700 1.15rem/1 var(--police-affiche); text-transform: uppercase; letter-spacing: 0.02em; }
+.es-occupant-table { display: flex; flex-direction: column; gap: 0.3rem; }
+.es-occupant-table:not(:last-child) { padding-bottom: 0.5rem; border-bottom: 1px dashed var(--ligne); }
+.es-occupant-table-tete { font: 600 0.9rem/1.25 var(--police-corps); }
+.es-mini-liste-joueurs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.15rem; font: 500 0.88rem/1.3 var(--police-corps); }
+.es-mini-meta { display: block; font: 500 0.74rem/1.1 var(--police-corps); color: var(--texte-att); }
+
 /* --- Diapo "tableau-arbre" : arbre complet, uniquement une fois le tableau
    redevenu assez petit (quarts de finale ou moins, cf.
    routes/affichageSalle.js groupementRondes) — jamais tout l'historique du

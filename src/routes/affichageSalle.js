@@ -26,7 +26,9 @@ const poulesDb = require('../db/requetes/poules');
 const presencesDb = require('../db/requetes/presences');
 const affectationsTableDb = require('../db/requetes/affectationsTable');
 const tableauxDb = require('../db/requetes/tableaux');
+const matchsTableauDb = require('../db/requetes/matchsTableau');
 const classementPouleService = require('../services/classementPouleService');
+const tableService = require('../services/tableService');
 const { construireTours } = require('../services/arbreTableauService');
 const { nomTour } = require('../services/pdfService');
 const { NOMBRE_POULES_MAX_REFERENCE } = require('../services/placementQualifiesReference');
@@ -149,14 +151,15 @@ function statutMatch(m) {
   return 'pas-demarre';
 }
 
-// Une diapositive par bracket (Haut/Bas) REELLEMENT actif — soit l'arbre
-// complet (fin de tableau, cf. ci-dessus), soit a defaut la liste COMPLETE
-// des matchs du tour le plus avance encore en jeu (chacun avec son statut,
-// cf. statutMatch) — pas seulement ceux deja sur une table comme
-// auparavant. Un bracket sans rien a montrer (pas encore commence, ou
-// entierement termine) ne produit aucune diapositive plutot que d'en
-// afficher une vide.
-function construireDiapoBracket(tournoi, type) {
+// Infos d'affichage d'UN bracket (Haut ou Bas) : soit en mode 'arbre' (assez
+// petit pour l'arborescence complete), soit en mode 'liste' — dans ce cas,
+// la liste COMPLETE des matchs du tour le plus avance encore en jeu (chacun
+// avec son statut, cf. statutMatch), precedee d'un rappel des resultats du
+// tour immediatement precedent (forcement deja entierement joue par
+// construction de tourActifNumero) — jamais plus d'un tour de rappel,
+// demande explicite de l'organisateur pour ne pas alourdir l'ecran. Retourne
+// null si rien a montrer (pas encore commence, ou entierement termine).
+function construireBracketInfo(tournoi, type) {
   const tableau = tableauxDb.obtenirTableau(tournoi.id, type);
   if (!tableau) return null;
   const libelle = type === 'haut' ? 'Tableau Haut' : 'Tableau Bas';
@@ -168,30 +171,76 @@ function construireDiapoBracket(tournoi, type) {
   const taillePetite = tour === null ? null : tableau.taille / 2 ** tour;
 
   if (taillePetite !== null && taillePetite <= SEUIL_TAILLE_ARBRE) {
-    return { type: 'tableau-arbre', tournoi, libelle, rondes: groupementRondes(tours, tableau.taille, nbTours), duree: 14000 };
+    return { mode: 'arbre', libelle, rondes: groupementRondes(tours, tableau.taille, nbTours) };
   }
   if (tour === null) return null; // bracket entierement joue
 
-  const matchsDuTour = matchsDuBracket
+  const matchsActuels = matchsDuBracket
     .filter((m) => m.tour === tour && !m.vainqueur_id)
     .map((m) => ({ ...m, statut: statutMatch(m) }))
     .sort((a, b) => PRIORITE_STATUT[a.statut] - PRIORITE_STATUT[b.statut] || a.position_dans_tour - b.position_dans_tour);
 
-  return { type: 'tableau-liste', tournoi, bracket: { libelle, tourLabel: nomTour(tour, nbTours), matchs: matchsDuTour }, duree: 10000 };
+  const matchsRappel =
+    tour > 1
+      ? matchsDuBracket.filter((m) => m.tour === tour - 1).sort((a, b) => a.position_dans_tour - b.position_dans_tour)
+      : [];
+
+  return {
+    mode: 'liste',
+    libelle,
+    tourLabel: nomTour(tour, nbTours),
+    tourRappelLabel: tour > 1 ? nomTour(tour - 1, nbTours) : null,
+    matchsActuels,
+    matchsRappel,
+  };
 }
 
-// Un tableau final peut avoir Haut ET Bas actifs simultanement : chacun
-// devient sa propre diapositive (independante), plutot que de tout melanger
-// dans une seule liste sans distinction.
+// Un tableau final peut avoir Haut ET Bas actifs simultanement. Chaque
+// bracket en mode arbre garde sa propre diapositive (l'arborescence est deja
+// dense a elle seule) ; les brackets en mode liste sont au contraire
+// regroupes dans UNE SEULE diapositive scindee en colonnes (Haut | Bas côte
+// à côte, demande explicite de l'organisateur) plutot que deux diapos
+// separees a suivre l'une apres l'autre.
 function construireDiaposTableau(tournoi) {
-  const diapos = ['haut', 'bas']
-    .map((type) => construireDiapoBracket(tournoi, type))
-    .filter(Boolean);
+  const brackets = ['haut', 'bas'].map((type) => construireBracketInfo(tournoi, type)).filter(Boolean);
+
+  const diapos = [];
+  brackets
+    .filter((b) => b.mode === 'arbre')
+    .forEach((b) => diapos.push({ type: 'tableau-arbre', tournoi, libelle: b.libelle, rondes: b.rondes, duree: 14000 }));
+
+  const colonnes = brackets.filter((b) => b.mode === 'liste');
+  if (colonnes.length) diapos.push({ type: 'tableau-liste', tournoi, colonnes, duree: 10000 });
 
   if (!diapos.length) {
     return [{ type: 'attente', tournoi, message: 'Tableau final en cours — aucun match en attente pour le moment.', duree: 8000 }];
   }
   return diapos;
+}
+
+// Diapositive UNIQUE, commune a tout le groupe (pas par categorie) : l'etat
+// REEL de chaque table de la salle a cet instant, poules et matchs de
+// tableau confondus — deux categories differentes du meme groupe peuvent
+// tres bien jouer sur des tables voisines en meme temps, ce qu'aucune
+// diapo par categorie ne peut montrer. Reutilise tableService.
+// construireGrilleTables (deja utilisee par /tables) pour rester coherente
+// avec ce que l'arbitre voit lui-meme. Rien a montrer (aucune table
+// occupee) -> pas de diapositive plutot que d'en afficher une vide.
+function construireDiapoPlanSalle(phase, typeGroupe) {
+  const affectations = affectationsTableDb
+    .listerAffectationsParPhase(phase.id)
+    .filter((a) => a.categorie_type === typeGroupe)
+    .map((a) => ({ ...a, joueurs: poulesDb.listerJoueursPoule(a.poule_id) }));
+  const matchsAvecTable = matchsTableauDb
+    .listerMatchsAvecTableParPhase(phase.id)
+    .filter((m) => m.categorie_type === typeGroupe)
+    .map((m) => ({ ...m, tourLabel: nomTour(m.tour, Math.log2(m.taille)) }));
+
+  const grille = tableService.construireGrilleTables(affectations, matchsAvecTable, phase.nombre_tables);
+  const occupee = grille.some((t) => t.poules.length || t.matchs.length);
+  if (!occupee) return null;
+
+  return { type: 'plan-salle', grille, duree: 12000 };
 }
 
 const TYPE_PAR_GROUPE = { adultes: 'classement', jeunes: 'age' };
@@ -212,13 +261,17 @@ router.get('/', (req, res) => {
   }
 
   const typeGroupe = TYPE_PAR_GROUPE[groupe];
-  const diapos = tournoisDb
+  const diapoPlanSalle = construireDiapoPlanSalle(phase, typeGroupe);
+  const diaposCategories = tournoisDb
     .listerTournoisParPhase(phase.id)
     .filter((tournoi) => tournoi.categorie_type === typeGroupe)
     .filter(categorieAAfficher)
     .flatMap((tournoi) =>
       determinerEtape(tournoi) === 'tableau' ? construireDiaposTableau(tournoi) : construireDiaposPoules(tournoi)
     );
+  // Le plan de salle passe en premier : vue d'ensemble avant le detail par
+  // categorie.
+  const diapos = diapoPlanSalle ? [diapoPlanSalle, ...diaposCategories] : diaposCategories;
 
   res.render('affichage/salle', { diapos, aucunTournoiActif: false });
 });
