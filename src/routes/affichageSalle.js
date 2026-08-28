@@ -240,7 +240,13 @@ function construireDiapoPlanSalle(phase, typeGroupe) {
   const occupee = grille.some((t) => t.poules.length || t.matchs.length);
   if (!occupee) return null;
 
-  return { type: 'plan-salle', grille, duree: 12000 };
+  // Grille aussi carree que possible (4x4 pour 16 tables, 4x3 pour 12,
+  // 5x4 pour 20...) plutot qu'un nombre de colonnes qui depend de la
+  // largeur d'ecran (cf. minmax) : prend toute la place disponible au lieu
+  // de laisser des tables s'empiler en dessous de l'ecran.
+  const nbColonnes = Math.ceil(Math.sqrt(grille.length));
+
+  return { type: 'plan-salle', grille, nbColonnes, duree: 12000 };
 }
 
 const TYPE_PAR_GROUPE = { adultes: 'classement', jeunes: 'age' };

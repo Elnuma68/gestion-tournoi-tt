@@ -286,13 +286,13 @@ body {
 /* --- Diapo "tableau-liste" : TOUS les matchs du tour le plus avance encore
    en jeu (pas seulement ceux deja sur une table), chacun avec son propre
    statut visuel — cf. routes/affichageSalle.js statutMatch. -------------- */
-.es-liste-round { flex: 1; display: flex; flex-direction: column; gap: 0.6rem; overflow: hidden; }
+.es-liste-round { flex: 1; display: flex; flex-direction: column; gap: 0.45rem; overflow: hidden; }
 .es-ligne-match {
   background: var(--panneau);
   border: 1px solid var(--ligne);
   border-left: 4px solid var(--ligne);
-  border-radius: 0.65rem;
-  padding: 0.7rem 1.2rem;
+  border-radius: 0.6rem;
+  padding: 0.55rem 1.1rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -301,11 +301,13 @@ body {
 .es-ligne-match.en-cours { border-left-color: var(--accent2); background: linear-gradient(90deg, var(--accent2-doux), var(--panneau) 42%); }
 .es-ligne-match.pas-de-table { border-left-color: var(--accent); background: linear-gradient(90deg, var(--accent-doux), var(--panneau) 42%); }
 .es-ligne-match.pas-demarre { opacity: 0.7; }
-.es-ligne-match-joueurs { display: flex; align-items: center; gap: 0.9rem; font: 600 1.08rem/1.2 var(--police-corps); flex: 1; min-width: 0; }
-.es-ligne-match-joueurs .es-vs { color: var(--texte-att); font-weight: 400; font-size: 0.9rem; flex-shrink: 0; }
-.es-ligne-match-joueur { display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; }
+/* Un seul texte par joueur ("NOM Prenom (classement) - Club", cf.
+   formaterJoueurLigne dans salle.ejs) sur une seule ligne — prend toute la
+   largeur disponible plutot que deux lignes empilees par joueur. */
+.es-ligne-match-joueurs { display: flex; align-items: center; gap: 1rem; font: 600 1.05rem/1.3 var(--police-corps); flex: 1; min-width: 0; }
+.es-ligne-match-joueurs .es-vs { color: var(--texte-att); font-weight: 700; font-size: 0.8rem; letter-spacing: 0.04em; flex-shrink: 0; }
+.es-ligne-match-joueur { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .es-ligne-match-nom { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.es-ligne-match-meta { font: 500 0.78rem/1.1 var(--police-corps); font-weight: 400; color: var(--texte-att); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .es-ligne-match-droite { display: flex; align-items: center; gap: 0.7rem; flex-shrink: 0; }
 .es-tag-statut {
   font: 700 0.78rem/1 var(--police-corps);
@@ -337,7 +339,18 @@ body {
    cf. routes/affichageSalle.js construireDiapoPlanSalle) — jamais rien de
    plus fin qu'un chiffre pour une table libre, pas la peine de detailler ce
    qui n'existe pas encore. ------------------------------------------------ */
-.es-grille-tables-salle { flex: 1; display: grid; grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr)); gap: 1.1rem; align-content: start; overflow-y: auto; padding-bottom: 0.3rem; }
+/* Grille FIXE (nombre de colonnes calcule cote serveur, cf.
+   routes/affichageSalle.js construireDiapoPlanSalle) plutot que auto-fit :
+   remplit tout l'ecran disponible (largeur ET hauteur, grid-auto-rows: 1fr)
+   au lieu de packer les cartes a leur taille naturelle en haut a gauche. */
+.es-grille-tables-salle {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(var(--es-colonnes-tables, 4), 1fr);
+  grid-auto-rows: 1fr;
+  gap: 1rem;
+  min-height: 0;
+}
 .es-carte-table-salle {
   background: var(--panneau);
   border: 1px solid var(--ligne);
@@ -347,6 +360,8 @@ body {
   display: flex;
   flex-direction: column;
   gap: 0.55rem;
+  min-height: 0;
+  overflow-y: auto;
 }
 .es-carte-table-salle.libre { border-left-color: var(--ligne); opacity: 0.5; }
 .es-carte-table-salle-tete { display: flex; align-items: center; justify-content: space-between; }
