@@ -35,7 +35,7 @@ router.get('/', (req, res) => {
   const groupe = res.locals.groupeActif;
 
   if (!phase || !groupe) {
-    return res.render('emargement/liste', { titre: 'Émargement', cheminActuel: req.path, phase: null });
+    return res.render('emargement/liste', { titre: 'Émargement', cheminActuel: req.originalUrl, phase: null });
   }
 
   const typeGroupe = TYPE_PAR_GROUPE[groupe];
@@ -132,7 +132,7 @@ router.get('/', (req, res) => {
 
   res.render('emargement/liste', {
     titre: 'Émargement',
-    cheminActuel: req.path,
+    cheminActuel: req.originalUrl,
     urlActuelle: req.originalUrl,
     phase,
     groupe,

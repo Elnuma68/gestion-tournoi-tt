@@ -42,7 +42,7 @@ router.get('/', (req, res) => {
     : null;
   res.render('documents/vue', {
     titre: 'Documents',
-    cheminActuel: req.path,
+    cheminActuel: req.originalUrl,
     tournoisDisponibles,
     competitionsDisponibles,
     messageFlash,

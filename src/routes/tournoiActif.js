@@ -26,7 +26,7 @@ router.get('/', (req, res) => {
 
   res.render('tournoi_actif', {
     titre: 'Choisir le tournoi actif',
-    cheminActuel: req.path,
+    cheminActuel: req.originalUrl,
     groupesParCompetition: tournoiActifService.construireGroupesParCompetition(saisonId),
     saisonId,
     retour: req.query.retour || '/',

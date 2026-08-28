@@ -35,7 +35,7 @@ router.get('/', (req, res) => {
     traite: traitementsParClub ? traitementsParClub.get(c.id) || false : false,
   }));
 
-  res.render('clubs/liste', { titre: 'Clubs', cheminActuel: req.path, clubs, phase });
+  res.render('clubs/liste', { titre: 'Clubs', cheminActuel: req.originalUrl, clubs, phase });
 });
 
 router.post('/', (req, res) => {

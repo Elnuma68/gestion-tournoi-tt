@@ -8,7 +8,7 @@ const express = require('express');
 const router = express.Router();
 
 router.get('/', (req, res) => {
-  res.render('aide', { titre: 'Aide', cheminActuel: req.path });
+  res.render('aide', { titre: 'Aide', cheminActuel: req.originalUrl });
 });
 
 module.exports = router;

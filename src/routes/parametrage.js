@@ -46,7 +46,7 @@ router.get('/', (req, res) => {
 
   res.render('parametrage/accueil', {
     titre: 'Paramétrage',
-    cheminActuel: req.path,
+    cheminActuel: req.originalUrl,
     competitions,
     categories,
     saisons,
@@ -163,7 +163,7 @@ router.post('/categories/:id/supprimer', protectionService.exigerMotDePasse, (re
 
 // --- Compétitions -------------------------------------------------------------
 router.get('/competitions/nouvelle', (req, res) => {
-  res.render('parametrage/competition_formulaire', { titre: 'Nouvelle compétition', cheminActuel: req.path, competition: null });
+  res.render('parametrage/competition_formulaire', { titre: 'Nouvelle compétition', cheminActuel: req.originalUrl, competition: null });
 });
 
 router.post('/competitions', (req, res) => {
@@ -202,7 +202,7 @@ router.get('/competitions/:id', (req, res) => {
 
   res.render('parametrage/competition_detail', {
     titre: competition.nom,
-    cheminActuel: req.path,
+    cheminActuel: req.originalUrl,
     competition,
     phases,
     categories,
@@ -247,7 +247,7 @@ router.post('/tournois', (req, res) => {
 router.get('/tournois/:id', (req, res) => {
   const tournoi = tournoisDb.obtenirTournoi(req.params.id);
   if (!tournoi) return envoyerErreur(req, res, 'Tournoi introuvable.', 404);
-  res.render('parametrage/tournoi_formulaire', { titre: 'Paramètres du tournoi', cheminActuel: req.path, tournoi });
+  res.render('parametrage/tournoi_formulaire', { titre: 'Paramètres du tournoi', cheminActuel: req.originalUrl, tournoi });
 });
 
 router.post('/tournois/:id', (req, res) => {

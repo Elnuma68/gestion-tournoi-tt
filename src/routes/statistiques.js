@@ -48,7 +48,7 @@ router.get('/', (req, res) => {
 
   res.render('statistiques/vue', {
     titre: 'Statistiques',
-    cheminActuel: req.path,
+    cheminActuel: req.originalUrl,
     global,
     phase,
     statsTournoi,

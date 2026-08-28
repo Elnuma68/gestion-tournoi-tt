@@ -178,7 +178,7 @@ router.get('/', (req, res) => {
 
   res.render('joueurs/liste', {
     titre: 'Joueurs',
-    cheminActuel: req.path,
+    cheminActuel: req.originalUrl,
     joueursAvecCategorie,
     clubs,
     categories: categoriesFiltrables,
@@ -235,7 +235,7 @@ function construireMessageDesinscriptionMasse(query) {
 // --- Création / édition ------------------------------------------------------
 router.get('/nouveau', (req, res) => {
   const clubs = clubsDb.listerClubs();
-  res.render('joueurs/formulaire', { titre: 'Nouveau joueur', cheminActuel: req.path, joueur: null, clubs, classementsValides: CLASSEMENTS_VALIDES, erreur: null });
+  res.render('joueurs/formulaire', { titre: 'Nouveau joueur', cheminActuel: req.originalUrl, joueur: null, clubs, classementsValides: CLASSEMENTS_VALIDES, erreur: null });
 });
 
 // Reconstruit un objet "joueur" pour re-remplir le formulaire tel quel en
@@ -279,19 +279,19 @@ router.post('/', (req, res) => {
 
   if (!numeroLicenceNettoye) {
     return res.render('joueurs/formulaire', {
-      titre: 'Nouveau joueur', cheminActuel: req.path, joueur: joueurDepuisFormulaire(req.body), clubs, classementsValides: CLASSEMENTS_VALIDES,
+      titre: 'Nouveau joueur', cheminActuel: req.originalUrl, joueur: joueurDepuisFormulaire(req.body), clubs, classementsValides: CLASSEMENTS_VALIDES,
       erreur: 'Le numéro de licence est obligatoire.',
     });
   }
   if (anneeNaissanceManquante(res.locals.groupeActif, anneeNaissance)) {
     return res.render('joueurs/formulaire', {
-      titre: 'Nouveau joueur', cheminActuel: req.path, joueur: joueurDepuisFormulaire(req.body), clubs, classementsValides: CLASSEMENTS_VALIDES,
+      titre: 'Nouveau joueur', cheminActuel: req.originalUrl, joueur: joueurDepuisFormulaire(req.body), clubs, classementsValides: CLASSEMENTS_VALIDES,
       erreur: 'L\'année de naissance est obligatoire pour ajouter un joueur en catégorie jeunes.',
     });
   }
   if (joueursDb.obtenirJoueurParNumeroLicence(numeroLicenceNettoye)) {
     return res.render('joueurs/formulaire', {
-      titre: 'Nouveau joueur', cheminActuel: req.path, joueur: joueurDepuisFormulaire(req.body), clubs, classementsValides: CLASSEMENTS_VALIDES,
+      titre: 'Nouveau joueur', cheminActuel: req.originalUrl, joueur: joueurDepuisFormulaire(req.body), clubs, classementsValides: CLASSEMENTS_VALIDES,
       erreur: `Le numéro de licence "${numeroLicenceNettoye}" est déjà utilisé par un autre joueur (deux joueurs peuvent partager le même nom, jamais le même numéro de licence).`,
     });
   }
@@ -347,7 +347,7 @@ function appliquerDiffImport({ aCreer, aModifier, aSupprimer }, autoriserSuppres
 }
 
 router.get('/import', (req, res) => {
-  res.render('joueurs/import', { titre: 'Importer des joueurs', cheminActuel: req.path, erreurs: null });
+  res.render('joueurs/import', { titre: 'Importer des joueurs', cheminActuel: req.originalUrl, erreurs: null });
 });
 
 router.get('/import/modele.xlsx', (req, res) => {
@@ -360,15 +360,15 @@ router.get('/import/modele.xlsx', (req, res) => {
 router.post('/import', (req, res) => {
   uploadImport.single('fichier')(req, res, (erreurUpload) => {
     if (erreurUpload) {
-      return res.render('joueurs/import', { titre: 'Importer des joueurs', cheminActuel: req.path, erreurs: [erreurUpload.message] });
+      return res.render('joueurs/import', { titre: 'Importer des joueurs', cheminActuel: req.originalUrl, erreurs: [erreurUpload.message] });
     }
     if (!req.file) {
-      return res.render('joueurs/import', { titre: 'Importer des joueurs', cheminActuel: req.path, erreurs: ['Aucun fichier reçu.'] });
+      return res.render('joueurs/import', { titre: 'Importer des joueurs', cheminActuel: req.originalUrl, erreurs: ['Aucun fichier reçu.'] });
     }
 
     const { lignes, erreurs } = joueursImportService.parserFichierJoueurs(req.file.buffer, res.locals.groupeActif);
     if (erreurs.length) {
-      return res.render('joueurs/import', { titre: 'Importer des joueurs', cheminActuel: req.path, erreurs });
+      return res.render('joueurs/import', { titre: 'Importer des joueurs', cheminActuel: req.originalUrl, erreurs });
     }
 
     const existants = joueursDb.listerJoueurs();
@@ -385,7 +385,7 @@ router.post('/import', (req, res) => {
     const jeton = importsEnAttente.stocker(diff);
     res.render('joueurs/import_confirmation', {
       titre: "Confirmer l'import",
-      cheminActuel: req.path,
+      cheminActuel: req.originalUrl,
       jeton,
       aCreer: diff.aCreer,
       aModifier: diff.aModifier,
@@ -401,7 +401,7 @@ router.post('/import/confirmer', (req, res) => {
   if (!diff) {
     return res.render('joueurs/import', {
       titre: 'Importer des joueurs',
-      cheminActuel: req.path,
+      cheminActuel: req.originalUrl,
       erreurs: ["Cette confirmation a expiré ou a déjà été traitée. Veuillez réimporter le fichier."],
     });
   }
@@ -567,7 +567,7 @@ router.get('/:id/modifier', (req, res) => {
   const joueur = joueursDb.obtenirJoueur(req.params.id);
   if (!joueur) return envoyerErreur(req, res, 'Joueur introuvable.', 404);
   const clubs = clubsDb.listerClubs();
-  res.render('joueurs/formulaire', { titre: 'Modifier un joueur', cheminActuel: req.path, joueur, clubs, classementsValides: CLASSEMENTS_VALIDES, erreur: null });
+  res.render('joueurs/formulaire', { titre: 'Modifier un joueur', cheminActuel: req.originalUrl, joueur, clubs, classementsValides: CLASSEMENTS_VALIDES, erreur: null });
 });
 
 router.post('/:id', (req, res) => {
@@ -579,20 +579,20 @@ router.post('/:id', (req, res) => {
 
   if (!numeroLicenceNettoye) {
     return res.render('joueurs/formulaire', {
-      titre: 'Modifier un joueur', cheminActuel: req.path, joueur: joueurDepuisFormulaire(req.body), clubs, classementsValides: CLASSEMENTS_VALIDES,
+      titre: 'Modifier un joueur', cheminActuel: req.originalUrl, joueur: joueurDepuisFormulaire(req.body), clubs, classementsValides: CLASSEMENTS_VALIDES,
       erreur: 'Le numéro de licence est obligatoire.',
     });
   }
   if (anneeNaissanceManquante(res.locals.groupeActif, anneeNaissance)) {
     return res.render('joueurs/formulaire', {
-      titre: 'Modifier un joueur', cheminActuel: req.path, joueur: joueurDepuisFormulaire(req.body), clubs, classementsValides: CLASSEMENTS_VALIDES,
+      titre: 'Modifier un joueur', cheminActuel: req.originalUrl, joueur: joueurDepuisFormulaire(req.body), clubs, classementsValides: CLASSEMENTS_VALIDES,
       erreur: 'L\'année de naissance est obligatoire pour un joueur en catégorie jeunes.',
     });
   }
   const autreJoueur = joueursDb.obtenirJoueurParNumeroLicence(numeroLicenceNettoye);
   if (autreJoueur && String(autreJoueur.id) !== String(req.params.id)) {
     return res.render('joueurs/formulaire', {
-      titre: 'Modifier un joueur', cheminActuel: req.path, joueur: joueurDepuisFormulaire(req.body), clubs, classementsValides: CLASSEMENTS_VALIDES,
+      titre: 'Modifier un joueur', cheminActuel: req.originalUrl, joueur: joueurDepuisFormulaire(req.body), clubs, classementsValides: CLASSEMENTS_VALIDES,
       erreur: `Le numéro de licence "${numeroLicenceNettoye}" est déjà utilisé par un autre joueur (deux joueurs peuvent partager le même nom, jamais le même numéro de licence).`,
     });
   }

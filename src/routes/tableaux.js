@@ -218,7 +218,7 @@ router.get('/:tournoiId/imprimer', (req, res) => {
 
   res.render('tableaux/imprimer', {
     titre: 'Imprimer des fiches de match',
-    cheminActuel: req.path,
+    cheminActuel: req.originalUrl,
     tournoi,
     matchs,
   });
