@@ -510,7 +510,7 @@ router.post('/desinscriptions/masse', (req, res) => {
 // garde-fou que "Vider la base des joueurs" ci-dessous) : ceux deja
 // supprimés avant ce blocage le restent (pas de transaction globale, chaque
 // suppression est indépendante).
-router.post('/suppressions/masse', (req, res) => {
+router.post('/suppressions/masse', protectionService.exigerMotDePasse, (req, res) => {
   const parametresRetour = construireQueryFiltre(req.body);
   const idsBruts = req.body.joueurIds;
   const joueurIds = (Array.isArray(idsBruts) ? idsBruts : idsBruts ? [idsBruts] : []).map(Number);

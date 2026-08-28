@@ -33,7 +33,12 @@
 // donner a CE bouton precis son propre message (different du bouton voisin
 // partageant le meme formulaire), on pose data-confirmer sur le BOUTON et on
 // le retrouve ici via un ecouteur de CAPTURE (doit s'executer avant le
-// gestionnaire de clic que htmx attache directement sur le bouton).
+// gestionnaire de clic que htmx attache directement sur le bouton). Le meme
+// probleme se pose pour data-protege (ex. "Supprimer les joueurs
+// sélectionnés" partage form-inscription-masse avec des boutons non
+// proteges) : pose sur le BOUTON lui aussi, resolu via ce meme ecouteur de
+// capture puis bouton.form (proprete native qui suit l'attribut form=, sans
+// egard a la position DOM reelle du bouton).
 //
 // Protection par mot de passe (cf. services/protectionService.js) : un
 // formulaire marque data-protege declenche, EN PLUS de la confirmation
@@ -51,7 +56,7 @@ var dernierBoutonAvecConfirmation = null;
 document.body.addEventListener(
   'click',
   function (evenement) {
-    var bouton = evenement.target.closest('[data-confirmer]');
+    var bouton = evenement.target.closest('[data-confirmer], [data-protege]');
     dernierBoutonAvecConfirmation = bouton && bouton.tagName !== 'FORM' ? bouton : null;
   },
   true
@@ -154,13 +159,22 @@ document.body.addEventListener(
     champ.value = motDePasse;
   }
 
-  function estProtege(cible) {
-    return Boolean(window.protectionActive) && cible && cible.closest && cible.closest('[data-protege]');
+  // Retourne le <form> protege concerne (jamais un simple booleen : appele
+  // par injecterMotDePasse ensuite) — soit trouve depuis cible elle-meme
+  // (cas normal, data-protege sur le form ou un ancetre), soit, si le
+  // dernier bouton cliqué porte data-protege lui-meme (cas particulier
+  // ci-dessus), via bouton.form.
+  function estProtege(cible, boutonClique) {
+    if (!window.protectionActive) return null;
+    var depuisCible = cible && cible.closest && cible.closest('[data-protege]');
+    if (depuisCible) return depuisCible;
+    if (boutonClique && boutonClique.hasAttribute('data-protege')) return boutonClique.form || null;
+    return null;
   }
 
   document.body.addEventListener('htmx:confirm', function (evenement) {
     var question = (dernierBoutonAvecConfirmation && dernierBoutonAvecConfirmation.dataset.confirmer) || evenement.detail.question;
-    var formProtege = estProtege(evenement.target);
+    var formProtege = estProtege(evenement.target, dernierBoutonAvecConfirmation);
     if (!question && !formProtege) return;
     evenement.preventDefault();
 
@@ -187,7 +201,7 @@ document.body.addEventListener(
     // etre traite qu'une seule fois, jamais ici pour un formulaire htmx.
     var estHtmx = form.hasAttribute && (form.hasAttribute('hx-post') || form.hasAttribute('hx-get'));
     var message = form.dataset && form.dataset.confirmer;
-    var formProtege = !estHtmx && estProtege(form);
+    var formProtege = !estHtmx && estProtege(form, dernierBoutonAvecConfirmation);
     if (!message && !formProtege) return;
     evenement.preventDefault();
 
