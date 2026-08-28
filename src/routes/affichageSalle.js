@@ -131,11 +131,15 @@ function groupementRondes(tours, taille, nbTours) {
 
 // Statut d'affichage d'un match du tour actif, dans l'ordre ou ils doivent
 // apparaitre (le plus actionnable/pertinent d'abord) : deja sur une table
-// ("En cours"), pret mais sans table encore attribuee ("Pas de table"), ou
+// ("En cours"), pret mais sans table encore attribuee ("Pas de table"),
 // pas encore joignable faute de savoir qui l'affrontera ("Pas démarré" —
-// en attente du vainqueur d'un match precedent).
-const PRIORITE_STATUT = { 'en-cours': 0, 'pas-de-table': 1, 'pas-demarre': 2 };
+// en attente du vainqueur d'un match precedent), ou deja tranche ("Terminé"
+// — un meme tour n'est pas force d'avancer d'un seul bloc : plusieurs
+// matchs peuvent finir avant que d'autres du MEME tour aient meme demarre,
+// cf. discussion "j'ai des 1/16 terminées et des 1/16 en cours").
+const PRIORITE_STATUT = { 'en-cours': 0, 'pas-de-table': 1, 'pas-demarre': 2, termine: 3 };
 function statutMatch(m) {
+  if (m.vainqueur_id) return 'termine';
   if (m.numero_table) return 'en-cours';
   if (m.joueur1_id && m.joueur2_id) return 'pas-de-table';
   return 'pas-demarre';
@@ -165,8 +169,13 @@ function construireBracketInfo(tournoi, type) {
   }
   if (tour === null) return null; // bracket entierement joue
 
+  // TOUS les matchs du tour, tranches ou non : un tour n'avance pas d'un
+  // seul bloc, certains matchs peuvent deja avoir un resultat pendant que
+  // d'autres du MEME tour n'ont pas encore de table ou meme d'adversaires
+  // connus — les exclure aurait fait disparaitre purement et simplement les
+  // resultats deja connus de ce tour (bug constate).
   const matchsActuels = matchsDuBracket
-    .filter((m) => m.tour === tour && !m.vainqueur_id)
+    .filter((m) => m.tour === tour)
     .map((m) => ({ ...m, statut: statutMatch(m) }))
     .sort((a, b) => PRIORITE_STATUT[a.statut] - PRIORITE_STATUT[b.statut] || a.position_dans_tour - b.position_dans_tour);
 
