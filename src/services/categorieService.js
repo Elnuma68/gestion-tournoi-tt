@@ -74,6 +74,48 @@ function calculerCategoriesJoueur(joueur, saison, categories) {
   return correspondantes;
 }
 
+// Age minimum absolu pour etre inscrit au club, quelle que soit la
+// categorie visee ou ses propres bornes (regle du club, independante du
+// parametrage des categories).
+const AGE_MINIMUM = 6;
+
+/**
+ * Verifie qu'une annee de naissance est exploitable pour la saison de
+ * reference donnee : ni trop jeune dans l'absolu (AGE_MINIMUM), ni "dans le
+ * trou" entre deux categories d'age configurees (typo probable — ex. saisie
+ * d'une annee d'adulte alors que le joueur est cense etre un jeune). Un age
+ * plus vieux que la plus agee categorie d'age n'est PAS une erreur : c'est
+ * simplement un joueur qui n'a besoin d'aucune categorie d'age (adulte),
+ * cf. categorieService — l'annee de naissance reste alors facultative et
+ * informative. Retourne un message d'erreur (string) si invalide, null sinon
+ * (y compris si aucune saison ou aucune categorie d'age n'est disponible :
+ * rien a valider dans ce cas, ex. avant tout parametrage).
+ * @param {number} anneeNaissance
+ * @param {Object|null} saison - { annee_debut, libelle }
+ * @param {Array} categories - liste complete des categories
+ * @returns {string|null}
+ */
+function erreurAnneeNaissance(anneeNaissance, saison, categories) {
+  if (!anneeNaissance || !saison) return null;
+  const age = calculerAgeDansSaison(anneeNaissance, saison);
+
+  if (age < AGE_MINIMUM) {
+    return `Un joueur né en ${anneeNaissance} aurait ${age} an(s) pendant la saison ${saison.libelle} : l'âge minimum au club est ${AGE_MINIMUM} ans.`;
+  }
+
+  const categoriesAge = categories.filter((c) => c.type === 'age');
+  if (!categoriesAge.length) return null;
+
+  const bornesHautes = categoriesAge.map((c) => c.borne_faible).filter((v) => v !== null && v !== undefined);
+  const ageMaxCategorise = bornesHautes.length ? Math.max(...bornesHautes) : null;
+  const dansLaTrancheJeunes = ageMaxCategorise !== null && age <= ageMaxCategorise;
+
+  if (dansLaTrancheJeunes && !categoriesAge.some((c) => categorieCorrespond(c, {}, age))) {
+    return `Un joueur né en ${anneeNaissance} (${age} ans pendant la saison ${saison.libelle}) ne correspond à aucune catégorie jeunes existante — vérifiez l'année saisie.`;
+  }
+  return null;
+}
+
 const TYPE_PAR_GROUPE = { adultes: 'classement', jeunes: 'age' };
 
 /**
@@ -89,7 +131,9 @@ function calculerCategoriesJoueurPourGroupe(joueur, saison, categories, groupe) 
 }
 
 module.exports = {
+  AGE_MINIMUM,
   calculerAgeDansSaison,
   calculerCategoriesJoueur,
   calculerCategoriesJoueurPourGroupe,
+  erreurAnneeNaissance,
 };

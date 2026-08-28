@@ -20,10 +20,13 @@ const categoriesParDefaut = [
   { code: '65-60', nom: '65 - 60', ordre: 3, type: 'classement', borneForte: 60, borneFaible: 65 },
   { code: '55-50', nom: '55 - 50', ordre: 4, type: 'classement', borneForte: 15, borneFaible: 55 },
   // --- Jeunes (age, en annees revolues pendant la saison), unisexes ---
-  { code: 'POUSSINS', nom: 'Poussin(e)s', ordre: 5, type: 'age', borneForte: 8, borneFaible: 9 },
-  { code: 'BENJAMINS', nom: 'Benjamin(e)s', ordre: 6, type: 'age', borneForte: 10, borneFaible: 11 },
-  { code: 'MINIMES', nom: 'Minimes', ordre: 7, type: 'age', borneForte: 12, borneFaible: 13 },
-  { code: 'CADETS', nom: 'Cadet(te)s', ordre: 8, type: 'age', borneForte: 14, borneFaible: 15 },
+  // Poussins n'a pas de borne basse (categorie d'entree : "9 ans et moins"),
+  // seul l'age minimum absolu du club (cf. categorieService.AGE_MINIMUM)
+  // la limite reellement.
+  { code: 'POUSSINS', nom: 'Poussin(e)s', ordre: 5, type: 'age', borneForte: null, borneFaible: 10 },
+  { code: 'BENJAMINS', nom: 'Benjamin(e)s', ordre: 6, type: 'age', borneForte: 11, borneFaible: 12 },
+  { code: 'MINIMES', nom: 'Minimes', ordre: 7, type: 'age', borneForte: 13, borneFaible: 14 },
+  { code: 'CADETS', nom: 'Cadet(te)s', ordre: 8, type: 'age', borneForte: 15, borneFaible: 16 },
 ];
 
 // Insere les categories manquantes (INSERT OR IGNORE : n'ecrase jamais des

@@ -272,6 +272,15 @@ function anneeNaissanceManquante(groupeActif, anneeNaissance) {
   return groupeActif === 'jeunes' && !anneeNaissance;
 }
 
+// Saison servant de reference pour valider une annee de naissance (cf.
+// categorieService.erreurAnneeNaissance) : celle du tournoi actif si un tour
+// est selectionne, sinon la plus recente creee (meme repli que
+// "saisonReference" dans la liste des joueurs ci-dessus).
+function resoudreSaisonReference(phase) {
+  if (phase && phase.saison_id) return saisonsDb.obtenirSaison(phase.saison_id);
+  return saisonsDb.listerSaisons()[0] || null;
+}
+
 router.post('/', (req, res) => {
   const { numeroLicence, nom, prenom, sexe, classement, groupeFamilial, anneeNaissance } = req.body;
   const numeroLicenceNettoye = (numeroLicence || '').trim();
@@ -287,6 +296,17 @@ router.post('/', (req, res) => {
     return res.render('joueurs/formulaire', {
       titre: 'Nouveau joueur', cheminActuel: req.originalUrl, joueur: joueurDepuisFormulaire(req.body), clubs, classementsValides: CLASSEMENTS_VALIDES,
       erreur: 'L\'année de naissance est obligatoire pour ajouter un joueur en catégorie jeunes.',
+    });
+  }
+  const erreurAnnee = categorieService.erreurAnneeNaissance(
+    Number(anneeNaissance) || null,
+    resoudreSaisonReference(res.locals.phaseActif),
+    categoriesDb.listerCategories()
+  );
+  if (erreurAnnee) {
+    return res.render('joueurs/formulaire', {
+      titre: 'Nouveau joueur', cheminActuel: req.originalUrl, joueur: joueurDepuisFormulaire(req.body), clubs, classementsValides: CLASSEMENTS_VALIDES,
+      erreur: erreurAnnee,
     });
   }
   if (joueursDb.obtenirJoueurParNumeroLicence(numeroLicenceNettoye)) {
@@ -366,7 +386,12 @@ router.post('/import', (req, res) => {
       return res.render('joueurs/import', { titre: 'Importer des joueurs', cheminActuel: req.originalUrl, erreurs: ['Aucun fichier reçu.'] });
     }
 
-    const { lignes, erreurs } = joueursImportService.parserFichierJoueurs(req.file.buffer, res.locals.groupeActif);
+    const { lignes, erreurs } = joueursImportService.parserFichierJoueurs(
+      req.file.buffer,
+      res.locals.groupeActif,
+      resoudreSaisonReference(res.locals.phaseActif),
+      categoriesDb.listerCategories()
+    );
     if (erreurs.length) {
       return res.render('joueurs/import', { titre: 'Importer des joueurs', cheminActuel: req.originalUrl, erreurs });
     }
@@ -587,6 +612,17 @@ router.post('/:id', (req, res) => {
     return res.render('joueurs/formulaire', {
       titre: 'Modifier un joueur', cheminActuel: req.originalUrl, joueur: joueurDepuisFormulaire(req.body), clubs, classementsValides: CLASSEMENTS_VALIDES,
       erreur: 'L\'année de naissance est obligatoire pour un joueur en catégorie jeunes.',
+    });
+  }
+  const erreurAnnee = categorieService.erreurAnneeNaissance(
+    Number(anneeNaissance) || null,
+    resoudreSaisonReference(res.locals.phaseActif),
+    categoriesDb.listerCategories()
+  );
+  if (erreurAnnee) {
+    return res.render('joueurs/formulaire', {
+      titre: 'Modifier un joueur', cheminActuel: req.originalUrl, joueur: joueurDepuisFormulaire(req.body), clubs, classementsValides: CLASSEMENTS_VALIDES,
+      erreur: erreurAnnee,
     });
   }
   const autreJoueur = joueursDb.obtenirJoueurParNumeroLicence(numeroLicenceNettoye);

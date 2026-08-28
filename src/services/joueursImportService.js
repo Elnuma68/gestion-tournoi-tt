@@ -8,6 +8,7 @@
 
 const XLSX = require('xlsx');
 const { CLASSEMENTS_VALIDES, CLASSEMENT_NC } = require('../db/classementsValides');
+const categorieService = require('./categorieService');
 
 const COLONNES_MODELE = ['Numero de licence', 'Nom', 'Prenom', 'Sexe (H/F)', 'Classement', 'Club', 'Groupe familial', 'Annee de naissance'];
 
@@ -82,8 +83,12 @@ function normaliserCleJoueur(numeroLicence) {
 // `groupe` ('jeunes'|'adultes', cf. res.locals.groupeActif) : en "jeunes",
 // l'annee de naissance devient obligatoire (indispensable au calcul d'une
 // categorie d'age, cf. categorieService — sans elle une ligne importee
-// n'aurait aucune categorie eligible).
-function parserFichierJoueurs(buffer, groupe) {
+// n'aurait aucune categorie eligible). `saison`/`categories` (optionnels) :
+// permettent en plus de refuser une annee de naissance incoherente (trop
+// jeune dans l'absolu, ou ne correspondant a aucune categorie jeunes
+// existante — cf. categorieService.erreurAnneeNaissance), typiquement une
+// erreur de saisie dans le fichier plutot qu'un vrai adulte.
+function parserFichierJoueurs(buffer, groupe, saison, categories) {
   let classeur;
   try {
     classeur = XLSX.read(buffer, { type: 'buffer', codepage: 65001 });
@@ -176,6 +181,11 @@ function parserFichierJoueurs(buffer, groupe) {
       anneeNaissance = Number(anneeNaissanceBrut);
       if (!Number.isInteger(anneeNaissance) || anneeNaissance < 1900 || anneeNaissance > 2100) {
         erreurs.push(`Ligne ${numeroLigne} (${nom} ${prenom}) : Annee de naissance invalide ("${anneeNaissanceBrut}").`);
+        continue;
+      }
+      const erreurAnnee = categorieService.erreurAnneeNaissance(anneeNaissance, saison, categories || []);
+      if (erreurAnnee) {
+        erreurs.push(`Ligne ${numeroLigne} (${nom} ${prenom}) : ${erreurAnnee}`);
         continue;
       }
     }
