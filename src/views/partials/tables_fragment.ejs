@@ -37,8 +37,9 @@
     </div>
   <% } %>
 
-  <div class="carte">
-    <h2>Prochains matchs à démarrer</h2>
+  <% const nbEnAttente = poulesNonAffectees.length + matchsPretsSansTable.length; %>
+  <details class="carte" open>
+    <summary><span class="resume-titre">Prochains matchs à démarrer</span> <span class="badge <%= nbEnAttente ? 'info' : 'neutre' %>"><%= nbEnAttente %></span></summary>
     <% if (!poulesNonAffectees.length && !matchsPretsSansTable.length) { %>
       <p><em>Aucune poule ni aucun match prêt à démarrer n'attend de table pour le moment.</em></p>
     <% } else { %>
@@ -104,7 +105,7 @@
       <% } %>
       <p><em>Pour partager volontairement une table entre 2 poules de 3, choisissez la même table précise pour chacune (ci-dessus), ou utilisez le formulaire « + ajouter une poule ici… » directement sur la case déjà occupée dans la vue ci-dessous.</em></p>
     <% } %>
-  </div>
+  </details>
 
   <% const rienEnAttente = !poulesNonAffectees.length && !matchsPretsSansTable.length; %>
   <% const nbColonnes = Math.ceil(grille.length / 4); %>
