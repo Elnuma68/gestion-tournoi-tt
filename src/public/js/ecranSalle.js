@@ -61,6 +61,41 @@
     setInterval(majHorloge, 1000);
   }
 
+  // Grande horloge "tableau de gare" de l'ecran "Pas de matchs" (absente des
+  // autres ecrans, cf. salle.ejs) : chaque case pivote a 90° (de profil,
+  // invisible) pile au moment ou son chiffre change, imitant le mouvement
+  // d'un vrai panneau mecanique — jamais au tout premier affichage (pas
+  // d'animation avant meme d'avoir montre une valeur).
+  var casesFlap = ['es-flap-h1', 'es-flap-h2', 'es-flap-m1', 'es-flap-m2']
+    .map(function (id) { return document.getElementById(id); });
+  if (casesFlap.every(Boolean)) {
+    var dernieresValeursFlap = [null, null, null, null];
+    function definirFlap(index, valeur) {
+      var el = casesFlap[index];
+      var precedente = dernieresValeursFlap[index];
+      if (precedente === null) {
+        el.textContent = valeur;
+      } else if (precedente !== valeur) {
+        el.classList.remove('tourner');
+        void el.offsetWidth; // reflow pour pouvoir rejouer l'animation
+        el.classList.add('tourner');
+        setTimeout(function () { el.textContent = valeur; }, 200); // au plus profil du flip
+      }
+      dernieresValeursFlap[index] = valeur;
+    }
+    function majFlap() {
+      var maintenant = new Date();
+      var hh = String(maintenant.getHours()).padStart(2, '0');
+      var mm = String(maintenant.getMinutes()).padStart(2, '0');
+      definirFlap(0, hh[0]);
+      definirFlap(1, hh[1]);
+      definirFlap(2, mm[0]);
+      definirFlap(3, mm[1]);
+    }
+    majFlap();
+    setInterval(majFlap, 1000);
+  }
+
   var DUREE_PAR_DEFAUT = 12000;
   // Cle de persistance de la position dans la rotation (cf. afficher) —
   // sessionStorage plutot que rien du tout : sans ca, CHAQUE rechargement

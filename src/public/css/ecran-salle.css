@@ -113,12 +113,55 @@ body {
 .es-vide {
   flex: 1;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  font: 600 1.6rem/1.4 var(--police-corps);
-  color: var(--texte-att);
+  gap: 2rem;
   text-align: center;
 }
+.es-vide-message { font: 600 1.6rem/1.4 var(--police-corps); color: var(--texte-att); margin: 0; }
+
+/* Grande horloge "tableau de gare" (uniquement sur l'ecran "Pas de matchs") :
+   une case par chiffre, avec une ligne de charniere au milieu (comme un
+   vrai panneau mecanique) et un effet de bascule au changement de chiffre,
+   cf. ecranSalle.js. */
+.es-flap { display: flex; align-items: center; gap: 0.9rem; perspective: 500px; }
+.es-flap-case {
+  position: relative;
+  background: var(--panneau);
+  border: 1px solid var(--ligne);
+  border-radius: 0.7rem;
+  padding: 1.1rem 1.5rem;
+  font: 700 5.2rem/1 var(--police-affiche);
+  font-variant-numeric: tabular-nums;
+  color: var(--texte);
+  min-width: 4.6rem;
+  text-align: center;
+  transform-style: preserve-3d;
+}
+.es-flap-case::after {
+  content: "";
+  position: absolute;
+  left: 0.5rem;
+  right: 0.5rem;
+  top: 50%;
+  height: 3px;
+  background: rgba(0, 0, 0, 0.4);
+  transform: translateY(-1.5px);
+}
+.es-flap-case.tourner { animation: es-flap-tourner 0.42s cubic-bezier(0.45, 0, 0.55, 1); }
+@keyframes es-flap-tourner {
+  0% { transform: rotateX(0deg); }
+  48% { transform: rotateX(-90deg); }
+  52% { transform: rotateX(-90deg); }
+  100% { transform: rotateX(0deg); }
+}
+.es-flap-separateur {
+  font: 700 5.2rem/1 var(--police-affiche);
+  color: var(--accent2);
+  animation: es-pulser-doux 1s steps(1) infinite;
+}
+@keyframes es-pulser-doux { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0.2; } }
 
 /* --- Carte "étape" par catégorie (gabarit générique — le détail poules et
    tableau, plus riche, vient remplacer le corps de cette carte dans les
@@ -263,7 +306,8 @@ body {
 .es-pastille.actif { background: var(--accent); transform: scale(1.3); }
 
 @media (prefers-reduced-motion: reduce) {
-  .es-diapo, .es-en-direct .point, .es-point-live, .es-barre-progression-remplissage.court, .es-pastille {
+  .es-diapo, .es-en-direct .point, .es-point-live, .es-barre-progression-remplissage.court, .es-pastille,
+  .es-flap-case.tourner, .es-flap-separateur {
     animation: none !important;
     transition: none !important;
   }
