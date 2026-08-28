@@ -5,9 +5,12 @@
    travail de l'arbitre — inutile de faire cohabiter les deux systèmes visuels
    dans une seule feuille.
 
-   Un seul thème sombre, volontairement, façon tableau d'affichage de
-   compétition — pas d'adaptation au thème clair/système : c'est un boîtier
-   physique unique, pas une page consultée sur des appareils variés.
+   Thème sombre par défaut, façon tableau d'affichage de compétition — c'est
+   un boîtier physique unique, pas une page consultée sur des appareils
+   variés, donc jamais d'adaptation automatique au thème système. Un mode
+   clair reste possible en bascule manuelle (bouton dans le bandeau, cf.
+   ecranSalle.js) pour une salle très lumineuse en journée — choix mémorisé
+   d'une visite à l'autre (localStorage), jamais devine automatiquement.
 
    Polices 100% locales (aucune dépendance réseau, cf. contrainte de
    l'application) : Bahnschrift (condensée, livrée avec Windows 10/11) pour les
@@ -32,6 +35,26 @@
   --alerte-doux: rgba(255, 194, 75, 0.14);
   --police-affiche: "Bahnschrift", "Arial Narrow", sans-serif;
   --police-corps: "Segoe UI", system-ui, sans-serif;
+}
+
+/* Mode clair, bascule manuelle uniquement (jamais prefers-color-scheme, cf.
+   entete du fichier) — memes accents, assombris pour rester lisibles sur
+   fond clair. */
+:root[data-theme="light"] {
+  --fond: #eef1f7;
+  --panneau: #ffffff;
+  --panneau-2: #e7ebf3;
+  --ligne: #d3dae6;
+  --texte: #141c2e;
+  --texte-att: #57647c;
+  --accent: #d85a1c;
+  --accent-doux: rgba(216, 90, 28, 0.12);
+  --accent2: #0d8b86;
+  --accent2-doux: rgba(13, 139, 134, 0.12);
+  --succes: #1c8f57;
+  --succes-doux: rgba(28, 143, 87, 0.12);
+  --alerte: #a86c08;
+  --alerte-doux: rgba(168, 108, 8, 0.12);
 }
 
 * { box-sizing: border-box; }
@@ -66,6 +89,22 @@ body {
   letter-spacing: 0.04em;
 }
 .es-droite { display: flex; align-items: center; gap: 1.4rem; }
+.es-bouton-theme {
+  background: var(--panneau-2);
+  border: 1px solid var(--ligne);
+  border-radius: 999px;
+  width: 2.4rem;
+  height: 2.4rem;
+  font-size: 1.15rem;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+.es-bouton-theme:hover { border-color: var(--accent2); transform: scale(1.06); }
+.es-bouton-theme:focus-visible { outline: 2px solid var(--accent2); outline-offset: 2px; }
 .es-actualise { font: 500 0.85rem/1 var(--police-corps); color: var(--texte-att); font-variant-numeric: tabular-nums; }
 .es-en-direct {
   display: flex;
@@ -262,8 +301,11 @@ body {
 .es-ligne-match.en-cours { border-left-color: var(--accent2); background: linear-gradient(90deg, var(--accent2-doux), var(--panneau) 42%); }
 .es-ligne-match.pas-de-table { border-left-color: var(--accent); background: linear-gradient(90deg, var(--accent-doux), var(--panneau) 42%); }
 .es-ligne-match.pas-demarre { opacity: 0.7; }
-.es-ligne-match-joueurs { display: flex; align-items: center; gap: 0.6rem; font: 600 1.08rem/1.2 var(--police-corps); }
-.es-ligne-match-joueurs .es-vs { color: var(--texte-att); font-weight: 400; font-size: 0.9rem; }
+.es-ligne-match-joueurs { display: flex; align-items: center; gap: 0.9rem; font: 600 1.08rem/1.2 var(--police-corps); flex: 1; min-width: 0; }
+.es-ligne-match-joueurs .es-vs { color: var(--texte-att); font-weight: 400; font-size: 0.9rem; flex-shrink: 0; }
+.es-ligne-match-joueur { display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; }
+.es-ligne-match-nom { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.es-ligne-match-meta { font: 500 0.78rem/1.1 var(--police-corps); font-weight: 400; color: var(--texte-att); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .es-ligne-match-droite { display: flex; align-items: center; gap: 0.7rem; flex-shrink: 0; }
 .es-tag-statut {
   font: 700 0.78rem/1 var(--police-corps);
@@ -301,6 +343,9 @@ body {
 .es-match.live { border-color: var(--accent); background: linear-gradient(90deg, var(--accent-doux), var(--panneau) 55%); box-shadow: 0 0 0 1px rgba(255, 122, 41, 0.25); }
 .es-ligne-joueur { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; font: 500 0.95rem/1.25 var(--police-corps); color: var(--texte-att); }
 .es-ligne-joueur.vainqueur { font-weight: 700; color: var(--texte); }
+.es-ligne-joueur-corps { display: flex; flex-direction: column; gap: 0.05rem; min-width: 0; flex: 1; }
+.es-ligne-joueur-nom { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.es-ligne-joueur-meta { font: 500 0.72rem/1.1 var(--police-corps); font-weight: 400; color: var(--texte-att); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .es-score { font: 700 0.98rem/1 var(--police-affiche); font-variant-numeric: tabular-nums; color: var(--texte-att); }
 .es-ligne-joueur.vainqueur .es-score { color: var(--succes); }
 .es-match-meta { display: flex; align-items: center; gap: 0.4rem; font: 600 0.68rem/1 var(--police-corps); text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent); margin-top: 0.15rem; }

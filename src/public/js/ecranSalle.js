@@ -47,6 +47,30 @@
     actualise.textContent = 'Actualisé à ' + String(maintenant.getHours()).padStart(2, '0') + ':' + String(maintenant.getMinutes()).padStart(2, '0');
   }
 
+  // Bascule mode clair/sombre (cf. ecran-salle.css, :root[data-theme="light"])
+  // — memorisee dans localStorage et deja appliquee AVANT ce script (cf.
+  // salle.ejs, script synchrone dans <head>, pour eviter un flash au
+  // chargement/rechargement). Ce bloc-ci ne fait que reagir a un clic et
+  // tenir l'icone du bouton a jour.
+  var boutonTheme = document.getElementById('es-bouton-theme');
+  if (boutonTheme) {
+    function synchroniserIcone() {
+      var clair = document.documentElement.getAttribute('data-theme') === 'light';
+      boutonTheme.textContent = clair ? '☀️' : '🌙';
+    }
+    synchroniserIcone();
+    boutonTheme.addEventListener('click', function () {
+      var clair = document.documentElement.getAttribute('data-theme') === 'light';
+      if (clair) {
+        document.documentElement.removeAttribute('data-theme');
+      } else {
+        document.documentElement.setAttribute('data-theme', 'light');
+      }
+      synchroniserIcone();
+      try { localStorage.setItem('ecranSalleTheme', clair ? 'dark' : 'light'); } catch (e) {}
+    });
+  }
+
   // Horloge du bandeau (cf. entete) : posee AVANT le retour anticipe
   // ci-dessous (page sans aucune diapositive, ex. "Pas de matchs pour le
   // moment") — sinon elle ne demarrait jamais dans ce cas et restait
