@@ -25,6 +25,23 @@
     <div class="carte" data-panneau-groupe="categorie" data-panneau="<%= tournoi.id %>" id="bloc-tableau-<%= tournoi.id %>">
       <div class="panneau-categorie-entete">
         <span class="resume-titre"><%= tournoi.categorie_nom %></span>
+        <% if (bloc.brackets) { %>
+          <% if (bloc.masqueEcranSalle) { %>
+            <span class="badge neutre" title="N'apparaît plus sur l'écran salle">🙈 Catégorie terminée</span>
+            <form method="post" action="/tableaux/<%= tournoi.id %>/terminer-categorie"
+                  hx-post="/tableaux/<%= tournoi.id %>/terminer-categorie" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML"
+                  style="display:inline">
+              <button class="bouton petit secondaire" type="submit">🖥️ Remettre sur l'écran salle</button>
+            </form>
+          <% } else if (bloc.categorieTerminee) { %>
+            <form method="post" action="/tableaux/<%= tournoi.id %>/terminer-categorie"
+                  hx-post="/tableaux/<%= tournoi.id %>/terminer-categorie" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML"
+                  style="display:inline"
+                  hx-confirm="Terminer cette catégorie ? Elle n'apparaîtra plus sur l'écran salle (podium compris).">
+              <button class="bouton petit secondaire" type="submit">🏁 Terminer la catégorie</button>
+            </form>
+          <% } %>
+        <% } %>
       </div>
 
       <div style="margin-top:0.85rem">

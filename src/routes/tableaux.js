@@ -17,7 +17,7 @@ const classementPouleService = require('../services/classementPouleService');
 const sortieService = require('../services/sortieService');
 const tableService = require('../services/tableService');
 const pdfService = require('../services/pdfService');
-const { construireTours } = require('../services/arbreTableauService');
+const { construireTours, bracketEstTermine } = require('../services/arbreTableauService');
 
 // Calcule le classement de chaque poule d'un tournoi (utilise pour la
 // prévisualisation avant génération et pour le placement des têtes de série).
@@ -43,12 +43,19 @@ function construireBlocTableau(tournoi) {
   }
 
   const tableauBas = tableauxDb.obtenirTableau(tournoiId, 'bas');
+  const toursHaut = construireTours(tableauHaut);
+  const toursBas = tableauBas ? construireTours(tableauBas) : null;
+  // Condition d'affichage du bouton "Terminer la categorie" (cf. route
+  // POST /:tournoiId/terminer-categorie) : n'a de sens qu'une fois le
+  // tableau final reellement fini (Bas compris s'il existe) — avant ca, la
+  // categorie doit rester visible sur l'ecran salle.
+  const categorieTerminee = bracketEstTermine(toursHaut.tours) && (!toursBas || bracketEstTermine(toursBas.tours));
+
   return {
     tournoi,
-    brackets: {
-      haut: construireTours(tableauHaut),
-      bas: tableauBas ? construireTours(tableauBas) : null,
-    },
+    brackets: { haut: toursHaut, bas: toursBas },
+    categorieTerminee,
+    masqueEcranSalle: Boolean(tournoi.masque_ecran_salle),
   };
 }
 
@@ -72,6 +79,18 @@ router.get('/', (req, res) => {
     blocs,
     tablesLibres: tableService.calculerTablesLibres(phase.id, typeGroupe, phase.nombre_tables),
   });
+});
+
+// Retire manuellement une categorie de l'ecran salle une fois son tableau
+// final reellement termine (podium deja affiche, cf. affichageSalle.js
+// construireDiapoPodium) — reutilise le meme indicateur que le masquage
+// manuel depuis Poules (masque_ecran_salle, meme effet sur
+// categorieAAfficher) : seul le contexte differe (ici, une fois la
+// categorie effectivement finie, pas en cours de reglage du tirage).
+// Redirige vers /tableaux (pas /poules) pour rester sur la page d'origine.
+router.post('/:tournoiId/terminer-categorie', (req, res) => {
+  tournoisDb.basculerMasqueEcranSalle(Number(req.params.tournoiId));
+  res.redirect('/tableaux');
 });
 
 router.post('/:tournoiId/generer', (req, res) => {

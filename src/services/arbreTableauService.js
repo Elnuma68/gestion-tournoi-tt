@@ -40,6 +40,28 @@ function construireTours(tableau) {
   return { tableau, positions, tours };
 }
 
+// Plus petit tour (le plus avance) ayant encore au moins un match non
+// tranche, ou null si le bracket est entierement joue (finale comprise) —
+// utilise pour decider quand basculer vers l'arbre (ecran salle), et pour
+// determiner qu'un bracket est termine (podium, "Terminer la categorie").
+// Ignore le tour 0 (avant-tour) : par construction, s'il reste encore des
+// avant-tours non joues, le tour 1 (donc un tour plus grand) en aura
+// forcement aussi, qui l'emportera dans le Math.min.
+function tourActifNumero(matchs) {
+  const toursNonTranches = matchs.filter((m) => m.tour >= 1 && !m.vainqueur_id).map((m) => m.tour);
+  return toursNonTranches.length ? Math.min(...toursNonTranches) : null;
+}
+
+// Un bracket est termine si sa finale (le tour le plus eleve) a un
+// vainqueur — implique que tous les tours precedents le sont aussi (la
+// propagation n'atteint la finale qu'une fois tout le reste tranche).
+function bracketEstTermine(tours) {
+  const matchs = tours.flatMap((t) => t.matchs || []);
+  return tourActifNumero(matchs) === null;
+}
+
 module.exports = {
   construireTours,
+  tourActifNumero,
+  bracketEstTermine,
 };

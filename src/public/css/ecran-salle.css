@@ -405,6 +405,31 @@ body {
 .es-point-live { width: 0.42rem; height: 0.42rem; border-radius: 50%; background: var(--accent); animation: es-pulser 1.6s ease-in-out infinite; }
 .es-vide-texte { font: 500 0.85rem/1 var(--police-corps); color: var(--texte-att); font-style: italic; margin: 0; }
 
+/* --- Diapo "podium" : tableau final entierement termine (cf.
+   routes/affichageSalle.js construireDiapoPodium) — 1er/2e determines par
+   la finale du tableau Haut, 3e ex-aequo (meme medaille) par les deux
+   finalistes du tableau Bas. Peu de contenu (3 ou 4 lignes) -> grandes
+   polices, page centree, pour occuper l'ecran malgre tout. --------------- */
+.es-podium { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 1.2rem; max-width: 62rem; width: 100%; margin: 0 auto; }
+.es-podium-ligne {
+  display: flex;
+  align-items: center;
+  gap: 1.4rem;
+  background: var(--panneau);
+  border: 1px solid var(--ligne);
+  border-radius: 1rem;
+  padding: 1.3rem 1.9rem;
+}
+.es-podium-medaille { font-size: 2.7rem; line-height: 1; flex-shrink: 0; }
+.es-podium-rang-txt { font: 700 1.7rem/1 var(--police-affiche); text-transform: uppercase; letter-spacing: 0.02em; width: 3.4rem; flex-shrink: 0; }
+.es-podium-joueur { font: 600 1.55rem/1.3 var(--police-corps); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.es-podium-ligne.or { border-color: rgba(255, 194, 75, 0.5); background: linear-gradient(90deg, var(--alerte-doux), var(--panneau) 60%); }
+.es-podium-ligne.or .es-podium-rang-txt { color: var(--alerte); }
+.es-podium-ligne.argent { border-color: var(--ligne); }
+.es-podium-ligne.argent .es-podium-rang-txt { color: var(--texte-att); }
+.es-podium-ligne.bronze { border-color: rgba(255, 122, 41, 0.4); background: linear-gradient(90deg, var(--accent-doux), var(--panneau) 60%); }
+.es-podium-ligne.bronze .es-podium-rang-txt { color: var(--accent); }
+
 /* ------------------------------- Pied de scene ----------------------------- */
 .es-pied { flex-shrink: 0; padding: 0 2.2rem 1.4rem; display: flex; align-items: center; gap: 1.2rem; }
 .es-barre-progression { flex: 1; height: 0.28rem; background: var(--panneau-2); border-radius: 999px; overflow: hidden; }
