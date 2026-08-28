@@ -145,6 +145,14 @@ function statutMatch(m) {
   return 'pas-demarre';
 }
 
+// Match "gagne par forfait/exempt" — un seul adversaire assigne, jamais
+// reellement joue (cf. matchsTableauDb.creerMatchsAvantTour, qui resout
+// immediatement ce cas a la creation). Sans interet a afficher : ni score,
+// ni vrai duel a montrer, contrairement a un match reellement joue.
+function estExempt(m) {
+  return Boolean(m.vainqueur_id) && (!m.joueur1_id || !m.joueur2_id);
+}
+
 // Infos d'affichage d'UN bracket (Haut ou Bas) : soit en mode 'arbre' (assez
 // petit pour l'arborescence complete), soit en mode 'liste' — dans ce cas,
 // la liste COMPLETE des matchs du tour le plus avance encore en jeu (chacun
@@ -169,19 +177,22 @@ function construireBracketInfo(tournoi, type) {
   }
   if (tour === null) return null; // bracket entierement joue
 
-  // TOUS les matchs du tour, tranches ou non : un tour n'avance pas d'un
-  // seul bloc, certains matchs peuvent deja avoir un resultat pendant que
-  // d'autres du MEME tour n'ont pas encore de table ou meme d'adversaires
-  // connus — les exclure aurait fait disparaitre purement et simplement les
-  // resultats deja connus de ce tour (bug constate).
+  // TOUS les matchs du tour, tranches ou non (mais jamais un exempt, cf.
+  // estExempt) : un tour n'avance pas d'un seul bloc, certains matchs
+  // peuvent deja avoir un resultat pendant que d'autres du MEME tour n'ont
+  // pas encore de table ou meme d'adversaires connus — les exclure aurait
+  // fait disparaitre purement et simplement les resultats deja connus de ce
+  // tour (bug constate).
   const matchsActuels = matchsDuBracket
-    .filter((m) => m.tour === tour)
+    .filter((m) => m.tour === tour && !estExempt(m))
     .map((m) => ({ ...m, statut: statutMatch(m) }))
     .sort((a, b) => PRIORITE_STATUT[a.statut] - PRIORITE_STATUT[b.statut] || a.position_dans_tour - b.position_dans_tour);
 
   const matchsRappel =
     tour > 1
-      ? matchsDuBracket.filter((m) => m.tour === tour - 1).sort((a, b) => a.position_dans_tour - b.position_dans_tour)
+      ? matchsDuBracket
+          .filter((m) => m.tour === tour - 1 && !estExempt(m))
+          .sort((a, b) => a.position_dans_tour - b.position_dans_tour)
       : [];
 
   return {
@@ -279,7 +290,21 @@ function construireDiapoPlanSalle(phase, typeGroupe) {
 
   const grille = tableService.construireGrilleTables(affectations, matchsAvecTable, phase.nombre_tables);
   const occupee = grille.some((t) => t.poules.length || t.matchs.length);
-  if (!occupee) return null;
+
+  // Poules/matchs prets (adversaires connus) mais sans table encore
+  // attribuee : invisibles dans la grille elle-meme (organisee PAR table,
+  // rien a montrer pour ce qui n'en a pas) — meme source que la liste
+  // "Prochains matchs a demarrer" du menu Tables (arbitre), pour rester
+  // coherente avec ce qu'il voit lui-meme.
+  const poulesEnAttente = tableService
+    .filtrerPoulesEnCours(affectationsTableDb.listerPoulesNonAffecteesPhase(phase.id).filter((p) => p.categorie_type === typeGroupe))
+    .map((p) => ({ ...p, joueurs: poulesDb.listerJoueursPoule(p.id) }));
+  const matchsEnAttente = matchsTableauDb
+    .listerMatchsPretsSansTableParPhase(phase.id)
+    .filter((m) => m.categorie_type === typeGroupe)
+    .map((m) => ({ ...m, tourLabel: nomTour(m.tour, Math.log2(m.taille)) }));
+
+  if (!occupee && !poulesEnAttente.length && !matchsEnAttente.length) return null;
 
   // Grille aussi carree que possible (4x4 pour 16 tables, 4x3 pour 12,
   // 5x4 pour 20...) plutot qu'un nombre de colonnes qui depend de la
@@ -287,7 +312,7 @@ function construireDiapoPlanSalle(phase, typeGroupe) {
   // de laisser des tables s'empiler en dessous de l'ecran.
   const nbColonnes = Math.ceil(Math.sqrt(grille.length));
 
-  return { type: 'plan-salle', grille, nbColonnes, duree: 12000 };
+  return { type: 'plan-salle', grille, nbColonnes, poulesEnAttente, matchsEnAttente, duree: 12000 };
 }
 
 const TYPE_PAR_GROUPE = { adultes: 'classement', jeunes: 'age' };

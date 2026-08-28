@@ -4,6 +4,8 @@ Ce fichier résume les évolutions apportées à l'application, dans un langage 
 
 ## Non publié (en cours)
 
+- **Écran salle** : le plan de la salle affiche désormais l'occupant réel de chaque table en direct (poule ou match de tableau, avec joueur/classement/club) — commun à toutes les catégories, utile quand deux catégories jouent en même temps sur des tables voisines ; un bandeau "En attente d'une table" y liste aussi les poules/matchs déjà prêts mais pas encore sur une table. Le tableau final Haut/Bas affiche désormais le tour en cours au complet, y compris les matchs déjà terminés pendant que d'autres du même tour continuent (auparavant invisibles) — sans score affiché (la couleur du vainqueur suffit) et sans les matchs gagnés par défaut faute d'adversaire. La pastille "En cours" clignote. Une fois la finale jouée, un **podium** (1er/2e/3e ex-aequo) s'affiche jusqu'à ce que la catégorie soit marquée terminée (bouton "Terminer la catégorie" sur la page Tableaux). Correctif d'un bug d'affichage qui laissait la moitié de l'écran vide sur les diapos peu chargées (plan de salle notamment).
+
 ## 1.5.0 — 2026-08-26
 
 - **Émargement** : liste PDF repensée (police réduite, espaces resserrés, rappel du club en cas de saut de page) et impression par catégorie (un bouton dédié par catégorie, plus de bouton global ambigu). L'aperçu "Poules proposées" montre désormais le scénario réellement atteignable compte tenu des tables disponibles, et l'alerte de capacité maximale tient enfin compte du partage d'une table entre deux poules de 3.
