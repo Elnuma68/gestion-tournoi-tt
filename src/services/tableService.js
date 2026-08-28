@@ -220,26 +220,79 @@ function verifierAffectationValide(numeroTable, tailleNouvellePoule, affectation
 }
 
 // Planifie l'attribution d'une table a CHAQUE poule d'une liste (bouton
-// "Demarrer toutes les poules") en reutilisant choisirTablePourPoule pour
-// chacune, en tenant compte au fur et a mesure des tables deja donnees par
-// les poules precedentes de CETTE MEME liste (une table tout juste attribuee
-// ne doit pas etre redonnee a la poule suivante, sauf partage volontaire
-// entre deux poules de 3, cf. choisirTablePourPoule/
-// trouverTablesPartageablesPoulesDe3). Fonction pure (ne touche pas la base),
-// pour rester testable independamment des routes : retourne la liste des
-// attributions a appliquer, dans l'ordre (poules sans table disponible
-// simplement omises, comme le ferait une attribution individuelle ratee).
+// "Demarrer toutes les poules"). Fonction pure (ne touche pas la base), pour
+// rester testable independamment des routes : retourne la liste des
+// attributions a appliquer, dans l'ordre.
+//
+// Contrairement a choisirTablePourPoule (utilisee pour UN demarrage isole,
+// qui donne toujours sa propre table a la poule si possible — le partage
+// entre poules de 3 y reste un pis-aller de dernier recours), cette
+// planification a une vue d'ensemble de TOUTE la liste a demarrer : elle
+// evite le piege du traitement poule par poule dans l'ordre (qui distribue
+// une table libre a chaque poule au fil de l'eau, y compris des poules de 3,
+// jusqu'a epuisement — laissant les dernieres poules de la liste sans table
+// alors qu'un partage aurait suffi a toutes les demarrer). Strategie :
+//   1. Reutilise d'abord toute table deja occupee par une seule poule de 3
+//      preexistante (partage "gratuit" : cette table n'aurait de toute facon
+//      jamais ete distribuee comme libre a une autre poule).
+//   2. Calcule le deficit de tables (poules restantes moins tables encore
+//      libres). S'il n'y a pas de deficit, chaque poule garde sa propre
+//      table (comportement habituel, le partage reste evite quand il n'est
+//      pas necessaire). S'il y a un deficit, associe par deux, en priorite,
+//      juste assez de poules de 3 entre elles (jamais plus que necessaire,
+//      jamais plus que ce que compte de poules de 3 restantes permet) pour
+//      combler ce deficit avant de distribuer le reste.
+// Les poules qui ne peuvent toujours pas etre demarrees (deficit non
+// resorbable meme en partageant au maximum) sont simplement omises, comme le
+// ferait une attribution individuelle ratee.
 function planifierDemarrageToutesLesPoules(poulesEnAttente, tablesOccupees, affectations, matchsTableau, nombreTables) {
   const occupees = new Set(tablesOccupees);
   let affectationsCourantes = [...affectations];
   const attributions = [];
 
-  poulesEnAttente.forEach((poule) => {
-    const table = choisirTablePourPoule(occupees, poule.taille_poule, affectationsCourantes, matchsTableau, nombreTables);
-    if (!table) return;
+  function attribuer(poule, table) {
     occupees.add(table);
     affectationsCourantes = [...affectationsCourantes, { numero_table: table, taille_poule: poule.taille_poule }];
     attributions.push({ pouleId: poule.id, tournoiId: poule.tournoi_id, numeroTable: table });
+  }
+
+  const poulesDe3 = poulesEnAttente.filter((p) => p.taille_poule === 3);
+  const poulesAutres = poulesEnAttente.filter((p) => p.taille_poule !== 3);
+
+  // Etape 1 : partage "gratuit" avec une table deja occupee par une seule
+  // poule de 3 preexistante (issue d'une action anterieure, hors de cette
+  // liste) — ne consomme aucune table libre supplementaire.
+  const de3EnAttente = [];
+  poulesDe3.forEach((poule) => {
+    const partageables = trouverTablesPartageablesPoulesDe3(affectationsCourantes, matchsTableau);
+    if (partageables.length) attribuer(poule, Math.min(...partageables));
+    else de3EnAttente.push(poule);
+  });
+
+  // Etape 2 : deficit de tables restant pour placer tout le monde en solo.
+  const total = nombreTables || NB_TABLES_PAR_DEFAUT;
+  let tablesRestantesLibres = 0;
+  for (let n = 1; n <= total; n += 1) if (!occupees.has(n)) tablesRestantesLibres += 1;
+
+  const aPlacer = poulesAutres.length + de3EnAttente.length;
+  const deficit = Math.max(0, aPlacer - tablesRestantesLibres);
+  const pairesDe3 = Math.min(Math.floor(de3EnAttente.length / 2), deficit);
+
+  const de3Pariees = de3EnAttente.slice(0, pairesDe3 * 2);
+  const de3Solo = de3EnAttente.slice(pairesDe3 * 2);
+
+  for (let i = 0; i < de3Pariees.length; i += 2) {
+    const table = choisirMeilleureTableLibre(occupees, nombreTables);
+    if (!table) break; // ne devrait pas arriver : le deficit vient d'etre calcule a partir des tables reellement libres
+    attribuer(de3Pariees[i], table);
+    attribuer(de3Pariees[i + 1], table);
+  }
+
+  // Etape 3 : le reste (poules de 4 + poules de 3 restees solo) — une table
+  // libre chacune, poules sans table disponible simplement omises.
+  [...poulesAutres, ...de3Solo].forEach((poule) => {
+    const table = choisirMeilleureTableLibre(occupees, nombreTables);
+    if (table) attribuer(poule, table);
   });
 
   return attributions;
