@@ -24,6 +24,19 @@
     <%- include('../partials/bloc_poule', { bloc }) %>
   <% }) %>
 
+  <%
+    // Copies hors-bande (hx-swap-oob) du bouton "Sortie de poules" de chaque
+    // categorie deja validee, placees ICI (hors de tout #bloc-poule-<id>) —
+    // cf. partials/bouton_sortie_poules.ejs pour le pourquoi. Sans effet sur
+    // un chargement de page normal (attribut hx-swap-oob simplement ignore
+    // hors d'un echange htmx).
+  %>
+  <% blocs.forEach(function(bloc) { %>
+    <% if (bloc.estValide) { %>
+      <%- include('../partials/bouton_sortie_poules', { tournoi: bloc.tournoi, toutesPoulesTerminees: bloc.resultats.toutesPoulesTerminees, oob: true }) %>
+    <% } %>
+  <% }) %>
+
   <script>
     // Attache le glisser-deposer via htmx:load plutot qu'au chargement de la
     // page uniquement : cet evenement se declenche aussi bien au chargement

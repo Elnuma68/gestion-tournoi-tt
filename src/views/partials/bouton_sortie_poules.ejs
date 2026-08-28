@@ -1,0 +1,22 @@
+<%
+// Bouton "Sortie de poules" (lien vers /tableaux), grise tant que
+// resultats.toutesPoulesTerminees est faux (cf. routes/poules.js,
+// construireBlocPoule). Factorise pour etre reutilise a deux endroits :
+// - rendu normal, imbrique dans #bloc-poule-<id> (bloc_poule.ejs) ;
+// - copie hors-bande (oob=true, cf. poules/tirage.ejs, APRES la boucle des
+//   blocs, donc hors de tout #bloc-poule-<id>) : les actions de classement
+//   (valider/annuler un classement de poule) ciblent en htmx UNIQUEMENT la
+//   carte de la poule modifiee (#carte-poule-<id>, cf. carte_poule_
+//   resultats.ejs) — sans cette copie, ce bouton restait grise jusqu'a un
+//   rechargement manuel meme une fois la derniere poule terminee (l'etat a
+//   jour existait bien dans la reponse serveur, mais hors de la zone
+//   selectionnee par cet echange chirurgical). hx-swap-oob permet a htmx de
+//   la retrouver et la resynchroniser independamment, quelle que soit la
+//   cible reelle de la requete.
+// Attend : tournoi, toutesPoulesTerminees, oob (optionnel, defaut false).
+%>
+<% if (toutesPoulesTerminees) { %>
+  <a class="bouton" href="/tableaux" id="sortie-poules-<%= tournoi.id %>" <%- oob ? 'hx-swap-oob="true"' : '' %>>Sortie de poules →</a>
+<% } else { %>
+  <span class="bouton desactive" id="sortie-poules-<%= tournoi.id %>" <%- oob ? 'hx-swap-oob="true"' : '' %> title="Toutes les poules doivent être terminées (classement saisi) avant d'accéder à la sortie de poules">Sortie de poules →</span>
+<% } %>
