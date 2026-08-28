@@ -110,6 +110,18 @@
   <p class="sous-titre">La restauration remplace entièrement la base actuelle par une sauvegarde choisie — toute modification faite depuis cette sauvegarde sera perdue, et l'application s'arrêtera pour que vous la relanciez.</p>
   <p class="sous-titre">Une sauvegarde automatique est aussi créée toutes les 30 minutes pendant que l'application tourne (badge "Auto") — les 10 dernières sont conservées, les plus anciennes sont supprimées automatiquement. Vos sauvegardes manuelles ne sont, elles, jamais supprimées toutes seules.</p>
 
+  <%
+    // Formatage manuel plutot que toLocaleString('fr-FR') : le Node embarque
+    // dans l'executable packagé (pkg) n'a pas les donnees ICU completes
+    // (uniquement l'anglais), et retombe sur un format degrade illisible
+    // pour toute autre locale (constate en production : "2026-8-28 8
+    // ├Minute: 53┤ ├Second: 38┤" au lieu de "28/08/2026 08:53:38").
+    function formaterDate(date) {
+      const d = new Date(date);
+      const deux = (n) => String(n).padStart(2, '0');
+      return `${deux(d.getDate())}/${deux(d.getMonth() + 1)}/${d.getFullYear()} ${deux(d.getHours())}:${deux(d.getMinutes())}:${deux(d.getSeconds())}`;
+    }
+  %>
   <% if (!sauvegardes.length) { %>
     <p><em>Aucune sauvegarde pour l'instant.</em></p>
   <% } else { %>
@@ -120,13 +132,13 @@
         <% sauvegardes.forEach(function(s) { %>
           <tr>
             <td><%= s.nom %> <% if (s.nom.startsWith('auto_')) { %><span class="badge neutre">Auto</span><% } %></td>
-            <td><%= new Date(s.dateCreation).toLocaleString('fr-FR') %></td>
+            <td><%= formaterDate(s.dateCreation) %></td>
             <td><%= (s.tailleOctets / 1024).toFixed(0) %> Ko</td>
             <td style="white-space:nowrap">
               <%# Volontairement SANS attributs htmx : le processus s'arrete (process.exit) apres reponse, incompatible avec un echange en page.
                   data-confirmer (au lieu de hx-confirm) : ce formulaire n'etant pas htmx, c'est public/js/confirmation.js qui l'intercepte via l'evenement natif "submit". %>
               <form method="post" action="/parametrage/sauvegardes/<%= encodeURIComponent(s.nom) %>/restaurer" style="display:inline" data-protege
-                    data-confirmer="Restaurer cette sauvegarde ? Toute modification faite depuis le <%= new Date(s.dateCreation).toLocaleString('fr-FR') %> sera définitivement perdue, et l'application va s'arrêter (à relancer manuellement ensuite). Continuer ?">
+                    data-confirmer="Restaurer cette sauvegarde ? Toute modification faite depuis le <%= formaterDate(s.dateCreation) %> sera définitivement perdue, et l'application va s'arrêter (à relancer manuellement ensuite). Continuer ?">
                 <button class="bouton petit danger" type="submit">Restaurer</button>
               </form>
               <form method="post" action="/parametrage/sauvegardes/<%= encodeURIComponent(s.nom) %>/supprimer"

@@ -84,10 +84,11 @@ body {
   animation: es-pulser 1.6s ease-in-out infinite;
 }
 .es-horloge {
-  font: 600 1.3rem/1 var(--police-affiche);
+  font: 700 2.6rem/1 var(--police-affiche);
   font-variant-numeric: tabular-nums;
-  min-width: 5ch;
+  min-width: 4.5ch;
   text-align: right;
+  color: var(--texte);
 }
 @keyframes es-pulser {
   0%, 100% { opacity: 1; transform: scale(1); }

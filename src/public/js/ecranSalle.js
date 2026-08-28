@@ -47,6 +47,20 @@
     actualise.textContent = 'Actualisé à ' + String(maintenant.getHours()).padStart(2, '0') + ':' + String(maintenant.getMinutes()).padStart(2, '0');
   }
 
+  // Horloge du bandeau (cf. entete) : posee AVANT le retour anticipe
+  // ci-dessous (page sans aucune diapositive, ex. "Pas de matchs pour le
+  // moment") — sinon elle ne demarrait jamais dans ce cas et restait
+  // bloquee sur son texte statique "--:--" (bug constate).
+  var horloge = document.getElementById('es-horloge');
+  if (horloge) {
+    function majHorloge() {
+      var maintenant = new Date();
+      horloge.textContent = String(maintenant.getHours()).padStart(2, '0') + ':' + String(maintenant.getMinutes()).padStart(2, '0');
+    }
+    majHorloge();
+    setInterval(majHorloge, 1000);
+  }
+
   var DUREE_PAR_DEFAUT = 12000;
   // Cle de persistance de la position dans la rotation (cf. afficher) —
   // sessionStorage plutot que rien du tout : sans ca, CHAQUE rechargement
@@ -89,14 +103,4 @@
   var indexDepart = Number(sessionStorage.getItem(CLE_INDEX)) || 0;
   if (!(indexDepart >= 0 && indexDepart < diapos.length)) indexDepart = 0;
   afficher(indexDepart);
-
-  var horloge = document.getElementById('es-horloge');
-  if (horloge) {
-    function majHorloge() {
-      var maintenant = new Date();
-      horloge.textContent = String(maintenant.getHours()).padStart(2, '0') + ':' + String(maintenant.getMinutes()).padStart(2, '0');
-    }
-    majHorloge();
-    setInterval(majHorloge, 1000);
-  }
 })();
