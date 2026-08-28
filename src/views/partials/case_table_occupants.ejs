@@ -35,15 +35,27 @@
     </form>
   </div>
 <% }) %>
-<form method="post" action="/tables/assigner" style="margin-top:0.3rem"
-      hx-post="/tables/assigner" hx-target="#tables-fragment" hx-select="#tables-fragment" hx-swap="outerHTML">
-  <input type="hidden" name="numeroTable" value="<%= t.numero %>">
-  <select name="pouleId" style="font-size:0.75rem; width:100%" onchange="this.form.tournoiId.value=this.selectedOptions[0].dataset.tournoi">
-    <option value="">+ ajouter une poule ici…</option>
-    <% poulesNonAffectees.forEach(function(p) { %>
-      <option value="<%= p.id %>" data-tournoi="<%= p.tournoi_id %>"><%= p.categorie_nom %> — Poule <%= p.numero %></option>
-    <% }) %>
-  </select>
-  <input type="hidden" name="tournoiId" value="">
-  <button class="bouton petit secondaire" type="submit" style="margin-top:0.2rem">Ajouter</button>
-</form>
+<%
+  // "+ ajouter une poule ici…" n'a de sens que si cette table peut encore
+  // accueillir une 2e poule de 3 en partage (cf. tableService.
+  // verifierAffectationValide) : jamais si elle est deja occupee par un
+  // match de tableau (1 seul match par table), par une poule de 4 (jamais
+  // partagee), ou par 2 poules de 3 (deja au maximum). Le proposer quand
+  // meme aurait de toute facon ete rejete cote serveur — autant ne pas
+  // l'afficher plutot que de laisser choisir une option vouee a echouer.
+  const peutEncorePartager = !t.matchs.length && t.poules.length === 1 && t.poules[0].taille_poule === 3;
+%>
+<% if (peutEncorePartager) { %>
+  <form method="post" action="/tables/assigner" style="margin-top:0.3rem"
+        hx-post="/tables/assigner" hx-target="#tables-fragment" hx-select="#tables-fragment" hx-swap="outerHTML">
+    <input type="hidden" name="numeroTable" value="<%= t.numero %>">
+    <select name="pouleId" style="font-size:0.75rem; width:100%" onchange="this.form.tournoiId.value=this.selectedOptions[0].dataset.tournoi">
+      <option value="">+ ajouter une poule ici…</option>
+      <% poulesNonAffectees.filter(function(p) { return p.taille_poule === 3; }).forEach(function(p) { %>
+        <option value="<%= p.id %>" data-tournoi="<%= p.tournoi_id %>"><%= p.categorie_nom %> — Poule <%= p.numero %></option>
+      <% }) %>
+    </select>
+    <input type="hidden" name="tournoiId" value="">
+    <button class="bouton petit secondaire" type="submit" style="margin-top:0.2rem">Ajouter</button>
+  </form>
+<% } %>
