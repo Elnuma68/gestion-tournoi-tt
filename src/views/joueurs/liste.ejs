@@ -72,7 +72,7 @@
     <div class="message-flash info">
       <strong>Rappel — années de naissance (saison <%= saisonDePhase.libelle %>) :</strong>
       <%= rappelAnneesJeunes.map(function(c) {
-        return c.nom + ' : né(e) en ' + c.anneeNaissanceMin + ' ou ' + c.anneeNaissanceMax;
+        return c.nom + ' : né(e) en ' + c.libelle;
       }).join(' · ') %>
     </div>
   <% } %>

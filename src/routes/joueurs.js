@@ -186,13 +186,25 @@ router.get('/', (req, res) => {
   if (groupe === 'jeunes' && saisonDePhase) {
     rappelAnneesJeunes = categories
       .filter((c) => c.type === 'age')
-      .map((c) => ({
-        nom: c.nom,
+      .map((c) => {
         // borne_forte = age minimum -> annee de naissance la plus RECENTE ;
         // borne_faible = age maximum -> annee de naissance la plus ANCIENNE.
-        anneeNaissanceMin: saisonDePhase.annee_debut - c.borne_faible,
-        anneeNaissanceMax: saisonDePhase.annee_debut - c.borne_forte,
-      }));
+        // L'une ou l'autre peut etre null (borne ouverte, ex. Poussins sans
+        // age minimum) : pas d'annee correspondante dans ce cas, plutot que
+        // de la calculer a tort a partir de null (bug deja rencontre :
+        // annee_debut - null vaut annee_debut en JS, affichait une annee
+        // absurde comme borne).
+        const anneeMin = c.borne_faible !== null && c.borne_faible !== undefined ? saisonDePhase.annee_debut - c.borne_faible : null;
+        const anneeMax = c.borne_forte !== null && c.borne_forte !== undefined ? saisonDePhase.annee_debut - c.borne_forte : null;
+
+        let libelle;
+        if (anneeMin !== null && anneeMax !== null) libelle = anneeMin === anneeMax ? String(anneeMin) : `${anneeMin} ou ${anneeMax}`;
+        else if (anneeMin !== null) libelle = `${anneeMin} et après`;
+        else if (anneeMax !== null) libelle = `${anneeMax} et avant`;
+        else libelle = 'toutes années';
+
+        return { nom: c.nom, libelle };
+      });
   }
 
   res.render('joueurs/liste', {
