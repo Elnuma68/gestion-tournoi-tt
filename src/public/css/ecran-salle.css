@@ -371,44 +371,50 @@ body {
   border: 1px solid var(--ligne);
   border-left: 4px solid var(--accent2);
   border-radius: 0.8rem;
-  padding: 1rem 1.2rem;
+  padding: 0.7rem 1rem;
   display: flex;
   flex-direction: column;
-  gap: 0.55rem;
+  gap: 0.4rem;
   min-height: 0;
   overflow-y: auto;
 }
 .es-carte-table-salle.libre { border-left-color: var(--ligne); opacity: 0.5; }
 .es-carte-table-salle-tete { display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
-.es-carte-table-salle-numero { font: 700 1.5rem/1 var(--police-affiche); text-transform: uppercase; letter-spacing: 0.02em; }
+.es-carte-table-salle-numero { font: 700 1.25rem/1 var(--police-affiche); text-transform: uppercase; letter-spacing: 0.02em; }
 /* Grand libelle Haut/Bas dans l'espace autrement vide a droite de l'entete
    (uniquement pour une table occupee par un seul match de tableau — jamais
    de Haut/Bas pour une poule) : remplace les icones utilisees avant pour
    distinguer les deux brackets. */
-.es-carte-table-salle-bracket { font: 700 1.6rem/1 var(--police-affiche); text-transform: uppercase; letter-spacing: 0.03em; }
+.es-carte-table-salle-bracket { font: 700 1.3rem/1 var(--police-affiche); text-transform: uppercase; letter-spacing: 0.03em; }
 .es-carte-table-salle-bracket.haut { color: var(--accent2); }
 .es-carte-table-salle-bracket.bas { color: var(--accent); }
 /* Centre le contenu (poule/match) verticalement dans l'espace restant de la
    carte, desormais bien plus haute que son contenu depuis que les diapos
    remplissent tout l'ecran — evite un gros vide visuel sous un contenu
-   colle en haut de carte (avec des polices agrandies d'autant). */
-.es-carte-table-salle-corps { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 0.9rem; }
-.es-occupant-table { display: flex; flex-direction: column; gap: 0.45rem; }
-.es-occupant-table:not(:last-child) { padding-bottom: 0.8rem; border-bottom: 1px dashed var(--ligne); }
-.es-occupant-table-tete { font: 600 1.3rem/1.25 var(--police-corps); }
-.es-mini-liste-joueurs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.4rem; font: 600 1.5rem/1.3 var(--police-corps); }
-.es-mini-meta { display: block; font: 500 1.15rem/1.2 var(--police-corps); color: var(--texte-att); }
+   colle en haut de carte. Polices/paddings volontairement compacts (pas les
+   plus grands possibles) : avec 16 tables en grille ET le bandeau "en
+   attente" sous la grille, il faut que le contenu de chaque carte tienne
+   toujours sans être coupé, y compris sur les tables partagees par deux
+   joueurs de poule (4 lignes de texte). */
+.es-carte-table-salle-corps { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 0.6rem; }
+.es-occupant-table { display: flex; flex-direction: column; gap: 0.3rem; }
+.es-occupant-table:not(:last-child) { padding-bottom: 0.6rem; border-bottom: 1px dashed var(--ligne); }
+.es-occupant-table-tete { font: 600 1.05rem/1.25 var(--police-corps); }
+.es-mini-liste-joueurs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.3rem; font: 600 1.2rem/1.25 var(--police-corps); }
+.es-mini-meta { display: block; font: 500 0.95rem/1.2 var(--police-corps); color: var(--texte-att); }
 /* Bandeau "En attente d'une table" (poules/matchs prets mais pas encore sur
    une table) sous la grille du plan de salle — organisee PAR table, cette
    grille n'a sinon nulle part ou montrer ce qui n'en a pas encore une.
-   Hauteur plafonnee + defilement horizontal : la grille de tables garde la
-   priorite sur l'espace ecran (flex:1 sur .es-grille-tables-salle). */
-.es-attente-tables { flex-shrink: 0; margin-top: 1rem; padding-top: 1rem; border-top: 1px dashed var(--ligne); display: flex; flex-direction: column; gap: 0.6rem; max-height: 28%; }
-.es-attente-titre { font: 700 1.1rem/1 var(--police-affiche); text-transform: uppercase; letter-spacing: 0.04em; color: var(--accent); flex-shrink: 0; }
-.es-attente-liste { display: flex; gap: 1rem; overflow-x: auto; padding-bottom: 0.3rem; }
-.es-attente-carte { flex: 0 0 auto; min-width: 16rem; background: var(--panneau); border: 1px solid var(--ligne); border-left: 4px solid var(--accent); border-radius: 0.7rem; padding: 0.8rem 1rem; display: flex; flex-direction: column; gap: 0.4rem; }
-.es-attente-carte .es-occupant-table-tete { font-size: 1rem; }
-.es-attente-carte .es-mini-liste-joueurs { font-size: 1.05rem; }
+   Hauteur plafonnee en dur (pas en %, sans quoi ça grignote trop la grille
+   sur un grand ecran) + defilement horizontal : la grille de tables garde
+   la priorite sur l'espace ecran (flex:1 sur .es-grille-tables-salle). */
+.es-attente-tables { flex-shrink: 0; margin-top: 0.8rem; padding-top: 0.8rem; border-top: 1px dashed var(--ligne); display: flex; flex-direction: column; gap: 0.4rem; max-height: 9.5rem; }
+.es-attente-titre { font: 700 1rem/1 var(--police-affiche); text-transform: uppercase; letter-spacing: 0.04em; color: var(--accent); flex-shrink: 0; }
+.es-attente-liste { display: flex; gap: 0.8rem; overflow-x: auto; padding-bottom: 0.3rem; }
+.es-attente-carte { flex: 0 0 auto; min-width: 14rem; background: var(--panneau); border: 1px solid var(--ligne); border-left: 4px solid var(--accent); border-radius: 0.6rem; padding: 0.5rem 0.8rem; display: flex; flex-direction: column; gap: 0.3rem; }
+.es-attente-carte .es-occupant-table-tete { font-size: 0.85rem; }
+.es-attente-carte .es-mini-liste-joueurs { font-size: 0.9rem; gap: 0.15rem; }
+.es-attente-carte .es-mini-meta { font-size: 0.78rem; }
 
 /* --- Diapo "tableau-arbre" : arbre complet, uniquement une fois le tableau
    redevenu assez petit (quarts de finale ou moins, cf.
