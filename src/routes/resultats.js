@@ -106,7 +106,6 @@ router.get('/', (req, res) => {
     classement,
     classementHommes: classement.filter((c) => c.joueur.sexe === 'H'),
     classementFemmes: classement.filter((c) => c.joueur.sexe === 'F'),
-    tableauxGeneres: Boolean(matchsHaut),
     classementCumule,
     classementCumuleHommes: classementCumule ? classementCumule.filter((c) => c.joueur.sexe === 'H') : null,
     classementCumuleFemmes: classementCumule ? classementCumule.filter((c) => c.joueur.sexe === 'F') : null,

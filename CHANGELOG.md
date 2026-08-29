@@ -4,6 +4,8 @@ Ce fichier résume les évolutions apportées à l'application, dans un langage 
 
 ## Non publié (en cours)
 
+- **Résultats** : les tableaux de classement (masculin/féminin, et cumulé sur 2 tours) ne s'affichent plus tant que la catégorie n'est pas entièrement terminée (Haut et Bas) — un classement basé sur un tableau encore en cours changeait sans arrêt et pouvait induire en erreur. Les podiums (Haut et Bas, chacun dès sa propre finale jouée) restent affichés indépendamment, comme avant.
+
 - **Écran salle / Résultats** : correctif — le podium du tableau Haut (1er/2e) et celui du tableau Bas (3e ex-aequo) apparaissent désormais chacun indépendamment dès que SA PROPRE finale est jouée, au lieu d'attendre que les deux tableaux soient finis pour afficher un seul podium combiné. Le tableau Haut peut donc afficher son podium pendant que le Bas continue de s'afficher normalement (arborescence/liste), et inversement. Le bouton "Terminer la catégorie" continue, lui, de n'apparaître qu'une fois les deux tableaux entièrement joués.
 
 - **Résultats** : correctif — les boutons "Classement PDF" et "Classement général" restent désormais grisés (inutilisables) tant que la catégorie n'est pas entièrement terminée (Haut et Bas), au lieu de proposer un classement téléchargeable en cours de tournoi ; un accès direct par URL est bloqué de la même façon (même message d'attente que "Classement général").

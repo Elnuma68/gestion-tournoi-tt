@@ -26,8 +26,8 @@
       hrefBase: '?categorieId=',
       categories: tournoisDuPhase.map(function(t) { return { id: t.categorie_id, nom: t.categorie_nom, actif: t.categorie_id === tournoi.categorie_id }; }),
     }) %>
-    <% if (!tableauxGeneres) { %>
-      <p class="message-flash alerte">Les tableaux finaux n'ont pas encore été générés : ce classement est provisoire (basé sur les poules uniquement).</p>
+    <% if (!categorieTerminee) { %>
+      <p class="message-flash alerte">Le classement (masculin/féminin) sera affiché ici une fois le tableau final entièrement terminé (Haut et Bas).</p>
     <% } %>
     <% if (masqueEcranSalle) { %>
       <div class="barre-actions" style="margin-top:0.75rem">
@@ -94,78 +94,80 @@
     </div>
   <% } %>
 
-  <div class="grille-cartes">
-    <div class="carte">
-      <h2>Classement masculin</h2>
-      <table>
-        <thead><tr><th>Rang</th><th>Joueur</th><th>Points</th></tr></thead>
-        <tbody>
-          <% classementHommes.forEach(function(c) { %>
-            <tr>
-              <td><%= c.rang !== null ? c.rang : '—' %></td>
-              <td><%= c.joueur.nom %> <%= c.joueur.prenom %> <% if (!c.present) { %><span class="badge neutre">Absent</span><% } %></td>
-              <td><%= c.points %></td>
-            </tr>
-          <% }) %>
-        </tbody>
-      </table>
-    </div>
+  <% if (categorieTerminee) { %>
+    <div class="grille-cartes">
+      <div class="carte">
+        <h2>Classement masculin</h2>
+        <table>
+          <thead><tr><th>Rang</th><th>Joueur</th><th>Points</th></tr></thead>
+          <tbody>
+            <% classementHommes.forEach(function(c) { %>
+              <tr>
+                <td><%= c.rang !== null ? c.rang : '—' %></td>
+                <td><%= c.joueur.nom %> <%= c.joueur.prenom %> <% if (!c.present) { %><span class="badge neutre">Absent</span><% } %></td>
+                <td><%= c.points %></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
 
-    <div class="carte">
-      <h2>Classement féminin</h2>
-      <table>
-        <thead><tr><th>Rang</th><th>Joueur</th><th>Points</th></tr></thead>
-        <tbody>
-          <% classementFemmes.forEach(function(c) { %>
-            <tr>
-              <td><%= c.rang !== null ? c.rang : '—' %></td>
-              <td><%= c.joueur.nom %> <%= c.joueur.prenom %> <% if (!c.present) { %><span class="badge neutre">Absent</span><% } %></td>
-              <td><%= c.points %></td>
-            </tr>
-          <% }) %>
-        </tbody>
-      </table>
-    </div>
-  </div>
-
-  <% if (classementCumule) { %>
-    <div class="carte">
-      <h2>Classement cumulé — 1er + 2nd tour</h2>
-      <div class="grille-cartes">
-        <div>
-          <h3>Masculin</h3>
-          <table>
-            <thead><tr><th>Rang</th><th>Joueur</th><th>Détail</th><th>Total</th></tr></thead>
-            <tbody>
-              <% classementCumuleHommes.forEach(function(c) { %>
-                <tr>
-                  <td><%= c.rang %></td>
-                  <td><%= c.joueur.nom %> <%= c.joueur.prenom %></td>
-                  <td><%= c.details.map(d => d.phaseNom + ': ' + d.points).join(' + ') %></td>
-                  <td><strong><%= c.total %></strong></td>
-                </tr>
-              <% }) %>
-            </tbody>
-          </table>
-        </div>
-        <div>
-          <h3>Féminin</h3>
-          <table>
-            <thead><tr><th>Rang</th><th>Joueur</th><th>Détail</th><th>Total</th></tr></thead>
-            <tbody>
-              <% classementCumuleFemmes.forEach(function(c) { %>
-                <tr>
-                  <td><%= c.rang %></td>
-                  <td><%= c.joueur.nom %> <%= c.joueur.prenom %></td>
-                  <td><%= c.details.map(d => d.phaseNom + ': ' + d.points).join(' + ') %></td>
-                  <td><strong><%= c.total %></strong></td>
-                </tr>
-              <% }) %>
-            </tbody>
-          </table>
-        </div>
+      <div class="carte">
+        <h2>Classement féminin</h2>
+        <table>
+          <thead><tr><th>Rang</th><th>Joueur</th><th>Points</th></tr></thead>
+          <tbody>
+            <% classementFemmes.forEach(function(c) { %>
+              <tr>
+                <td><%= c.rang !== null ? c.rang : '—' %></td>
+                <td><%= c.joueur.nom %> <%= c.joueur.prenom %> <% if (!c.present) { %><span class="badge neutre">Absent</span><% } %></td>
+                <td><%= c.points %></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
       </div>
     </div>
+
+    <% if (classementCumule) { %>
+      <div class="carte">
+        <h2>Classement cumulé — 1er + 2nd tour</h2>
+        <div class="grille-cartes">
+          <div>
+            <h3>Masculin</h3>
+            <table>
+              <thead><tr><th>Rang</th><th>Joueur</th><th>Détail</th><th>Total</th></tr></thead>
+              <tbody>
+                <% classementCumuleHommes.forEach(function(c) { %>
+                  <tr>
+                    <td><%= c.rang %></td>
+                    <td><%= c.joueur.nom %> <%= c.joueur.prenom %></td>
+                    <td><%= c.details.map(d => d.phaseNom + ': ' + d.points).join(' + ') %></td>
+                    <td><strong><%= c.total %></strong></td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+          <div>
+            <h3>Féminin</h3>
+            <table>
+              <thead><tr><th>Rang</th><th>Joueur</th><th>Détail</th><th>Total</th></tr></thead>
+              <tbody>
+                <% classementCumuleFemmes.forEach(function(c) { %>
+                  <tr>
+                    <td><%= c.rang %></td>
+                    <td><%= c.joueur.nom %> <%= c.joueur.prenom %></td>
+                    <td><%= c.details.map(d => d.phaseNom + ': ' + d.points).join(' + ') %></td>
+                    <td><strong><%= c.total %></strong></td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    <% } %>
   <% } %>
 
 <% } %>
