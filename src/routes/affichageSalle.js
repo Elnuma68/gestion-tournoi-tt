@@ -237,51 +237,39 @@ function construireBracketInfo(tournoi, type) {
   };
 }
 
-// Podium d'UN bracket (Haut ou Bas), des que SA PROPRE finale est jouee —
-// independant de l'autre bracket (le Haut peut finir bien avant le Bas, ou
-// l'inverse), cf. services/podiumService. Null si ce bracket n'a pas encore
-// de finale tranchee (pas encore a montrer).
-function construireDiapoPodium(tournoi, type, libelle) {
-  const podium = type === 'haut' ? calculerPodiumHaut(tournoi) : calculerPodiumBas(tournoi);
-  if (!podium) return null;
-  return {
-    type: 'podium',
-    tournoi,
-    libelle,
-    premier: podium.premier || null,
-    second: podium.second || null,
-    troisiemes: podium.troisiemes || [],
-    duree: 14000,
-  };
-}
-
 // Un tableau final peut avoir Haut ET Bas actifs simultanement. Chaque
 // bracket en mode arbre garde sa propre diapositive (l'arborescence est deja
 // dense a elle-meme) ; les brackets en mode liste sont au contraire
 // regroupes dans UNE SEULE diapositive scindee en colonnes (Haut | Bas côte
 // à côte, demande explicite de l'organisateur) plutot que deux diapos
 // separees a suivre l'une apres l'autre. Des qu'UN bracket termine sa propre
-// finale, sa diapo (arbre ou colonne liste) est remplacee par son propre
-// podium — independamment de l'autre bracket, qui continue de s'afficher
-// normalement tant qu'il n'a pas lui-meme fini (demande explicite de
-// l'organisateur : ne pas attendre que les deux soient finis pour montrer un
-// resultat deja acquis).
+// finale, sa contribution (arbre ou colonne liste) disparait au profit d'UNE
+// SEULE diapo "podium" partagee par les deux brackets (economie de diapos,
+// demande explicite de l'organisateur) — cette diapo apparait des que Haut
+// OU Bas a fini (pas besoin d'attendre les deux), et se complete au fil de
+// l'eau si l'autre bracket finit plus tard.
 function construireDiaposTableau(tournoi) {
   const brackets = ['haut', 'bas'].map((type) => ({ type, info: construireBracketInfo(tournoi, type) })).filter((b) => b.info);
 
   const diapos = [];
   const arbres = [];
   const colonnes = [];
+  let podiumHaut = null;
+  let podiumBas = null;
 
   brackets.forEach(({ type, info }) => {
     if (info.termine) {
-      const podium = construireDiapoPodium(tournoi, type, info.libelle);
-      if (podium) diapos.push(podium);
+      if (type === 'haut') podiumHaut = calculerPodiumHaut(tournoi);
+      else podiumBas = calculerPodiumBas(tournoi);
       return;
     }
     if (info.mode === 'arbre') arbres.push(info);
     else colonnes.push(info);
   });
+
+  if (podiumHaut || podiumBas) {
+    diapos.push({ type: 'podium', tournoi, podiumHaut, podiumBas, duree: 14000 });
+  }
 
   arbres.forEach((b) => diapos.push({ type: 'tableau-arbre', tournoi, libelle: b.libelle, rondes: b.rondes, duree: 14000 }));
 

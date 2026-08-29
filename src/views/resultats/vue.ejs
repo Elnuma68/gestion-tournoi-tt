@@ -31,7 +31,7 @@
     <% } %>
     <% if (masqueEcranSalle) { %>
       <div class="barre-actions" style="margin-top:0.75rem">
-        <span class="badge neutre" title="N'apparaît plus sur l'écran salle">🙈 Catégorie terminée</span>
+        <span class="badge neutre" title="N'apparaît plus sur l'écran salle">🙈 Catégorie masquée</span>
         <form method="post" action="/tableaux/<%= tournoi.id %>/terminer-categorie"
               hx-post="/tableaux/<%= tournoi.id %>/terminer-categorie" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML"
               style="display:inline">
@@ -52,45 +52,59 @@
     <% } %>
   </div>
 
-  <% if (podiumHaut) { %>
-    <div class="carte">
-      <h2>🏆 Tableau Haut — Podium</h2>
-      <table>
-        <thead><tr><th>Place</th><th>Joueur</th><th>Classement</th><th>Club</th></tr></thead>
-        <tbody>
-          <tr>
-            <td><span class="badge succes">1er</span></td>
-            <td><%= podiumHaut.premier.nom %> <%= podiumHaut.premier.prenom %></td>
-            <td><%= podiumHaut.premier.classement %></td>
-            <td><%= podiumHaut.premier.club %></td>
-          </tr>
-          <tr>
-            <td><span class="badge neutre">2e</span></td>
-            <td><%= podiumHaut.second.nom %> <%= podiumHaut.second.prenom %></td>
-            <td><%= podiumHaut.second.classement %></td>
-            <td><%= podiumHaut.second.club %></td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-  <% } %>
+  <% if (podiumHaut || podiumBas) { %>
+    <div class="grille-cartes">
+      <% if (podiumHaut) { %>
+        <div class="carte">
+          <h2>🏆 Podium — Tableau Haut</h2>
+          <table>
+            <thead><tr><th>Place</th><th>Joueur</th><th>Classement</th><th>Club</th></tr></thead>
+            <tbody>
+              <tr>
+                <td><span class="badge succes">1er</span></td>
+                <td><%= podiumHaut.premier.nom %> <%= podiumHaut.premier.prenom %></td>
+                <td><%= podiumHaut.premier.classement %></td>
+                <td><%= podiumHaut.premier.club %></td>
+              </tr>
+              <tr>
+                <td><span class="badge neutre">2e</span></td>
+                <td><%= podiumHaut.second.nom %> <%= podiumHaut.second.prenom %></td>
+                <td><%= podiumHaut.second.classement %></td>
+                <td><%= podiumHaut.second.club %></td>
+              </tr>
+              <% podiumHaut.troisiemes.forEach(function(j) { %>
+                <tr>
+                  <td><span class="badge neutre">3e</span></td>
+                  <td><%= j.nom %> <%= j.prenom %></td>
+                  <td><%= j.classement %></td>
+                  <td><%= j.club %></td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+      <% } %>
 
-  <% if (podiumBas) { %>
-    <div class="carte">
-      <h2>🥉 Tableau Bas — Podium</h2>
-      <table>
-        <thead><tr><th>Place</th><th>Joueur</th><th>Classement</th><th>Club</th></tr></thead>
-        <tbody>
-          <% podiumBas.troisiemes.forEach(function(j) { %>
-            <tr>
-              <td><span class="badge neutre">3e</span></td>
-              <td><%= j.nom %> <%= j.prenom %></td>
-              <td><%= j.classement %></td>
-              <td><%= j.club %></td>
-            </tr>
-          <% }) %>
-        </tbody>
-      </table>
+      <% if (podiumBas) { %>
+        <div class="carte">
+          <h2>Tableau Bas <span class="badge neutre" title="Résultat indicatif — le classement 1-4 de la catégorie vient entièrement du tableau Haut">indicatif</span></h2>
+          <table>
+            <thead><tr><th>Joueur</th><th>Classement</th><th>Club</th></tr></thead>
+            <tbody>
+              <tr>
+                <td><%= podiumBas.premier.nom %> <%= podiumBas.premier.prenom %></td>
+                <td><%= podiumBas.premier.classement %></td>
+                <td><%= podiumBas.premier.club %></td>
+              </tr>
+              <tr>
+                <td><%= podiumBas.second.nom %> <%= podiumBas.second.prenom %></td>
+                <td><%= podiumBas.second.classement %></td>
+                <td><%= podiumBas.second.club %></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      <% } %>
     </div>
   <% } %>
 

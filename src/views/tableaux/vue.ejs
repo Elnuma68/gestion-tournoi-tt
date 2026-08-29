@@ -28,7 +28,7 @@
         <span class="resume-titre"><%= tournoi.categorie_nom %></span>
         <% if (bloc.brackets) { %>
           <% if (bloc.masqueEcranSalle) { %>
-            <span class="badge neutre" title="N'apparaît plus sur l'écran salle">🙈 Catégorie terminée</span>
+            <span class="badge neutre" title="N'apparaît plus sur l'écran salle">🙈 Catégorie masquée</span>
             <form method="post" action="/tableaux/<%= tournoi.id %>/terminer-categorie"
                   hx-post="/tableaux/<%= tournoi.id %>/terminer-categorie" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML"
                   style="display:inline">

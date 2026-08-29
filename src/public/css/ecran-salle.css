@@ -485,12 +485,22 @@ body {
 .es-point-live { width: 0.42rem; height: 0.42rem; border-radius: 50%; background: var(--accent); animation: es-pulser 1.6s ease-in-out infinite; }
 .es-vide-texte { font: 500 0.85rem/1 var(--police-corps); color: var(--texte-att); font-style: italic; margin: 0; }
 
-/* --- Diapo "podium" : tableau final entierement termine (cf.
-   routes/affichageSalle.js construireDiapoPodium) — 1er/2e determines par
-   la finale du tableau Haut, 3e ex-aequo (meme medaille) par les deux
-   finalistes du tableau Bas. Peu de contenu (3 ou 4 lignes) -> grandes
-   polices, page centree, pour occuper l'ecran malgre tout. --------------- */
-.es-podium { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 1.2rem; max-width: 62rem; width: 100%; margin: 0 auto; }
+/* --- Diapo "podium" : partagee par les deux tableaux (Haut ET Bas, cf.
+   routes/affichageSalle.js construireDiaposTableau) — le classement REEL
+   1er/2e/3e-4e appartient entierement au tableau Haut (finale + demi-
+   finalistes battus, ex-aequo bronze) ; le tableau Bas, purement indicatif
+   ("pour le fun"), n'a ni numero de classement ni icone de medaille. Cote a
+   cote quand les deux sont prets (meme divider que .es-colonne-tableau),
+   centre seul quand un seul l'est encore. Peu de contenu -> grandes polices,
+   pour occuper l'ecran malgre tout. --------------------------------------- */
+.es-podium-blocs { flex: 1; display: flex; gap: 2.2rem; min-height: 0; }
+.es-podium-blocs.es-podium-blocs-seul { justify-content: center; }
+.es-podium-bloc { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.es-podium-blocs-seul .es-podium-bloc { flex: 0 1 62rem; }
+.es-podium-bloc:not(:first-child) { border-left: 1px solid var(--ligne); padding-left: 2.2rem; }
+.es-podium-bloc-titre { font: 700 1.15rem/1 var(--police-corps); text-transform: uppercase; letter-spacing: 0.06em; color: var(--texte-att); text-align: center; margin: 0 0 1rem; flex-shrink: 0; }
+.es-podium-indicatif { font-weight: 400; text-transform: none; letter-spacing: normal; font-style: italic; opacity: 0.75; }
+.es-podium { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 1.2rem; width: 100%; }
 .es-podium-ligne {
   display: flex;
   align-items: center;
@@ -509,6 +519,7 @@ body {
 .es-podium-ligne.argent .es-podium-rang-txt { color: var(--texte-att); }
 .es-podium-ligne.bronze { border-color: rgba(255, 122, 41, 0.4); background: linear-gradient(90deg, var(--accent-doux), var(--panneau) 60%); }
 .es-podium-ligne.bronze .es-podium-rang-txt { color: var(--accent); }
+.es-podium-ligne.simple { padding: 1rem 1.6rem; }
 
 /* ------------------------------- Pied de scene ----------------------------- */
 .es-pied { flex-shrink: 0; padding: 0 2.2rem 1.4rem; display: flex; align-items: center; gap: 1.2rem; }

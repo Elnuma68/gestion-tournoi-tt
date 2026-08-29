@@ -269,28 +269,46 @@
           <% } else if (d.type === 'podium') { %>
             <div class="es-carte-tete">
               <h1 class="es-titre"><%= d.tournoi.categorie_nom %></h1>
-              <span class="es-pilule accent">🏆 <%= d.libelle %> — Podium</span>
+              <span class="es-pilule accent">🏆 Podium</span>
             </div>
-            <div class="es-podium">
-              <% if (d.premier) { %>
-                <div class="es-podium-ligne or">
-                  <span class="es-podium-medaille">🥇</span>
-                  <span class="es-podium-rang-txt">1er</span>
-                  <span class="es-podium-joueur"><%= formaterJoueurLigne(true, d.premier.nom, d.premier.prenom, d.premier.classement, d.premier.club) %></span>
-                </div>
-                <div class="es-podium-ligne argent">
-                  <span class="es-podium-medaille">🥈</span>
-                  <span class="es-podium-rang-txt">2e</span>
-                  <span class="es-podium-joueur"><%= formaterJoueurLigne(true, d.second.nom, d.second.prenom, d.second.classement, d.second.club) %></span>
+            <div class="es-podium-blocs <%= (d.podiumHaut && d.podiumBas) ? '' : 'es-podium-blocs-seul' %>">
+              <% if (d.podiumHaut) { %>
+                <div class="es-podium-bloc">
+                  <h2 class="es-podium-bloc-titre">Tableau Haut</h2>
+                  <div class="es-podium">
+                    <div class="es-podium-ligne or">
+                      <span class="es-podium-medaille">🥇</span>
+                      <span class="es-podium-rang-txt">1er</span>
+                      <span class="es-podium-joueur"><%= formaterJoueurLigne(true, d.podiumHaut.premier.nom, d.podiumHaut.premier.prenom, d.podiumHaut.premier.classement, d.podiumHaut.premier.club) %></span>
+                    </div>
+                    <div class="es-podium-ligne argent">
+                      <span class="es-podium-medaille">🥈</span>
+                      <span class="es-podium-rang-txt">2e</span>
+                      <span class="es-podium-joueur"><%= formaterJoueurLigne(true, d.podiumHaut.second.nom, d.podiumHaut.second.prenom, d.podiumHaut.second.classement, d.podiumHaut.second.club) %></span>
+                    </div>
+                    <% d.podiumHaut.troisiemes.forEach(function(j) { %>
+                      <div class="es-podium-ligne bronze">
+                        <span class="es-podium-medaille">🥉</span>
+                        <span class="es-podium-rang-txt">3e</span>
+                        <span class="es-podium-joueur"><%= formaterJoueurLigne(true, j.nom, j.prenom, j.classement, j.club) %></span>
+                      </div>
+                    <% }) %>
+                  </div>
                 </div>
               <% } %>
-              <% d.troisiemes.forEach(function(j) { %>
-                <div class="es-podium-ligne bronze">
-                  <span class="es-podium-medaille">🥉</span>
-                  <span class="es-podium-rang-txt">3e</span>
-                  <span class="es-podium-joueur"><%= formaterJoueurLigne(true, j.nom, j.prenom, j.classement, j.club) %></span>
+              <% if (d.podiumBas) { %>
+                <div class="es-podium-bloc">
+                  <h2 class="es-podium-bloc-titre">Tableau Bas <span class="es-podium-indicatif">(indicatif)</span></h2>
+                  <div class="es-podium">
+                    <div class="es-podium-ligne simple">
+                      <span class="es-podium-joueur"><%= formaterJoueurLigne(true, d.podiumBas.premier.nom, d.podiumBas.premier.prenom, d.podiumBas.premier.classement, d.podiumBas.premier.club) %></span>
+                    </div>
+                    <div class="es-podium-ligne simple">
+                      <span class="es-podium-joueur"><%= formaterJoueurLigne(true, d.podiumBas.second.nom, d.podiumBas.second.prenom, d.podiumBas.second.classement, d.podiumBas.second.club) %></span>
+                    </div>
+                  </div>
                 </div>
-              <% }) %>
+              <% } %>
             </div>
 
           <% } else { %>

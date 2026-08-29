@@ -1,10 +1,15 @@
 // ============================================================================
-// Service - Podium d'un tableau final (Haut ou Bas), des que SA PROPRE
-// finale est jouee — independant de l'autre tableau (le Haut peut finir
-// bien avant le Bas, ou l'inverse) : chacun affiche son podium des qu'il est
-// pret, plutot que d'attendre que les deux soient termines. Regle metier
-// partagee entre l'ecran salle (routes/affichageSalle.js) et la page
-// Resultats (routes/resultats.js).
+// Service - Podium d'une categorie. Convention du club (demande explicite de
+// l'organisateur) : le classement REEL 1er/2e/3e/4e appartient ENTIEREMENT
+// au tableau Haut — 1er/2e via sa finale, 3e/4e ex-aequo (meme medaille de
+// bronze, pas de "petite finale" pour les departager) via ses deux
+// demi-finalistes battus. Le dernier du tableau Haut reste toujours au-dessus
+// du premier du tableau Bas. Le tableau Bas est affiche a part, PUREMENT
+// INDICATIF ("pour le fun") : sa propre finale, sans numero de classement ni
+// icone de medaille. Chaque partie apparait des que SA PROPRE finale (Haut ou
+// Bas) est jouee, independamment de l'autre — le Haut finit souvent bien
+// avant le Bas. Regle metier partagee entre l'ecran salle
+// (routes/affichageSalle.js) et la page Resultats (routes/resultats.js).
 // ============================================================================
 
 const tableauxDb = require('../db/requetes/tableaux');
@@ -22,36 +27,50 @@ function joueurDuMatch(match, cote) {
   };
 }
 
-function finaleDuTableau(tableau) {
-  const matchs = construireTours(tableau).tours.flatMap((t) => t.matchs || []);
-  return matchs.find((m) => m.tour === Math.log2(tableau.taille));
+function perdantDuMatch(match) {
+  return joueurDuMatch(match, match.vainqueur_id === match.joueur1_id ? 'joueur2' : 'joueur1');
 }
 
-// 1er/2e du tableau Haut — null si le Haut n'existe pas ou que sa finale
-// n'est pas encore jouee.
+function matchsDuTableau(tableau) {
+  return construireTours(tableau).tours.flatMap((t) => t.matchs || []);
+}
+
+// 1er/2e/3e-4e — TOUT le classement reel de la categorie, uniquement a
+// partir du tableau Haut. Null si le Haut n'existe pas ou que sa finale
+// n'est pas encore jouee (la finale n'etant atteignable qu'une fois les deux
+// demi-finales tranchees, celles-ci sont forcement deja jouees des que la
+// finale l'est).
 function calculerPodiumHaut(tournoi) {
   const tableauHaut = tableauxDb.obtenirTableau(tournoi.id, 'haut');
   if (!tableauHaut) return null;
-  const finale = finaleDuTableau(tableauHaut);
+  const nbTours = Math.log2(tableauHaut.taille);
+  const matchs = matchsDuTableau(tableauHaut);
+  const finale = matchs.find((m) => m.tour === nbTours);
+  if (!finale || !finale.vainqueur_id) return null;
+
+  const premier = joueurDuMatch(finale, finale.vainqueur_id === finale.joueur1_id ? 'joueur1' : 'joueur2');
+  const second = joueurDuMatch(finale, finale.vainqueur_id === finale.joueur1_id ? 'joueur2' : 'joueur1');
+
+  const demiFinales = nbTours >= 2 ? matchs.filter((m) => m.tour === nbTours - 1 && m.vainqueur_id) : [];
+  const troisiemes = demiFinales.map((m) => perdantDuMatch(m));
+
+  return { premier, second, troisiemes };
+}
+
+// Finale du tableau Bas — PUREMENT INDICATIVE, aucun numero de classement
+// reel (le 1-4 de la categorie appartient entierement au Haut, cf.
+// calculerPodiumHaut). Null si le Bas n'existe pas (categorie sans poules de
+// 4) ou que sa finale n'est pas encore jouee.
+function calculerPodiumBas(tournoi) {
+  const tableauBas = tableauxDb.obtenirTableau(tournoi.id, 'bas');
+  if (!tableauBas) return null;
+  const finale = matchsDuTableau(tableauBas).find((m) => m.tour === Math.log2(tableauBas.taille));
   if (!finale || !finale.vainqueur_id) return null;
 
   return {
     premier: joueurDuMatch(finale, finale.vainqueur_id === finale.joueur1_id ? 'joueur1' : 'joueur2'),
     second: joueurDuMatch(finale, finale.vainqueur_id === finale.joueur1_id ? 'joueur2' : 'joueur1'),
   };
-}
-
-// 3e ex-aequo (meme medaille de bronze : convention du club, pas de "petite
-// finale" pour les departager) — les deux finalistes du tableau Bas. Null
-// si le Bas n'existe pas (categorie sans poules de 4) ou que sa finale
-// n'est pas encore jouee.
-function calculerPodiumBas(tournoi) {
-  const tableauBas = tableauxDb.obtenirTableau(tournoi.id, 'bas');
-  if (!tableauBas) return null;
-  const finale = finaleDuTableau(tableauBas);
-  if (!finale || !finale.vainqueur_id) return null;
-
-  return { troisiemes: [joueurDuMatch(finale, 'joueur1'), joueurDuMatch(finale, 'joueur2')] };
 }
 
 module.exports = { calculerPodiumHaut, calculerPodiumBas };
