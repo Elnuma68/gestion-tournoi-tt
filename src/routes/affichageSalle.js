@@ -201,45 +201,26 @@ function construireBracketInfo(tournoi, type) {
           .sort((a, b) => a.position_dans_tour - b.position_dans_tour)
       : [];
 
-  // "Matchs a suivre" (carrousel "En attente") : tout ce qui est deja
-  // joignable (les deux adversaires connus) mais pas encore en cours —
-  // rassemble deux cas distincts, chacun etiquete par son propre tour :
-  // - les matchs du tour ACTUEL deja prets mais pas encore sur une table
-  //   (statut 'pas-de-table', deja presents dans matchsActuels mais noyes
-  //   parmi les autres statuts — demande explicite de les mettre aussi en
-  //   avant ici) ;
-  // - les matchs du tour SUIVANT dont les DEUX qualifies sont deja connus
-  //   (l'un ou l'autre issu d'un match du tour actuel deja termine) — jamais
-  //   un match encore incomplet, contrairement au mode arbre qui peut se
-  //   permettre un "—" en attendant (ici, pas de convention visuelle pour un
-  //   adversaire manquant).
-  // Demande explicite de l'organisateur : les joueurs sachent au plus tot
-  // qui ils affronteront, sans attendre que tout le tour actuel ait avance.
-  const matchsSansTable = matchsActuels
-    .filter((m) => m.statut === 'pas-de-table')
-    .map((m) => ({ ...m, tourLabelCourt: nomTour(tour, nbTours) }));
-  const matchsProchains =
-    tour < nbTours
-      ? matchsDuBracket
-          .filter((m) => m.tour === tour + 1 && m.joueur1_id && m.joueur2_id)
-          .sort((a, b) => a.position_dans_tour - b.position_dans_tour)
-          .map((m) => ({ ...m, tourLabelCourt: nomTour(tour + 1, nbTours) }))
-      : [];
-
   // Trois carrousels distincts (En cours / En attente / Terminés), chacun
-  // affichant 3 matchs a la fois et defilant automatiquement au-dela — un
-  // tour peut compter bien plus de matchs que l'ecran n'en montre a la fois
-  // (demande explicite de l'organisateur, cf. public/js/ecranSalle.js pour
-  // la rotation). "Terminés" regroupe le rappel du tour precedent ET les
-  // matchs du tour actuel deja tranches pendant que d'autres continuent —
-  // jamais les matchs 'pas-demarre' (adversaire encore inconnu, rien de
-  // concret a montrer) dans aucun des trois.
+  // affichant plusieurs matchs a la fois et defilant automatiquement
+  // au-dela — un tour peut compter bien plus de matchs que l'ecran n'en
+  // montre a la fois (demande explicite de l'organisateur, cf. public/js/
+  // ecranSalle.js pour la rotation). "Terminés" regroupe le rappel du tour
+  // precedent ET les matchs du tour actuel deja tranches pendant que
+  // d'autres continuent. "En attente" : TOUS les matchs sans table mais
+  // dont les deux adversaires sont connus (statut 'pas-de-table') — jamais
+  // les matchs 'pas-demarre' (adversaire encore inconnu, rien de concret a
+  // montrer) dans aucun des trois, ni un apercu du tour suivant (retire sur
+  // demande explicite : "en attente" ne doit montrer QUE des matchs deja
+  // reellement en attente d'une table, pas une projection).
   const carrouselEnCours = matchsActuels.filter((m) => m.statut === 'en-cours');
   const carrouselTermines = [
     ...matchsRappel.map((m) => ({ ...m, tourLabelCourt: nomTour(tour - 1, nbTours) })),
     ...matchsActuels.filter((m) => m.statut === 'termine').map((m) => ({ ...m, tourLabelCourt: nomTour(tour, nbTours) })),
   ];
-  const carrouselEnAttente = [...matchsSansTable, ...matchsProchains];
+  const carrouselEnAttente = matchsActuels
+    .filter((m) => m.statut === 'pas-de-table')
+    .map((m) => ({ ...m, tourLabelCourt: nomTour(tour, nbTours) }));
 
   return {
     mode: 'liste',

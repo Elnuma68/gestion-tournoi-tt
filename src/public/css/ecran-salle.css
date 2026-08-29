@@ -366,7 +366,7 @@ body {
    es-carrousel-ligne plus bas — et ecranSalle.js fait defiler les pages
    suivantes a vitesse moderee des qu'il y en a plus d'une). */
 .es-carrousel { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 0.35rem; }
-.es-carrousel-titre { font: 700 0.82rem/1 var(--police-corps); text-transform: uppercase; letter-spacing: 0.06em; color: var(--texte-att); flex-shrink: 0; }
+.es-carrousel-titre { font: 700 1.15rem/1 var(--police-corps); text-transform: uppercase; letter-spacing: 0.06em; color: var(--texte-att); flex-shrink: 0; }
 .es-carrousel-fenetre { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: center; gap: 0.45rem; }
 .es-carrousel-ligne { display: none; }
 .es-carrousel-ligne[data-page="0"] { display: flex; }

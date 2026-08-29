@@ -173,28 +173,31 @@
 
                   <%
                     // Trois carrousels empiles (En cours / En attente /
-                    // Terminés), chacun affichant 3 matchs a la fois puis
-                    // defilant automatiquement au-dela (cf. ecranSalle.js) —
-                    // un tour peut avoir bien plus de matchs que l'ecran
-                    // n'en montre d'un coup. tagTour : seul le carrousel "En
-                    // attente" precise le tour de chaque match (il melange
-                    // tour actuel et tour suivant) — "En cours" a deja son
-                    // propre tag, "Terminés" se suffit de la coloration.
+                    // Terminés), chacun affichant plusieurs matchs a la fois
+                    // puis defilant automatiquement au-dela (cf.
+                    // ecranSalle.js) — un tour peut avoir bien plus de
+                    // matchs que l'ecran n'en montre d'un coup. tagTour :
+                    // seul le carrousel "En attente" precise le tour de
+                    // chaque match — "Terminés" se suffit de la coloration.
+                    // "En cours" n'a pas de titre propre (deja redondant
+                    // avec la pastille clignotante "En cours" de chaque
+                    // ligne, retire sur demande explicite).
+                    const MATCHS_PAR_PAGE_CARROUSEL = 4;
                     const carrousels = [
-                      { titre: 'En cours', matchs: col.carrouselEnCours, vide: 'Aucun match en cours', tagTour: false },
+                      { titre: null, matchs: col.carrouselEnCours, vide: 'Aucun match en cours', tagTour: false },
                       { titre: 'En attente', matchs: col.carrouselEnAttente, vide: 'Aucun match en attente', tagTour: true },
                       { titre: 'Terminés', matchs: col.carrouselTermines, vide: 'Aucun match terminé', tagTour: false },
                     ];
                   %>
                   <% carrousels.forEach(function(c) { %>
                     <div class="es-carrousel">
-                      <p class="es-carrousel-titre"><%= c.titre %></p>
+                      <% if (c.titre) { %><p class="es-carrousel-titre"><%= c.titre %></p><% } %>
                       <div class="es-carrousel-fenetre">
                         <% if (!c.matchs.length) { %>
                           <p class="es-carrousel-vide"><%= c.vide %></p>
                         <% } %>
                         <% c.matchs.forEach(function(m, i) { %>
-                          <div class="es-ligne-match es-carrousel-ligne <%= m.statut === 'en-cours' ? 'en-cours' : (m.vainqueur_id ? 'termine' : '') %>" data-page="<%= Math.floor(i / 3) %>">
+                          <div class="es-ligne-match es-carrousel-ligne <%= m.statut === 'en-cours' ? 'en-cours' : (m.vainqueur_id ? 'termine' : '') %>" data-page="<%= Math.floor(i / MATCHS_PAR_PAGE_CARROUSEL) %>">
                             <div class="es-ligne-match-joueurs">
                               <span class="es-ligne-match-joueur <%= m.vainqueur_id === m.joueur1_id ? 'vainqueur' : '' %>"><%= formaterJoueurLigne(m.joueur1_id, m.joueur1_nom, m.joueur1_prenom, m.joueur1_classement, m.joueur1_club) %></span>
                               <span class="es-vs">VS</span>
