@@ -44,7 +44,13 @@ router.get('/', (req, res) => {
   const saisons = listerSaisonsAvecPhases();
   const anneeSuivante = saisons.length ? Math.max(...saisons.map((s) => s.annee_debut)) + 1 : new Date().getFullYear();
   const sauvegardes = sauvegardeService.listerSauvegardes();
-  const delaiRafraichissementEcranSalle = parametresEcranSalleDb.obtenirDelaiRafraichissementMinutes();
+  // Stocke en minutes decimales (cf. definirDelaiRafraichissementMinutes),
+  // mais saisi/affiche en minutes + secondes separees (jamais d'heures,
+  // demande explicite) — plus clair qu'une decimale ("2,5" preterait a
+  // confusion sur la separation virgule/point selon la langue du systeme).
+  const delaiTotalMinutes = parametresEcranSalleDb.obtenirDelaiRafraichissementMinutes();
+  const delaiRafraichissementMinutesEntieres = Math.floor(delaiTotalMinutes);
+  const delaiRafraichissementSecondes = Math.round((delaiTotalMinutes - delaiRafraichissementMinutesEntieres) * 60);
 
   res.render('parametrage/accueil', {
     titre: 'Paramétrage',
@@ -54,7 +60,8 @@ router.get('/', (req, res) => {
     saisons,
     anneeSuivante,
     sauvegardes,
-    delaiRafraichissementEcranSalle,
+    delaiRafraichissementMinutesEntieres,
+    delaiRafraichissementSecondes,
     messageFlash: req.query.reinitialisation === 'ok' ? 'Base de données réinitialisée : clubs et tournois conservés, tout le reste a été vidé.' : null,
     messageFlashType: 'succes',
   });
@@ -133,12 +140,16 @@ router.post('/phases/:id/tables', (req, res) => {
 // --- Écran salle : delai de rafraichissement complet de la page (cf.
 // public/js/ecranSalle.js) — configurable ici plutot que fige dans le code,
 // pour s'adapter au reseau reel de la salle (wifi plus ou moins fiable).
-// Minimum 0.5 minute (30s) : garde-fou contre une valeur trop basse qui
-// rechargerait la page en boucle. -------------------------------------------
+// Saisi en minutes + secondes separees (jamais d'heures) plutot qu'une
+// seule valeur decimale, combinees ici en minutes decimales pour le
+// stockage (cf. parametresEcranSalleDb). Minimum 0.5 minute (30s) : garde-
+// fou contre une valeur trop basse qui rechargerait la page en boucle. ------
 router.post('/ecran-salle/rafraichissement', (req, res) => {
-  const minutes = Number(req.body.delaiRafraichissementMinutes);
-  if (minutes >= 0.5) {
-    parametresEcranSalleDb.definirDelaiRafraichissementMinutes(minutes);
+  const minutes = Number(req.body.minutes) || 0;
+  const secondes = Number(req.body.secondes) || 0;
+  const total = minutes + secondes / 60;
+  if (total >= 0.5) {
+    parametresEcranSalleDb.definirDelaiRafraichissementMinutes(total);
   }
   res.redirect('/parametrage#ecran-salle');
 });
