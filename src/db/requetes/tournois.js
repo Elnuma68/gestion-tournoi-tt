@@ -82,6 +82,13 @@ function basculerMasqueEcranSalle(id) {
   db.prepare('UPDATE tournois SET masque_ecran_salle = 1 - masque_ecran_salle WHERE id = ?').run(id);
 }
 
+// Bascule le masquage manuel dans les onglets des pages Poules/Tableaux
+// (cf. partials/onglets_categories.ejs) — independant de masque_ecran_salle
+// ci-dessus, qui ne concerne que l'affichage public.
+function basculerMasqueNavigation(id) {
+  db.prepare('UPDATE tournois SET masque_navigation = 1 - masque_navigation WHERE id = ?').run(id);
+}
+
 function supprimerTournoi(id) {
   db.prepare('DELETE FROM tournois WHERE id = ?').run(id);
 }
@@ -111,6 +118,7 @@ module.exports = {
   modifierParametresTournoi,
   modifierStatutTournoi,
   basculerMasqueEcranSalle,
+  basculerMasqueNavigation,
   supprimerTournoi,
   enregistrerTirageInitial,
   effacerTirageInitial,

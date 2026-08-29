@@ -342,6 +342,16 @@ router.post('/:tournoiId/affichage-salle/basculer', (req, res) => {
   res.redirect(`/poules?actif=${tournoiId}`);
 });
 
+// --- Masquage manuel dans l'onglet de cette page (cf. partials/
+// onglets_categories.ejs) : jamais retiree de la barre, juste allegee
+// visuellement pour une categorie qui n'a plus besoin d'attention —
+// independant de l'affichage-salle ci-dessus. --------------------------------
+router.post('/:tournoiId/navigation/basculer', (req, res) => {
+  const tournoiId = Number(req.params.tournoiId);
+  tournoisDb.basculerMasqueNavigation(tournoiId);
+  res.redirect(`/poules?actif=${tournoiId}`);
+});
+
 // --- Compatibilité : l'ancienne page dédiée "résultats de poule" est
 // désormais fusionnée directement dans /poules (cf. construireBlocPoule,
 // bloc.resultats) — cette route ne fait plus que rediriger, pour ne pas

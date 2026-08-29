@@ -518,6 +518,27 @@ details.carte > summary .resume-titre { font-size: 1.25rem; font-weight: 600; fl
 .onglet:hover { color: var(--couleur-primaire-fonce); text-decoration: none; background: var(--couleur-primaire-douce); }
 .onglet.actif { color: white; font-weight: 600; background: var(--couleur-primaire); }
 .onglet.actif:hover { color: white; background: var(--couleur-primaire-fonce); }
+/* Bouton oeil/oeil-barre optionnel a cote d'un onglet (cf.
+   onglets_categories.ejs, visibiliteAction) : masque une categorie sans
+   jamais la retirer de la barre — reste accessible en un clic. */
+.onglet-groupe { display: inline-flex; align-items: center; gap: 0.1rem; }
+.onglet-groupe.onglet-masque .onglet { opacity: 0.5; }
+.onglet-oeil {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.7rem;
+  height: 1.7rem;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-size: 0.85rem;
+  opacity: 0.5;
+  transition: opacity var(--transition), background-color var(--transition);
+}
+.onglet-oeil:hover { opacity: 1; background: var(--couleur-primaire-douce); }
+.onglet-groupe.onglet-masque .onglet-oeil { opacity: 0.85; }
 
 h1 { font-size: 1.6rem; margin-top: 0; }
 h2 { font-size: 1.25rem; }

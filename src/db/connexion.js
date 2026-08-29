@@ -201,6 +201,15 @@ if (!colonnesTournois.includes('masque_ecran_salle')) {
   db.exec('ALTER TABLE tournois ADD COLUMN masque_ecran_salle INTEGER NOT NULL DEFAULT 0');
 }
 
+// Masquage manuel d'une categorie dans les onglets des pages Poules et
+// Tableaux (independant de masque_ecran_salle ci-dessus, qui ne concerne
+// que l'affichage public) : reduit l'encombrement des onglets pour une
+// categorie qui n'a plus besoin d'attention (ex. deja terminee) sans la
+// retirer completement — reste accessible en un clic pour la reafficher.
+if (!colonnesTournois.includes('masque_navigation')) {
+  db.exec('ALTER TABLE tournois ADD COLUMN masque_navigation INTEGER NOT NULL DEFAULT 0');
+}
+
 // Date des tournois JEUNES d'un tour, distincte de celle des adultes
 // (convention du club : adultes le samedi, jeunes le dimanche suivant) — cf.
 // saisonService, qui la calcule automatiquement a partir de la date adultes.

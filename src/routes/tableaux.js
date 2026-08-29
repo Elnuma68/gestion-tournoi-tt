@@ -82,6 +82,15 @@ router.post('/:tournoiId/terminer-categorie', (req, res) => {
   res.redirect('/tableaux');
 });
 
+// --- Masquage manuel dans l'onglet de cette page (cf. partials/
+// onglets_categories.ejs) : jamais retiree de la barre, juste allegee
+// visuellement pour une categorie qui n'a plus besoin d'attention —
+// independant de l'affichage-salle ci-dessus. --------------------------------
+router.post('/:tournoiId/navigation/basculer', (req, res) => {
+  tournoisDb.basculerMasqueNavigation(Number(req.params.tournoiId));
+  res.redirect('/tableaux');
+});
+
 router.post('/:tournoiId/generer', (req, res) => {
   const tournoiId = Number(req.params.tournoiId);
   const tournoi = tournoisDb.obtenirTournoi(tournoiId);

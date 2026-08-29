@@ -17,7 +17,8 @@
   <%- include('../partials/onglets_categories', {
     mode: 'js',
     groupe: 'categorie',
-    categories: blocs.map(function(bloc, index) { return { id: bloc.tournoi.id, nom: bloc.tournoi.categorie_nom, actif: index === 0 }; }),
+    categories: blocs.map(function(bloc, index) { return { id: bloc.tournoi.id, nom: bloc.tournoi.categorie_nom, actif: index === 0, masque: Boolean(bloc.tournoi.masque_navigation) }; }),
+    visibiliteAction: '/tableaux',
   }) %>
 
   <% blocs.forEach(function(bloc) { %>

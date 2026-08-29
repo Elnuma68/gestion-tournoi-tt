@@ -17,7 +17,8 @@
   <%- include('../partials/onglets_categories', {
     mode: 'js',
     groupe: 'categorie',
-    categories: blocs.map(function(bloc) { return { id: bloc.tournoi.id, nom: bloc.tournoi.categorie_nom, actif: bloc.tournoi.id === tournoiActifId }; }),
+    categories: blocs.map(function(bloc) { return { id: bloc.tournoi.id, nom: bloc.tournoi.categorie_nom, actif: bloc.tournoi.id === tournoiActifId, masque: Boolean(bloc.tournoi.masque_navigation) }; }),
+    visibiliteAction: '/poules',
   }) %>
 
   <% blocs.forEach(function(bloc) { %>

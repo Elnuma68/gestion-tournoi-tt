@@ -4,7 +4,8 @@
 // auparavant (accordeons seuls, boutons + rechargement, <select>).
 //
 // Attend :
-//   categories : [{ id, nom, actif }]
+//   categories : [{ id, nom, actif, masque? }] — masque optionnel, cf.
+//                visibiliteAction ci-dessous (jamais utilise ailleurs).
 //   mode       : 'js'   -> <button> pilotes par categorieSwitcher.js (bascule
 //                          les panneaux [data-panneau-groupe=groupe] SANS
 //                          recharger la page — plusieurs groupes d'onglets
@@ -18,15 +19,34 @@
 //   groupe     : identifiant du groupe d'onglets, mode 'js' uniquement
 //                (ex. 'categorie', ou 'bracket-12' pour une categorie donnee)
 //   hrefBase / hrefSuffix : mode 'lien' uniquement
+//   visibiliteAction : optionnel — prefixe d'URL (ex. "/poules") pour poser
+//                un bouton oeil/oeil-barre a cote de CHAQUE onglet, qui
+//                POST vers `${visibiliteAction}/${cat.id}/navigation/basculer`
+//                (cf. routes/poules.js, routes/tableaux.js) : masque une
+//                categorie qui n'a plus besoin d'attention (deja terminee,
+//                pas jouee ce tour...) sans jamais la retirer de la barre —
+//                reste accessible en un clic pour la reafficher. Jamais
+//                utilise par les autres appelants de ce partial (Haut/Bas,
+//                Cartes/Liste, emargement, clubs...), qui n'ont pas cette
+//                notion de categorie masquable.
 %>
 <% if (categories && categories.length) { %>
   <div class="onglets-categories" role="tablist" <% if (mode === 'js') { %>data-groupe="<%= groupe %>"<% } %>>
     <% categories.forEach(function(cat) { %>
-      <% if (mode === 'js') { %>
-        <button type="button" class="onglet <%= cat.actif ? 'actif' : '' %>" data-cible="<%= cat.id %>" role="tab" aria-selected="<%= cat.actif ? 'true' : 'false' %>"><%= cat.nom %></button>
-      <% } else { %>
-        <a class="onglet <%= cat.actif ? 'actif' : '' %>" href="<%= hrefBase %><%= cat.id %><%= typeof hrefSuffix !== 'undefined' ? hrefSuffix : '' %>" role="tab" aria-selected="<%= cat.actif ? 'true' : 'false' %>"><%= cat.nom %></a>
-      <% } %>
+      <span class="onglet-groupe <%= cat.masque ? 'onglet-masque' : '' %>">
+        <% if (mode === 'js') { %>
+          <button type="button" class="onglet <%= cat.actif ? 'actif' : '' %>" data-cible="<%= cat.id %>" role="tab" aria-selected="<%= cat.actif ? 'true' : 'false' %>"><%= cat.nom %></button>
+        <% } else { %>
+          <a class="onglet <%= cat.actif ? 'actif' : '' %>" href="<%= hrefBase %><%= cat.id %><%= typeof hrefSuffix !== 'undefined' ? hrefSuffix : '' %>" role="tab" aria-selected="<%= cat.actif ? 'true' : 'false' %>"><%= cat.nom %></a>
+        <% } %>
+        <% if (typeof visibiliteAction !== 'undefined') { %>
+          <form method="post" action="<%= visibiliteAction %>/<%= cat.id %>/navigation/basculer"
+                hx-post="<%= visibiliteAction %>/<%= cat.id %>/navigation/basculer" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML"
+                style="display:inline">
+            <button type="submit" class="onglet-oeil" title="<%= cat.masque ? 'Réafficher cette catégorie dans les onglets' : 'Masquer cette catégorie des onglets (reste accessible)' %>" aria-label="<%= cat.masque ? 'Réafficher' : 'Masquer' %> <%= cat.nom %>"><%= cat.masque ? '🙈' : '👁️' %></button>
+          </form>
+        <% } %>
+      </span>
     <% }) %>
   </div>
 <% } %>
