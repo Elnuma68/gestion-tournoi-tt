@@ -21,6 +21,7 @@ const { CLASSEMENTS_VALIDES } = require('../db/classementsValides');
 const joueursImportService = require('../services/joueursImportService');
 const importsEnAttente = require('../services/importsEnAttenteJoueurs');
 const rechercheJoueurService = require('../services/rechercheJoueurService');
+const tirageService = require('../services/tirageService');
 
 const uploadImport = multer({
   storage: multer.memoryStorage(),
@@ -114,20 +115,29 @@ router.get('/', (req, res) => {
   // groupe actif elles aussi (jamais une categorie jeune proposee en Adulte).
   const categoriesFiltrables = typeGroupe ? categories.filter((c) => c.type === typeGroupe) : categories;
 
-  // Nombre d'inscrits par categorie du groupe actif, avec signalement si un
-  // seuil a ete defini (Paramétrage > Catégories) : "danger" une fois le
-  // seuil atteint ou dépassé, "alerte" (warning) au-dela de 90% de ce seuil.
-  // Sans tournoi actif, aucun compte n'a de sens (les inscriptions sont
-  // scopees a une competition precise).
+  // Nombre d'inscrits par categorie du groupe actif, avec signalement des
+  // qu'une categorie approche/atteint la capacite maximale REELLE compte
+  // tenu des tables disponibles pour le tour actif (meme formule que
+  // l'avertissement "depasse X joueurs" de Poules/Emargement, cf.
+  // tirageService.capaciteMaxJoueurs) — calcule automatiquement a partir de
+  // phase.nombre_tables, plus de seuil a saisir manuellement par categorie
+  // (retire sur demande explicite : un seuil fixe se desynchronisait du
+  // nombre de tables reellement disponible pour ce tour). Meme plafond pour
+  // toutes les categories d'un meme tour, puisqu'elles partagent les memes
+  // tables. "danger" une fois la capacite atteinte ou depassee, "alerte"
+  // (warning) au-dela de 90% de cette capacite. Sans tournoi actif, aucun
+  // compte n'a de sens (les inscriptions sont scopees a une competition
+  // precise).
+  const capaciteMaxCategorie = phase
+    ? tirageService.capaciteMaxJoueurs(tirageService.NOMBRE_POULES_MAX_REFERENCE, phase.nombre_tables)
+    : null;
   const compteursCategories = phase
     ? categoriesFiltrables.map((c) => {
         const compte = comptesParCategorie.get(c.id) || 0;
         let niveau = null;
-        if (c.seuil_joueurs) {
-          if (compte >= c.seuil_joueurs) niveau = 'danger';
-          else if (compte >= c.seuil_joueurs * 0.9) niveau = 'alerte';
-        }
-        return { nom: c.nom, compte, seuil: c.seuil_joueurs, niveau };
+        if (compte >= capaciteMaxCategorie) niveau = 'danger';
+        else if (compte >= capaciteMaxCategorie * 0.9) niveau = 'alerte';
+        return { nom: c.nom, compte, seuil: capaciteMaxCategorie, niveau };
       })
     : [];
 

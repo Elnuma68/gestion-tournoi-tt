@@ -156,7 +156,7 @@ router.post('/ecran-salle/rafraichissement', (req, res) => {
 
 // --- Catégories -------------------------------------------------------------
 router.post('/categories', (req, res) => {
-  const { code, nom, ordre, type, borneForte, borneFaible, seuilJoueurs } = req.body;
+  const { code, nom, ordre, type, borneForte, borneFaible } = req.body;
   if (code && nom) {
     categoriesDb.creerCategorie({
       code: code.trim(),
@@ -165,14 +165,13 @@ router.post('/categories', (req, res) => {
       type,
       borneForte: borneForte ? Number(borneForte) : null,
       borneFaible: borneFaible ? Number(borneFaible) : null,
-      seuilJoueurs: seuilJoueurs ? Number(seuilJoueurs) : null,
     });
   }
   res.redirect('/parametrage#categories');
 });
 
 router.post('/categories/:id', (req, res) => {
-  const { code, nom, ordre, type, borneForte, borneFaible, seuilJoueurs } = req.body;
+  const { code, nom, ordre, type, borneForte, borneFaible } = req.body;
   categoriesDb.modifierCategorie(req.params.id, {
     code,
     nom,
@@ -180,7 +179,6 @@ router.post('/categories/:id', (req, res) => {
     type,
     borneForte: borneForte ? Number(borneForte) : null,
     borneFaible: borneFaible ? Number(borneFaible) : null,
-    seuilJoueurs: seuilJoueurs ? Number(seuilJoueurs) : null,
   });
   res.redirect('/parametrage#categories');
 });

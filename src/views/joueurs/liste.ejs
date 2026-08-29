@@ -100,7 +100,7 @@
     <div class="compteurs-categories">
       <% compteursCategories.forEach(function(c) { %>
         <span class="badge <%= c.niveau === 'danger' ? 'danger' : c.niveau === 'alerte' ? 'alerte' : 'neutre' %>"
-              <%- c.seuil ? `title="${c.compte} / ${c.seuil} (seuil de la catégorie)"` : '' %>>
+              <%- c.seuil ? `title="${c.compte} / ${c.seuil} — capacité maximale calculée à partir des tables disponibles pour ce tour"` : '' %>>
           <%= c.nom %> : <%= c.compte %><% if (c.seuil) { %>/<%= c.seuil %><% } %>
         </span>
       <% }) %>
