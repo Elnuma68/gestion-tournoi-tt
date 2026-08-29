@@ -431,7 +431,10 @@ body {
 .es-ligne-joueur.vainqueur { font-weight: 700; color: var(--texte); }
 .es-ligne-joueur-corps { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; flex: 1; }
 .es-ligne-joueur-nom { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.es-ligne-joueur-meta { font: 500 1rem/1.15 var(--police-corps); font-weight: 400; color: var(--texte-att); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Meme niveau que le nom/prenom (pas un sous-texte secondaire attenue) :
+   herite taille/graisse/couleur de .es-ligne-joueur, y compris le passage
+   en gras du vainqueur. */
+.es-ligne-joueur-meta { font-size: inherit; font-weight: inherit; color: inherit; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .es-score { font: 700 1.25rem/1 var(--police-affiche); font-variant-numeric: tabular-nums; color: var(--texte-att); }
 .es-ligne-joueur.vainqueur .es-score { color: var(--succes); }
 .es-match-meta { display: flex; align-items: center; gap: 0.4rem; font: 600 0.85rem/1 var(--police-corps); text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent); margin-top: 0.25rem; }
