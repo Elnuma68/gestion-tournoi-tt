@@ -836,6 +836,7 @@ function nomTour(numero, totalToursElimination) {
   if (restant === 0) return 'Finale';
   if (restant === 1) return 'Demi-finales';
   if (restant === 2) return 'Quarts de finale';
+  if (restant === 3) return 'Huitièmes de finale';
   return `1/${2 ** restant}`;
 }
 

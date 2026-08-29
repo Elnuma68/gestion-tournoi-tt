@@ -408,7 +408,7 @@ body {
    tableau, sans quoi ça deborderait largement d'un ecran de 24 pouces. ----- */
 .es-bracket { flex: 1; display: flex; align-items: stretch; gap: 2.6rem; padding: 0.5rem 0.5rem 1rem; }
 .es-ronde { flex: 1; display: flex; flex-direction: column; justify-content: space-around; min-width: 0; }
-.es-ronde-etiquette { font: 700 0.8rem/1 var(--police-corps); text-transform: uppercase; letter-spacing: 0.08em; color: var(--texte-att); text-align: center; margin-bottom: 1rem; }
+.es-ronde-etiquette { font: 700 1.05rem/1 var(--police-corps); text-transform: uppercase; letter-spacing: 0.08em; color: var(--texte-att); text-align: center; margin-bottom: 1rem; }
 .es-groupe-paire { position: relative; display: flex; flex-direction: column; justify-content: space-around; gap: 1.2rem; flex: 1; }
 .es-ronde:not(:last-child) .es-groupe-paire::after {
   content: "";
@@ -421,17 +421,20 @@ body {
   border-left: none;
   border-radius: 0 10px 10px 0;
 }
-.es-match { background: var(--panneau); border: 1px solid var(--ligne); border-radius: 0.65rem; padding: 0.55rem 0.8rem; display: flex; flex-direction: column; gap: 0.3rem; }
+.es-match { background: var(--panneau); border: 1px solid var(--ligne); border-radius: 0.65rem; padding: 0.75rem 1.1rem; display: flex; flex-direction: column; gap: 0.5rem; }
 .es-match.vide { border-style: dashed; align-items: center; justify-content: center; min-height: 3.2rem; }
 .es-match.live { border-color: var(--accent); background: linear-gradient(90deg, var(--accent-doux), var(--panneau) 55%); box-shadow: 0 0 0 1px rgba(255, 122, 41, 0.25); }
-.es-ligne-joueur { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; font: 500 0.95rem/1.25 var(--police-corps); color: var(--texte-att); }
+/* Polices agrandies pour prendre l'espace disponible (les cases ont une
+   hauteur libre — justify-content:space-around sur .es-groupe-paire — donc
+   grandir le contenu grandit simplement les cases, sans rien casser). */
+.es-ligne-joueur { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; font: 500 1.3rem/1.25 var(--police-corps); color: var(--texte-att); }
 .es-ligne-joueur.vainqueur { font-weight: 700; color: var(--texte); }
-.es-ligne-joueur-corps { display: flex; flex-direction: column; gap: 0.05rem; min-width: 0; flex: 1; }
+.es-ligne-joueur-corps { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; flex: 1; }
 .es-ligne-joueur-nom { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.es-ligne-joueur-meta { font: 500 0.72rem/1.1 var(--police-corps); font-weight: 400; color: var(--texte-att); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.es-score { font: 700 0.98rem/1 var(--police-affiche); font-variant-numeric: tabular-nums; color: var(--texte-att); }
+.es-ligne-joueur-meta { font: 500 1rem/1.15 var(--police-corps); font-weight: 400; color: var(--texte-att); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.es-score { font: 700 1.25rem/1 var(--police-affiche); font-variant-numeric: tabular-nums; color: var(--texte-att); }
 .es-ligne-joueur.vainqueur .es-score { color: var(--succes); }
-.es-match-meta { display: flex; align-items: center; gap: 0.4rem; font: 600 0.68rem/1 var(--police-corps); text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent); margin-top: 0.15rem; }
+.es-match-meta { display: flex; align-items: center; gap: 0.4rem; font: 600 0.85rem/1 var(--police-corps); text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent); margin-top: 0.25rem; }
 .es-point-live { width: 0.42rem; height: 0.42rem; border-radius: 50%; background: var(--accent); animation: es-pulser 1.6s ease-in-out infinite; }
 .es-vide-texte { font: 500 0.85rem/1 var(--police-corps); color: var(--texte-att); font-style: italic; margin: 0; }
 

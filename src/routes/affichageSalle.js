@@ -195,29 +195,40 @@ function construireBracketInfo(tournoi, type) {
           .sort((a, b) => a.position_dans_tour - b.position_dans_tour)
       : [];
 
-  // Prochain tour : uniquement les matchs dont les DEUX adversaires sont
-  // deja connus (l'un ou l'autre issu d'un match du tour actuel deja
-  // termine) — jamais un match encore incomplet, contrairement au mode
-  // arbre qui peut se permettre un "—" en attendant (ici, pas de convention
-  // visuelle pour un adversaire manquant). Demande explicite de
-  // l'organisateur : les joueurs sachent des que possible qui ils
-  // affronteront ensuite, sans attendre que tout le tour actuel soit joue.
+  // "Matchs a suivre" : tout ce qui est deja joignable (les deux
+  // adversaires connus) mais pas encore en cours — rassemble deux cas
+  // distincts sous un meme encart, chacun etiquete par son propre tour :
+  // - les matchs du tour ACTUEL deja prets mais pas encore sur une table
+  //   (statut 'pas-de-table', deja presents dans matchsActuels mais noyes
+  //   parmi les autres statuts — demande explicite de les mettre aussi en
+  //   avant ici) ;
+  // - les matchs du tour SUIVANT dont les DEUX qualifies sont deja connus
+  //   (l'un ou l'autre issu d'un match du tour actuel deja termine) — jamais
+  //   un match encore incomplet, contrairement au mode arbre qui peut se
+  //   permettre un "—" en attendant (ici, pas de convention visuelle pour un
+  //   adversaire manquant).
+  // Demande explicite de l'organisateur : les joueurs sachent au plus tot
+  // qui ils affronteront, sans attendre que tout le tour actuel ait avance.
+  const matchsSansTable = matchsActuels
+    .filter((m) => m.statut === 'pas-de-table')
+    .map((m) => ({ ...m, tourLabelCourt: nomTour(tour, nbTours) }));
   const matchsProchains =
     tour < nbTours
       ? matchsDuBracket
           .filter((m) => m.tour === tour + 1 && m.joueur1_id && m.joueur2_id)
           .sort((a, b) => a.position_dans_tour - b.position_dans_tour)
+          .map((m) => ({ ...m, tourLabelCourt: nomTour(tour + 1, nbTours) }))
       : [];
+  const matchsASuivre = [...matchsSansTable, ...matchsProchains];
 
   return {
     mode: 'liste',
     libelle,
     tourLabel: nomTour(tour, nbTours),
     tourRappelLabel: tour > 1 ? nomTour(tour - 1, nbTours) : null,
-    tourProchainLabel: matchsProchains.length ? nomTour(tour + 1, nbTours) : null,
     matchsActuels,
     matchsRappel,
-    matchsProchains,
+    matchsASuivre,
   };
 }
 
