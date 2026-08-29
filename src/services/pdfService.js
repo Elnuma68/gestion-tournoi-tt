@@ -673,6 +673,16 @@ function descripteurJoueurTableau(m, n) {
   return `${nom} ${prenom} ${club || ''} ${classement}`.replace(/\s+/g, ' ').trim();
 }
 
+// Libelle de tour ABREGE pour les fiches de match imprimees (place limitee
+// sur un quart de page) — fraction systematique ("1/8", "1/32"...) plutot
+// que le nom en toutes lettres utilise partout ailleurs dans l'appli
+// (ecran salle, PDF tableaux...), demande explicite de l'organisateur.
+// Pas de fraction "1/1" pour la finale (n'aurait pas de sens) : "FINALE".
+function libelleTourAbrege(numero, totalToursElimination) {
+  const restant = totalToursElimination - numero;
+  return restant === 0 ? 'FINALE' : `1/${2 ** restant}`;
+}
+
 // Dessine une fiche complete dans le rectangle (x, y, largeur, hauteur) fourni
 // — jamais de flux automatique pdfkit ici, tout est positionne a la main pour
 // tenir dans un quart de page tout en restant fidele au format officiel.
@@ -789,8 +799,8 @@ function genererFeuillesMatchsTableau(res, tournoi, matchs, minimumFiches = 0) {
     const ligne = Math.floor(dansPage / 2);
     const x = xGauche + colonne * (largeurFiche + gouttiere);
     const y = yHaut + ligne * (hauteurFiche + gouttiere);
-    const libelleBracket = m ? (m.type_bracket === 'haut' ? 'Haut' : 'Bas') : '';
-    const libelleTour = m ? nomTour(m.tour, totalToursElimination(m)) : '';
+    const libelleBracket = m ? (m.type_bracket === 'haut' ? 'HAUT' : 'BAS') : '';
+    const libelleTour = m ? libelleTourAbrege(m.tour, totalToursElimination(m)) : '';
     dessinerFicheMatchTableau(doc, x, y, largeurFiche, hauteurFiche, tournoi, m, libelleTour, libelleBracket);
   }
 
