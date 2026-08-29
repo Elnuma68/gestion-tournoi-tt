@@ -133,6 +133,28 @@
   var remplissage = document.getElementById('es-remplissage');
   if (!diapos.length || !pastillesConteneur || !remplissage) return;
 
+  // Titre/pilule de la diapo active, recopies dans l'entete persistant (cf.
+  // ecran-salle.css, .es-carte-tete masquee : sa hauteur revient au contenu
+  // de la diapo plutot que d'etre repetee a chaque diapo) — lus directement
+  // depuis le DOM deja rendu par le serveur (.es-carte-tete de la diapo
+  // ciblee), jamais recalcules cote client.
+  var enteteTitre = document.getElementById('es-entete-titre');
+  var entetePilule = document.getElementById('es-entete-pilule');
+  function synchroniserEntete(diapo) {
+    if (!enteteTitre || !entetePilule) return;
+    var carteTete = diapo.querySelector('.es-carte-tete');
+    var titre = carteTete ? carteTete.querySelector('.es-titre') : null;
+    var pilule = carteTete ? carteTete.querySelector('.es-pilule') : null;
+    enteteTitre.textContent = titre ? titre.textContent : '';
+    if (pilule) {
+      entetePilule.textContent = pilule.textContent;
+      entetePilule.className = pilule.className; // reprend accent/alerte tel quel
+      entetePilule.hidden = false;
+    } else {
+      entetePilule.hidden = true;
+    }
+  }
+
   var minuteur = null;
   var indexActif = 0;
 
@@ -145,6 +167,7 @@
 
   function afficher(index) {
     var duree = Number(diapos[index].dataset.duree) || DUREE_PAR_DEFAUT;
+    synchroniserEntete(diapos[index]);
     diapos.forEach(function (d, i) { d.classList.toggle('actif', i === index); });
     pastilles.forEach(function (p, i) { p.classList.toggle('actif', i === index); });
     remplissage.classList.remove('court');
