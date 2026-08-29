@@ -319,7 +319,9 @@ function construireDiaposTableau(tournoi) {
     .forEach((b) => diapos.push({ type: 'tableau-arbre', tournoi, libelle: b.libelle, rondes: b.rondes, duree: 14000 }));
 
   const colonnes = brackets.filter((b) => b.mode === 'liste');
-  if (colonnes.length) diapos.push({ type: 'tableau-liste', tournoi, colonnes, duree: 10000 });
+  // 25s (10s + 15s demandes explicitement) : diapo dense (jusqu'a 6
+  // mini-carrousels), a laisser plus longtemps que les autres diapos.
+  if (colonnes.length) diapos.push({ type: 'tableau-liste', tournoi, colonnes, duree: 25000 });
 
   if (!diapos.length) {
     return [{ type: 'attente', tournoi, message: 'Tableau final en cours — aucun match en attente pour le moment.', duree: 8000 }];

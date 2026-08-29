@@ -166,13 +166,14 @@
   // Mini-carrousels "En cours / En attente / Terminés" de la diapo tableau-
   // liste (cf. ecran-salle.css, .es-carrousel) : montre 3 matchs a la fois
   // (deja le cas par defaut cote CSS, data-page="0"), fait defiler par page
-  // de 3 a vitesse moderee des qu'il y en a plus d'une — demande explicite
-  // de l'organisateur (un tour peut compter bien plus de matchs que la
-  // fenetre n'en montre d'un coup). Tourne independamment de la rotation
-  // des diapos elle-meme (cf. afficher ci-dessous) : sans effet visible
-  // tant que la diapo qui les contient n'est pas active, mais deja sur une
-  // page coherente des qu'elle le redevient.
-  var DUREE_PAGE_CARROUSEL = 4500;
+  // de 3 des qu'il y en a plus d'une — demande explicite de l'organisateur
+  // (un tour peut compter bien plus de matchs que la fenetre n'en montre
+  // d'un coup). Tourne independamment de la rotation des diapos elle-meme
+  // (cf. afficher ci-dessous) : sans effet visible tant que la diapo qui
+  // les contient n'est pas active, mais deja sur une page coherente des
+  // qu'elle le redevient. 4.5s jugees trop rapides pour lire (retour
+  // explicite), remonte a 9s.
+  var DUREE_PAGE_CARROUSEL = 9000;
   document.querySelectorAll('.es-carrousel-fenetre').forEach(function (fenetre) {
     var lignes = Array.prototype.slice.call(fenetre.querySelectorAll('.es-carrousel-ligne'));
     if (!lignes.length) return;
