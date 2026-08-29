@@ -211,6 +211,21 @@
                       </div>
                     <% }) %>
                   </div>
+
+                  <% if (col.matchsProchains.length) { %>
+                    <p class="es-rappel-titre">Prochain tour — <%= col.tourProchainLabel %></p>
+                    <div class="es-liste-round es-liste-rappel">
+                      <% col.matchsProchains.forEach(function(m) { %>
+                        <div class="es-ligne-match">
+                          <div class="es-ligne-match-joueurs">
+                            <span class="es-ligne-match-joueur"><%= formaterJoueurLigne(m.joueur1_id, m.joueur1_nom, m.joueur1_prenom, m.joueur1_classement, m.joueur1_club) %></span>
+                            <span class="es-vs">VS</span>
+                            <span class="es-ligne-match-joueur"><%= formaterJoueurLigne(m.joueur2_id, m.joueur2_nom, m.joueur2_prenom, m.joueur2_classement, m.joueur2_club) %></span>
+                          </div>
+                        </div>
+                      <% }) %>
+                    </div>
+                  <% } %>
                 </div>
               <% }) %>
             </div>

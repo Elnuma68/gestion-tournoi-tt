@@ -195,13 +195,29 @@ function construireBracketInfo(tournoi, type) {
           .sort((a, b) => a.position_dans_tour - b.position_dans_tour)
       : [];
 
+  // Prochain tour : uniquement les matchs dont les DEUX adversaires sont
+  // deja connus (l'un ou l'autre issu d'un match du tour actuel deja
+  // termine) — jamais un match encore incomplet, contrairement au mode
+  // arbre qui peut se permettre un "—" en attendant (ici, pas de convention
+  // visuelle pour un adversaire manquant). Demande explicite de
+  // l'organisateur : les joueurs sachent des que possible qui ils
+  // affronteront ensuite, sans attendre que tout le tour actuel soit joue.
+  const matchsProchains =
+    tour < nbTours
+      ? matchsDuBracket
+          .filter((m) => m.tour === tour + 1 && m.joueur1_id && m.joueur2_id)
+          .sort((a, b) => a.position_dans_tour - b.position_dans_tour)
+      : [];
+
   return {
     mode: 'liste',
     libelle,
     tourLabel: nomTour(tour, nbTours),
     tourRappelLabel: tour > 1 ? nomTour(tour - 1, nbTours) : null,
+    tourProchainLabel: matchsProchains.length ? nomTour(tour + 1, nbTours) : null,
     matchsActuels,
     matchsRappel,
+    matchsProchains,
   };
 }
 
