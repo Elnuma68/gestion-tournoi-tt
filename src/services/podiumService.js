@@ -1,76 +1,59 @@
 // ============================================================================
-// Service - Podium d'une categorie. Convention du club (demande explicite de
-// l'organisateur) : le classement REEL 1er/2e/3e/4e appartient ENTIEREMENT
-// au tableau Haut — 1er/2e via sa finale, 3e/4e ex-aequo (meme medaille de
-// bronze, pas de "petite finale" pour les departager) via ses deux
-// demi-finalistes battus. Le dernier du tableau Haut reste toujours au-dessus
-// du premier du tableau Bas. Le tableau Bas est affiche a part, PUREMENT
-// INDICATIF ("pour le fun") : sa propre finale, sans numero de classement ni
-// icone de medaille. Chaque partie apparait des que SA PROPRE finale (Haut ou
-// Bas) est jouee, independamment de l'autre — le Haut finit souvent bien
-// avant le Bas. Regle metier partagee entre l'ecran salle
-// (routes/affichageSalle.js) et la page Resultats (routes/resultats.js).
+// Service - Podium (1er/2e/3e/4e) d'un tableau final, des que SA finale est
+// jouee — independant de l'autre tableau (le Haut peut finir bien avant le
+// Bas, ou l'inverse). Le classement 1-4 REEL de la categorie appartient
+// ENTIEREMENT au tableau Haut (demande explicite de l'organisateur, cf.
+// arbreTableauService.classerTableauParPosition pour l'algorithme exact —
+// reconstruction complete depuis la position dans l'arbre, aucun ex-aequo :
+// le dernier du Haut reste toujours au-dessus du premier du Bas). Le
+// tableau Bas est affiche a part, PUREMENT INDICATIF ("pour le fun") : les
+// memes 4 places y sont calculees (meme algorithme), mais sans valeur de
+// classement officielle — c'est a l'affichage (ecran salle, Resultats) de
+// ne pas leur mettre d'icone de medaille. Regle metier partagee entre
+// l'ecran salle (routes/affichageSalle.js) et la page Resultats
+// (routes/resultats.js).
 // ============================================================================
 
 const tableauxDb = require('../db/requetes/tableaux');
-const { construireTours } = require('./arbreTableauService');
+const { construireTours, classerTableauParPosition } = require('./arbreTableauService');
 
-// Identite d'un joueur d'un match — le vainqueur ou son adversaire, selon le
-// cote demande.
-function joueurDuMatch(match, cote) {
-  const estJoueur1 = cote === 'joueur1';
+// Identite d'un joueur, retrouvee en scannant les matchs (joueur1/joueur2)
+// pour l'id demande — necessaire car classerTableauParPosition ne retourne
+// que des ids, pas les infos d'affichage (nom, classement, club).
+function infoJoueur(matchs, joueurId) {
+  for (const m of matchs) {
+    if (m.joueur1_id === joueurId) return { nom: m.joueur1_nom, prenom: m.joueur1_prenom, classement: m.joueur1_classement, club: m.joueur1_club };
+    if (m.joueur2_id === joueurId) return { nom: m.joueur2_nom, prenom: m.joueur2_prenom, classement: m.joueur2_classement, club: m.joueur2_club };
+  }
+  return null;
+}
+
+// 1er/2e/3e/4e d'UN tableau (Haut ou Bas) — null si ce tableau n'existe pas
+// ou que sa finale n'est pas encore jouee, ou qu'il est trop petit pour
+// avoir un 3e/4e (moins de 2 tours).
+function calculerPodiumTableau(tournoi, type) {
+  const tableau = tableauxDb.obtenirTableau(tournoi.id, type);
+  if (!tableau) return null;
+  const nbTours = Math.log2(tableau.taille);
+  const matchs = construireTours(tableau).tours.flatMap((t) => t.matchs || []);
+
+  const classementIds = classerTableauParPosition(matchs, nbTours);
+  if (classementIds.length < 4) return null;
+
   return {
-    nom: estJoueur1 ? match.joueur1_nom : match.joueur2_nom,
-    prenom: estJoueur1 ? match.joueur1_prenom : match.joueur2_prenom,
-    classement: estJoueur1 ? match.joueur1_classement : match.joueur2_classement,
-    club: estJoueur1 ? match.joueur1_club : match.joueur2_club,
+    premier: infoJoueur(matchs, classementIds[0]),
+    second: infoJoueur(matchs, classementIds[1]),
+    troisieme: infoJoueur(matchs, classementIds[2]),
+    quatrieme: infoJoueur(matchs, classementIds[3]),
   };
 }
 
-function perdantDuMatch(match) {
-  return joueurDuMatch(match, match.vainqueur_id === match.joueur1_id ? 'joueur2' : 'joueur1');
-}
-
-function matchsDuTableau(tableau) {
-  return construireTours(tableau).tours.flatMap((t) => t.matchs || []);
-}
-
-// 1er/2e/3e-4e — TOUT le classement reel de la categorie, uniquement a
-// partir du tableau Haut. Null si le Haut n'existe pas ou que sa finale
-// n'est pas encore jouee (la finale n'etant atteignable qu'une fois les deux
-// demi-finales tranchees, celles-ci sont forcement deja jouees des que la
-// finale l'est).
 function calculerPodiumHaut(tournoi) {
-  const tableauHaut = tableauxDb.obtenirTableau(tournoi.id, 'haut');
-  if (!tableauHaut) return null;
-  const nbTours = Math.log2(tableauHaut.taille);
-  const matchs = matchsDuTableau(tableauHaut);
-  const finale = matchs.find((m) => m.tour === nbTours);
-  if (!finale || !finale.vainqueur_id) return null;
-
-  const premier = joueurDuMatch(finale, finale.vainqueur_id === finale.joueur1_id ? 'joueur1' : 'joueur2');
-  const second = joueurDuMatch(finale, finale.vainqueur_id === finale.joueur1_id ? 'joueur2' : 'joueur1');
-
-  const demiFinales = nbTours >= 2 ? matchs.filter((m) => m.tour === nbTours - 1 && m.vainqueur_id) : [];
-  const troisiemes = demiFinales.map((m) => perdantDuMatch(m));
-
-  return { premier, second, troisiemes };
+  return calculerPodiumTableau(tournoi, 'haut');
 }
 
-// Finale du tableau Bas — PUREMENT INDICATIVE, aucun numero de classement
-// reel (le 1-4 de la categorie appartient entierement au Haut, cf.
-// calculerPodiumHaut). Null si le Bas n'existe pas (categorie sans poules de
-// 4) ou que sa finale n'est pas encore jouee.
 function calculerPodiumBas(tournoi) {
-  const tableauBas = tableauxDb.obtenirTableau(tournoi.id, 'bas');
-  if (!tableauBas) return null;
-  const finale = matchsDuTableau(tableauBas).find((m) => m.tour === Math.log2(tableauBas.taille));
-  if (!finale || !finale.vainqueur_id) return null;
-
-  return {
-    premier: joueurDuMatch(finale, finale.vainqueur_id === finale.joueur1_id ? 'joueur1' : 'joueur2'),
-    second: joueurDuMatch(finale, finale.vainqueur_id === finale.joueur1_id ? 'joueur2' : 'joueur1'),
-  };
+  return calculerPodiumTableau(tournoi, 'bas');
 }
 
 module.exports = { calculerPodiumHaut, calculerPodiumBas };

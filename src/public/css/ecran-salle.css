@@ -487,12 +487,14 @@ body {
 
 /* --- Diapo "podium" : partagee par les deux tableaux (Haut ET Bas, cf.
    routes/affichageSalle.js construireDiaposTableau) — le classement REEL
-   1er/2e/3e-4e appartient entierement au tableau Haut (finale + demi-
-   finalistes battus, ex-aequo bronze) ; le tableau Bas, purement indicatif
-   ("pour le fun"), n'a ni numero de classement ni icone de medaille. Cote a
-   cote quand les deux sont prets (meme divider que .es-colonne-tableau),
-   centre seul quand un seul l'est encore. Peu de contenu -> grandes polices,
-   pour occuper l'ecran malgre tout. --------------------------------------- */
+   1er/2e/3e/4e appartient entierement au tableau Haut, reconstruit sans
+   ex-aequo depuis la position exacte dans l'arbre (cf.
+   arbreTableauService.classerTableauParPosition), avec medaille (or/argent/
+   bronze, bronze partagee 3e-4e) ; le tableau Bas affiche les memes 4
+   places calculees a partir de son propre arbre, mais purement indicatif
+   ("pour le fun") : numeros sans aucune icone de medaille. Cote a cote
+   quand les deux sont prets (meme divider que .es-colonne-tableau), centre
+   seul quand un seul l'est encore. --------------------------------------- */
 .es-podium-blocs { flex: 1; display: flex; gap: 2.2rem; min-height: 0; }
 .es-podium-blocs.es-podium-blocs-seul { justify-content: center; }
 .es-podium-bloc { flex: 1; display: flex; flex-direction: column; min-width: 0; }

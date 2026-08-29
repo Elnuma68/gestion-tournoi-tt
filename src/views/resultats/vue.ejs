@@ -39,16 +39,6 @@
           <button class="bouton petit secondaire" type="submit">🖥️ Remettre sur l'écran salle</button>
         </form>
       </div>
-    <% } else if (categorieTerminee) { %>
-      <div class="barre-actions" style="margin-top:0.75rem">
-        <form method="post" action="/tableaux/<%= tournoi.id %>/terminer-categorie"
-              hx-post="/tableaux/<%= tournoi.id %>/terminer-categorie" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML"
-              style="display:inline"
-              hx-confirm="Terminer cette catégorie ? Elle n'apparaîtra plus sur l'écran salle (podium compris).">
-          <input type="hidden" name="retour" value="/resultats?categorieId=<%= tournoi.categorie_id %>">
-          <button class="bouton petit secondaire" type="submit">🏁 Terminer la catégorie</button>
-        </form>
-      </div>
     <% } %>
   </div>
 
@@ -72,14 +62,18 @@
                 <td><%= podiumHaut.second.classement %></td>
                 <td><%= podiumHaut.second.club %></td>
               </tr>
-              <% podiumHaut.troisiemes.forEach(function(j) { %>
-                <tr>
-                  <td><span class="badge neutre">3e</span></td>
-                  <td><%= j.nom %> <%= j.prenom %></td>
-                  <td><%= j.classement %></td>
-                  <td><%= j.club %></td>
-                </tr>
-              <% }) %>
+              <tr>
+                <td><span class="badge alerte">3e</span></td>
+                <td><%= podiumHaut.troisieme.nom %> <%= podiumHaut.troisieme.prenom %></td>
+                <td><%= podiumHaut.troisieme.classement %></td>
+                <td><%= podiumHaut.troisieme.club %></td>
+              </tr>
+              <tr>
+                <td><span class="badge alerte">4e</span></td>
+                <td><%= podiumHaut.quatrieme.nom %> <%= podiumHaut.quatrieme.prenom %></td>
+                <td><%= podiumHaut.quatrieme.classement %></td>
+                <td><%= podiumHaut.quatrieme.club %></td>
+              </tr>
             </tbody>
           </table>
         </div>
@@ -89,17 +83,31 @@
         <div class="carte">
           <h2>Tableau Bas <span class="badge neutre" title="Résultat indicatif — le classement 1-4 de la catégorie vient entièrement du tableau Haut">indicatif</span></h2>
           <table>
-            <thead><tr><th>Joueur</th><th>Classement</th><th>Club</th></tr></thead>
+            <thead><tr><th>Place</th><th>Joueur</th><th>Classement</th><th>Club</th></tr></thead>
             <tbody>
               <tr>
+                <td>1er</td>
                 <td><%= podiumBas.premier.nom %> <%= podiumBas.premier.prenom %></td>
                 <td><%= podiumBas.premier.classement %></td>
                 <td><%= podiumBas.premier.club %></td>
               </tr>
               <tr>
+                <td>2e</td>
                 <td><%= podiumBas.second.nom %> <%= podiumBas.second.prenom %></td>
                 <td><%= podiumBas.second.classement %></td>
                 <td><%= podiumBas.second.club %></td>
+              </tr>
+              <tr>
+                <td>3e</td>
+                <td><%= podiumBas.troisieme.nom %> <%= podiumBas.troisieme.prenom %></td>
+                <td><%= podiumBas.troisieme.classement %></td>
+                <td><%= podiumBas.troisieme.club %></td>
+              </tr>
+              <tr>
+                <td>4e</td>
+                <td><%= podiumBas.quatrieme.nom %> <%= podiumBas.quatrieme.prenom %></td>
+                <td><%= podiumBas.quatrieme.classement %></td>
+                <td><%= podiumBas.quatrieme.club %></td>
               </tr>
             </tbody>
           </table>

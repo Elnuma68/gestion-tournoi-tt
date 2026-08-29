@@ -6,14 +6,24 @@
 //     mixte) : chaque sexe a son propre barème de points, calculé sur son
 //     propre ordre (100 points au 1er homme ET à la 1ère femme, 99 aux
 //     2èmes de chaque sexe, etc.).
-//   - Rang (au sein du sexe) = tour d'élimination atteint. Les joueurs du
-//     tableau Haut (1ers / 2èmes de poule) sont toujours classés avant ceux
-//     du tableau Bas (3èmes / 4èmes), eux-mêmes classés selon leur
-//     profondeur dans le Bas.
+//   - Rang (au sein du sexe) = position dans le tableau final. Les joueurs
+//     du tableau Haut (1ers / 2èmes de poule) sont toujours classés avant
+//     ceux du tableau Bas (3èmes / 4èmes). Au sein d'un même tableau,
+//     l'ordre exact (aucun ex-aequo une fois le tableau entièrement joué)
+//     est reconstruit depuis la position réelle dans l'arbre — cf.
+//     arbreTableauService.classerTableauParPosition : le perdant de la
+//     demi-finale du vainqueur passe devant celui de l'autre demi-finale,
+//     puis le perdant du quart de finale du vainqueur devant celui du
+//     finaliste, puis celui du 3e, puis celui du 4e, etc. Tant que le
+//     tableau n'est pas entièrement joué, on retombe sur une profondeur
+//     simple (tour d'élimination), départagée par rang de poule puis
+//     classement fédéral (cf. classerParCriteres).
 //   - Absent = 0 point, quel que soit le reste (règle explicite du club).
 //   - Barème par défaut : 100, 99, 98, ... (100 - rang + 1), personnalisable
 //     par tournoi via `bareme_points_json` (tableau de points indexé par rang).
 // ============================================================================
+
+const { classerTableauParPosition } = require('./arbreTableauService');
 
 function calculerPointsPourRang(rang, baremeJson) {
   if (baremeJson) {
@@ -27,11 +37,23 @@ function calculerPointsPourRang(rang, baremeJson) {
   return Math.max(0, 101 - rang);
 }
 
-// Determine, pour chaque joueur ayant dispute UN tableau (Haut ou Bas), le
-// tour auquel il a ete elimine (ou nbTours+1 s'il a remporte ce tableau).
+// Determine, pour chaque joueur ayant dispute UN tableau (Haut ou Bas), une
+// valeur "plus grand = mieux classé" — reconstruction exacte et sans
+// ex-aequo (position dans l'arbre) si la finale de ce tableau est
+// tranchée ; simple tour d'élimination (avec ex-aequo possibles, départagés
+// plus loin par classerParCriteres) tant que ce n'est pas le cas.
 function calculerProfondeurDepuisMatchs(matchs) {
   if (!matchs || !matchs.length) return new Map();
   const nbTours = Math.max(...matchs.map((m) => m.tour));
+
+  const classementParPosition = classerTableauParPosition(matchs, nbTours);
+  if (classementParPosition.length) {
+    const n = classementParPosition.length;
+    const profondeurParJoueur = new Map();
+    classementParPosition.forEach((joueurId, index) => profondeurParJoueur.set(joueurId, n - index));
+    return profondeurParJoueur;
+  }
+
   const profondeurParJoueur = new Map();
 
   const finale = matchs.find((m) => m.tour === nbTours);
