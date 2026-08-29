@@ -1,6 +1,7 @@
 // ============================================================================
 // Service - Import en masse de la base de joueurs depuis un fichier
-// Excel/CSV (xls/xlsx/csv). Ecrase l'existant : les regles de rapprochement
+// tableur (xls/xlsx/ods/csv/txt — tous les organisateurs n'ont pas Excel).
+// Ecrase l'existant : les regles de rapprochement
 // et de calcul du diff (a creer / a modifier / a supprimer) vivent ici,
 // independamment d'Express et de la BDD (les suppressions ne sont jamais
 // appliquees directement par ce module, cf. routes/joueurs.js).
@@ -35,7 +36,17 @@ const INSTRUCTIONS = [
   ['', '', 'correspond met a jour le joueur existant.'],
 ];
 
-function genererClasseurModele() {
+// Format du modele telechargeable — plusieurs organisateurs/arbitres n'ont
+// pas Excel installe, cf. demande explicite. csv/txt sont des formats "a
+// plat" (une seule feuille) : la feuille "Instructions" y est silencieusement
+// omise par XLSX.write (limite du format lui-meme, pas un bug) — les memes
+// explications restent disponibles dans la page d'import elle-meme.
+const BOOK_TYPE_PAR_FORMAT = { xlsx: 'xlsx', ods: 'ods', csv: 'csv', txt: 'txt' };
+
+function genererModele(format) {
+  const bookType = BOOK_TYPE_PAR_FORMAT[format];
+  if (!bookType) throw new Error(`Format de modele non supporte : ${format}`);
+
   const feuilleJoueurs = XLSX.utils.aoa_to_sheet([COLONNES_MODELE, LIGNE_EXEMPLE]);
   const feuilleInstructions = XLSX.utils.aoa_to_sheet(INSTRUCTIONS);
 
@@ -43,7 +54,7 @@ function genererClasseurModele() {
   XLSX.utils.book_append_sheet(classeur, feuilleJoueurs, 'Joueurs');
   XLSX.utils.book_append_sheet(classeur, feuilleInstructions, 'Instructions');
 
-  return XLSX.write(classeur, { type: 'buffer', bookType: 'xlsx' });
+  return XLSX.write(classeur, { type: 'buffer', bookType });
 }
 
 function normaliserEntete(valeur) {
@@ -91,7 +102,12 @@ function normaliserCleJoueur(numeroLicence) {
 function parserFichierJoueurs(buffer, groupe, saison, categories) {
   let classeur;
   try {
-    classeur = XLSX.read(buffer, { type: 'buffer', codepage: 65001 });
+    // Pas de "codepage" force ici : XLSX.read detecte deja tout seul
+    // l'UTF-8 (avec ou sans BOM) — le forcer a 65001 casse au contraire la
+    // lecture d'un CSV/TXT avec BOM (les 2 premiers caracteres de la
+    // premiere entete disparaissent, bug constate en testant l'ajout du
+    // modele CSV).
+    classeur = XLSX.read(buffer, { type: 'buffer' });
   } catch (e) {
     return { lignes: null, erreurs: [`Fichier illisible : ${e.message}`] };
   }
@@ -230,4 +246,4 @@ function calculerDiffImport(existants, lignes) {
   return { aCreer, aModifier, aSupprimer };
 }
 
-module.exports = { genererClasseurModele, parserFichierJoueurs, calculerDiffImport };
+module.exports = { genererModele, parserFichierJoueurs, calculerDiffImport };

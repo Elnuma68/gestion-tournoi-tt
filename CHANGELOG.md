@@ -4,6 +4,8 @@ Ce fichier résume les évolutions apportées à l'application, dans un langage 
 
 ## Non publié (en cours)
 
+- **Joueurs** : le modèle d'import est désormais téléchargeable dans 4 formats (Excel .xlsx, OpenDocument .ods, CSV, Texte) au lieu d'Excel uniquement — utile pour qui n'a pas Excel installé. Le fichier importé peut lui aussi être dans n'importe lequel de ces formats. Correctif au passage : un import CSV/Texte perdait les 2 premiers caractères du nom de la première colonne (encodage mal interprété), l'import échouait alors à tort avec "colonne manquante".
+
 - **Tableaux** : sur les fiches de match imprimées, le champ "Tour" est désormais abrégé ("1/8 BAS", "1/32 HAUT"…) au lieu du nom complet ("Huitièmes de finale Bas") — plus de place sur le format compact de la fiche.
 
 - **Tableaux** : nouveau bouton "🖨️ Imprimer 4 fiches vierges" sur la page de sélection des fiches de match — imprime directement une feuille complète sans match assigné, sans avoir à sélectionner puis désélectionner des matchs pour l'obtenir.

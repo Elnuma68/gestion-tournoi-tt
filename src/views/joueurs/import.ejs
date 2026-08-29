@@ -4,8 +4,13 @@
 
 <div class="carte">
   <h2>1. Télécharger le modèle</h2>
-  <p>Remplissez une ligne par joueur dans le fichier ci-dessous (feuille "Instructions" incluse pour le détail des colonnes).</p>
-  <a class="bouton secondaire" href="/joueurs/import/modele.xlsx">Télécharger le modèle Excel</a>
+  <p>Remplissez une ligne par joueur dans le fichier ci-dessous (feuille "Instructions" incluse pour le détail des colonnes — absente des formats CSV/Texte, qui ne gèrent qu'une seule feuille). Choisissez le format qui vous convient :</p>
+  <div style="display:flex; gap:0.5rem; flex-wrap:wrap">
+    <a class="bouton secondaire" href="/joueurs/import/modele.xlsx">Excel (.xlsx)</a>
+    <a class="bouton secondaire" href="/joueurs/import/modele.ods">OpenDocument (.ods)</a>
+    <a class="bouton secondaire" href="/joueurs/import/modele.csv">CSV (.csv)</a>
+    <a class="bouton secondaire" href="/joueurs/import/modele.txt">Texte (.txt)</a>
+  </div>
 </div>
 
 <div class="carte">
@@ -26,8 +31,8 @@
   <form class="formulaire" method="post" action="/joueurs/import" enctype="multipart/form-data"
         hx-post="/joueurs/import" hx-encoding="multipart/form-data" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML" hx-push-url="true">
     <div class="champ">
-      <label for="fichier">Fichier (.xlsx, .xls ou .csv)</label>
-      <input type="file" id="fichier" name="fichier" accept=".xlsx,.xls,.csv" required>
+      <label for="fichier">Fichier (.xlsx, .xls, .ods, .csv ou .txt)</label>
+      <input type="file" id="fichier" name="fichier" accept=".xlsx,.xls,.ods,.csv,.txt" required>
     </div>
     <div><button class="bouton" type="submit">Importer</button></div>
   </form>

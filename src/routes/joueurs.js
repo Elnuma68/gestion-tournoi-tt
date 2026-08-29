@@ -27,8 +27,8 @@ const uploadImport = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 10 * 1024 * 1024 },
   fileFilter: (req, file, cb) => {
-    const extensionValide = /\.(xlsx|xls|csv)$/i.test(file.originalname || '');
-    cb(extensionValide ? null : new Error('Format de fichier non supporte (xlsx, xls ou csv attendu).'), extensionValide);
+    const extensionValide = /\.(xlsx|xls|ods|csv|txt)$/i.test(file.originalname || '');
+    cb(extensionValide ? null : new Error('Format de fichier non supporte (xlsx, xls, ods, csv ou txt attendu).'), extensionValide);
   },
 });
 
@@ -412,10 +412,23 @@ router.get('/import', (req, res) => {
   res.render('joueurs/import', { titre: 'Importer des joueurs', cheminActuel: req.originalUrl, erreurs: null });
 });
 
-router.get('/import/modele.xlsx', (req, res) => {
-  const buffer = joueursImportService.genererClasseurModele();
-  res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-  res.setHeader('Content-Disposition', 'attachment; filename="modele_joueurs.xlsx"');
+// Modele telechargeable en plusieurs formats — certains organisateurs/
+// arbitres n'ont pas Excel installe (cf. demande explicite), d'ou le choix
+// entre xlsx (Excel), ods (LibreOffice/OpenOffice Calc), csv et txt.
+const MIME_PAR_FORMAT_MODELE = {
+  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  ods: 'application/vnd.oasis.opendocument.spreadsheet',
+  csv: 'text/csv',
+  txt: 'text/plain',
+};
+
+router.get('/import/modele.:format', (req, res) => {
+  const format = req.params.format;
+  if (!MIME_PAR_FORMAT_MODELE[format]) return envoyerErreur(req, res, 'Format de modele non supporte.', 404);
+
+  const buffer = joueursImportService.genererModele(format);
+  res.setHeader('Content-Type', MIME_PAR_FORMAT_MODELE[format]);
+  res.setHeader('Content-Disposition', `attachment; filename="modele_joueurs.${format}"`);
   res.send(buffer);
 });
 
