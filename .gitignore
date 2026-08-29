@@ -13,6 +13,9 @@ data/backup_*/
 # Exported documents (contain real player data - never commit)
 restitution/
 
+# Player import templates (local working copies, not part of the app)
+template/modele_joueurs_*.xlsx
+
 # Scratch/temp files used during development sessions
 scratch_*.js
 scratch_*.log
