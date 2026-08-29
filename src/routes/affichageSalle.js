@@ -32,7 +32,7 @@ const classementPouleService = require('../services/classementPouleService');
 const tableService = require('../services/tableService');
 const { construireTours, tourActifNumero } = require('../services/arbreTableauService');
 const { nomTour } = require('../services/pdfService');
-const { calculerPodium } = require('../services/podiumService');
+const { calculerPodiumHaut, calculerPodiumBas } = require('../services/podiumService');
 const { NOMBRE_POULES_MAX_REFERENCE } = require('../services/placementQualifiesReference');
 
 // Une catégorie est à montrer dès qu'elle a quitté l'étape de préparation —
@@ -172,13 +172,10 @@ function construireBracketInfo(tournoi, type) {
   const { tours } = construireTours(tableau);
   const matchsDuBracket = tours.flatMap((t) => t.matchs || []);
   const tour = tourActifNumero(matchsDuBracket);
-  // Une fois entierement joue (tour === null), reste en mode arbre plutot
-  // que de disparaitre (taillePetite=1, toujours <= SEUIL_TAILLE_ARBRE) : le
-  // parcours complet (huitiemes, quarts, demies, finale) doit rester
-  // visible tant que l'AUTRE bracket (Haut/Bas) de cette categorie n'a pas
-  // lui aussi termine — c'est construireDiaposTableau, pas cette fonction,
-  // qui decide de basculer sur le podium (uniquement une fois TOUS les
-  // brackets de la categorie termines, cf. le champ "termine" ci-dessous).
+  // Une fois entierement joue (tour === null), taillePetite=1 (toujours
+  // <= SEUIL_TAILLE_ARBRE) : c'est construireDiaposTableau, pas cette
+  // fonction, qui lit le champ "termine" ci-dessous pour basculer sur le
+  // podium de CE bracket, independamment de l'autre (Haut/Bas).
   const taillePetite = tour === null ? 1 : tableau.taille / 2 ** tour;
 
   if (taillePetite <= SEUIL_TAILLE_ARBRE) {
@@ -240,42 +237,54 @@ function construireBracketInfo(tournoi, type) {
   };
 }
 
-// Podium d'une categorie dont le tableau final est ENTIEREMENT termine —
-// regle metier partagee avec la page /resultats, cf. services/podiumService.
-// Null si le podium n'est pas encore complet (pas encore a montrer).
-function construireDiapoPodium(tournoi) {
-  const podium = calculerPodium(tournoi);
+// Podium d'UN bracket (Haut ou Bas), des que SA PROPRE finale est jouee —
+// independant de l'autre bracket (le Haut peut finir bien avant le Bas, ou
+// l'inverse), cf. services/podiumService. Null si ce bracket n'a pas encore
+// de finale tranchee (pas encore a montrer).
+function construireDiapoPodium(tournoi, type, libelle) {
+  const podium = type === 'haut' ? calculerPodiumHaut(tournoi) : calculerPodiumBas(tournoi);
   if (!podium) return null;
-  return { type: 'podium', tournoi, premier: podium.premier, second: podium.second, troisiemes: podium.troisiemes, duree: 14000 };
+  return {
+    type: 'podium',
+    tournoi,
+    libelle,
+    premier: podium.premier || null,
+    second: podium.second || null,
+    troisiemes: podium.troisiemes || [],
+    duree: 14000,
+  };
 }
 
 // Un tableau final peut avoir Haut ET Bas actifs simultanement. Chaque
 // bracket en mode arbre garde sa propre diapositive (l'arborescence est deja
-// dense a elle seule) ; les brackets en mode liste sont au contraire
+// dense a elle-meme) ; les brackets en mode liste sont au contraire
 // regroupes dans UNE SEULE diapositive scindee en colonnes (Haut | Bas côte
 // à côte, demande explicite de l'organisateur) plutot que deux diapos
-// separees a suivre l'une apres l'autre.
+// separees a suivre l'une apres l'autre. Des qu'UN bracket termine sa propre
+// finale, sa diapo (arbre ou colonne liste) est remplacee par son propre
+// podium — independamment de l'autre bracket, qui continue de s'afficher
+// normalement tant qu'il n'a pas lui-meme fini (demande explicite de
+// l'organisateur : ne pas attendre que les deux soient finis pour montrer un
+// resultat deja acquis).
 function construireDiaposTableau(tournoi) {
-  const brackets = ['haut', 'bas'].map((type) => construireBracketInfo(tournoi, type)).filter(Boolean);
-
-  // Bascule sur le podium UNIQUEMENT une fois TOUS les brackets de cette
-  // categorie entierement termines — jamais des qu'un seul bracket
-  // individuel finit (le Haut peut terminer bien avant le Bas) : le
-  // parcours complet (arbre) doit rester visible pour revoir les resultats
-  // des tours precedents, meme durant la finale de l'autre bracket. Demande
-  // explicite de l'organisateur.
-  const tousTermines = brackets.length > 0 && brackets.every((b) => b.termine);
-  if (tousTermines) {
-    const podium = construireDiapoPodium(tournoi);
-    if (podium) return [podium];
-  }
+  const brackets = ['haut', 'bas'].map((type) => ({ type, info: construireBracketInfo(tournoi, type) })).filter((b) => b.info);
 
   const diapos = [];
-  brackets
-    .filter((b) => b.mode === 'arbre')
-    .forEach((b) => diapos.push({ type: 'tableau-arbre', tournoi, libelle: b.libelle, rondes: b.rondes, duree: 14000 }));
+  const arbres = [];
+  const colonnes = [];
 
-  const colonnes = brackets.filter((b) => b.mode === 'liste');
+  brackets.forEach(({ type, info }) => {
+    if (info.termine) {
+      const podium = construireDiapoPodium(tournoi, type, info.libelle);
+      if (podium) diapos.push(podium);
+      return;
+    }
+    if (info.mode === 'arbre') arbres.push(info);
+    else colonnes.push(info);
+  });
+
+  arbres.forEach((b) => diapos.push({ type: 'tableau-arbre', tournoi, libelle: b.libelle, rondes: b.rondes, duree: 14000 }));
+
   // 25s (10s + 15s demandes explicitement) : diapo dense (jusqu'a 6
   // mini-carrousels), a laisser plus longtemps que les autres diapos.
   if (colonnes.length) diapos.push({ type: 'tableau-liste', tournoi, colonnes, duree: 25000 });

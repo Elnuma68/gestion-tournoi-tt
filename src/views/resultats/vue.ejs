@@ -52,25 +52,36 @@
     <% } %>
   </div>
 
-  <% if (podium) { %>
+  <% if (podiumHaut) { %>
     <div class="carte">
-      <h2>🏆 Podium</h2>
+      <h2>🏆 Tableau Haut — Podium</h2>
       <table>
         <thead><tr><th>Place</th><th>Joueur</th><th>Classement</th><th>Club</th></tr></thead>
         <tbody>
           <tr>
             <td><span class="badge succes">1er</span></td>
-            <td><%= podium.premier.nom %> <%= podium.premier.prenom %></td>
-            <td><%= podium.premier.classement %></td>
-            <td><%= podium.premier.club %></td>
+            <td><%= podiumHaut.premier.nom %> <%= podiumHaut.premier.prenom %></td>
+            <td><%= podiumHaut.premier.classement %></td>
+            <td><%= podiumHaut.premier.club %></td>
           </tr>
           <tr>
             <td><span class="badge neutre">2e</span></td>
-            <td><%= podium.second.nom %> <%= podium.second.prenom %></td>
-            <td><%= podium.second.classement %></td>
-            <td><%= podium.second.club %></td>
+            <td><%= podiumHaut.second.nom %> <%= podiumHaut.second.prenom %></td>
+            <td><%= podiumHaut.second.classement %></td>
+            <td><%= podiumHaut.second.club %></td>
           </tr>
-          <% podium.troisiemes.forEach(function(j) { %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+
+  <% if (podiumBas) { %>
+    <div class="carte">
+      <h2>🥉 Tableau Bas — Podium</h2>
+      <table>
+        <thead><tr><th>Place</th><th>Joueur</th><th>Classement</th><th>Club</th></tr></thead>
+        <tbody>
+          <% podiumBas.troisiemes.forEach(function(j) { %>
             <tr>
               <td><span class="badge neutre">3e</span></td>
               <td><%= j.nom %> <%= j.prenom %></td>

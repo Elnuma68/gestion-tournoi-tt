@@ -16,7 +16,7 @@ const resultatsPointsDb = require('../db/requetes/resultatsPoints');
 const classementPouleService = require('../services/classementPouleService');
 const pointsService = require('../services/pointsService');
 const { categorieEntierementTerminee } = require('../services/arbreTableauService');
-const { calculerPodium } = require('../services/podiumService');
+const { calculerPodiumHaut, calculerPodiumBas } = require('../services/podiumService');
 
 function calculerResultatsPoules(tournoiId) {
   return poulesDb.listerPoulesAvecJoueursEtPresence(tournoiId).map((poule) => {
@@ -86,11 +86,15 @@ router.get('/', (req, res) => {
 
   // Categorie terminee (Haut ET Bas s'il existe) : meme regle partagee que
   // /tableaux et /documents (cf. arbreTableauService.categorieEntierementTerminee)
-  // — permet d'afficher ici aussi le podium et le bouton "Terminer la
-  // categorie", et de desactiver les boutons PDF tant que ce n'est pas fini
-  // (un classement final ne doit jamais etre telechargeable avant l'heure).
+  // — permet d'afficher ici le bouton "Terminer la categorie", et de
+  // desactiver les boutons PDF tant que ce n'est pas fini (un classement
+  // final ne doit jamais etre telechargeable avant l'heure). Les podiums,
+  // eux, sont INDEPENDANTS l'un de l'autre : chacun apparait des que SA
+  // PROPRE finale (Haut ou Bas) est jouee, sans attendre l'autre bracket —
+  // meme regle que l'ecran salle, cf. services/podiumService.
   const categorieTerminee = categorieEntierementTerminee(tournoiId);
-  const podium = categorieTerminee ? calculerPodium(tournoi) : null;
+  const podiumHaut = calculerPodiumHaut(tournoi);
+  const podiumBas = calculerPodiumBas(tournoi);
 
   res.render('resultats/vue', {
     titre: 'Résultats',
@@ -108,7 +112,8 @@ router.get('/', (req, res) => {
     classementCumuleFemmes: classementCumule ? classementCumule.filter((c) => c.joueur.sexe === 'F') : null,
     categorieTerminee,
     masqueEcranSalle: Boolean(tournoi.masque_ecran_salle),
-    podium,
+    podiumHaut,
+    podiumBas,
   });
 });
 

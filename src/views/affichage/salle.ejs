@@ -269,19 +269,21 @@
           <% } else if (d.type === 'podium') { %>
             <div class="es-carte-tete">
               <h1 class="es-titre"><%= d.tournoi.categorie_nom %></h1>
-              <span class="es-pilule accent">🏆 Podium</span>
+              <span class="es-pilule accent">🏆 <%= d.libelle %> — Podium</span>
             </div>
             <div class="es-podium">
-              <div class="es-podium-ligne or">
-                <span class="es-podium-medaille">🥇</span>
-                <span class="es-podium-rang-txt">1er</span>
-                <span class="es-podium-joueur"><%= formaterJoueurLigne(true, d.premier.nom, d.premier.prenom, d.premier.classement, d.premier.club) %></span>
-              </div>
-              <div class="es-podium-ligne argent">
-                <span class="es-podium-medaille">🥈</span>
-                <span class="es-podium-rang-txt">2e</span>
-                <span class="es-podium-joueur"><%= formaterJoueurLigne(true, d.second.nom, d.second.prenom, d.second.classement, d.second.club) %></span>
-              </div>
+              <% if (d.premier) { %>
+                <div class="es-podium-ligne or">
+                  <span class="es-podium-medaille">🥇</span>
+                  <span class="es-podium-rang-txt">1er</span>
+                  <span class="es-podium-joueur"><%= formaterJoueurLigne(true, d.premier.nom, d.premier.prenom, d.premier.classement, d.premier.club) %></span>
+                </div>
+                <div class="es-podium-ligne argent">
+                  <span class="es-podium-medaille">🥈</span>
+                  <span class="es-podium-rang-txt">2e</span>
+                  <span class="es-podium-joueur"><%= formaterJoueurLigne(true, d.second.nom, d.second.prenom, d.second.classement, d.second.club) %></span>
+                </div>
+              <% } %>
               <% d.troisiemes.forEach(function(j) { %>
                 <div class="es-podium-ligne bronze">
                   <span class="es-podium-medaille">🥉</span>
