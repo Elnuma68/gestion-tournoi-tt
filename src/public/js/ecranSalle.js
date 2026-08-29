@@ -133,6 +133,36 @@
   var remplissage = document.getElementById('es-remplissage');
   if (!diapos.length || !pastillesConteneur || !remplissage) return;
 
+  // Defilement (marquee) pour un texte tronque, au lieu d'un "..." definitif
+  // (cf. ecran-salle.css, .es-defile/.es-defile-interieur) : mesure le
+  // debordement REEL apres rendu (scrollWidth > clientWidth) — un texte qui
+  // rentre deja ne se met jamais a defiler pour rien. Ne traite que les
+  // elements SANS enfant (le texte y est directement porte) : un conteneur
+  // parent avec un enfant textuel (ex. .es-ligne-match-joueur qui peut
+  // contenir .es-ligne-match-nom selon la diapo) est ignore, sinon double
+  // traitement. Jamais si l'utilisateur prefere moins d'animation : le texte
+  // reste alors simplement tronque avec "...", pas de defilement fige a mi-
+  // parcours.
+  var reduireAnimations = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function activerDefilementTronque(selecteur) {
+    if (reduireAnimations) return;
+    document.querySelectorAll(selecteur).forEach(function (el) {
+      if (el.children.length || !el.textContent.trim()) return;
+      if (el.scrollWidth <= el.clientWidth + 1) return;
+      var texte = el.textContent;
+      el.textContent = '';
+      el.classList.add('es-defile');
+      var interieur = document.createElement('span');
+      interieur.className = 'es-defile-interieur';
+      interieur.textContent = texte + '  •  ' + texte;
+      el.appendChild(interieur);
+    });
+  }
+  var SELECTEUR_TEXTE_TRONQUE =
+    '.es-joueur-nom, .es-joueur-meta, .es-ligne-match-joueur, .es-ligne-match-nom, ' +
+    '.es-ligne-joueur-nom, .es-ligne-joueur-meta, .es-podium-joueur';
+  window.addEventListener('load', function () { activerDefilementTronque(SELECTEUR_TEXTE_TRONQUE); });
+
   // Titre/pilule de la diapo active, recopies dans l'entete persistant (cf.
   // ecran-salle.css, .es-carte-tete masquee : sa hauteur revient au contenu
   // de la diapo plutot que d'etre repetee a chaque diapo) — lus directement
@@ -145,7 +175,9 @@
     var carteTete = diapo.querySelector('.es-carte-tete');
     var titre = carteTete ? carteTete.querySelector('.es-titre') : null;
     var pilule = carteTete ? carteTete.querySelector('.es-pilule') : null;
+    enteteTitre.className = 'es-entete-titre'; // efface un eventuel es-defile pose lors d'un tour precedent
     enteteTitre.textContent = titre ? titre.textContent : '';
+    activerDefilementTronque('#es-entete-titre');
     if (pilule) {
       entetePilule.textContent = pilule.textContent;
       entetePilule.className = pilule.className; // reprend accent/alerte tel quel

@@ -126,7 +126,7 @@
             </div>
             <div class="es-bracket">
               <% d.rondes.forEach(function(ronde) { %>
-                <div class="es-ronde" data-n-matchs="<%= ronde.nbMatchs %>">
+                <div class="es-ronde">
                   <p class="es-ronde-etiquette"><%= ronde.libelle %></p>
                   <% ronde.groupes.forEach(function(groupe) { %>
                     <div class="es-groupe-paire">
@@ -141,11 +141,9 @@
                                   <span class="es-ligne-joueur-nom"><%= m.joueur1_id ? (m.joueur1_nom + ' ' + m.joueur1_prenom) : '—' %></span>
                                   <% if (m.joueur1_id) { %><span class="es-ligne-joueur-meta"><%= m.joueur1_classement %> · <%= m.joueur1_club || 'Sans club' %></span><% } %>
                                 </span>
-                                <% if (m.score1 !== null) { %><span class="es-score"><%= m.score1 %></span><% } %>
                               </div>
                               <span class="es-vs">VS</span>
                               <div class="es-ligne-joueur es-ligne-joueur-droite <%= m.vainqueur_id && m.vainqueur_id === m.joueur2_id ? 'vainqueur' : '' %>">
-                                <% if (m.score2 !== null) { %><span class="es-score"><%= m.score2 %></span><% } %>
                                 <span class="es-ligne-joueur-corps">
                                   <span class="es-ligne-joueur-nom"><%= m.joueur2_id ? (m.joueur2_nom + ' ' + m.joueur2_prenom) : '—' %></span>
                                   <% if (m.joueur2_id) { %><span class="es-ligne-joueur-meta"><%= m.joueur2_classement %> · <%= m.joueur2_club || 'Sans club' %></span><% } %>

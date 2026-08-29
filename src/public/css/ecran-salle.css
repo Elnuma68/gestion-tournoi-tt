@@ -441,7 +441,7 @@ body {
   border-left: none;
   border-radius: 0 10px 10px 0;
 }
-.es-match { background: var(--panneau); border: 1px solid var(--ligne); border-radius: 0.65rem; padding: 0.9rem 1.3rem; display: flex; flex-direction: column; gap: 0.5rem; }
+.es-match { background: var(--panneau); border: 1px solid var(--ligne); border-radius: 0.65rem; padding: 0.65rem 0.95rem; display: flex; flex-direction: column; gap: 0.35rem; }
 .es-match.vide { border-style: dashed; align-items: center; justify-content: center; min-height: 3.2rem; }
 .es-match.live { border-color: var(--accent); background: linear-gradient(90deg, var(--accent-doux), var(--panneau) 55%); box-shadow: 0 0 0 1px rgba(255, 122, 41, 0.25); }
 /* Un joueur a gauche, l'autre a droite, "VS" au milieu — prend toute la
@@ -449,29 +449,35 @@ body {
    laissait beaucoup de vide a droite de noms courts). */
 .es-duel { display: flex; align-items: center; gap: 0.7rem; }
 .es-vs { flex-shrink: 0; color: var(--texte-att); font-weight: 700; font-size: 0.85rem; letter-spacing: 0.05em; }
-/* Polices agrandies pour prendre l'espace disponible (les cases ont une
-   hauteur libre — justify-content:space-around sur .es-groupe-paire — donc
-   grandir le contenu grandit simplement les cases, sans rien casser). */
-.es-ligne-joueur { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; flex: 1; min-width: 0; font: 500 1.65rem/1.25 var(--police-corps); color: var(--texte-att); }
+/* Une SEULE taille pour toutes les colonnes (jamais une police differente
+   entre huitiemes et quarts/demies/finale — ecart juge genant a l'usage) :
+   calee sur ce qui tient de maniere fiable dans la colonne la plus chargee
+   (8 matchs, le maximum possible en mode arbre, cf. SEUIL_TAILLE_ARBRE),
+   legerement agrandie. Les colonnes moins chargees ont juste plus d'espace
+   libre autour (justify-content:space-around sur .es-groupe-paire), sans
+   que leur police ne change. */
+.es-ligne-joueur { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; flex: 1; min-width: 0; font: 500 1.32rem/1.2 var(--police-corps); color: var(--texte-att); }
 .es-ligne-joueur.vainqueur { font-weight: 700; color: var(--texte); }
-.es-ligne-joueur-corps { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; flex: 1; }
+.es-ligne-joueur-corps { display: flex; flex-direction: column; gap: 0.08rem; min-width: 0; flex: 1; }
 .es-ligne-joueur-droite .es-ligne-joueur-corps { text-align: right; }
 .es-ligne-joueur-nom { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Meme niveau que le nom/prenom (pas un sous-texte secondaire attenue) :
    herite taille/graisse/couleur de .es-ligne-joueur, y compris le passage
    en gras du vainqueur. */
 .es-ligne-joueur-meta { font-size: inherit; font-weight: inherit; color: inherit; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* La colonne la plus chargee (8 matchs, le maximum possible en mode arbre —
-   cf. SEUIL_TAILLE_ARBRE) ne tient plus a l'ecran avec la police agrandie
-   ci-dessus (dernier match tronque, constate) : reduite specifiquement pour
-   cette colonne (data-n-matchs pose cote serveur, cf. groupementRondes),
-   les colonnes moins chargees (quarts/demies/finale) gardant la grande
-   police puisqu'elles ont largement la place. */
-.es-ronde[data-n-matchs="8"] .es-match { padding: 0.6rem 0.9rem; gap: 0.3rem; }
-.es-ronde[data-n-matchs="8"] .es-ligne-joueur { font-size: 1.2rem; line-height: 1.2; }
-.es-ronde[data-n-matchs="8"] .es-ligne-joueur-corps { gap: 0.08rem; }
-.es-score { font: 700 1.4rem/1 var(--police-affiche); font-variant-numeric: tabular-nums; color: var(--texte-att); }
-.es-ligne-joueur.vainqueur .es-score { color: var(--succes); }
+/* Defilement (marquee) pour un texte tronque, au lieu d'un "..." definitif
+   qui coupe le nom pour de bon — active par public/js/ecranSalle.js
+   uniquement sur les elements REELLEMENT tronques (scrollWidth >
+   clientWidth mesure apres le rendu), jamais en CSS pur (un nom qui rentre
+   deja ne doit jamais se mettre a defiler). Le contenu est duplique une
+   fois (texte + separateur + texte) et translate exactement de moitie :
+   boucle parfaitement continue quelle que soit la longueur du texte. */
+.es-defile { text-overflow: clip; }
+.es-defile-interieur { display: inline-block; white-space: nowrap; animation: es-defiler 9s linear infinite; }
+@keyframes es-defiler {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
 .es-match-meta { display: flex; align-items: center; gap: 0.4rem; font: 600 0.85rem/1 var(--police-corps); text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent); margin-top: 0.25rem; }
 .es-point-live { width: 0.42rem; height: 0.42rem; border-radius: 50%; background: var(--accent); animation: es-pulser 1.6s ease-in-out infinite; }
 .es-vide-texte { font: 500 0.85rem/1 var(--police-corps); color: var(--texte-att); font-style: italic; margin: 0; }
@@ -514,7 +520,7 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .es-diapo, .es-en-direct .point, .es-point-live, .es-barre-progression-remplissage.court, .es-pastille,
-  .es-flap-case.tourner, .es-flap-separateur, .es-tag-statut.en-cours {
+  .es-flap-case.tourner, .es-flap-separateur, .es-tag-statut.en-cours, .es-defile-interieur {
     animation: none !important;
     transition: none !important;
   }
