@@ -4,6 +4,8 @@ Ce fichier résume les évolutions apportées à l'application, dans un langage 
 
 ## Non publié (en cours)
 
+- **Tableaux** : "Imprimer des fiches de match" accepte désormais n'importe quel nombre de matchs sélectionnés (plus besoin d'un multiple de 4) — si la sélection n'en est pas un, la dernière feuille A4 est complétée par des fiches entièrement vierges (sans nom, table, tour…) à garder de côté pour un match déterminé plus tard, plutôt que de bloquer l'impression.
+
 - **Écran salle** : retrait du mot "(indicatif)" du titre "Tableau Bas" sur la diapo podium (l'absence d'icône de médaille suffit à le signaler).
 - **Tableaux** : le bouton "🖨️ Imprimer des fiches de match" (qui couvre déjà Haut ET Bas en une seule sélection) n'est plus dupliqué sur chacun des deux tableaux — un seul exemplaire, au niveau de la catégorie, à côté d'où apparaît "Terminer la catégorie". Les boutons "Tableau Haut (PDF)" / "Tableau Bas (PDF)" sont retirés de cette page — disponibles uniquement dans **Documents** (nouveaux boutons "Tableau Haut" / "Tableau Bas", en plus du "Tableau" déjà existant qui regroupe les deux).
 

@@ -3,8 +3,8 @@
 <h1>Imprimer des fiches de match</h1>
 <p class="sous-titre">
   <%= tournoi.categorie_nom %> — <%= tournoi.competition_nom %> — <%= tournoi.phase_nom %>.
-  Pour des raisons écologiques et économiques, l'impression se fait uniquement par multiple de 4 fiches
-  (4, 8, 12…) — 4 fiches par feuille A4, à découper aux traits pointillés.
+  4 fiches par feuille A4, à découper aux traits pointillés — si votre sélection n'est pas un multiple de 4,
+  la dernière feuille est complétée par des fiches vierges (sans match assigné) à garder de côté pour plus tard.
 </p>
 
 <div class="carte">
@@ -67,10 +67,10 @@
 
     function majCompteur() {
       var n = cases.filter(function (c) { return c.checked; }).length;
-      var multipleDe4 = n > 0 && n % 4 === 0;
-      compteur.textContent = n + ' sélectionné(s)' + (n > 0 && !multipleDe4 ? ' — doit être un multiple de 4' : '');
-      compteur.className = 'badge ' + (multipleDe4 ? 'succes' : (n > 0 ? 'alerte' : 'info'));
-      btnConfirmer.disabled = !multipleDe4;
+      var vierges = n > 0 ? (4 - (n % 4)) % 4 : 0;
+      compteur.textContent = n + ' sélectionné(s)' + (vierges > 0 ? ' + ' + vierges + ' fiche(s) vierge(s)' : '');
+      compteur.className = 'badge ' + (n > 0 ? 'succes' : 'info');
+      btnConfirmer.disabled = n === 0;
     }
 
     cases.forEach(function (c) { c.addEventListener('change', majCompteur); });

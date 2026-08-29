@@ -676,6 +676,10 @@ function descripteurJoueurTableau(m, n) {
 // Dessine une fiche complete dans le rectangle (x, y, largeur, hauteur) fourni
 // — jamais de flux automatique pdfkit ici, tout est positionne a la main pour
 // tenir dans un quart de page tout en restant fidele au format officiel.
+// m === null -> fiche VIERGE (aucun match connu a l'avance, cf.
+// genererFeuillesMatchsTableau) : seuls Catégorie/Echelon restent prérempli
+// (constants pour tout le lot imprimé) — Tour/Table/Arbitre/joueurs sont
+// laissés vides pour une saisie manuelle par l'arbitre, le moment venu.
 function dessinerFicheMatchTableau(doc, x, y, largeur, hauteur, tournoi, m, libelleTour, libelleBracket) {
   doc.rect(x, y, largeur, hauteur).strokeColor('#888').lineWidth(1).stroke();
   const xi = x + 10;
@@ -688,8 +692,8 @@ function dessinerFicheMatchTableau(doc, x, y, largeur, hauteur, tournoi, m, libe
   yy += 19 + 8;
 
   ligneChamps(doc, xi, yy, li, [
-    { label: 'Tour', valeur: `${libelleTour} ${libelleBracket}`.trim(), poidsLabel: 0.7, poidsValeur: 2.2 },
-    { label: 'Table', valeur: m.numero_table || '', poidsLabel: 0.7, poidsValeur: 0.8 },
+    { label: 'Tour', valeur: m ? `${libelleTour} ${libelleBracket}`.trim() : '', poidsLabel: 0.7, poidsValeur: 2.2 },
+    { label: 'Table', valeur: m ? m.numero_table || '' : '', poidsLabel: 0.7, poidsValeur: 0.8 },
   ], 19, 9);
   yy += 19;
   ligneChamps(doc, xi, yy, li, [
@@ -719,14 +723,14 @@ function dessinerFicheMatchTableau(doc, x, y, largeur, hauteur, tournoi, m, libe
   }
   yy += 16;
 
-  cellule(doc, descripteurJoueurTableau(m, 1), xi, yy, largeurJoueur, hauteurJoueur, { taille: 8.5 });
+  cellule(doc, m ? descripteurJoueurTableau(m, 1) : '', xi, yy, largeurJoueur, hauteurJoueur, { taille: 8.5 });
   for (let s = 0; s < 5; s += 1) cellule(doc, '', xi + largeurJoueur + s * largeurManche, yy, largeurManche, hauteurJoueur);
   yy += hauteurJoueur;
 
   cellule(doc, 'contre', xi, yy, li, 14, { fond: '#f5c98b', align: 'center', taille: 8 });
   yy += 14;
 
-  cellule(doc, descripteurJoueurTableau(m, 2), xi, yy, largeurJoueur, hauteurJoueur, { taille: 8.5 });
+  cellule(doc, m ? descripteurJoueurTableau(m, 2) : '', xi, yy, largeurJoueur, hauteurJoueur, { taille: 8.5 });
   for (let s = 0; s < 5; s += 1) cellule(doc, '', xi + largeurJoueur + s * largeurManche, yy, largeurManche, hauteurJoueur);
   yy += hauteurJoueur + 10;
 
@@ -747,8 +751,14 @@ function dessinerFicheMatchTableau(doc, x, y, largeur, hauteur, tournoi, m, libe
 }
 
 // matchs : issus de matchsTableauDb.listerMatchsImprimablesTournoi, filtres
-// et selectionnes cote route (routes/tableaux.js). tournoi doit porter
-// echelon + categorieLabel (memes conventions que genererFeuillesPoules).
+// et selectionnes cote route (routes/tableaux.js) — n'importe quel nombre
+// (plus de contrainte de multiple de 4, cf. routes/tableaux.js). tournoi
+// doit porter echelon + categorieLabel (memes conventions que
+// genererFeuillesPoules). Une feuille A4 contient toujours 4 fiches : si le
+// nombre selectionne n'est pas un multiple de 4, les emplacements restants
+// de la derniere feuille sont completes par des fiches VIERGES (cf.
+// dessinerFicheMatchTableau, m === null) — jamais une feuille a moitie
+// coupee, et les vierges serviront pour un match determine plus tard.
 function genererFeuillesMatchsTableau(res, tournoi, matchs) {
   const doc = demarrerDocument(res, nomFichierDocument('feuilles-matchs-tableau', tournoi));
   const xGauche = doc.page.margins.left;
@@ -760,7 +770,9 @@ function genererFeuillesMatchsTableau(res, tournoi, matchs) {
   const hauteurFiche = (hauteurPage - gouttiere) / 2;
   const totalToursElimination = (m) => Math.log2(m.taille);
 
-  matchs.forEach((m, index) => {
+  const totalFiches = Math.ceil(matchs.length / 4) * 4;
+  for (let index = 0; index < totalFiches; index += 1) {
+    const m = matchs[index] || null;
     const dansPage = index % 4;
     if (dansPage === 0 && index > 0) doc.addPage();
     if (dansPage === 0) {
@@ -774,9 +786,10 @@ function genererFeuillesMatchsTableau(res, tournoi, matchs) {
     const ligne = Math.floor(dansPage / 2);
     const x = xGauche + colonne * (largeurFiche + gouttiere);
     const y = yHaut + ligne * (hauteurFiche + gouttiere);
-    const libelleBracket = m.type_bracket === 'haut' ? 'Haut' : 'Bas';
-    dessinerFicheMatchTableau(doc, x, y, largeurFiche, hauteurFiche, tournoi, m, nomTour(m.tour, totalToursElimination(m)), libelleBracket);
-  });
+    const libelleBracket = m ? (m.type_bracket === 'haut' ? 'Haut' : 'Bas') : '';
+    const libelleTour = m ? nomTour(m.tour, totalToursElimination(m)) : '';
+    dessinerFicheMatchTableau(doc, x, y, largeurFiche, hauteurFiche, tournoi, m, libelleTour, libelleBracket);
+  }
 
   doc.end();
 }

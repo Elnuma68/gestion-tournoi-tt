@@ -205,10 +205,12 @@ function categorieLabel(tournoi) {
 // Page de selection des matchs a imprimer (feuilles individuelles vierges du
 // tableau final, cf. pdfService.genererFeuillesMatchsTableau) : seuls les
 // matchs dont les 2 adversaires sont connus et non encore tranches sont
-// proposables (cf. matchsTableauDb.listerMatchsImprimablesTournoi). Raison
-// ecologique/economique de l'organisateur : la confirmation (POST ci-dessous)
-// impose un multiple de 4, jamais moins — appliquee cote client (bouton
-// desactive tant que ce n'est pas le cas) ET revalidee cote serveur.
+// proposables (cf. matchsTableauDb.listerMatchsImprimablesTournoi). N'importe
+// quel nombre est accepte (au moins 1) : une feuille A4 impose toujours 4
+// fiches, donc si la selection n'est pas un multiple de 4, le PDF complete
+// la derniere feuille avec des fiches VIERGES (sans match assigne) plutot
+// que de refuser l'impression — demande explicite de l'organisateur, pour
+// ne jamais bloquer sur ce detail.
 router.get('/:tournoiId/imprimer', (req, res) => {
   const tournoi = tournoisDb.obtenirTournoi(req.params.tournoiId);
   if (!tournoi) return envoyerErreur(req, res, 'Tournoi introuvable.', 404);
@@ -242,11 +244,11 @@ router.post('/:tournoiId/imprimer', (req, res) => {
   // dans l'ordre du tableau (tour puis position), pas l'ordre de coche.
   const matchs = disponibles.filter((m) => idsDemandes.includes(m.id));
 
-  if (!matchs.length || matchs.length % 4 !== 0) {
+  if (!matchs.length) {
     return envoyerErreur(
       req,
       res,
-      `L'impression nécessite un multiple de 4 matchs (4, 8, 12…). ${matchs.length} match(s) sélectionné(s) et encore disponible(s) — un ou plusieurs ont peut-être été tranchés entre-temps, merci de refaire une sélection.`
+      "Aucun des matchs sélectionnés n'est plus disponible — un ou plusieurs ont peut-être été tranchés entre-temps, merci de refaire une sélection."
     );
   }
 
