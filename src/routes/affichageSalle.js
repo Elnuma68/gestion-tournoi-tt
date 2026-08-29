@@ -125,7 +125,11 @@ function groupementRondes(tours, taille, nbTours) {
       const matchsTries = [...t.matchs].sort((a, b) => a.position_dans_tour - b.position_dans_tour);
       const groupes = [];
       for (let i = 0; i < matchsTries.length; i += 2) groupes.push(matchsTries.slice(i, i + 2));
-      return { libelle: nomTour(t.numero, nbTours), groupes };
+      // nbMatchs : permet a la vue d'adapter la taille des cases a la colonne
+      // la plus chargee (jusqu'a SEUIL_TAILLE_ARBRE=8, cf. ecran-salle.css)
+      // pour que meme la colonne de 8 matchs tienne toujours sans etre coupee
+      // en bas d'ecran (bug constate avec la police agrandie).
+      return { libelle: nomTour(t.numero, nbTours), groupes, nbMatchs: matchsTries.length };
     });
 }
 

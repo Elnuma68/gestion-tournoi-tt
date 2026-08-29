@@ -122,7 +122,7 @@
             </div>
             <div class="es-bracket">
               <% d.rondes.forEach(function(ronde) { %>
-                <div class="es-ronde">
+                <div class="es-ronde" data-n-matchs="<%= ronde.nbMatchs %>">
                   <p class="es-ronde-etiquette"><%= ronde.libelle %></p>
                   <% ronde.groupes.forEach(function(groupe) { %>
                     <div class="es-groupe-paire">

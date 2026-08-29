@@ -408,7 +408,7 @@ body {
    tableau, sans quoi ça deborderait largement d'un ecran de 24 pouces. ----- */
 .es-bracket { flex: 1; display: flex; align-items: stretch; gap: 2.6rem; padding: 0.5rem 0.5rem 1rem; }
 .es-ronde { flex: 1; display: flex; flex-direction: column; justify-content: space-around; min-width: 0; }
-.es-ronde-etiquette { font: 700 1.05rem/1 var(--police-corps); text-transform: uppercase; letter-spacing: 0.08em; color: var(--texte-att); text-align: center; margin-bottom: 1rem; }
+.es-ronde-etiquette { font: 700 1.05rem/1 var(--police-corps); text-transform: uppercase; letter-spacing: 0.08em; color: var(--texte-att); text-align: center; margin-bottom: 0.5rem; }
 .es-groupe-paire { position: relative; display: flex; flex-direction: column; justify-content: space-around; gap: 1.2rem; flex: 1; }
 .es-ronde:not(:last-child) .es-groupe-paire::after {
   content: "";
@@ -435,6 +435,15 @@ body {
    herite taille/graisse/couleur de .es-ligne-joueur, y compris le passage
    en gras du vainqueur. */
 .es-ligne-joueur-meta { font-size: inherit; font-weight: inherit; color: inherit; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* La colonne la plus chargee (8 matchs, le maximum possible en mode arbre —
+   cf. SEUIL_TAILLE_ARBRE) ne tient plus a l'ecran avec la police agrandie
+   ci-dessus (dernier match tronque, constate) : reduite specifiquement pour
+   cette colonne (data-n-matchs pose cote serveur, cf. groupementRondes),
+   les colonnes moins chargees (quarts/demies/finale) gardant la grande
+   police puisqu'elles ont largement la place. */
+.es-ronde[data-n-matchs="8"] .es-match { padding: 0.5rem 0.8rem; gap: 0.3rem; }
+.es-ronde[data-n-matchs="8"] .es-ligne-joueur { font-size: 0.95rem; line-height: 1.2; }
+.es-ronde[data-n-matchs="8"] .es-ligne-joueur-corps { gap: 0.08rem; }
 .es-score { font: 700 1.25rem/1 var(--police-affiche); font-variant-numeric: tabular-nums; color: var(--texte-att); }
 .es-ligne-joueur.vainqueur .es-score { color: var(--succes); }
 .es-match-meta { display: flex; align-items: center; gap: 0.4rem; font: 600 0.85rem/1 var(--police-corps); text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent); margin-top: 0.25rem; }
