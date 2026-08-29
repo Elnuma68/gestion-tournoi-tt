@@ -759,7 +759,10 @@ function dessinerFicheMatchTableau(doc, x, y, largeur, hauteur, tournoi, m, libe
 // de la derniere feuille sont completes par des fiches VIERGES (cf.
 // dessinerFicheMatchTableau, m === null) — jamais une feuille a moitie
 // coupee, et les vierges serviront pour un match determine plus tard.
-function genererFeuillesMatchsTableau(res, tournoi, matchs) {
+// minimumFiches : permet d'imprimer un lot de fiches ENTIEREMENT vierges
+// (ex. 4, une feuille complete) sans aucun match selectionne — cf. le
+// bouton dedie sur la page de selection.
+function genererFeuillesMatchsTableau(res, tournoi, matchs, minimumFiches = 0) {
   const doc = demarrerDocument(res, nomFichierDocument('feuilles-matchs-tableau', tournoi));
   const xGauche = doc.page.margins.left;
   const yHaut = doc.page.margins.top;
@@ -770,7 +773,7 @@ function genererFeuillesMatchsTableau(res, tournoi, matchs) {
   const hauteurFiche = (hauteurPage - gouttiere) / 2;
   const totalToursElimination = (m) => Math.log2(m.taille);
 
-  const totalFiches = Math.ceil(matchs.length / 4) * 4;
+  const totalFiches = Math.max(minimumFiches, Math.ceil(matchs.length / 4) * 4);
   for (let index = 0; index < totalFiches; index += 1) {
     const m = matchs[index] || null;
     const dansPage = index % 4;

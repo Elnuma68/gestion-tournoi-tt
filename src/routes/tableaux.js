@@ -236,6 +236,15 @@ router.post('/:tournoiId/imprimer', (req, res) => {
   const tournoi = tournoisDb.obtenirTournoi(req.params.tournoiId);
   if (!tournoi) return envoyerErreur(req, res, 'Tournoi introuvable.', 404);
 
+  const tournoiPourPdf = { ...tournoi, echelon: pdfService.formaterEchelon(tournoi), categorieLabel: categorieLabel(tournoi) };
+
+  // Bouton dedie "4 fiches vierges" (cf. tableaux/imprimer.ejs) : une feuille
+  // complete sans aucun match assigne, independamment de toute selection —
+  // pratique pour avoir une reserve d'avance.
+  if (req.body.viergesSeulement) {
+    return pdfService.genererFeuillesMatchsTableau(res, tournoiPourPdf, [], 4);
+  }
+
   const idsDemandes = [].concat(req.body.matchIds || []).map(Number).filter(Boolean);
   const disponibles = matchsTableauDb.listerMatchsImprimablesTournoi(tournoi.id);
   // Re-verification cote serveur (pas seulement cote client) : un match peut
@@ -252,7 +261,6 @@ router.post('/:tournoiId/imprimer', (req, res) => {
     );
   }
 
-  const tournoiPourPdf = { ...tournoi, echelon: pdfService.formaterEchelon(tournoi), categorieLabel: categorieLabel(tournoi) };
   pdfService.genererFeuillesMatchsTableau(res, tournoiPourPdf, matchs);
 });
 

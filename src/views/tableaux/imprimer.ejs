@@ -8,7 +8,13 @@
 </p>
 
 <div class="carte">
-  <p><a class="bouton petit secondaire" href="/tableaux">← Retour aux tableaux</a></p>
+  <div class="barre-actions">
+    <a class="bouton petit secondaire" href="/tableaux">← Retour aux tableaux</a>
+    <form method="post" action="/tableaux/<%= tournoi.id %>/imprimer" style="display:inline">
+      <input type="hidden" name="viergesSeulement" value="1">
+      <button type="submit" class="bouton petit secondaire">🖨️ Imprimer 4 fiches vierges</button>
+    </form>
+  </div>
 
   <% if (!matchs.length) { %>
     <p><em>Aucun match imprimable pour l'instant : il faut que les deux adversaires soient connus et que le match ne soit pas déjà tranché.</em></p>

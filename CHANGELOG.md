@@ -4,6 +4,8 @@ Ce fichier résume les évolutions apportées à l'application, dans un langage 
 
 ## Non publié (en cours)
 
+- **Tableaux** : nouveau bouton "🖨️ Imprimer 4 fiches vierges" sur la page de sélection des fiches de match — imprime directement une feuille complète sans match assigné, sans avoir à sélectionner puis désélectionner des matchs pour l'obtenir.
+
 - **Tableaux** : "Imprimer des fiches de match" accepte désormais n'importe quel nombre de matchs sélectionnés (plus besoin d'un multiple de 4) — si la sélection n'en est pas un, la dernière feuille A4 est complétée par des fiches entièrement vierges (sans nom, table, tour…) à garder de côté pour un match déterminé plus tard, plutôt que de bloquer l'impression.
 
 - **Écran salle** : retrait du mot "(indicatif)" du titre "Tableau Bas" sur la diapo podium (l'absence d'icône de médaille suffit à le signaler).
