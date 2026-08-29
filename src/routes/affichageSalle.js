@@ -207,20 +207,25 @@ function construireBracketInfo(tournoi, type) {
   // montre a la fois (demande explicite de l'organisateur, cf. public/js/
   // ecranSalle.js pour la rotation). "Terminés" regroupe le rappel du tour
   // precedent ET les matchs du tour actuel deja tranches pendant que
-  // d'autres continuent. "En attente" : TOUS les matchs sans table mais
-  // dont les deux adversaires sont connus (statut 'pas-de-table') — jamais
-  // les matchs 'pas-demarre' (adversaire encore inconnu, rien de concret a
-  // montrer) dans aucun des trois, ni un apercu du tour suivant (retire sur
-  // demande explicite : "en attente" ne doit montrer QUE des matchs deja
-  // reellement en attente d'une table, pas une projection).
+  // d'autres continuent.
   const carrouselEnCours = matchsActuels.filter((m) => m.statut === 'en-cours');
   const carrouselTermines = [
     ...matchsRappel.map((m) => ({ ...m, tourLabelCourt: nomTour(tour - 1, nbTours) })),
     ...matchsActuels.filter((m) => m.statut === 'termine').map((m) => ({ ...m, tourLabelCourt: nomTour(tour, nbTours) })),
   ];
-  const carrouselEnAttente = matchsActuels
-    .filter((m) => m.statut === 'pas-de-table')
-    .map((m) => ({ ...m, tourLabelCourt: nomTour(tour, nbTours) }));
+  // "En attente" : TOUS les matchs sans table mais dont les deux
+  // adversaires sont connus — SUR TOUT LE BRACKET, pas seulement le tour
+  // "actif" (tourActifNumero, base sur le tour le plus AVANCE encore
+  // incomplet) : un match du tour SUIVANT peut deja avoir ses deux
+  // qualifies determines (l'un ou l'autre gagnant deja connu) et attendre
+  // une table, alors qu'un autre match du tour actif traine encore ailleurs
+  // — ce match etait invisible tant que la recherche se limitait au tour
+  // actif (bug constate, corrige). Jamais un exempt ni un match dont un
+  // adversaire reste inconnu (rien de concret a montrer).
+  const carrouselEnAttente = matchsDuBracket
+    .filter((m) => !estExempt(m) && m.joueur1_id && m.joueur2_id && !m.vainqueur_id && !m.numero_table)
+    .sort((a, b) => a.tour - b.tour || a.position_dans_tour - b.position_dans_tour)
+    .map((m) => ({ ...m, tourLabelCourt: nomTour(m.tour, nbTours) }));
 
   return {
     mode: 'liste',
