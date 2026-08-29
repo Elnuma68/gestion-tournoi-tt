@@ -319,7 +319,6 @@ body {
 /* --- Diapo "tableau-liste" : TOUS les matchs du tour le plus avance encore
    en jeu (pas seulement ceux deja sur une table), chacun avec son propre
    statut visuel — cf. routes/affichageSalle.js statutMatch. -------------- */
-.es-liste-round { flex: 1; display: flex; flex-direction: column; gap: 0.45rem; overflow: hidden; }
 .es-ligne-match {
   background: var(--panneau);
   border: 1px solid var(--ligne);
@@ -332,8 +331,6 @@ body {
   gap: 1.2rem;
 }
 .es-ligne-match.en-cours { border-left-color: var(--accent2); background: linear-gradient(90deg, var(--accent2-doux), var(--panneau) 42%); }
-.es-ligne-match.pas-de-table { border-left-color: var(--accent); background: linear-gradient(90deg, var(--accent-doux), var(--panneau) 42%); }
-.es-ligne-match.pas-demarre { opacity: 0.7; }
 .es-ligne-match.termine { border-left-color: var(--succes); opacity: 0.85; }
 .es-ligne-match-joueur.vainqueur { font-weight: 700; color: var(--succes); }
 /* Un seul texte par joueur ("NOM Prenom (classement) - Club", cf.
@@ -342,7 +339,6 @@ body {
 .es-ligne-match-joueurs { display: flex; align-items: center; gap: 1rem; font: 600 1.05rem/1.3 var(--police-corps); flex: 1; min-width: 0; }
 .es-ligne-match-joueurs .es-vs { color: var(--texte-att); font-weight: 700; font-size: 0.8rem; letter-spacing: 0.04em; flex-shrink: 0; }
 .es-ligne-match-joueur { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.es-ligne-match-nom { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .es-ligne-match-droite { display: flex; align-items: center; gap: 0.7rem; flex-shrink: 0; }
 .es-tag-statut {
   font: 700 0.78rem/1 var(--police-corps);
@@ -358,16 +354,23 @@ body {
 .es-tag-statut.pas-demarre { color: var(--texte-att); background: transparent; border-color: var(--ligne); }
 
 /* Colonnes Haut/Bas cote a cote (une seule diapo par categorie en mode
-   liste, cf. routes/affichageSalle.js construireDiaposTableau) — chaque
-   colonne rappelle d'abord le tour precedent (deja entierement joue, jamais
-   plus d'un tour de rappel) avant le tour en cours. */
+   liste, cf. routes/affichageSalle.js construireDiaposTableau) — chacune
+   scindee en 3 mini-carrousels empiles (En cours / En attente / Terminés,
+   cf. plus bas) plutot qu'une seule longue liste : un tour peut compter
+   bien plus de matchs que l'ecran n'en montre a la fois. */
 .es-colonnes-tableau { flex: 1; display: flex; gap: 2.2rem; min-height: 0; }
-.es-colonne-tableau { flex: 1; display: flex; flex-direction: column; gap: 0.55rem; min-width: 0; overflow: hidden; }
+.es-colonne-tableau { flex: 1; display: flex; flex-direction: column; gap: 0.7rem; min-width: 0; overflow: hidden; }
 .es-colonne-tableau:not(:first-child) { border-left: 1px solid var(--ligne); padding-left: 2.2rem; }
-.es-rappel-titre { font: 700 0.82rem/1 var(--police-corps); text-transform: uppercase; letter-spacing: 0.06em; color: var(--texte-att); margin: 0.3rem 0 0; }
-.es-liste-rappel { flex: none; max-height: 34%; overflow-y: auto; }
-.es-ligne-match.rappel { opacity: 0.85; padding: 0.55rem 1rem; }
-.es-ligne-match-joueur.vainqueur .es-ligne-match-nom { font-weight: 700; color: var(--succes); }
+/* Un carrousel : titre fixe + fenetre qui montre 3 matchs a la fois (les
+   autres, data-page > 0, restent caches par defaut — cf. la regle
+   es-carrousel-ligne plus bas — et ecranSalle.js fait defiler les pages
+   suivantes a vitesse moderee des qu'il y en a plus d'une). */
+.es-carrousel { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 0.35rem; }
+.es-carrousel-titre { font: 700 0.82rem/1 var(--police-corps); text-transform: uppercase; letter-spacing: 0.06em; color: var(--texte-att); flex-shrink: 0; }
+.es-carrousel-fenetre { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: center; gap: 0.45rem; }
+.es-carrousel-ligne { display: none; }
+.es-carrousel-ligne[data-page="0"] { display: flex; }
+.es-carrousel-vide { font: 500 0.9rem/1 var(--police-corps); color: var(--texte-att); font-style: italic; margin: 0; }
 
 /* --- Diapo "plan-salle" : etat de TOUTES les tables du groupe actif,
    poules et matchs de tableau confondus (commune a toutes les categories,

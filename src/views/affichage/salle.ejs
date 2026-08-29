@@ -171,69 +171,48 @@
                 <div class="es-colonne-tableau">
                   <span class="es-pilule accent"><%= col.libelle %> — <%= col.tourLabel %></span>
 
-                  <% if (col.matchsRappel.length) { %>
-                    <p class="es-rappel-titre">Résultats — <%= col.tourRappelLabel %></p>
-                    <div class="es-liste-round es-liste-rappel">
-                      <% col.matchsRappel.forEach(function(m) { %>
-                        <div class="es-ligne-match rappel">
-                          <div class="es-ligne-match-joueurs">
-                            <span class="es-ligne-match-joueur <%= m.vainqueur_id && m.vainqueur_id === m.joueur1_id ? 'vainqueur' : '' %>">
-                              <span class="es-ligne-match-nom"><%= m.joueur1_id ? (m.joueur1_nom + ' ' + m.joueur1_prenom) : '—' %></span>
-                            </span>
-                            <span class="es-vs">vs</span>
-                            <span class="es-ligne-match-joueur <%= m.vainqueur_id && m.vainqueur_id === m.joueur2_id ? 'vainqueur' : '' %>">
-                              <span class="es-ligne-match-nom"><%= m.joueur2_id ? (m.joueur2_nom + ' ' + m.joueur2_prenom) : '—' %></span>
-                            </span>
+                  <%
+                    // Trois carrousels empiles (En cours / En attente /
+                    // Terminés), chacun affichant 3 matchs a la fois puis
+                    // defilant automatiquement au-dela (cf. ecranSalle.js) —
+                    // un tour peut avoir bien plus de matchs que l'ecran
+                    // n'en montre d'un coup. tagTour : seul le carrousel "En
+                    // attente" precise le tour de chaque match (il melange
+                    // tour actuel et tour suivant) — "En cours" a deja son
+                    // propre tag, "Terminés" se suffit de la coloration.
+                    const carrousels = [
+                      { titre: 'En cours', matchs: col.carrouselEnCours, vide: 'Aucun match en cours', tagTour: false },
+                      { titre: 'En attente', matchs: col.carrouselEnAttente, vide: 'Aucun match en attente', tagTour: true },
+                      { titre: 'Terminés', matchs: col.carrouselTermines, vide: 'Aucun match terminé', tagTour: false },
+                    ];
+                  %>
+                  <% carrousels.forEach(function(c) { %>
+                    <div class="es-carrousel">
+                      <p class="es-carrousel-titre"><%= c.titre %></p>
+                      <div class="es-carrousel-fenetre">
+                        <% if (!c.matchs.length) { %>
+                          <p class="es-carrousel-vide"><%= c.vide %></p>
+                        <% } %>
+                        <% c.matchs.forEach(function(m, i) { %>
+                          <div class="es-ligne-match es-carrousel-ligne <%= m.statut === 'en-cours' ? 'en-cours' : (m.vainqueur_id ? 'termine' : '') %>" data-page="<%= Math.floor(i / 3) %>">
+                            <div class="es-ligne-match-joueurs">
+                              <span class="es-ligne-match-joueur <%= m.vainqueur_id === m.joueur1_id ? 'vainqueur' : '' %>"><%= formaterJoueurLigne(m.joueur1_id, m.joueur1_nom, m.joueur1_prenom, m.joueur1_classement, m.joueur1_club) %></span>
+                              <span class="es-vs">VS</span>
+                              <span class="es-ligne-match-joueur <%= m.vainqueur_id === m.joueur2_id ? 'vainqueur' : '' %>"><%= formaterJoueurLigne(m.joueur2_id, m.joueur2_nom, m.joueur2_prenom, m.joueur2_classement, m.joueur2_club) %></span>
+                            </div>
+                            <div class="es-ligne-match-droite">
+                              <% if (m.statut === 'en-cours') { %>
+                                <span class="es-tag-statut en-cours">En cours</span>
+                                <span class="es-tag-table">Table <%= m.numero_table %></span>
+                              <% } else if (c.tagTour) { %>
+                                <span class="es-tag-statut pas-de-table"><%= m.tourLabelCourt %></span>
+                              <% } %>
+                            </div>
                           </div>
-                        </div>
-                      <% }) %>
-                    </div>
-                  <% } %>
-
-                  <% if (col.matchsRappel.length) { %>
-                    <p class="es-rappel-titre">Tour actuel</p>
-                  <% } %>
-                  <div class="es-liste-round">
-                    <% col.matchsActuels.forEach(function(m) { %>
-                      <div class="es-ligne-match <%= m.statut %>">
-                        <div class="es-ligne-match-joueurs">
-                          <span class="es-ligne-match-joueur <%= m.statut === 'termine' && m.vainqueur_id === m.joueur1_id ? 'vainqueur' : '' %>"><%= formaterJoueurLigne(m.joueur1_id, m.joueur1_nom, m.joueur1_prenom, m.joueur1_classement, m.joueur1_club) %></span>
-                          <span class="es-vs">VS</span>
-                          <span class="es-ligne-match-joueur <%= m.statut === 'termine' && m.vainqueur_id === m.joueur2_id ? 'vainqueur' : '' %>"><%= formaterJoueurLigne(m.joueur2_id, m.joueur2_nom, m.joueur2_prenom, m.joueur2_classement, m.joueur2_club) %></span>
-                        </div>
-                        <div class="es-ligne-match-droite">
-                          <% if (m.statut === 'termine') { %>
-                            <%# Rien : la coloration verte + le vainqueur en gras suffisent, cf. demande explicite. %>
-                          <% } else if (m.statut === 'en-cours') { %>
-                            <span class="es-tag-statut en-cours">En cours</span>
-                            <span class="es-tag-table">Table <%= m.numero_table %></span>
-                          <% } else if (m.statut === 'pas-de-table') { %>
-                            <span class="es-tag-statut pas-de-table">Pas de table</span>
-                          <% } else { %>
-                            <span class="es-tag-statut pas-demarre">Pas démarré</span>
-                          <% } %>
-                        </div>
+                        <% }) %>
                       </div>
-                    <% }) %>
-                  </div>
-
-                  <% if (col.matchsASuivre.length) { %>
-                    <p class="es-rappel-titre">Matchs à suivre</p>
-                    <div class="es-liste-round es-liste-rappel">
-                      <% col.matchsASuivre.forEach(function(m) { %>
-                        <div class="es-ligne-match pas-de-table">
-                          <div class="es-ligne-match-joueurs">
-                            <span class="es-ligne-match-joueur"><%= formaterJoueurLigne(m.joueur1_id, m.joueur1_nom, m.joueur1_prenom, m.joueur1_classement, m.joueur1_club) %></span>
-                            <span class="es-vs">VS</span>
-                            <span class="es-ligne-match-joueur"><%= formaterJoueurLigne(m.joueur2_id, m.joueur2_nom, m.joueur2_prenom, m.joueur2_classement, m.joueur2_club) %></span>
-                          </div>
-                          <div class="es-ligne-match-droite">
-                            <span class="es-tag-statut pas-de-table"><%= m.tourLabelCourt %></span>
-                          </div>
-                        </div>
-                      <% }) %>
                     </div>
-                  <% } %>
+                  <% }) %>
                 </div>
               <% }) %>
             </div>

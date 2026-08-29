@@ -159,9 +159,31 @@
     });
   }
   var SELECTEUR_TEXTE_TRONQUE =
-    '.es-joueur-nom, .es-joueur-meta, .es-ligne-match-joueur, .es-ligne-match-nom, ' +
+    '.es-joueur-nom, .es-joueur-meta, .es-ligne-match-joueur, ' +
     '.es-ligne-joueur-nom, .es-ligne-joueur-meta, .es-podium-joueur';
   window.addEventListener('load', function () { activerDefilementTronque(SELECTEUR_TEXTE_TRONQUE); });
+
+  // Mini-carrousels "En cours / En attente / Terminés" de la diapo tableau-
+  // liste (cf. ecran-salle.css, .es-carrousel) : montre 3 matchs a la fois
+  // (deja le cas par defaut cote CSS, data-page="0"), fait defiler par page
+  // de 3 a vitesse moderee des qu'il y en a plus d'une — demande explicite
+  // de l'organisateur (un tour peut compter bien plus de matchs que la
+  // fenetre n'en montre d'un coup). Tourne independamment de la rotation
+  // des diapos elle-meme (cf. afficher ci-dessous) : sans effet visible
+  // tant que la diapo qui les contient n'est pas active, mais deja sur une
+  // page coherente des qu'elle le redevient.
+  var DUREE_PAGE_CARROUSEL = 4500;
+  document.querySelectorAll('.es-carrousel-fenetre').forEach(function (fenetre) {
+    var lignes = Array.prototype.slice.call(fenetre.querySelectorAll('.es-carrousel-ligne'));
+    if (!lignes.length) return;
+    var nbPages = Math.max.apply(null, lignes.map(function (l) { return Number(l.dataset.page); })) + 1;
+    if (nbPages <= 1) return; // tient deja en une seule page, rien a faire
+    var pageActive = 0;
+    setInterval(function () {
+      pageActive = (pageActive + 1) % nbPages;
+      lignes.forEach(function (l) { l.style.display = Number(l.dataset.page) === pageActive ? 'flex' : 'none'; });
+    }, DUREE_PAGE_CARROUSEL);
+  });
 
   // Titre/pilule de la diapo active, recopies dans l'entete persistant (cf.
   // ecran-salle.css, .es-carte-tete masquee : sa hauteur revient au contenu

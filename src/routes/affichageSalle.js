@@ -201,9 +201,9 @@ function construireBracketInfo(tournoi, type) {
           .sort((a, b) => a.position_dans_tour - b.position_dans_tour)
       : [];
 
-  // "Matchs a suivre" : tout ce qui est deja joignable (les deux
-  // adversaires connus) mais pas encore en cours — rassemble deux cas
-  // distincts sous un meme encart, chacun etiquete par son propre tour :
+  // "Matchs a suivre" (carrousel "En attente") : tout ce qui est deja
+  // joignable (les deux adversaires connus) mais pas encore en cours —
+  // rassemble deux cas distincts, chacun etiquete par son propre tour :
   // - les matchs du tour ACTUEL deja prets mais pas encore sur une table
   //   (statut 'pas-de-table', deja presents dans matchsActuels mais noyes
   //   parmi les autres statuts — demande explicite de les mettre aussi en
@@ -225,17 +225,30 @@ function construireBracketInfo(tournoi, type) {
           .sort((a, b) => a.position_dans_tour - b.position_dans_tour)
           .map((m) => ({ ...m, tourLabelCourt: nomTour(tour + 1, nbTours) }))
       : [];
-  const matchsASuivre = [...matchsSansTable, ...matchsProchains];
+
+  // Trois carrousels distincts (En cours / En attente / Terminés), chacun
+  // affichant 3 matchs a la fois et defilant automatiquement au-dela — un
+  // tour peut compter bien plus de matchs que l'ecran n'en montre a la fois
+  // (demande explicite de l'organisateur, cf. public/js/ecranSalle.js pour
+  // la rotation). "Terminés" regroupe le rappel du tour precedent ET les
+  // matchs du tour actuel deja tranches pendant que d'autres continuent —
+  // jamais les matchs 'pas-demarre' (adversaire encore inconnu, rien de
+  // concret a montrer) dans aucun des trois.
+  const carrouselEnCours = matchsActuels.filter((m) => m.statut === 'en-cours');
+  const carrouselTermines = [
+    ...matchsRappel.map((m) => ({ ...m, tourLabelCourt: nomTour(tour - 1, nbTours) })),
+    ...matchsActuels.filter((m) => m.statut === 'termine').map((m) => ({ ...m, tourLabelCourt: nomTour(tour, nbTours) })),
+  ];
+  const carrouselEnAttente = [...matchsSansTable, ...matchsProchains];
 
   return {
     mode: 'liste',
     libelle,
     tourLabel: nomTour(tour, nbTours),
-    tourRappelLabel: tour > 1 ? nomTour(tour - 1, nbTours) : null,
     termine: false,
-    matchsActuels,
-    matchsRappel,
-    matchsASuivre,
+    carrouselEnCours,
+    carrouselTermines,
+    carrouselEnAttente,
   };
 }
 
