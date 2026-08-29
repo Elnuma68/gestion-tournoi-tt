@@ -17,6 +17,11 @@
 
 const { obtenirReferencePlacement, NOMBRE_POULES_MAX_REFERENCE } = require('./placementQualifiesReference');
 const { ordreSeedsDansTableau } = require('./tirageService');
+const classementPouleService = require('./classementPouleService');
+const poulesDb = require('../db/requetes/poules');
+const tableauxDb = require('../db/requetes/tableaux');
+const matchsTableauDb = require('../db/requetes/matchsTableau');
+const tournoisDb = require('../db/requetes/tournois');
 
 // Retrouve le qualifie (joueur + provenance) d'une poule pour un rang donne,
 // ou null si absent le jour J (le laisse alors vide plutot que de le placer).
@@ -91,7 +96,71 @@ function genererTableauxHautBas(pouleResultats) {
   };
 }
 
+// Classement de chaque poule d'un tournoi (utilise pour la previsualisation
+// avant generation ET pour le placement reel des tetes de serie).
+function calculerResultatsPoules(tournoiId) {
+  return poulesDb.listerPoulesAvecJoueursEtPresence(tournoiId).map((poule) => {
+    const { classement, pouleComplete } = classementPouleService.calculerClassementPoule(poule.joueurs);
+    return { pouleId: poule.id, pouleNumero: poule.numero, classement, pouleComplete };
+  });
+}
+
+// Genere ET persiste les tableaux Haut/Bas d'un tournoi a partir du
+// classement ACTUEL de ses poules — factorise pour etre appele aussi bien
+// depuis la generation manuelle (POST /tableaux/:tournoiId/generer) que
+// depuis une re-generation automatique quand un classement de poule est
+// corrige apres coup mais avant qu'aucune elimination n'ait ete jouee (cf.
+// routes/poules.js, POST /:tournoiId/classement) : remplace entierement
+// l'ancien tableau (tableauxDb.creerTableau supprime deja l'existant en
+// cascade), jamais un ajustement partiel. Retourne {ok:true} ou
+// {ok:false, erreur} plutot que de lever une exception — les deux appelants
+// gerent l'echec differemment (page d'erreur cote generation manuelle,
+// simple abandon silencieux cote re-generation automatique).
+function genererEtPersisterTableaux(tournoiId) {
+  const resultatsPoules = calculerResultatsPoules(tournoiId);
+  const toutesPoulesTerminees = resultatsPoules.length > 0 && resultatsPoules.every((p) => p.pouleComplete);
+  if (!toutesPoulesTerminees) {
+    return { ok: false, erreur: 'Toutes les poules doivent être terminées avant de générer les tableaux finaux.' };
+  }
+
+  let haut;
+  let bas;
+  try {
+    ({ haut, bas } = genererTableauxHautBas(resultatsPoules));
+  } catch (erreur) {
+    return { ok: false, erreur: erreur.message };
+  }
+
+  function persister(typeBracket, placement) {
+    const tableauId = tableauxDb.creerTableau(tournoiId, typeBracket, placement.taille);
+    const positionsAEnregistrer = placement.positions.map((p, index) => ({
+      slot: index + 1,
+      joueurId: p ? p.joueur.id : null,
+      originePouleId: p ? p.pouleId : null,
+      origineRang: p ? p.rangEnPoule : null,
+    }));
+    tableauxDb.enregistrerPositions(tableauId, positionsAEnregistrer);
+    matchsTableauDb.creerMatchsVides(tableauId, placement.taille);
+    if (placement.avantTours.length) matchsTableauDb.creerMatchsAvantTour(tableauId, placement.avantTours);
+    const positionsEnregistrees = tableauxDb.listerPositions(tableauId);
+    matchsTableauDb.recalculerTableau(tableauId, positionsEnregistrees);
+  }
+
+  const basAUnQualifie = bas.positions.some((p) => p) || bas.avantTours.some((at) => at.a || at.b);
+
+  persister('haut', haut);
+  if (basAUnQualifie) {
+    persister('bas', bas); // uniquement s'il existe au moins un 3e/4e (poules de 4)
+  }
+
+  tournoisDb.modifierStatutTournoi(tournoiId, 'tableau_final');
+
+  return { ok: true };
+}
+
 module.exports = {
   calculerPlacementBracket,
   genererTableauxHautBas,
+  calculerResultatsPoules,
+  genererEtPersisterTableaux,
 };

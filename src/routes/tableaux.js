@@ -10,23 +10,12 @@ const router = express.Router();
 const tournoisDb = require('../db/requetes/tournois');
 const protectionService = require('../services/protectionService');
 const { envoyerErreur } = require('../services/erreurService');
-const poulesDb = require('../db/requetes/poules');
 const tableauxDb = require('../db/requetes/tableaux');
 const matchsTableauDb = require('../db/requetes/matchsTableau');
-const classementPouleService = require('../services/classementPouleService');
 const sortieService = require('../services/sortieService');
 const tableService = require('../services/tableService');
 const pdfService = require('../services/pdfService');
 const { construireTours, bracketEstTermine } = require('../services/arbreTableauService');
-
-// Calcule le classement de chaque poule d'un tournoi (utilise pour la
-// prévisualisation avant génération et pour le placement des têtes de série).
-function calculerResultatsPoules(tournoiId) {
-  return poulesDb.listerPoulesAvecJoueursEtPresence(tournoiId).map((poule) => {
-    const { classement, pouleComplete } = classementPouleService.calculerClassementPoule(poule.joueurs);
-    return { pouleId: poule.id, pouleNumero: poule.numero, classement, pouleComplete };
-  });
-}
 
 const TYPE_PAR_GROUPE = { adultes: 'classement', jeunes: 'age' };
 
@@ -37,7 +26,7 @@ function construireBlocTableau(tournoi) {
   const tableauHaut = tableauxDb.obtenirTableau(tournoiId, 'haut');
 
   if (!tableauHaut) {
-    const resultatsPoules = calculerResultatsPoules(tournoiId);
+    const resultatsPoules = sortieService.calculerResultatsPoules(tournoiId);
     const toutesPoulesTerminees = resultatsPoules.length > 0 && resultatsPoules.every((p) => p.pouleComplete);
     return { tournoi, brackets: null, resultatsPoules, toutesPoulesTerminees };
   }
@@ -98,43 +87,8 @@ router.post('/:tournoiId/generer', (req, res) => {
   const tournoi = tournoisDb.obtenirTournoi(tournoiId);
   if (!tournoi) return envoyerErreur(req, res, 'Tournoi introuvable.', 404);
 
-  const resultatsPoules = calculerResultatsPoules(tournoiId);
-  const toutesPoulesTerminees = resultatsPoules.length > 0 && resultatsPoules.every((p) => p.pouleComplete);
-  if (!toutesPoulesTerminees) {
-    return envoyerErreur(req, res, 'Toutes les poules doivent être terminées avant de générer les tableaux finaux.');
-  }
-
-  let haut;
-  let bas;
-  try {
-    ({ haut, bas } = sortieService.genererTableauxHautBas(resultatsPoules));
-  } catch (erreur) {
-    return envoyerErreur(req, res, erreur.message);
-  }
-
-  function persister(typeBracket, placement) {
-    const tableauId = tableauxDb.creerTableau(tournoiId, typeBracket, placement.taille);
-    const positionsAEnregistrer = placement.positions.map((p, index) => ({
-      slot: index + 1,
-      joueurId: p ? p.joueur.id : null,
-      originePouleId: p ? p.pouleId : null,
-      origineRang: p ? p.rangEnPoule : null,
-    }));
-    tableauxDb.enregistrerPositions(tableauId, positionsAEnregistrer);
-    matchsTableauDb.creerMatchsVides(tableauId, placement.taille);
-    if (placement.avantTours.length) matchsTableauDb.creerMatchsAvantTour(tableauId, placement.avantTours);
-    const positionsEnregistrees = tableauxDb.listerPositions(tableauId);
-    matchsTableauDb.recalculerTableau(tableauId, positionsEnregistrees);
-  }
-
-  const basAUnQualifie = bas.positions.some((p) => p) || bas.avantTours.some((at) => at.a || at.b);
-
-  persister('haut', haut);
-  if (basAUnQualifie) {
-    persister('bas', bas); // uniquement s'il existe au moins un 3e/4e (poules de 4)
-  }
-
-  tournoisDb.modifierStatutTournoi(tournoiId, 'tableau_final');
+  const resultat = sortieService.genererEtPersisterTableaux(tournoiId);
+  if (!resultat.ok) return envoyerErreur(req, res, resultat.erreur);
 
   res.redirect('/tableaux');
 });

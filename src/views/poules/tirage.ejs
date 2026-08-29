@@ -27,15 +27,19 @@
   <%
     // Copies hors-bande (hx-swap-oob) du bouton "Sortie de poules" de chaque
     // categorie deja validee, placees ICI (hors de tout #bloc-poule-<id>) —
-    // cf. partials/bouton_sortie_poules.ejs pour le pourquoi. Sans effet sur
-    // un chargement de page normal (attribut hx-swap-oob simplement ignore
-    // hors d'un echange htmx).
+    // cf. partials/bouton_sortie_poules.ejs pour le pourquoi. UNIQUEMENT pour
+    // une requete htmx (estHtmx, cf. routes/poules.js) : sur un chargement de
+    // page normal, rien n'intercepte hx-swap-oob (ce n'est qu'un attribut
+    // HTML ordinaire pour le navigateur) — ces copies s'affichaient donc en
+    // double, telles quelles, sous la grille des poules (bug constate).
   %>
-  <% blocs.forEach(function(bloc) { %>
-    <% if (bloc.estValide) { %>
-      <%- include('../partials/bouton_sortie_poules', { tournoi: bloc.tournoi, toutesPoulesTerminees: bloc.resultats.toutesPoulesTerminees, oob: true }) %>
-    <% } %>
-  <% }) %>
+  <% if (estHtmx) { %>
+    <% blocs.forEach(function(bloc) { %>
+      <% if (bloc.estValide) { %>
+        <%- include('../partials/bouton_sortie_poules', { tournoi: bloc.tournoi, toutesPoulesTerminees: bloc.resultats.toutesPoulesTerminees, oob: true }) %>
+      <% } %>
+    <% }) %>
+  <% } %>
 
   <script>
     // Attache le glisser-deposer via htmx:load plutot qu'au chargement de la

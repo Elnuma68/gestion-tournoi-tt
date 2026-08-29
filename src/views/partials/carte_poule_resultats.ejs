@@ -61,7 +61,7 @@ const cibleCarte = '#carte-poule-' + poule.id;
   <% if (presentsOrdonnes.length) { %>
     <form method="post" action="/poules/<%= tournoi.id %>/classement" class="form-valider-classement"
           hx-post="/poules/<%= tournoi.id %>/classement" hx-target="<%= cibleCarte %>" hx-select="<%= cibleCarte %>" hx-swap="outerHTML" hx-sync="closest .carte-poule:replace"
-          <%- tableauGenere ? 'data-protege hx-confirm="Le tableau final a déjà été généré à partir du classement actuel de cette poule. Le modifier maintenant ne mettra PAS à jour le tableau — continuer quand même ?"' : '' %>>
+          <%- tableauGenere ? 'data-protege hx-confirm="Le tableau final a déjà été généré à partir du classement actuel de cette poule. Le modifier va régénérer entièrement les tableaux Haut et Bas (toute table déjà attribuée sur ces tableaux sera retirée) — continuer ?"' : '' %>>
       <input type="hidden" name="pouleId" value="<%= poule.id %>">
       <input type="hidden" name="ordre" value="">
       <ol class="liste-classement-poule">

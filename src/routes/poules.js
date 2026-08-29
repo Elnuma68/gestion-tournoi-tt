@@ -22,6 +22,7 @@ const redistributionService = require('../services/redistributionService');
 const indicateursCategorieService = require('../services/indicateursCategorieService');
 const seedingService = require('../services/seedingService');
 const tableService = require('../services/tableService');
+const sortieService = require('../services/sortieService');
 
 const TYPE_PAR_GROUPE = { adultes: 'classement', jeunes: 'age' };
 
@@ -152,7 +153,7 @@ router.get('/', (req, res) => {
   const groupe = res.locals.groupeActif;
 
   if (!phase || !groupe) {
-    return res.render('poules/tirage', { titre: 'Poules', cheminActuel: '/poules', phase: null });
+    return res.render('poules/tirage', { titre: 'Poules', cheminActuel: '/poules', phase: null, estHtmx: Boolean(req.get('HX-Request')) });
   }
 
   const typeGroupe = TYPE_PAR_GROUPE[groupe];
@@ -173,6 +174,12 @@ router.get('/', (req, res) => {
     groupe,
     blocs,
     tournoiActifId,
+    // N'emettre les copies hors-bande du bouton "Sortie de poules" (cf.
+    // partials/bouton_sortie_poules.ejs) QUE pour une requete htmx : sur un
+    // chargement de page normal, aucun script ne les intercepte pour les
+    // repositionner par id — le navigateur les affiche telles quelles, en
+    // double sous la grille des poules (bug constate).
+    estHtmx: Boolean(req.get('HX-Request')),
   });
 });
 
@@ -361,12 +368,14 @@ router.post('/:tournoiId/classement', (req, res) => {
     return res.redirect(`/poules?actif=${tournoiId}`);
   }
   // Tableau final deja genere (mais pas encore joue, sinon deja bloque
-  // ci-dessus) : le modifier maintenant ne le regenererait pas tout seul,
-  // d'ou la protection (mot de passe si activee, sinon simple confirmation
-  // cote client, cf. carte_poule_resultats.ejs) — verifiee ICI cote serveur,
-  // le vrai garde-fou (jamais confiance a la confirmation client seule,
-  // meme principe que protectionService.exigerMotDePasse).
-  if (tableauxDb.tournoiATableauGenere(tournoiId) && !protectionService.verifierMotDePasse(req.body.motDePasseProtection)) {
+  // ci-dessus) : le modifier maintenant va regenerer integralement les
+  // tableaux Haut/Bas a partir du nouveau classement (cf. plus bas), d'ou la
+  // protection (mot de passe si activee, sinon simple confirmation cote
+  // client, cf. carte_poule_resultats.ejs) — verifiee ICI cote serveur, le
+  // vrai garde-fou (jamais confiance a la confirmation client seule, meme
+  // principe que protectionService.exigerMotDePasse).
+  const tableauDejaGenere = tableauxDb.tournoiATableauGenere(tournoiId);
+  if (tableauDejaGenere && !protectionService.verifierMotDePasse(req.body.motDePasseProtection)) {
     return res.redirect(`/poules?actif=${tournoiId}`);
   }
 
@@ -391,6 +400,15 @@ router.post('/:tournoiId/classement', (req, res) => {
     // les tables qu'elle occupait, meme principe que la liberation
     // automatique d'un match de tableau des que son score est saisi.
     affectationsTableDb.retirerAffectationsPoule(pouleId);
+    // Le tableau final existait deja AVANT cette correction : le
+    // regenere integralement a partir du nouveau classement (remplace
+    // l'ancien, cf. sortieService.genererEtPersisterTableaux) plutot que de
+    // le laisser silencieusement desynchronise — demande explicite de
+    // l'organisateur. Echec possible en theorie seulement (toutes les
+    // poules restent forcement terminees puisque le tableau existait deja) :
+    // abandonne silencieusement plutot que de casser cet echange htmx
+    // surgical, meme logique que les autres garde-fous de cette route.
+    if (tableauDejaGenere) sortieService.genererEtPersisterTableaux(tournoiId);
   }
 
   res.redirect(`/poules?actif=${tournoiId}`);

@@ -69,7 +69,7 @@ const tournoi = bloc.tournoi;
       <% if (bloc.resultats.verrouille) { %>
         <p class="message-flash alerte">🔒 Le tableau final a commencé (au moins un résultat d'élimination a été saisi) : le classement des poules est désormais verrouillé pour ne pas invalider ce qui a déjà été joué.</p>
       <% } else if (bloc.resultats.tableauGenere) { %>
-        <p class="message-flash alerte">⚠️ Le tableau final est déjà généré à partir de ces classements. Le modifier maintenant ne le régénérera pas automatiquement — une confirmation (mot de passe si activé) sera demandée.</p>
+        <p class="message-flash alerte">⚠️ Le tableau final est déjà généré à partir de ces classements. Corriger le classement d'une poule régénérera entièrement les tableaux Haut/Bas (une confirmation, avec mot de passe si activé, sera demandée) — toute table déjà attribuée sur ces tableaux sera retirée.</p>
       <% } %>
 
       <%- include('onglets_categories', {
