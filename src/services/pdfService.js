@@ -1138,22 +1138,26 @@ function genererClassementPdf(res, tournoi, classementHommes, classementFemmes, 
   doc.end();
 }
 
+// PDF minimal reutilise a la place d'un classement (officiel ou general)
+// tant que la categorie n'est pas ENTIEREMENT terminee (cf. routes/documents.js,
+// arbreTableauService.categorieEntierementTerminee) — un classement "final"
+// telechargeable n'a de sens qu'une fois le tableau final entierement joue
+// (Haut ET Bas) ; avant ca, montrer un classement partiel serait trompeur.
+function genererMessageCategorieNonTerminee(res, tournoi, slugFichier, titre) {
+  const doc = demarrerDocument(res, nomFichierDocument(slugFichier, tournoi));
+  entete(doc, titre, `${tournoi.competition_nom} — ${tournoi.phase_nom} — ${tournoi.categorie_nom}`);
+  doc.font('Helvetica').fontSize(11).fillColor('black').text("Ce tournoi n'est pas encore terminé : ce classement sera disponible une fois le tableau final complet.");
+  doc.end();
+}
+
 // --- 4bis. Classement général (tous sexes confondus) -------------------------
 // Vue purement informative en plus des classements officiels masculin/
 // féminin (jamais persistée, cf. pointsService.calculerClassementGeneralTournoi)
 // — demande explicite de l'organisateur pour voir le classement d'une
-// catégorie sans distinction de sexe. classementGeneral vaut null tant que
-// la catégorie n'est pas entièrement terminée (cf. routes/documents.js) :
-// un classement partiel serait trompeur, on affiche alors juste un message.
+// catégorie sans distinction de sexe.
 function genererClassementGeneralPdf(res, tournoi, classementGeneral) {
   const doc = demarrerDocument(res, nomFichierDocument('classement-general', tournoi));
   entete(doc, 'Classement général', `${tournoi.competition_nom} — ${tournoi.phase_nom} — ${tournoi.categorie_nom}`);
-
-  if (!classementGeneral) {
-    doc.font('Helvetica').fontSize(11).fillColor('black').text("Ce tournoi n'est pas encore terminé : le classement général sera disponible une fois le tableau final complet.");
-    doc.end();
-    return;
-  }
 
   const lignes = classementGeneral.map((c) => ({
     rang: c.rang !== null ? c.rang : '—',
@@ -1204,6 +1208,7 @@ module.exports = {
   genererTableauxPdf,
   genererClassementPdf,
   genererClassementGeneralPdf,
+  genererMessageCategorieNonTerminee,
   genererClassementPdfVersFichier,
   genererFeuillesMatchsTableau,
   nomTour,

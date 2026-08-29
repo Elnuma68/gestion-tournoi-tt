@@ -21,7 +21,7 @@ const phasesDb = require('../db/requetes/phases');
 const resultatsPointsDb = require('../db/requetes/resultatsPoints');
 const classementPouleService = require('../services/classementPouleService');
 const pointsService = require('../services/pointsService');
-const { construireTours: construireToursArbre, bracketEstTermine } = require('../services/arbreTableauService');
+const { categorieEntierementTerminee } = require('../services/arbreTableauService');
 const pdfService = require('../services/pdfService');
 const { envoyerErreur } = require('../services/erreurService');
 const { formaterEchelon } = pdfService;
@@ -258,9 +258,19 @@ function construireClassementTournoi(tournoi) {
   };
 }
 
+// Le classement (officiel H/F comme general) n'est telechargeable qu'une
+// fois la categorie reellement terminee (Haut ET Bas s'il existe) — avant
+// ca, un PDF "final" telechargeable serait trompeur (les boutons
+// correspondants sont d'ailleurs desactives sur /resultats tant que ce
+// n'est pas le cas, cf. resultats/vue.ejs). Un acces direct par URL (lien
+// partage, favori...) reste donc lui aussi bloque, pas seulement le bouton.
 router.get('/classement/:tournoiId', (req, res) => {
   const tournoi = chargerTournoi(req, res);
   if (!tournoi) return;
+
+  if (!categorieEntierementTerminee(tournoi.id)) {
+    return pdfService.genererMessageCategorieNonTerminee(res, tournoi, 'classement', 'Classement');
+  }
 
   const { classementHommes, classementFemmes, classementCumuleHommes, classementCumuleFemmes } = construireClassementTournoi(tournoi);
 
@@ -269,23 +279,13 @@ router.get('/classement/:tournoiId', (req, res) => {
 
 // Classement general (tous sexes confondus) — purement informatif, en plus
 // des classements masculin/feminin ci-dessus (ne les remplace pas, cf.
-// pointsService.calculerClassementGeneralTournoi). N'a de sens qu'une fois
-// le tournoi reellement termine (Haut ET Bas s'il existe) : avant ca, le
-// classement general ne montre qu'un message plutot qu'un classement
-// partiel/trompeur.
+// pointsService.calculerClassementGeneralTournoi).
 router.get('/classement-general/:tournoiId', (req, res) => {
   const tournoi = chargerTournoi(req, res);
   if (!tournoi) return;
 
-  const tableauHaut = tableauxDb.obtenirTableau(tournoi.id, 'haut');
-  const tableauBas = tableauxDb.obtenirTableau(tournoi.id, 'bas');
-  const categorieTerminee =
-    Boolean(tableauHaut) &&
-    bracketEstTermine(construireToursArbre(tableauHaut).tours) &&
-    (!tableauBas || bracketEstTermine(construireToursArbre(tableauBas).tours));
-
-  if (!categorieTerminee) {
-    return pdfService.genererClassementGeneralPdf(res, tournoi, null);
+  if (!categorieEntierementTerminee(tournoi.id)) {
+    return pdfService.genererMessageCategorieNonTerminee(res, tournoi, 'classement-general', 'Classement général');
   }
 
   const inscritsAvecPresence = presencesDb.listerPresencesTournoi(tournoi.id, tournoi.competition_id, tournoi.categorie_id);

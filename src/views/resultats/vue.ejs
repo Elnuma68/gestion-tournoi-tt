@@ -12,8 +12,13 @@
     <div class="barre-actions">
       <h2 style="margin:0"><%= tournoi.competition_nom %> — <%= tournoi.phase_nom %> — <%= tournoi.categorie_nom %></h2>
       <div style="display:flex; gap:0.5rem; flex-wrap:wrap">
-        <a class="bouton secondaire" href="/documents/classement/<%= tournoi.id %>" target="_blank">📄 Classement PDF</a>
-        <a class="bouton secondaire" href="/documents/classement-general/<%= tournoi.id %>" target="_blank">📄 Classement général</a>
+        <% if (categorieTerminee) { %>
+          <a class="bouton secondaire" href="/documents/classement/<%= tournoi.id %>" target="_blank">📄 Classement PDF</a>
+          <a class="bouton secondaire" href="/documents/classement-general/<%= tournoi.id %>" target="_blank">📄 Classement général</a>
+        <% } else { %>
+          <button class="bouton secondaire" type="button" disabled title="Disponible une fois le tableau final entièrement terminé (Haut et Bas)">📄 Classement PDF</button>
+          <button class="bouton secondaire" type="button" disabled title="Disponible une fois le tableau final entièrement terminé (Haut et Bas)">📄 Classement général</button>
+        <% } %>
       </div>
     </div>
     <%- include('../partials/onglets_categories', {

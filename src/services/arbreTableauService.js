@@ -60,8 +60,20 @@ function bracketEstTermine(tours) {
   return tourActifNumero(matchs) === null;
 }
 
+// Categorie entierement terminee (Haut ET Bas s'il existe) — regle partagee
+// par /resultats, /documents (classement + classement general) et /tableaux
+// (bouton "Terminer la categorie") : evite de dupliquer trois fois la meme
+// verification bracket par bracket.
+function categorieEntierementTerminee(tournoiId) {
+  const tableauHaut = tableauxDb.obtenirTableau(tournoiId, 'haut');
+  if (!tableauHaut) return false;
+  const tableauBas = tableauxDb.obtenirTableau(tournoiId, 'bas');
+  return bracketEstTermine(construireTours(tableauHaut).tours) && (!tableauBas || bracketEstTermine(construireTours(tableauBas).tours));
+}
+
 module.exports = {
   construireTours,
   tourActifNumero,
   bracketEstTermine,
+  categorieEntierementTerminee,
 };
