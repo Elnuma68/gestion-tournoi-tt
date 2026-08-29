@@ -174,12 +174,18 @@ function construireBracketInfo(tournoi, type) {
   const { tours } = construireTours(tableau);
   const matchsDuBracket = tours.flatMap((t) => t.matchs || []);
   const tour = tourActifNumero(matchsDuBracket);
-  const taillePetite = tour === null ? null : tableau.taille / 2 ** tour;
+  // Une fois entierement joue (tour === null), reste en mode arbre plutot
+  // que de disparaitre (taillePetite=1, toujours <= SEUIL_TAILLE_ARBRE) : le
+  // parcours complet (huitiemes, quarts, demies, finale) doit rester
+  // visible tant que l'AUTRE bracket (Haut/Bas) de cette categorie n'a pas
+  // lui aussi termine — c'est construireDiaposTableau, pas cette fonction,
+  // qui decide de basculer sur le podium (uniquement une fois TOUS les
+  // brackets de la categorie termines, cf. le champ "termine" ci-dessous).
+  const taillePetite = tour === null ? 1 : tableau.taille / 2 ** tour;
 
-  if (taillePetite !== null && taillePetite <= SEUIL_TAILLE_ARBRE) {
-    return { mode: 'arbre', libelle, rondes: groupementRondes(tours, tableau.taille, nbTours) };
+  if (taillePetite <= SEUIL_TAILLE_ARBRE) {
+    return { mode: 'arbre', libelle, rondes: groupementRondes(tours, tableau.taille, nbTours), termine: tour === null };
   }
-  if (tour === null) return null; // bracket entierement joue
 
   // TOUS les matchs du tour, tranches ou non (mais jamais un exempt, cf.
   // estExempt) : un tour n'avance pas d'un seul bloc, certains matchs
@@ -230,6 +236,7 @@ function construireBracketInfo(tournoi, type) {
     libelle,
     tourLabel: nomTour(tour, nbTours),
     tourRappelLabel: tour > 1 ? nomTour(tour - 1, nbTours) : null,
+    termine: false,
     matchsActuels,
     matchsRappel,
     matchsASuivre,
@@ -285,6 +292,18 @@ function construireDiapoPodium(tournoi) {
 function construireDiaposTableau(tournoi) {
   const brackets = ['haut', 'bas'].map((type) => construireBracketInfo(tournoi, type)).filter(Boolean);
 
+  // Bascule sur le podium UNIQUEMENT une fois TOUS les brackets de cette
+  // categorie entierement termines — jamais des qu'un seul bracket
+  // individuel finit (le Haut peut terminer bien avant le Bas) : le
+  // parcours complet (arbre) doit rester visible pour revoir les resultats
+  // des tours precedents, meme durant la finale de l'autre bracket. Demande
+  // explicite de l'organisateur.
+  const tousTermines = brackets.length > 0 && brackets.every((b) => b.termine);
+  if (tousTermines) {
+    const podium = construireDiapoPodium(tournoi);
+    if (podium) return [podium];
+  }
+
   const diapos = [];
   brackets
     .filter((b) => b.mode === 'arbre')
@@ -294,8 +313,6 @@ function construireDiaposTableau(tournoi) {
   if (colonnes.length) diapos.push({ type: 'tableau-liste', tournoi, colonnes, duree: 10000 });
 
   if (!diapos.length) {
-    const podium = construireDiapoPodium(tournoi);
-    if (podium) return [podium];
     return [{ type: 'attente', tournoi, message: 'Tableau final en cours — aucun match en attente pour le moment.', duree: 8000 }];
   }
   return diapos;

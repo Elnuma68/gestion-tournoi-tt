@@ -424,12 +424,18 @@ body {
 .es-match { background: var(--panneau); border: 1px solid var(--ligne); border-radius: 0.65rem; padding: 0.75rem 1.1rem; display: flex; flex-direction: column; gap: 0.5rem; }
 .es-match.vide { border-style: dashed; align-items: center; justify-content: center; min-height: 3.2rem; }
 .es-match.live { border-color: var(--accent); background: linear-gradient(90deg, var(--accent-doux), var(--panneau) 55%); box-shadow: 0 0 0 1px rgba(255, 122, 41, 0.25); }
+/* Un joueur a gauche, l'autre a droite, "VS" au milieu — prend toute la
+   largeur disponible de la case plutot que d'empiler les deux joueurs (qui
+   laissait beaucoup de vide a droite de noms courts). */
+.es-duel { display: flex; align-items: center; gap: 0.7rem; }
+.es-vs { flex-shrink: 0; color: var(--texte-att); font-weight: 700; font-size: 0.85rem; letter-spacing: 0.05em; }
 /* Polices agrandies pour prendre l'espace disponible (les cases ont une
    hauteur libre — justify-content:space-around sur .es-groupe-paire — donc
    grandir le contenu grandit simplement les cases, sans rien casser). */
-.es-ligne-joueur { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; font: 500 1.3rem/1.25 var(--police-corps); color: var(--texte-att); }
+.es-ligne-joueur { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; flex: 1; min-width: 0; font: 500 1.3rem/1.25 var(--police-corps); color: var(--texte-att); }
 .es-ligne-joueur.vainqueur { font-weight: 700; color: var(--texte); }
 .es-ligne-joueur-corps { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; flex: 1; }
+.es-ligne-joueur-droite .es-ligne-joueur-corps { text-align: right; }
 .es-ligne-joueur-nom { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Meme niveau que le nom/prenom (pas un sous-texte secondaire attenue) :
    herite taille/graisse/couleur de .es-ligne-joueur, y compris le passage
