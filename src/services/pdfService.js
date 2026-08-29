@@ -1142,15 +1142,18 @@ function genererClassementPdf(res, tournoi, classementHommes, classementFemmes, 
 // Vue purement informative en plus des classements officiels masculin/
 // féminin (jamais persistée, cf. pointsService.calculerClassementGeneralTournoi)
 // — demande explicite de l'organisateur pour voir le classement d'une
-// catégorie sans distinction de sexe.
+// catégorie sans distinction de sexe. classementGeneral vaut null tant que
+// la catégorie n'est pas entièrement terminée (cf. routes/documents.js) :
+// un classement partiel serait trompeur, on affiche alors juste un message.
 function genererClassementGeneralPdf(res, tournoi, classementGeneral) {
   const doc = demarrerDocument(res, nomFichierDocument('classement-general', tournoi));
-  entete(doc, 'Classement général (tous sexes confondus)', `${tournoi.competition_nom} — ${tournoi.phase_nom} — ${tournoi.categorie_nom}`);
-  doc.font('Helvetica').fontSize(9).fillColor('#555').text(
-    'Vue informative uniquement — les classements officiels masculin et féminin, calculés séparément, restent inchangés.'
-  );
-  doc.fillColor('black');
-  doc.moveDown(0.6);
+  entete(doc, 'Classement général', `${tournoi.competition_nom} — ${tournoi.phase_nom} — ${tournoi.categorie_nom}`);
+
+  if (!classementGeneral) {
+    doc.font('Helvetica').fontSize(11).fillColor('black').text("Ce tournoi n'est pas encore terminé : le classement général sera disponible une fois le tableau final complet.");
+    doc.end();
+    return;
+  }
 
   const lignes = classementGeneral.map((c) => ({
     rang: c.rang !== null ? c.rang : '—',

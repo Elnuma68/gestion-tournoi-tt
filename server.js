@@ -9,6 +9,7 @@ const express = require('express');
 const cookieParser = require('cookie-parser');
 const { exec } = require('child_process');
 const db = require('./src/db/connexion');
+const { version: versionApp } = require('./package.json');
 
 const PORT = 3001;
 
@@ -76,6 +77,10 @@ app.use((req, res, next) => {
   // seulement Parametrage) car les formulaires proteges vivent dans
   // plusieurs menus (Poules, Tableaux, Joueurs...), cf. public/js/protection.js.
   res.locals.protectionActive = protectionService.estActive();
+  // Pied de page (cf. partials/pied.ejs) : version toujours a jour avec
+  // package.json, sans avoir a la dupliquer dans chaque rendu.
+  res.locals.versionApp = versionApp;
+  res.locals.anneeCopyright = new Date().getFullYear();
   next();
 });
 

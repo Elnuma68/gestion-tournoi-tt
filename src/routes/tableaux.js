@@ -59,6 +59,9 @@ router.get('/', (req, res) => {
   const typeGroupe = TYPE_PAR_GROUPE[groupe];
   const tournoisDuGroupe = tournoisDb.listerTournoisParPhase(phase.id).filter((t) => t.categorie_type === typeGroupe);
   const blocs = tournoisDuGroupe.map(construireBlocTableau);
+  // Onglet actif par defaut : la premiere categorie NON masquee (cf.
+  // navigation/basculer ci-dessous) — meme regle que /poules.
+  const premiereVisible = blocs.find((b) => !b.tournoi.masque_navigation) || blocs[0];
 
   res.render('tableaux/vue', {
     titre: 'Tableaux finaux',
@@ -66,7 +69,10 @@ router.get('/', (req, res) => {
     phase,
     groupe,
     blocs,
+    tournoiActifId: premiereVisible ? premiereVisible.tournoi.id : null,
     tablesLibres: tableService.calculerTablesLibres(phase.id, typeGroupe, phase.nombre_tables),
+    messageFlash: req.query.navBloque === '1' ? 'Impossible de masquer : au moins une catégorie doit rester visible dans les onglets.' : null,
+    messageFlashType: 'alerte',
   });
 });
 
@@ -77,17 +83,32 @@ router.get('/', (req, res) => {
 // categorieAAfficher) : seul le contexte differe (ici, une fois la
 // categorie effectivement finie, pas en cours de reglage du tirage).
 // Redirige vers /tableaux (pas /poules) pour rester sur la page d'origine.
+// "retour" (meme convention que la table d'un match ci-dessous) : permet de
+// declencher cette bascule depuis /resultats (podium + bouton, cf.
+// routes/resultats.js) sans etre renvoye vers /tableaux.
 router.post('/:tournoiId/terminer-categorie', (req, res) => {
   tournoisDb.basculerMasqueEcranSalle(Number(req.params.tournoiId));
-  res.redirect('/tableaux');
+  res.redirect(req.body.retour || '/tableaux');
 });
 
 // --- Masquage manuel dans l'onglet de cette page (cf. partials/
 // onglets_categories.ejs) : jamais retiree de la barre, juste allegee
 // visuellement pour une categorie qui n'a plus besoin d'attention —
-// independant de l'affichage-salle ci-dessus. --------------------------------
+// independant de l'affichage-salle ci-dessus. Garde-fou : refuse de masquer
+// la DERNIERE categorie encore visible du groupe (meme regle que /poules,
+// cf. routes/poules.js). --------------------------------
 router.post('/:tournoiId/navigation/basculer', (req, res) => {
-  tournoisDb.basculerMasqueNavigation(Number(req.params.tournoiId));
+  const tournoiId = Number(req.params.tournoiId);
+  const tournoi = tournoisDb.obtenirTournoi(tournoiId);
+  if (!tournoi) return res.redirect('/tableaux');
+
+  if (!tournoi.masque_navigation) {
+    const soeurs = tournoisDb.listerTournoisParPhase(tournoi.phase_id).filter((t) => t.categorie_type === tournoi.categorie_type);
+    const resteVisible = soeurs.some((t) => t.id !== tournoiId && !t.masque_navigation);
+    if (!resteVisible) return res.redirect('/tableaux?navBloque=1');
+  }
+
+  tournoisDb.basculerMasqueNavigation(tournoiId);
   res.redirect('/tableaux');
 });
 

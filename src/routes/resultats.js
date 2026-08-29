@@ -15,6 +15,8 @@ const presencesDb = require('../db/requetes/presences');
 const resultatsPointsDb = require('../db/requetes/resultatsPoints');
 const classementPouleService = require('../services/classementPouleService');
 const pointsService = require('../services/pointsService');
+const { construireTours, bracketEstTermine } = require('../services/arbreTableauService');
+const { calculerPodium } = require('../services/podiumService');
 
 function calculerResultatsPoules(tournoiId) {
   return poulesDb.listerPoulesAvecJoueursEtPresence(tournoiId).map((poule) => {
@@ -82,6 +84,18 @@ router.get('/', (req, res) => {
     classementCumule = pointsService.calculerClassementCumule(tournoisAvecPoints);
   }
 
+  // Categorie terminee (Haut ET Bas s'il existe) : meme regle que /tableaux
+  // (cf. routes/tableaux.js, construireBlocTableau) — permet d'afficher ici
+  // aussi le podium et le bouton "Terminer la categorie", sans devoir aller
+  // sur /tableaux pour ca.
+  const tableauHaut = tableauxDb.obtenirTableau(tournoiId, 'haut');
+  const tableauBas = tableauxDb.obtenirTableau(tournoiId, 'bas');
+  const categorieTerminee =
+    Boolean(tableauHaut) &&
+    bracketEstTermine(construireTours(tableauHaut).tours) &&
+    (!tableauBas || bracketEstTermine(construireTours(tableauBas).tours));
+  const podium = categorieTerminee ? calculerPodium(tournoi) : null;
+
   res.render('resultats/vue', {
     titre: 'Résultats',
     cheminActuel: '/resultats',
@@ -96,6 +110,9 @@ router.get('/', (req, res) => {
     classementCumule,
     classementCumuleHommes: classementCumule ? classementCumule.filter((c) => c.joueur.sexe === 'H') : null,
     classementCumuleFemmes: classementCumule ? classementCumule.filter((c) => c.joueur.sexe === 'F') : null,
+    categorieTerminee,
+    masqueEcranSalle: Boolean(tournoi.masque_ecran_salle),
+    podium,
   });
 });
 

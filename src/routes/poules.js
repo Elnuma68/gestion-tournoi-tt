@@ -164,8 +164,11 @@ router.get('/', (req, res) => {
   // apres avoir valide/annule/saisi un resultat POUR CETTE categorie, cf.
   // ?actif=<tournoiId> pose par les redirections ci-dessous — sans ca, un
   // echange htmx qui remplace toute la page reviendrait toujours a la
-  // premiere categorie par defaut), sinon la premiere par defaut.
-  const tournoiActifId = Number(req.query.actif) || (blocs[0] ? blocs[0].tournoi.id : null);
+  // premiere categorie par defaut), sinon la premiere categorie NON masquee
+  // (cf. navigation/masque ci-dessous) — inutile d'atterrir par defaut sur
+  // une categorie que l'arbitre a justement choisi de reléguer.
+  const premiereVisible = blocs.find((b) => !b.tournoi.masque_navigation) || blocs[0];
+  const tournoiActifId = Number(req.query.actif) || (premiereVisible ? premiereVisible.tournoi.id : null);
 
   res.render('poules/tirage', {
     titre: 'Poules',
@@ -180,6 +183,8 @@ router.get('/', (req, res) => {
     // repositionner par id — le navigateur les affiche telles quelles, en
     // double sous la grille des poules (bug constate).
     estHtmx: Boolean(req.get('HX-Request')),
+    messageFlash: req.query.navBloque === '1' ? 'Impossible de masquer : au moins une catégorie doit rester visible dans les onglets.' : null,
+    messageFlashType: 'alerte',
   });
 });
 
@@ -345,9 +350,21 @@ router.post('/:tournoiId/affichage-salle/basculer', (req, res) => {
 // --- Masquage manuel dans l'onglet de cette page (cf. partials/
 // onglets_categories.ejs) : jamais retiree de la barre, juste allegee
 // visuellement pour une categorie qui n'a plus besoin d'attention —
-// independant de l'affichage-salle ci-dessus. --------------------------------
+// independant de l'affichage-salle ci-dessus. Garde-fou : refuse de masquer
+// la DERNIERE categorie encore visible du groupe (tour x adultes/jeunes) —
+// sans ca, la barre d'onglets pourrait se retrouver entierement atenuee et
+// personne ne pourrait plus s'y retrouver au premier coup d'oeil. -----------
 router.post('/:tournoiId/navigation/basculer', (req, res) => {
   const tournoiId = Number(req.params.tournoiId);
+  const tournoi = tournoisDb.obtenirTournoi(tournoiId);
+  if (!tournoi) return res.redirect('/poules');
+
+  if (!tournoi.masque_navigation) {
+    const soeurs = tournoisDb.listerTournoisParPhase(tournoi.phase_id).filter((t) => t.categorie_type === tournoi.categorie_type);
+    const resteVisible = soeurs.some((t) => t.id !== tournoiId && !t.masque_navigation);
+    if (!resteVisible) return res.redirect(`/poules?actif=${tournoiId}&navBloque=1`);
+  }
+
   tournoisDb.basculerMasqueNavigation(tournoiId);
   res.redirect(`/poules?actif=${tournoiId}`);
 });

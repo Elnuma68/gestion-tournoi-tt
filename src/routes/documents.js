@@ -21,6 +21,7 @@ const phasesDb = require('../db/requetes/phases');
 const resultatsPointsDb = require('../db/requetes/resultatsPoints');
 const classementPouleService = require('../services/classementPouleService');
 const pointsService = require('../services/pointsService');
+const { construireTours: construireToursArbre, bracketEstTermine } = require('../services/arbreTableauService');
 const pdfService = require('../services/pdfService');
 const { envoyerErreur } = require('../services/erreurService');
 const { formaterEchelon } = pdfService;
@@ -268,18 +269,30 @@ router.get('/classement/:tournoiId', (req, res) => {
 
 // Classement general (tous sexes confondus) — purement informatif, en plus
 // des classements masculin/feminin ci-dessus (ne les remplace pas, cf.
-// pointsService.calculerClassementGeneralTournoi).
+// pointsService.calculerClassementGeneralTournoi). N'a de sens qu'une fois
+// le tournoi reellement termine (Haut ET Bas s'il existe) : avant ca, le
+// classement general ne montre qu'un message plutot qu'un classement
+// partiel/trompeur.
 router.get('/classement-general/:tournoiId', (req, res) => {
   const tournoi = chargerTournoi(req, res);
   if (!tournoi) return;
+
+  const tableauHaut = tableauxDb.obtenirTableau(tournoi.id, 'haut');
+  const tableauBas = tableauxDb.obtenirTableau(tournoi.id, 'bas');
+  const categorieTerminee =
+    Boolean(tableauHaut) &&
+    bracketEstTermine(construireToursArbre(tableauHaut).tours) &&
+    (!tableauBas || bracketEstTermine(construireToursArbre(tableauBas).tours));
+
+  if (!categorieTerminee) {
+    return pdfService.genererClassementGeneralPdf(res, tournoi, null);
+  }
 
   const inscritsAvecPresence = presencesDb.listerPresencesTournoi(tournoi.id, tournoi.competition_id, tournoi.categorie_id);
   const poulesAvecResultats = poulesDb.listerPoulesAvecJoueursEtPresence(tournoi.id).map((poule) => {
     const { classement } = classementPouleService.calculerClassementPoule(poule.joueurs);
     return { pouleId: poule.id, pouleNumero: poule.numero, classement };
   });
-  const tableauHaut = tableauxDb.obtenirTableau(tournoi.id, 'haut');
-  const tableauBas = tableauxDb.obtenirTableau(tournoi.id, 'bas');
   const matchsHaut = tableauHaut ? matchsTableauDb.listerMatchs(tableauHaut.id) : null;
   const matchsBas = tableauBas ? matchsTableauDb.listerMatchs(tableauBas.id) : null;
 

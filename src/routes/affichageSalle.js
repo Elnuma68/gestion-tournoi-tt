@@ -32,6 +32,7 @@ const classementPouleService = require('../services/classementPouleService');
 const tableService = require('../services/tableService');
 const { construireTours, tourActifNumero } = require('../services/arbreTableauService');
 const { nomTour } = require('../services/pdfService');
+const { calculerPodium } = require('../services/podiumService');
 const { NOMBRE_POULES_MAX_REFERENCE } = require('../services/placementQualifiesReference');
 
 // Une catégorie est à montrer dès qu'elle a quitté l'étape de préparation —
@@ -239,44 +240,13 @@ function construireBracketInfo(tournoi, type) {
   };
 }
 
-// Identite d'un joueur d'un match (cf. construireDiapoPodium) — le vainqueur
-// ou son adversaire, selon le cote demande.
-function joueurDuMatch(match, cote) {
-  const estJoueur1 = cote === 'joueur1';
-  return {
-    nom: estJoueur1 ? match.joueur1_nom : match.joueur2_nom,
-    prenom: estJoueur1 ? match.joueur1_prenom : match.joueur2_prenom,
-    classement: estJoueur1 ? match.joueur1_classement : match.joueur2_classement,
-    club: estJoueur1 ? match.joueur1_club : match.joueur2_club,
-  };
-}
-
 // Podium d'une categorie dont le tableau final est ENTIEREMENT termine —
-// 1er/2e determines par la finale du tableau Haut, 3e/4e (ex-aequo, meme
-// medaille de bronze : convention du club, pas de "petite finale" pour les
-// departager) par les deux finalistes du tableau Bas s'il existe. Null si
-// le Haut n'est pas encore termine, ou si le Bas existe mais n'est pas
-// encore termine lui non plus (podium incomplet, pas encore a montrer).
+// regle metier partagee avec la page /resultats, cf. services/podiumService.
+// Null si le podium n'est pas encore complet (pas encore a montrer).
 function construireDiapoPodium(tournoi) {
-  const tableauHaut = tableauxDb.obtenirTableau(tournoi.id, 'haut');
-  if (!tableauHaut) return null;
-  const matchsHaut = construireTours(tableauHaut).tours.flatMap((t) => t.matchs || []);
-  const finaleHaut = matchsHaut.find((m) => m.tour === Math.log2(tableauHaut.taille));
-  if (!finaleHaut || !finaleHaut.vainqueur_id) return null;
-
-  const premier = joueurDuMatch(finaleHaut, finaleHaut.vainqueur_id === finaleHaut.joueur1_id ? 'joueur1' : 'joueur2');
-  const second = joueurDuMatch(finaleHaut, finaleHaut.vainqueur_id === finaleHaut.joueur1_id ? 'joueur2' : 'joueur1');
-
-  let troisiemes = [];
-  const tableauBas = tableauxDb.obtenirTableau(tournoi.id, 'bas');
-  if (tableauBas) {
-    const matchsBas = construireTours(tableauBas).tours.flatMap((t) => t.matchs || []);
-    const finaleBas = matchsBas.find((m) => m.tour === Math.log2(tableauBas.taille));
-    if (!finaleBas || !finaleBas.vainqueur_id) return null; // Bas pas encore termine : podium incomplet
-    troisiemes = [joueurDuMatch(finaleBas, 'joueur1'), joueurDuMatch(finaleBas, 'joueur2')];
-  }
-
-  return { type: 'podium', tournoi, premier, second, troisiemes, duree: 14000 };
+  const podium = calculerPodium(tournoi);
+  if (!podium) return null;
+  return { type: 'podium', tournoi, premier: podium.premier, second: podium.second, troisiemes: podium.troisiemes, duree: 14000 };
 }
 
 // Un tableau final peut avoir Haut ET Bas actifs simultanement. Chaque

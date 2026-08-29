@@ -11,8 +11,10 @@
   <div class="carte">
     <div class="barre-actions">
       <h2 style="margin:0"><%= tournoi.competition_nom %> — <%= tournoi.phase_nom %> — <%= tournoi.categorie_nom %></h2>
-      <a class="bouton secondaire" href="/documents/classement/<%= tournoi.id %>" target="_blank">📄 Classement PDF</a>
-      <a class="bouton secondaire" href="/documents/classement-general/<%= tournoi.id %>" target="_blank">📄 Classement général</a>
+      <div style="display:flex; gap:0.5rem; flex-wrap:wrap">
+        <a class="bouton secondaire" href="/documents/classement/<%= tournoi.id %>" target="_blank">📄 Classement PDF</a>
+        <a class="bouton secondaire" href="/documents/classement-general/<%= tournoi.id %>" target="_blank">📄 Classement général</a>
+      </div>
     </div>
     <%- include('../partials/onglets_categories', {
       mode: 'lien',
@@ -22,7 +24,59 @@
     <% if (!tableauxGeneres) { %>
       <p class="message-flash alerte">Les tableaux finaux n'ont pas encore été générés : ce classement est provisoire (basé sur les poules uniquement).</p>
     <% } %>
+    <% if (masqueEcranSalle) { %>
+      <div class="barre-actions" style="margin-top:0.75rem">
+        <span class="badge neutre" title="N'apparaît plus sur l'écran salle">🙈 Catégorie terminée</span>
+        <form method="post" action="/tableaux/<%= tournoi.id %>/terminer-categorie"
+              hx-post="/tableaux/<%= tournoi.id %>/terminer-categorie" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML"
+              style="display:inline">
+          <input type="hidden" name="retour" value="/resultats?categorieId=<%= tournoi.categorie_id %>">
+          <button class="bouton petit secondaire" type="submit">🖥️ Remettre sur l'écran salle</button>
+        </form>
+      </div>
+    <% } else if (categorieTerminee) { %>
+      <div class="barre-actions" style="margin-top:0.75rem">
+        <form method="post" action="/tableaux/<%= tournoi.id %>/terminer-categorie"
+              hx-post="/tableaux/<%= tournoi.id %>/terminer-categorie" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML"
+              style="display:inline"
+              hx-confirm="Terminer cette catégorie ? Elle n'apparaîtra plus sur l'écran salle (podium compris).">
+          <input type="hidden" name="retour" value="/resultats?categorieId=<%= tournoi.categorie_id %>">
+          <button class="bouton petit secondaire" type="submit">🏁 Terminer la catégorie</button>
+        </form>
+      </div>
+    <% } %>
   </div>
+
+  <% if (podium) { %>
+    <div class="carte">
+      <h2>🏆 Podium</h2>
+      <table>
+        <thead><tr><th>Place</th><th>Joueur</th><th>Classement</th><th>Club</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><span class="badge succes">1er</span></td>
+            <td><%= podium.premier.nom %> <%= podium.premier.prenom %></td>
+            <td><%= podium.premier.classement %></td>
+            <td><%= podium.premier.club %></td>
+          </tr>
+          <tr>
+            <td><span class="badge neutre">2e</span></td>
+            <td><%= podium.second.nom %> <%= podium.second.prenom %></td>
+            <td><%= podium.second.classement %></td>
+            <td><%= podium.second.club %></td>
+          </tr>
+          <% podium.troisiemes.forEach(function(j) { %>
+            <tr>
+              <td><span class="badge neutre">3e</span></td>
+              <td><%= j.nom %> <%= j.prenom %></td>
+              <td><%= j.classement %></td>
+              <td><%= j.club %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
 
   <div class="grille-cartes">
     <div class="carte">
