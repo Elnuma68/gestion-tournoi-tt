@@ -311,6 +311,16 @@ CREATE TABLE IF NOT EXISTS protection (
 );
 INSERT OR IGNORE INTO protection (id, active, mot_de_passe_hash) VALUES (1, 0, NULL);
 
+-- Reglages de l'ecran salle (affichage public TV/videoprojecteur) — une
+-- seule ligne (id=1), meme convention que "protection" ci-dessus. Pour
+-- l'instant, uniquement le delai de rafraichissement complet de la page
+-- (cf. public/js/ecranSalle.js), configurable depuis Parametrage.
+CREATE TABLE IF NOT EXISTS parametres_ecran_salle (
+  id                               INTEGER PRIMARY KEY CHECK (id = 1),
+  delai_rafraichissement_minutes   REAL NOT NULL DEFAULT 1.5
+);
+INSERT OR IGNORE INTO parametres_ecran_salle (id, delai_rafraichissement_minutes) VALUES (1, 1.5);
+
 -- Index utiles pour les recherches frequentes
 CREATE INDEX IF NOT EXISTS idx_joueurs_club ON joueurs(club_id);
 CREATE INDEX IF NOT EXISTS idx_inscriptions_categorie ON inscriptions(categorie_id, competition_id);

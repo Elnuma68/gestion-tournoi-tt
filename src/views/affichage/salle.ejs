@@ -27,8 +27,8 @@
     // bloquant, dans <head>) : sans ça, la page peindrait d'abord en sombre
     // (valeur par defaut de :root) puis re-peindrait en clair une fois le
     // script de bas de page execute — un flash visible a chaque chargement/
-    // rechargement periodique (cf. ecranSalle.js, qui recharge la page
-    // entiere toutes les 90s).
+    // rechargement periodique (cf. ecranSalle.js, delai configurable depuis
+    // Parametrage → Écran salle).
   %>
   <script>
     (function () {
@@ -38,6 +38,7 @@
         }
       } catch (e) {}
     })();
+    window.ES_DELAI_RAFRAICHISSEMENT_MS = <%= delaiRafraichissementMs %>;
   </script>
 </head>
 <body>

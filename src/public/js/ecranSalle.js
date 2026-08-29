@@ -7,9 +7,9 @@
   // Rafraichissement : recharge la page entiere pour repartir des donnees a
   // jour (nouveaux scores saisis par l'arbitre, poule validee, etc.) — pas de
   // requete "en douceur" cible (ex. htmx en arriere-plan) : inutile ici, le
-  // delai tolere est large (1 a 2 minutes, cf. discussion), un rechargement
-  // complet a cette frequence est largement assez discret sur un ecran de
-  // salle regarde de loin.
+  // delai tolere est large (configurable depuis Parametrage), un
+  // rechargement complet a cette frequence est largement assez discret sur
+  // un ecran de salle regarde de loin.
   //
   // window.location.reload() direct n'est PAS utilise : si le reseau a un
   // micro-coupure PILE a ce moment (wifi de la salle, machine qui heberge
@@ -21,7 +21,10 @@
   // serveur repond (requete legere, sans navigation) avant de recharger : si
   // ca echoue, on reessaie plus vite sans jamais quitter la page actuelle,
   // qui reste au moins affichable en attendant.
-  var DELAI_RAFRAICHISSEMENT = 90000;
+  // Configurable depuis Parametrage -> Ecran salle (cf. routes/
+  // affichageSalle.js, window.ES_DELAI_RAFRAICHISSEMENT_MS pose dans le
+  // <head> de salle.ejs) — 90s de repli si jamais absent/invalide.
+  var DELAI_RAFRAICHISSEMENT = Number(window.ES_DELAI_RAFRAICHISSEMENT_MS) || 90000;
   var DELAI_NOUVELLE_TENTATIVE = 10000;
   function tenterRafraichissement() {
     fetch(window.location.href, { method: 'HEAD', cache: 'no-store' })

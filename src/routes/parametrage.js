@@ -15,6 +15,7 @@ const saisonService = require('../services/saisonService');
 const sauvegardeService = require('../services/sauvegardeService');
 const protectionService = require('../services/protectionService');
 const reinitialisationDb = require('../db/requetes/reinitialisation');
+const parametresEcranSalleDb = require('../db/requetes/parametresEcranSalle');
 const { envoyerErreur } = require('../services/erreurService');
 
 // Memes options que routes/tournoiActif.js (meme mecanisme de cookies) —
@@ -43,6 +44,7 @@ router.get('/', (req, res) => {
   const saisons = listerSaisonsAvecPhases();
   const anneeSuivante = saisons.length ? Math.max(...saisons.map((s) => s.annee_debut)) + 1 : new Date().getFullYear();
   const sauvegardes = sauvegardeService.listerSauvegardes();
+  const delaiRafraichissementEcranSalle = parametresEcranSalleDb.obtenirDelaiRafraichissementMinutes();
 
   res.render('parametrage/accueil', {
     titre: 'Paramétrage',
@@ -52,6 +54,7 @@ router.get('/', (req, res) => {
     saisons,
     anneeSuivante,
     sauvegardes,
+    delaiRafraichissementEcranSalle,
     messageFlash: req.query.reinitialisation === 'ok' ? 'Base de données réinitialisée : clubs et tournois conservés, tout le reste a été vidé.' : null,
     messageFlashType: 'succes',
   });
@@ -125,6 +128,19 @@ router.post('/phases/:id/tables', (req, res) => {
     phasesDb.modifierNombreTablesPhase(req.params.id, nombreTables);
   }
   res.redirect('/parametrage#saisons');
+});
+
+// --- Écran salle : delai de rafraichissement complet de la page (cf.
+// public/js/ecranSalle.js) — configurable ici plutot que fige dans le code,
+// pour s'adapter au reseau reel de la salle (wifi plus ou moins fiable).
+// Minimum 0.5 minute (30s) : garde-fou contre une valeur trop basse qui
+// rechargerait la page en boucle. -------------------------------------------
+router.post('/ecran-salle/rafraichissement', (req, res) => {
+  const minutes = Number(req.body.delaiRafraichissementMinutes);
+  if (minutes >= 0.5) {
+    parametresEcranSalleDb.definirDelaiRafraichissementMinutes(minutes);
+  }
+  res.redirect('/parametrage#ecran-salle');
 });
 
 // --- Catégories -------------------------------------------------------------

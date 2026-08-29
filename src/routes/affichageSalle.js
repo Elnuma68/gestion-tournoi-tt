@@ -27,6 +27,7 @@ const presencesDb = require('../db/requetes/presences');
 const affectationsTableDb = require('../db/requetes/affectationsTable');
 const tableauxDb = require('../db/requetes/tableaux');
 const matchsTableauDb = require('../db/requetes/matchsTableau');
+const parametresEcranSalleDb = require('../db/requetes/parametresEcranSalle');
 const classementPouleService = require('../services/classementPouleService');
 const tableService = require('../services/tableService');
 const { construireTours, tourActifNumero } = require('../services/arbreTableauService');
@@ -358,9 +359,12 @@ router.get('/', (req, res) => {
 
   const phase = res.locals.phaseActif;
   const groupe = res.locals.groupeActif;
+  // Configurable depuis Parametrage (cf. routes/parametrage.js) plutot que
+  // fige dans le code — s'adapte au reseau reel de la salle.
+  const delaiRafraichissementMs = Math.round(parametresEcranSalleDb.obtenirDelaiRafraichissementMinutes() * 60000);
 
   if (!phase || !groupe) {
-    return res.render('affichage/salle', { diapos: [], aucunTournoiActif: true });
+    return res.render('affichage/salle', { diapos: [], aucunTournoiActif: true, delaiRafraichissementMs });
   }
 
   const typeGroupe = TYPE_PAR_GROUPE[groupe];
@@ -376,7 +380,7 @@ router.get('/', (req, res) => {
   // categorie.
   const diapos = diapoPlanSalle ? [diapoPlanSalle, ...diaposCategories] : diaposCategories;
 
-  res.render('affichage/salle', { diapos, aucunTournoiActif: false });
+  res.render('affichage/salle', { diapos, aucunTournoiActif: false, delaiRafraichissementMs });
 });
 
 module.exports = router;
