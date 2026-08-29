@@ -501,7 +501,6 @@ body {
 .es-podium-blocs-seul .es-podium-bloc { flex: 0 1 62rem; }
 .es-podium-bloc:not(:first-child) { border-left: 1px solid var(--ligne); padding-left: 2.2rem; }
 .es-podium-bloc-titre { font: 700 1.15rem/1 var(--police-corps); text-transform: uppercase; letter-spacing: 0.06em; color: var(--texte-att); text-align: center; margin: 0 0 1rem; flex-shrink: 0; }
-.es-podium-indicatif { font-weight: 400; text-transform: none; letter-spacing: normal; font-style: italic; opacity: 0.75; }
 .es-podium { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 1.2rem; width: 100%; }
 .es-podium-ligne {
   display: flex;

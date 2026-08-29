@@ -27,12 +27,12 @@
   <% } %>
 
   <div data-panneau-groupe="bracket-<%= tournoi.id %>" data-panneau="haut">
-    <%- include('arbre_tableau', { bracket: brackets.haut, tournoiId: tournoi.id, titreBracket: 'Tableau Haut (1ers / 2èmes)', typeBracket: 'haut', tablesLibres }) %>
+    <%- include('arbre_tableau', { bracket: brackets.haut, tournoiId: tournoi.id, titreBracket: 'Tableau Haut (1ers / 2èmes)', tablesLibres }) %>
   </div>
 
   <% if (brackets.bas) { %>
     <div data-panneau-groupe="bracket-<%= tournoi.id %>" data-panneau="bas" hidden>
-      <%- include('arbre_tableau', { bracket: brackets.bas, tournoiId: tournoi.id, titreBracket: 'Tableau Bas (3èmes / 4èmes)', typeBracket: 'bas', tablesLibres }) %>
+      <%- include('arbre_tableau', { bracket: brackets.bas, tournoiId: tournoi.id, titreBracket: 'Tableau Bas (3èmes / 4èmes)', tablesLibres }) %>
     </div>
   <% } %>
 </div>
