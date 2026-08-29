@@ -68,6 +68,8 @@ const tournoi = bloc.tournoi;
       <p class="sous-titre">🔢 <strong><%= bloc.resultats.tablesRequises %></strong> table(s) nécessaire(s) pour démarrer toutes les poules de cette catégorie en même temps (<%= bloc.nombreTables %> disponible(s) pour ce tour) — à titre indicatif.</p>
       <% if (bloc.resultats.verrouille) { %>
         <p class="message-flash alerte">🔒 Le tableau final a commencé (au moins un résultat d'élimination a été saisi) : le classement des poules est désormais verrouillé pour ne pas invalider ce qui a déjà été joué.</p>
+      <% } else if (bloc.resultats.tableauGenere) { %>
+        <p class="message-flash alerte">⚠️ Le tableau final est déjà généré à partir de ces classements. Le modifier maintenant ne le régénérera pas automatiquement — une confirmation (mot de passe si activé) sera demandée.</p>
       <% } %>
 
       <%- include('onglets_categories', {
@@ -82,7 +84,7 @@ const tournoi = bloc.tournoi;
       <div data-panneau-groupe="vue-poules-<%= tournoi.id %>" data-panneau="cartes">
         <div class="grille-cartes grille-cartes-poules">
           <% bloc.resultats.poules.forEach(function(poule) { %>
-            <%- include('carte_poule_resume', { tournoi, poule, verrouille: bloc.resultats.verrouille }) %>
+            <%- include('carte_poule_resume', { tournoi, poule, verrouille: bloc.resultats.verrouille, tableauGenere: bloc.resultats.tableauGenere }) %>
           <% }) %>
         </div>
       </div>

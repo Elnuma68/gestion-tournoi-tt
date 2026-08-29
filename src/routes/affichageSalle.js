@@ -290,21 +290,7 @@ function construireDiapoPlanSalle(phase, typeGroupe) {
 
   const grille = tableService.construireGrilleTables(affectations, matchsAvecTable, phase.nombre_tables);
   const occupee = grille.some((t) => t.poules.length || t.matchs.length);
-
-  // Poules/matchs prets (adversaires connus) mais sans table encore
-  // attribuee : invisibles dans la grille elle-meme (organisee PAR table,
-  // rien a montrer pour ce qui n'en a pas) — meme source que la liste
-  // "Prochains matchs a demarrer" du menu Tables (arbitre), pour rester
-  // coherente avec ce qu'il voit lui-meme.
-  const poulesEnAttente = tableService
-    .filtrerPoulesEnCours(affectationsTableDb.listerPoulesNonAffecteesPhase(phase.id).filter((p) => p.categorie_type === typeGroupe))
-    .map((p) => ({ ...p, joueurs: poulesDb.listerJoueursPoule(p.id) }));
-  const matchsEnAttente = matchsTableauDb
-    .listerMatchsPretsSansTableParPhase(phase.id)
-    .filter((m) => m.categorie_type === typeGroupe)
-    .map((m) => ({ ...m, tourLabel: nomTour(m.tour, Math.log2(m.taille)) }));
-
-  if (!occupee && !poulesEnAttente.length && !matchsEnAttente.length) return null;
+  if (!occupee) return null;
 
   // Grille aussi carree que possible (4x4 pour 16 tables, 4x3 pour 12,
   // 5x4 pour 20...) plutot qu'un nombre de colonnes qui depend de la
@@ -312,7 +298,7 @@ function construireDiapoPlanSalle(phase, typeGroupe) {
   // de laisser des tables s'empiler en dessous de l'ecran.
   const nbColonnes = Math.ceil(Math.sqrt(grille.length));
 
-  return { type: 'plan-salle', grille, nbColonnes, poulesEnAttente, matchsEnAttente, duree: 12000 };
+  return { type: 'plan-salle', grille, nbColonnes, duree: 12000 };
 }
 
 const TYPE_PAR_GROUPE = { adultes: 'classement', jeunes: 'age' };

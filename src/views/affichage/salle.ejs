@@ -259,32 +259,6 @@
                 </div>
               <% }) %>
             </div>
-            <% if ((d.poulesEnAttente && d.poulesEnAttente.length) || (d.matchsEnAttente && d.matchsEnAttente.length)) { %>
-              <div class="es-attente-tables">
-                <p class="es-attente-titre">En attente d'une table</p>
-                <div class="es-attente-liste">
-                  <% d.poulesEnAttente.forEach(function(p) { %>
-                    <div class="es-attente-carte">
-                      <div class="es-occupant-table-tete"><%= p.categorie_nom %> — Poule <%= p.numero %></div>
-                      <ul class="es-mini-liste-joueurs">
-                        <% p.joueurs.forEach(function(j) { %>
-                          <li><%= j.nom %> <%= j.prenom %><span class="es-mini-meta"><%= j.classement %> · <%= j.club_nom || 'Sans club' %></span></li>
-                        <% }) %>
-                      </ul>
-                    </div>
-                  <% }) %>
-                  <% d.matchsEnAttente.forEach(function(m) { %>
-                    <div class="es-attente-carte">
-                      <div class="es-occupant-table-tete"><%= m.categorie_nom %> — <%= m.tourLabel %></div>
-                      <ul class="es-mini-liste-joueurs">
-                        <li><%= m.joueur1_nom %> <%= m.joueur1_prenom %><span class="es-mini-meta"><%= m.joueur1_classement %> · <%= m.joueur1_club || 'Sans club' %></span></li>
-                        <li><%= m.joueur2_nom %> <%= m.joueur2_prenom %><span class="es-mini-meta"><%= m.joueur2_classement %> · <%= m.joueur2_club || 'Sans club' %></span></li>
-                      </ul>
-                    </div>
-                  <% }) %>
-                </div>
-              </div>
-            <% } %>
 
           <% } else if (d.type === 'podium') { %>
             <div class="es-carte-tete">

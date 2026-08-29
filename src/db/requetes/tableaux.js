@@ -60,10 +60,23 @@ function tournoiAUneEliminationJouee(tournoiId) {
   return ligne.n > 0;
 }
 
+// Le tableau final (Haut et/ou Bas) a-t-il deja ete genere pour ce tournoi,
+// meme si aucun match n'a encore ete joue ? Plus large que
+// tournoiAUneEliminationJouee ci-dessus (qui ne bloque qu'une fois un match
+// REELLEMENT joue) : sert a avertir (pas a bloquer, cf. routes/poules.js)
+// des qu'un changement de classement de poule risquerait de desynchroniser
+// un tableau deja construit a partir de l'ancien classement, meme si ce
+// tableau n'a pas encore ete entame.
+function tournoiATableauGenere(tournoiId) {
+  const ligne = db.prepare('SELECT COUNT(*) AS n FROM tableaux WHERE tournoi_id = ?').get(tournoiId);
+  return ligne.n > 0;
+}
+
 module.exports = {
   obtenirTableau,
   creerTableau,
   enregistrerPositions,
   listerPositions,
   tournoiAUneEliminationJouee,
+  tournoiATableauGenere,
 };

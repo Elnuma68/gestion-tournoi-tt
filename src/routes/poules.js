@@ -101,6 +101,12 @@ function construireBlocPoule(tournoi) {
     resultats = {
       poules: poulesResultats,
       verrouille: tableauxDb.tournoiAUneEliminationJouee(tournoiId),
+      // Le tableau final existe deja (genere, mais pas forcement entame) :
+      // corriger un classement de poule maintenant ne le regenerera pas tout
+      // seul — protege le bouton "Valider ce classement" (cf.
+      // carte_poule_resultats.ejs), en plus du verrou dur ci-dessus qui ne
+      // se declenche qu'une fois un match reellement joue.
+      tableauGenere: tableauxDb.tournoiATableauGenere(tournoiId),
       poulesSansTable: poulesResultats.filter((p) => !p.pouleComplete && (!p.tables || !p.tables.length)),
       uneSeulePouleTerminee: poulesResultats.some((p) => p.pouleComplete),
       // Conditionne l'acces a "Sortie de poules" (cf. bloc_poule.ejs) : tant
@@ -352,6 +358,15 @@ router.post('/:tournoiId/classement', (req, res) => {
     // deja rendu desactive des que verrouille est vrai, donc l'etat affiche
     // apres coup est correct sans avoir besoin d'un message dedie (cas rare :
     // la page etait ouverte avant que le tableau final ne demarre).
+    return res.redirect(`/poules?actif=${tournoiId}`);
+  }
+  // Tableau final deja genere (mais pas encore joue, sinon deja bloque
+  // ci-dessus) : le modifier maintenant ne le regenererait pas tout seul,
+  // d'ou la protection (mot de passe si activee, sinon simple confirmation
+  // cote client, cf. carte_poule_resultats.ejs) — verifiee ICI cote serveur,
+  // le vrai garde-fou (jamais confiance a la confirmation client seule,
+  // meme principe que protectionService.exigerMotDePasse).
+  if (tableauxDb.tournoiATableauGenere(tournoiId) && !protectionService.verifierMotDePasse(req.body.motDePasseProtection)) {
     return res.redirect(`/poules?actif=${tournoiId}`);
   }
 

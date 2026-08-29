@@ -20,7 +20,7 @@
 // utilisee pour l'echange principal se retrouvait donc videe de toutes ses
 // cartes, qui ne revenaient qu'en rechargeant la page (bug reel, corrige).
 //
-// Attend : tournoi, poule (avec joueurs/classement/pouleComplete/tables), verrouille.
+// Attend : tournoi, poule (avec joueurs/classement/pouleComplete/tables), verrouille, tableauGenere.
 const nbClasses = poule.joueurs.filter(function (j) { return j.rang || j.absent; }).length;
 %>
 <div class="carte carte-poule-resume <%= poule.pouleComplete ? 'poule-terminee' : '' %>"
@@ -46,5 +46,5 @@ const nbClasses = poule.joueurs.filter(function (j) { return j.rang || j.absent;
 </div>
 <dialog id="dialog-poule-<%= poule.id %>" class="dialog-poule" data-tournoi-id="<%= tournoi.id %>">
   <form method="dialog" class="dialog-poule-fermer"><button type="submit" class="bouton petit secondaire" aria-label="Fermer ce pop-up">✕ Fermer</button></form>
-  <%- include('carte_poule_resultats', { tournoi: tournoi, poule: poule, verrouille: verrouille }) %>
+  <%- include('carte_poule_resultats', { tournoi: tournoi, poule: poule, verrouille: verrouille, tableauGenere: tableauGenere }) %>
 </dialog>
