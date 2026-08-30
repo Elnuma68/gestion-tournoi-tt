@@ -184,8 +184,8 @@
 
 <div class="carte" id="clubs">
   <h2>11. Gérer les clubs</h2>
-  <p>Le menu <strong>Clubs</strong> liste les clubs connus (renommer un club met à jour son nom partout où il apparaît, automatiquement), avec un <strong>référent</strong> optionnel (email/téléphone) et une case <strong>"Traité"</strong> pour suivre quels clubs ont déjà été saisis pour la compétition en cours — le nombre de clubs restants apparaît sur le tableau de bord.</p>
-  <p>Chaque club peut déposer jusqu'à 4 documents d'engagement (adultes/jeunes × 1er/2nd tour) directement depuis cette page — classés automatiquement dans un dossier <code>documents_clubs/&lt;nom du club&gt;</code>, à côté de l'application. Deux vues au choix : Liste ou Cartes.</p>
+  <p>Le menu <strong>Clubs</strong> liste les clubs connus (renommer un club met à jour son nom partout où il apparaît, automatiquement), avec un <strong>référent</strong> optionnel (email/téléphone) et une case <strong>"Traité"</strong> pour suivre quels clubs ont déjà été saisis — propre à chaque tour (comme les engagements ci-dessous) : un club coché "Traité" au 1er tour redevient "à traiter" au 2nd. Le nombre de clubs restants apparaît sur le tableau de bord.</p>
+  <p>Chaque club peut déposer jusqu'à 4 documents d'engagement (adultes/jeunes × 1er/2nd tour) — classés automatiquement dans un dossier <code>documents_clubs/&lt;nom du club&gt;</code>, à côté de l'application. La colonne <strong>"Engagements"</strong> de cette page ne montre et ne permet de déposer que le document du <strong>groupe actif</strong> (Adultes ou Jeunes, choisi en haut de la page) — jamais les deux à la fois, pour ne jamais déposer par erreur dans la mauvaise catégorie. Changez de groupe actif pour accéder à l'engagement de l'autre. Deux vues au choix : Liste ou Cartes.</p>
 </div>
 
 <%- include('partials/pied') %>

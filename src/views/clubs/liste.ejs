@@ -5,7 +5,7 @@
 <div class="carte">
   <h2 style="margin-top:0">Liste des clubs</h2>
   <% if (phase) { %>
-    <p class="sous-titre">Traité et Engagement concernent <%= phase.competition_nom %> (<%= phase.nom %>).</p>
+    <p class="sous-titre">Traité et Engagements concernent <%= phase.competition_nom %> — <%= phase.nom %> — <%= groupeActif === 'jeunes' ? 'Jeunes' : 'Adultes' %> : changez de tour ou de groupe en haut de la page pour voir/déposer les engagements de l'autre.</p>
   <% } else { %>
     <p class="sous-titre">Choisissez un tournoi actif (en haut de la page) pour suivre le traitement des inscriptions et les engagements déposés par club.</p>
   <% } %>
@@ -28,8 +28,7 @@
           <th>Joueurs</th>
           <th>Référent</th>
           <th>Traité</th>
-          <th>Engagement Adultes</th>
-          <th>Engagement Jeunes</th>
+          <th>Engagements <% if (groupeActif) { %><span class="badge neutre" style="font-weight:normal"><%= groupeActif === 'jeunes' ? 'Jeunes' : 'Adultes' %></span><% } %></th>
           <th></th>
         </tr>
       </thead>
@@ -37,7 +36,7 @@
         <tr>
           <td><input type="text" name="nom" form="form-club-nouveau" placeholder="ex. FSCF Nouveau Club" required style="width:100%"></td>
           <td>—</td>
-          <td colspan="4"></td>
+          <td colspan="3"></td>
           <td><button class="bouton petit succes" type="submit" form="form-club-nouveau">+ Ajouter</button></td>
         </tr>
         <form id="form-club-nouveau" method="post" action="/clubs" hx-post="/clubs" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML" hx-push-url="true"></form>
@@ -61,17 +60,16 @@
               // deja le formulaire (onchange) — un bouton en plus a cote de
               // "Choisir un fichier" n'apportait rien. Pas de max-width non
               // plus : coupait le texte natif du navigateur ("Aucun fichier
-              // choisi"). Une colonne par groupe : un club avec des adultes
-              // ET des jeunes depose 2 fichiers distincts pour le meme tour.
+              // choisi"). Une seule colonne, sur le GROUPE ACTIF uniquement
+              // (Adultes ou Jeunes) plutot que les deux affichees en meme
+              // temps — evite de deposer par erreur dans la mauvaise colonne
+              // (demande explicite). Un club avec des adultes ET des jeunes
+              // garde bien 2 fichiers distincts par tour (cf.
+              // engagements_clubs), juste pas montres simultanement ici.
             %>
             <td style="white-space:nowrap">
-              <% if (!phase) { %>—<% } else { %>
-                <%- include('../partials/cellule_engagement_club', { club, phase, groupe: 'adultes', engagement: club.engagementAdultes }) %>
-              <% } %>
-            </td>
-            <td style="white-space:nowrap">
-              <% if (!phase) { %>—<% } else { %>
-                <%- include('../partials/cellule_engagement_club', { club, phase, groupe: 'jeunes', engagement: club.engagementJeunes }) %>
+              <% if (!phase || !groupeActif) { %>—<% } else { %>
+                <%- include('../partials/cellule_engagement_club', { club, phase, groupe: groupeActif, engagement: groupeActif === 'jeunes' ? club.engagementJeunes : club.engagementAdultes }) %>
               <% } %>
             </td>
             <td style="white-space:nowrap">
@@ -108,19 +106,13 @@
           <p class="carte-club-meta">
             <%= club.nbJoueurs %> joueur(s)<% if (club.referent) { %> · <%= club.referent %><% } %>
           </p>
-          <% if (phase) { %>
+          <% if (phase && groupeActif) { %>
+            <% const engagementActif = groupeActif === 'jeunes' ? club.engagementJeunes : club.engagementAdultes; %>
             <p>
-              <% if (club.engagementAdultes) { %>
-                <a class="badge info" href="/clubs/engagements/<%= club.id %>/<%= phase.id %>/adultes/telecharger">📄 Adultes : <%= club.engagementAdultes.nom_fichier_original %></a>
+              <% if (engagementActif) { %>
+                <a class="badge info" href="/clubs/engagements/<%= club.id %>/<%= phase.id %>/<%= groupeActif %>/telecharger">📄 <%= engagementActif.nom_fichier_original %></a>
               <% } else { %>
-                <span class="badge neutre">Adultes : pas déposé</span>
-              <% } %>
-            </p>
-            <p>
-              <% if (club.engagementJeunes) { %>
-                <a class="badge info" href="/clubs/engagements/<%= club.id %>/<%= phase.id %>/jeunes/telecharger">📄 Jeunes : <%= club.engagementJeunes.nom_fichier_original %></a>
-              <% } else { %>
-                <span class="badge neutre">Jeunes : pas déposé</span>
+                <span class="badge neutre">Engagement : pas déposé</span>
               <% } %>
             </p>
           <% } %>

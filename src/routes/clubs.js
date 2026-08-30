@@ -24,7 +24,7 @@ router.get('/', (req, res) => {
     ? new Map(engagementsClubsDb.listerEngagementsParPhase(phase.id).map((e) => [`${e.club_id}-${e.groupe}`, e]))
     : null;
   const traitementsParClub = phase
-    ? new Map(clubsTraitementDb.listerTraitementsParCompetition(phase.competition_id).map((t) => [t.club_id, Boolean(t.traite)]))
+    ? new Map(clubsTraitementDb.listerTraitementsParPhase(phase.id).map((t) => [t.club_id, Boolean(t.traite)]))
     : null;
 
   const clubs = clubsDb.listerClubs().map((c) => ({
@@ -55,10 +55,10 @@ router.post('/:id/supprimer', (req, res) => {
   res.redirect('/clubs');
 });
 
-// --- Suivi "joueurs saisis" (par club x compétition active) -----------------
+// --- Suivi "joueurs saisis" (par club x TOUR actif) --------------------------
 router.post('/:id/traite', (req, res) => {
   const phase = res.locals.phaseActif;
-  if (phase) clubsTraitementDb.definirTraitement(req.params.id, phase.competition_id, req.body.traite === 'on');
+  if (phase) clubsTraitementDb.definirTraitement(req.params.id, phase.id, req.body.traite === 'on');
   res.redirect('/clubs');
 });
 

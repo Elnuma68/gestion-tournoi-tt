@@ -254,4 +254,37 @@ if (!colonnesCategoriesSeuil.includes('seuil_joueurs')) {
 const { reparerOrdreMatchsPoules } = require('./migrationOrdreMatchs');
 reparerOrdreMatchsPoules(db);
 
+// clubs_traitement passe de "par competition" a "par tour" (phase_id) — un
+// club marque "traite" au 1er tour redevient "a traiter" au 2nd (nouveau
+// lot d'engagements/joueurs a chaque tour), meme granularite que
+// engagements_clubs (cf. schema.sql). SQLite ne sait pas modifier une cle
+// primaire existante : il faut recreer la table (meme pattern que
+// affectations_table plus haut). D'eventuelles lignes existantes (aucune
+// en pratique a ce jour) sont reportees sur le DERNIER tour de leur
+// competition, a defaut de mieux — une simple case a cocher de suivi, sans
+// consequence si elle doit etre recochee manuellement dans un cas limite.
+const sqlClubsTraitement = db
+  .prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'clubs_traitement'")
+  .get();
+if (sqlClubsTraitement && sqlClubsTraitement.sql.includes('competition_id')) {
+  db.pragma('foreign_keys = OFF');
+  db.exec(`
+    BEGIN TRANSACTION;
+    ALTER TABLE clubs_traitement RENAME TO clubs_traitement_ancienne;
+    CREATE TABLE clubs_traitement (
+      club_id   INTEGER NOT NULL REFERENCES clubs(id) ON DELETE CASCADE,
+      phase_id  INTEGER NOT NULL REFERENCES phases(id) ON DELETE CASCADE,
+      traite    INTEGER NOT NULL DEFAULT 0,
+      PRIMARY KEY (club_id, phase_id)
+    );
+    INSERT OR IGNORE INTO clubs_traitement (club_id, phase_id, traite)
+      SELECT a.club_id, (SELECT p.id FROM phases p WHERE p.competition_id = a.competition_id ORDER BY p.ordre DESC LIMIT 1), a.traite
+      FROM clubs_traitement_ancienne a
+      WHERE EXISTS (SELECT 1 FROM phases p WHERE p.competition_id = a.competition_id);
+    DROP TABLE clubs_traitement_ancienne;
+    COMMIT;
+  `);
+  db.pragma('foreign_keys = ON');
+}
+
 module.exports = db;

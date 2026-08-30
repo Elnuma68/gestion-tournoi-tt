@@ -87,11 +87,15 @@ CREATE TABLE IF NOT EXISTS competitions (
 -- inscriptions plus bas) — coche manuellement par l'organisateur, sans lien
 -- avec le depot d'un engagement (un club peut envoyer sa liste par mail/
 -- telephone sans jamais deposer de fichier, cf. engagements_clubs).
+-- Propre a chaque TOUR (phase), pas a la competition entiere : un club
+-- marque "traite" au 1er tour redevient "a traiter" au 2nd (nouveau lot
+-- d'engagements/joueurs a verifier a chaque tour, cf. engagements_clubs qui
+-- suit deja cette meme granularite phase_id).
 CREATE TABLE IF NOT EXISTS clubs_traitement (
-  club_id         INTEGER NOT NULL REFERENCES clubs(id) ON DELETE CASCADE,
-  competition_id  INTEGER NOT NULL REFERENCES competitions(id) ON DELETE CASCADE,
-  traite          INTEGER NOT NULL DEFAULT 0,
-  PRIMARY KEY (club_id, competition_id)
+  club_id   INTEGER NOT NULL REFERENCES clubs(id) ON DELETE CASCADE,
+  phase_id  INTEGER NOT NULL REFERENCES phases(id) ON DELETE CASCADE,
+  traite    INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (club_id, phase_id)
 );
 
 -- Une phase = un tour de la competition (1er tour, 2nd tour), avec sa propre
