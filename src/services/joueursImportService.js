@@ -220,11 +220,22 @@ function parserFichierJoueurs(buffer, groupe, saison, categories) {
   return { lignes, erreurs: [] };
 }
 
-// Compare les lignes du fichier aux joueurs deja en base (rapprochement par
-// Numero de licence, jamais par le nom) pour determiner ce qu'un import va
-// creer / modifier / supprimer. Ne touche pas a la BDD.
-function calculerDiffImport(existants, lignes) {
-  const existantsParCle = new Map(existants.map((j) => [normaliserCleJoueur(j.numero_licence), j]));
+// Compare les lignes du fichier aux joueurs deja en base pour determiner ce
+// qu'un import va creer / modifier / desinscrire. Ne touche pas a la BDD.
+// Deux ensembles distincts en entree :
+//   - existantsGlobal : TOUTE la base joueurs (rapprochement par Numero de
+//     licence, jamais par le nom) — c'est ce qui permet de reconnaitre
+//     qu'un joueur du fichier existe deja (peut-etre pour l'AUTRE groupe,
+//     cf. routes/joueurs.js) et de le modifier plutot que de tenter une
+//     creation qui echouerait sur l'unicite du numero de licence.
+//   - existantsGroupe : uniquement les joueurs deja INSCRITS au groupe en
+//     cours d'import (meme competition) — sert a determiner qui est absent
+//     du nouveau fichier et doit etre desinscrit. Un joueur qui n'a jamais
+//     appartenu qu'a l'autre groupe n'est jamais propose a la desinscription
+//     simplement parce qu'il est absent d'un fichier qui ne le concernait
+//     de toute facon pas.
+function calculerDiffImport(existantsGlobal, existantsGroupe, lignes) {
+  const existantsParCle = new Map(existantsGlobal.map((j) => [normaliserCleJoueur(j.numero_licence), j]));
 
   const aCreer = [];
   const aModifier = [];
@@ -241,9 +252,9 @@ function calculerDiffImport(existants, lignes) {
     }
   });
 
-  const aSupprimer = existants.filter((j) => !clesRencontrees.has(normaliserCleJoueur(j.numero_licence)));
+  const aDesinscrire = existantsGroupe.filter((j) => !clesRencontrees.has(normaliserCleJoueur(j.numero_licence)));
 
-  return { aCreer, aModifier, aSupprimer };
+  return { aCreer, aModifier, aDesinscrire };
 }
 
 module.exports = { genererModele, parserFichierJoueurs, calculerDiffImport };

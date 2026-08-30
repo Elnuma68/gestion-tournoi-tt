@@ -5,17 +5,17 @@
 <div class="carte">
   <p>
     <strong><%= aCreer.length %></strong> joueur(s) seront créé(s), et
-    <strong><%= aModifier.length %></strong> joueur(s) existant(s) seront mis à jour.
+    <strong><%= aModifier.length %></strong> joueur(s) existant(s) seront mis à jour — tous inscrits (ou déjà inscrits) au groupe actif.
   </p>
 </div>
 
 <div class="carte">
-  <h2>⚠ <%= aSupprimer.length %> joueur(s) absent(s) du fichier</h2>
-  <p>Ces joueurs sont actuellement en base mais n'apparaissent pas dans le fichier importé. Voulez-vous les supprimer ?</p>
+  <h2>⚠ <%= aDesinscrire.length %> joueur(s) absent(s) du fichier</h2>
+  <p>Ces joueurs sont actuellement inscrits au groupe actif mais n'apparaissent pas dans le fichier importé. Voulez-vous les désinscrire de ce groupe ? Leur fiche (et une éventuelle inscription dans l'autre groupe) n'est jamais supprimée — seule l'inscription au groupe actif est retirée. Un joueur déjà inscrit à un match joué dans ce tournoi ne sera jamais désinscrit, quelle que soit votre réponse.</p>
   <table>
     <thead><tr><th>N° licence</th><th>Nom</th><th>Prénom</th><th>Classement</th><th>Club</th></tr></thead>
     <tbody>
-      <% aSupprimer.forEach(function(j) { %>
+      <% aDesinscrire.forEach(function(j) { %>
         <tr>
           <td><%= j.numero_licence %></td>
           <td><%= j.nom %></td>
@@ -30,18 +30,18 @@
   <div class="barre-actions">
     <form method="post" action="/joueurs/import/confirmer"
           hx-post="/joueurs/import/confirmer" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML" hx-push-url="true"
-          hx-confirm="Confirmer la suppression de ces joueurs ?">
+          hx-confirm="Confirmer la désinscription de ces joueurs du groupe actif ?">
       <input type="hidden" name="jeton" value="<%= jeton %>">
-      <input type="hidden" name="supprimer" value="oui">
+      <input type="hidden" name="desinscrire" value="oui">
       <button class="bouton danger" type="submit">
-        Confirmer la suppression de ces <%= aSupprimer.length %> joueur(s)
+        Confirmer la désinscription de ces <%= aDesinscrire.length %> joueur(s)
       </button>
     </form>
     <form method="post" action="/joueurs/import/confirmer"
           hx-post="/joueurs/import/confirmer" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML" hx-push-url="true">
       <input type="hidden" name="jeton" value="<%= jeton %>">
-      <input type="hidden" name="supprimer" value="non">
-      <button class="bouton secondaire" type="submit">Conserver ces joueurs (ne rien supprimer)</button>
+      <input type="hidden" name="desinscrire" value="non">
+      <button class="bouton secondaire" type="submit">Conserver ces inscriptions (ne rien désinscrire)</button>
     </form>
   </div>
 </div>

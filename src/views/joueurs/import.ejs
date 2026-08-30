@@ -15,9 +15,9 @@
 
 <div class="carte">
   <h2>2. Importer le fichier rempli</h2>
-  <p><em>Attention : l'import remplace la base. Un joueur déjà enregistré mais absent du fichier sera proposé à la
-    suppression — rien n'est supprimé sans votre confirmation explicite à l'écran suivant. Le rapprochement entre le
-    fichier et la base se fait par <strong>numéro de licence</strong>, jamais par le nom (deux joueurs peuvent être homonymes).</em></p>
+  <p><em>L'import ne concerne que le <strong>groupe actif</strong> (Adultes ou Jeunes, choisi en haut de la page) : chaque joueur du fichier est automatiquement inscrit dans sa catégorie de ce groupe, sans toucher à une éventuelle inscription dans l'autre groupe. Un joueur déjà inscrit à ce groupe mais absent du fichier sera proposé à la
+    désinscription (jamais une suppression de sa fiche) — rien n'est retiré sans votre confirmation explicite à l'écran suivant. Le rapprochement entre le
+    fichier et la base se fait par <strong>numéro de licence</strong>, jamais par le nom (deux joueurs peuvent être homonymes) : si un joueur existe déjà (par exemple importé pour l'autre groupe), il est simplement rattaché au groupe actif plutôt que dupliqué.</em></p>
 
   <% if (erreurs && erreurs.length) { %>
     <div class="message-flash erreur">

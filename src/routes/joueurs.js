@@ -22,6 +22,7 @@ const joueursImportService = require('../services/joueursImportService');
 const importsEnAttente = require('../services/importsEnAttenteJoueurs');
 const rechercheJoueurService = require('../services/rechercheJoueurService');
 const tirageService = require('../services/tirageService');
+const tournoisDb = require('../db/requetes/tournois');
 
 const uploadImport = multer({
   storage: multer.memoryStorage(),
@@ -157,13 +158,17 @@ router.get('/', (req, res) => {
         categoriesInscrites: inscriptionsParJoueur.get(j.id) || [],
       };
     })
-    // Un tournoi actif est selectionne : n'affiche que les joueurs eligibles
-    // a une categorie du groupe actif (ex. un poussin/benjamin ne participe
-    // jamais aux tournois adultes, un joueur trop age pour Cadets — la
-    // categorie jeune la plus haute — ne peut pas participer aux tournois
-    // jeunes). Sans tournoi actif, aucune restriction n'a de sens : tout le
-    // monde reste visible.
-    .filter((j) => !(phase && groupe) || j.categoriesCalculees.length > 0)
+    // Un tournoi actif est selectionne : n'affiche que les joueurs REELLEMENT
+    // INSCRITS a une categorie du groupe actif — pas seulement ceux qui y
+    // seraient theoriquement eligibles (categoriesCalculees, qui sert
+    // toujours a determiner OU inscrire automatiquement un joueur importe/
+    // ajoute, cf. inscrireDansGroupeActif, mais ne pilote plus a elle seule
+    // la visibilite). Un Minime/Cadet dont le classement correspondrait a
+    // une categorie adulte n'apparait donc plus dans la liste Adultes tant
+    // qu'il n'y a pas ete explicitement inscrit (import ou ajout manuel
+    // fait pendant que le groupe actif est Adultes). Sans tournoi actif,
+    // aucune restriction n'a de sens : tout le monde reste visible.
+    .filter((j) => !(phase && groupe) || j.categoriesInscrites.length > 0)
     .filter((j) => {
       if (!categorieInscriteId) return true;
       if (categorieInscriteId === 'aucune') return j.categoriesInscrites.length === 0;
@@ -251,11 +256,13 @@ function construireMessageFlash(query) {
 function construireMessageImport(query) {
   const crees = Number(query.crees || 0);
   const modifies = Number(query.modifies || 0);
-  const supprimes = Number(query.supprimes || 0);
+  const desinscrits = Number(query.desinscrits || 0);
   const conserves = Number(query.conserves || 0);
-  let message = `Import terminé : ${crees} joueur(s) créé(s), ${modifies} modifié(s)`;
-  if (supprimes) message += `, ${supprimes} supprimé(s)`;
-  if (conserves) message += `, ${conserves} conservé(s) malgré l'absence du fichier (déjà référencé(s) dans des résultats)`;
+  const sansCategorie = Number(query.sansCategorie || 0);
+  let message = `Import terminé : ${crees} joueur(s) créé(s), ${modifies} modifié(s), tous inscrits au groupe actif`;
+  if (desinscrits) message += `, ${desinscrits} désinscrit(s) du groupe actif (absent(s) du fichier)`;
+  if (conserves) message += `, ${conserves} conservé(s) malgré l'absence du fichier (déjà inscrit(s) à un match joué)`;
+  if (sansCategorie) message += `. ⚠ ${sansCategorie} joueur(s) sans catégorie éligible, pas inscrit(s)`;
   return `${message}.`;
 }
 
@@ -323,6 +330,26 @@ function resoudreSaisonReference(phase) {
   return saisonsDb.listerSaisons()[0] || null;
 }
 
+// Auto-inscription d'un joueur tout juste cree/mis a jour (import OU ajout
+// manuel) dans SA categorie du groupe actif, au sein de la competition du
+// tournoi actif — l'organisateur n'a jamais a inscrire "a la main" un
+// joueur qu'il vient d'importer/ajouter (meme principe que "L'organisateur
+// ne choisit jamais la categorie a la main", cf. categorieService). Reutilise
+// exactement la meme logique que "Inscrire en masse" ci-dessous
+// (calculerCategoriesJoueurPourGroupe + inscrireJoueur). Retourne true si
+// une categorie a ete trouvee (et donc une inscription tentee/deja
+// presente), false sinon ("sans categorie", cas rare a signaler).
+function inscrireDansGroupeActif(joueurId, phase, groupe, categories, saisonDePhase) {
+  const joueur = joueursDb.obtenirJoueur(joueurId);
+  if (!joueur) return false;
+  const categoriesEligibles = categorieService.calculerCategoriesJoueurPourGroupe(joueur, saisonDePhase, categories, groupe);
+  if (!categoriesEligibles.length) return false;
+  categoriesEligibles.forEach((cat) => {
+    inscriptionsDb.inscrireJoueur({ competitionId: phase.competition_id, categorieId: cat.id, joueurId });
+  });
+  return true;
+}
+
 router.post('/', (req, res) => {
   const { numeroLicence, nom, prenom, sexe, classement, groupeFamilial, anneeNaissance } = req.body;
   const numeroLicenceNettoye = (numeroLicence || '').trim();
@@ -351,7 +378,30 @@ router.post('/', (req, res) => {
       erreur: erreurAnnee,
     });
   }
-  if (joueursDb.obtenirJoueurParNumeroLicence(numeroLicenceNettoye)) {
+  const phase = res.locals.phaseActif;
+  const groupe = res.locals.groupeActif;
+  const categories = categoriesDb.listerCategories();
+
+  if (!phase || !groupe) {
+    return res.render('joueurs/formulaire', {
+      titre: 'Nouveau joueur', cheminActuel: req.originalUrl, joueur: joueurDepuisFormulaire(req.body), clubs, classementsValides: CLASSEMENTS_VALIDES,
+      erreur: 'Choisissez un tournoi actif (en haut de la page) avant d\'ajouter un joueur : c\'est lui qui détermine dans quel groupe (et quelle catégorie) le joueur sera inscrit.',
+    });
+  }
+
+  // Un numero de licence deja connu n'est plus forcement une erreur : ce
+  // peut etre le meme joueur physique, deja importe/ajoute pour l'AUTRE
+  // groupe (cf. import), qu'on est simplement en train de rattacher au
+  // groupe actif — dans ce cas, on modifie sa fiche (jamais deux lignes
+  // pour le meme numero de licence) et on l'inscrit ci-dessous. Ce n'est
+  // une vraie erreur que s'il est deja inscrit au groupe actif lui-meme.
+  const existant = joueursDb.obtenirJoueurParNumeroLicence(numeroLicenceNettoye);
+  const dejaInscritAuGroupeActif =
+    existant &&
+    inscriptionsDb
+      .listerInscriptionsParCompetition(phase.competition_id)
+      .some((i) => i.joueur_id === existant.id && i.categorie_type === TYPE_PAR_GROUPE[groupe]);
+  if (dejaInscritAuGroupeActif) {
     return res.render('joueurs/formulaire', {
       titre: 'Nouveau joueur', cheminActuel: req.originalUrl, joueur: joueurDepuisFormulaire(req.body), clubs, classementsValides: CLASSEMENTS_VALIDES,
       erreur: `Le numéro de licence "${numeroLicenceNettoye}" est déjà utilisé par un autre joueur (deux joueurs peuvent partager le même nom, jamais le même numéro de licence).`,
@@ -359,7 +409,12 @@ router.post('/', (req, res) => {
   }
 
   const clubId = resoudreClubId(req.body);
-  joueursDb.creerJoueur({
+  // Si le formulaire est soumis sans annee de naissance (facultative en
+  // Adultes) alors que ce joueur en a deja une (import/ajout cote Jeunes),
+  // on la garde plutot que de l'effacer — cf. meme garde-fou dans
+  // appliquerDiffImport.
+  const anneeNaissanceFinale = anneeNaissance ? Number(anneeNaissance) : existant ? existant.annee_naissance : null;
+  const champsJoueur = {
     numeroLicence: numeroLicenceNettoye,
     nom: nom.trim(),
     prenom: prenom.trim(),
@@ -367,8 +422,12 @@ router.post('/', (req, res) => {
     classement: Number(classement) || undefined,
     clubId,
     groupeFamilial: groupeFamilial ? Number(groupeFamilial) : null,
-    anneeNaissance: anneeNaissance ? Number(anneeNaissance) : null,
-  });
+    anneeNaissance: anneeNaissanceFinale,
+  };
+  const joueurId = existant ? existant.id : joueursDb.creerJoueur(champsJoueur);
+  if (existant) joueursDb.modifierJoueur(existant.id, champsJoueur);
+
+  inscrireDansGroupeActif(joueurId, phase, groupe, categories, resoudreSaisonReference(phase));
   res.redirect('/joueurs');
 });
 
@@ -376,36 +435,57 @@ router.post('/', (req, res) => {
 // IMPORTANT : ces routes doivent rester déclarées AVANT '/:id' ci-dessous,
 // sinon Express matcherait '/:id' avec id="import" en premier.
 
-// Applique un diff calculé par joueursImportService. Les suppressions ne sont
-// effectuées que si autoriserSuppression=true (garde-fou : jamais par défaut).
-// Un joueur déjà référencé dans des résultats/matchs joués ne peut pas être
-// supprimé (contrainte de clé étrangère) : il est alors conservé et compté à part.
-function appliquerDiffImport({ aCreer, aModifier, aSupprimer }, autoriserSuppression) {
+// Applique un diff calculé par joueursImportService : crée/met à jour les
+// fiches joueur (identité globale, cf. joueursImportService.calculerDiffImport)
+// puis inscrit CHAQUE ligne du fichier (créée ou modifiée) dans le groupe
+// actif — couvre aussi bien un nouveau joueur qu'un joueur déjà en base
+// pour l'AUTRE groupe, tout juste rattaché à celui-ci. Les désinscriptions
+// ne sont effectuées que si autoriserDesinscription=true (garde-fou : jamais
+// par défaut) — un joueur déjà inscrit à un match joué dans ce tournoi n'est
+// jamais désinscrit (cf. inscriptionsDb.joueurADejaJoueDansTournoi) : il est
+// alors conservé et compté à part.
+function appliquerDiffImport({ aCreer, aModifier, aDesinscrire }, autoriserDesinscription, phase, groupe, categories, saisonDePhase) {
+  let sansCategorie = 0;
+
   aCreer.forEach((ligne) => {
     const clubId = clubsDb.obtenirOuCreerClubParNom(ligne.club);
-    joueursDb.creerJoueur({ ...ligne, clubId });
+    const joueurId = joueursDb.creerJoueur({ ...ligne, clubId });
+    if (!inscrireDansGroupeActif(joueurId, phase, groupe, categories, saisonDePhase)) sansCategorie += 1;
   });
   aModifier.forEach((ligne) => {
     const clubId = clubsDb.obtenirOuCreerClubParNom(ligne.club);
-    joueursDb.modifierJoueur(ligne.id, { ...ligne, clubId });
+    // L'annee de naissance n'est pas requise dans un fichier Adultes (cf.
+    // parserFichierJoueurs) : une ligne Adultes qui la laisse vide ne doit
+    // JAMAIS effacer celle deja connue pour ce joueur cote Jeunes (import
+    // croise, cf. routes/joueurs.js plus haut) — sinon sa categorie d'age
+    // deviendrait incalculable a la prochaine consultation cote Jeunes.
+    const anneeNaissance = ligne.anneeNaissance || joueursDb.obtenirJoueur(ligne.id).annee_naissance;
+    joueursDb.modifierJoueur(ligne.id, { ...ligne, anneeNaissance, clubId });
+    if (!inscrireDansGroupeActif(ligne.id, phase, groupe, categories, saisonDePhase)) sansCategorie += 1;
   });
 
-  let supprimes = 0;
+  let desinscrits = 0;
   let conserves = 0;
-  aSupprimer.forEach((joueur) => {
-    if (!autoriserSuppression) {
-      conserves += 1;
-      return;
-    }
-    try {
-      joueursDb.supprimerJoueur(joueur.id);
-      supprimes += 1;
-    } catch (e) {
-      conserves += 1;
-    }
+  const typeGroupe = TYPE_PAR_GROUPE[groupe];
+  const inscriptionsCompetition = inscriptionsDb.listerInscriptionsParCompetition(phase.competition_id);
+  aDesinscrire.forEach((joueur) => {
+    const inscriptionsDuGroupe = inscriptionsCompetition.filter((i) => i.joueur_id === joueur.id && i.categorie_type === typeGroupe);
+    inscriptionsDuGroupe.forEach((insc) => {
+      if (!autoriserDesinscription) {
+        conserves += 1;
+        return;
+      }
+      const tournoi = tournoisDb.obtenirTournoiParPhaseCategorie(phase.id, insc.categorie_id);
+      if (tournoi && inscriptionsDb.joueurADejaJoueDansTournoi(joueur.id, tournoi.id)) {
+        conserves += 1;
+        return;
+      }
+      inscriptionsDb.desinscrireJoueur(insc.inscription_id);
+      desinscrits += 1;
+    });
   });
 
-  return { crees: aCreer.length, modifies: aModifier.length, supprimes, conserves };
+  return { crees: aCreer.length, modifies: aModifier.length, desinscrits, conserves, sansCategorie };
 }
 
 router.get('/import', (req, res) => {
@@ -441,26 +521,51 @@ router.post('/import', (req, res) => {
       return res.render('joueurs/import', { titre: 'Importer des joueurs', cheminActuel: req.originalUrl, erreurs: ['Aucun fichier reçu.'] });
     }
 
-    const { lignes, erreurs } = joueursImportService.parserFichierJoueurs(
-      req.file.buffer,
-      res.locals.groupeActif,
-      resoudreSaisonReference(res.locals.phaseActif),
-      categoriesDb.listerCategories()
-    );
+    const phase = res.locals.phaseActif;
+    const groupe = res.locals.groupeActif;
+    if (!phase || !groupe) {
+      return res.render('joueurs/import', {
+        titre: 'Importer des joueurs',
+        cheminActuel: req.originalUrl,
+        erreurs: ["Choisissez un tournoi actif (en haut de la page) avant d'importer : c'est lui qui détermine dans quel groupe les joueurs du fichier seront inscrits."],
+      });
+    }
+
+    const categories = categoriesDb.listerCategories();
+    const saisonDePhase = resoudreSaisonReference(phase);
+
+    const { lignes, erreurs } = joueursImportService.parserFichierJoueurs(req.file.buffer, groupe, saisonDePhase, categories);
     if (erreurs.length) {
       return res.render('joueurs/import', { titre: 'Importer des joueurs', cheminActuel: req.originalUrl, erreurs });
     }
 
-    const existants = joueursDb.listerJoueurs();
-    const diff = joueursImportService.calculerDiffImport(existants, lignes);
+    // Deux ensembles distincts (cf. joueursImportService.calculerDiffImport) :
+    // TOUTE la base pour reconnaitre un joueur deja connu pour l'AUTRE
+    // groupe (evite une creation en doublon), et uniquement les joueurs
+    // deja INSCRITS au groupe actif dans cette competition pour determiner
+    // qui est absent du nouveau fichier.
+    const existantsGlobal = joueursDb.listerJoueurs();
+    const typeGroupe = TYPE_PAR_GROUPE[groupe];
+    const idsCategoriesDuGroupe = new Set(categories.filter((c) => c.type === typeGroupe).map((c) => c.id));
+    const inscritsGroupeIds = new Set(
+      inscriptionsDb
+        .listerInscriptionsParCompetition(phase.competition_id)
+        .filter((i) => idsCategoriesDuGroupe.has(i.categorie_id))
+        .map((i) => i.joueur_id)
+    );
+    const existantsGroupe = existantsGlobal.filter((j) => inscritsGroupeIds.has(j.id));
 
-    // Rien à supprimer : pas besoin de confirmation, on applique directement.
-    if (!diff.aSupprimer.length) {
-      const resultat = appliquerDiffImport(diff, false);
-      return res.redirect(`/joueurs?import=ok&crees=${resultat.crees}&modifies=${resultat.modifies}&supprimes=0`);
+    const diff = joueursImportService.calculerDiffImport(existantsGlobal, existantsGroupe, lignes);
+
+    // Rien à désinscrire : pas besoin de confirmation, on applique directement.
+    if (!diff.aDesinscrire.length) {
+      const resultat = appliquerDiffImport(diff, false, phase, groupe, categories, saisonDePhase);
+      return res.redirect(
+        `/joueurs?import=ok&crees=${resultat.crees}&modifies=${resultat.modifies}&desinscrits=0&sansCategorie=${resultat.sansCategorie}`
+      );
     }
 
-    // Des suppressions sont impliquées : on ne les applique jamais sans
+    // Des désinscriptions sont impliquées : on ne les applique jamais sans
     // validation explicite de l'organisateur (garde-fou demandé).
     const jeton = importsEnAttente.stocker(diff);
     res.render('joueurs/import_confirmation', {
@@ -469,13 +574,13 @@ router.post('/import', (req, res) => {
       jeton,
       aCreer: diff.aCreer,
       aModifier: diff.aModifier,
-      aSupprimer: diff.aSupprimer,
+      aDesinscrire: diff.aDesinscrire,
     });
   });
 });
 
 router.post('/import/confirmer', (req, res) => {
-  const { jeton, supprimer } = req.body;
+  const { jeton, desinscrire } = req.body;
   const diff = importsEnAttente.recuperer(jeton);
 
   if (!diff) {
@@ -486,10 +591,22 @@ router.post('/import/confirmer', (req, res) => {
     });
   }
 
+  const phase = res.locals.phaseActif;
+  const groupe = res.locals.groupeActif;
   importsEnAttente.supprimer(jeton);
-  const resultat = appliquerDiffImport(diff, supprimer === 'oui');
+
+  if (!phase || !groupe) {
+    return res.render('joueurs/import', {
+      titre: 'Importer des joueurs',
+      cheminActuel: req.originalUrl,
+      erreurs: ["Le tournoi actif a changé entre-temps. Merci de refaire l'import."],
+    });
+  }
+
+  const categories = categoriesDb.listerCategories();
+  const resultat = appliquerDiffImport(diff, desinscrire === 'oui', phase, groupe, categories, resoudreSaisonReference(phase));
   res.redirect(
-    `/joueurs?import=ok&crees=${resultat.crees}&modifies=${resultat.modifies}&supprimes=${resultat.supprimes}&conserves=${resultat.conserves}`
+    `/joueurs?import=ok&crees=${resultat.crees}&modifies=${resultat.modifies}&desinscrits=${resultat.desinscrits}&conserves=${resultat.conserves}&sansCategorie=${resultat.sansCategorie}`
   );
 });
 

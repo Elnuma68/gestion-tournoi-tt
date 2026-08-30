@@ -21,6 +21,29 @@ function desinscrireJoueur(inscriptionId) {
   db.prepare('DELETE FROM inscriptions WHERE id = ?').run(inscriptionId);
 }
 
+// Vrai si ce joueur a deja un match enregistre (poule OU tableau final) dans
+// ce tournoi precis — garde-fou avant une desinscription automatique (import,
+// desinscription en masse) : le classement/resultats se calculent a partir
+// des inscriptions (cf. presencesDb.listerPresencesTournoi, qui part de
+// `inscriptions`), desinscrire quelqu'un qui a deja reellement joue le
+// ferait donc disparaitre a tort de ses propres resultats.
+function joueurADejaJoueDansTournoi(joueurId, tournoiId) {
+  const enPoule = db
+    .prepare(
+      `SELECT 1 FROM matchs_poule mp JOIN poules p ON p.id = mp.poule_id
+       WHERE p.tournoi_id = ? AND (mp.joueur1_id = ? OR mp.joueur2_id = ?) LIMIT 1`
+    )
+    .get(tournoiId, joueurId, joueurId);
+  if (enPoule) return true;
+  const enTableau = db
+    .prepare(
+      `SELECT 1 FROM matchs_tableau mt JOIN tableaux t ON t.id = mt.tableau_id
+       WHERE t.tournoi_id = ? AND (mt.joueur1_id = ? OR mt.joueur2_id = ?) LIMIT 1`
+    )
+    .get(tournoiId, joueurId, joueurId);
+  return Boolean(enTableau);
+}
+
 // Toutes les inscriptions d'une competition (toutes categories confondues),
 // avec le code/nom de categorie — utilise pour afficher, dans la base des
 // joueurs, dans quelle(s) categorie(s) chaque joueur est deja inscrit.
@@ -39,4 +62,5 @@ module.exports = {
   inscrireJoueur,
   desinscrireJoueur,
   listerInscriptionsParCompetition,
+  joueurADejaJoueDansTournoi,
 };

@@ -4,6 +4,8 @@ Ce fichier résume les évolutions apportées à l'application, dans un langage 
 
 ## Non publié (en cours)
 
+- **Joueurs** : les listes Adultes et Jeunes sont désormais totalement indépendantes — la page Joueurs (filtrée sur le groupe actif) n'affiche que les joueurs réellement inscrits à ce groupe, plus jamais un jeune dont le classement correspondrait, en théorie, à une catégorie adulte (correctif du bug "je vois des jeunes en Adultes"). Ajouter ou importer un joueur l'inscrit désormais automatiquement dans sa catégorie du groupe actif ; s'il existe déjà en base (même numéro de licence, importé pour l'autre groupe), il est simplement rattaché à celui-ci — jamais dupliqué. Un import ne propose plus de *supprimer* les joueurs absents du fichier mais de les *désinscrire* du seul groupe actif (leur fiche et une éventuelle inscription dans l'autre groupe restent intactes) ; un joueur déjà inscrit à un match joué n'est jamais désinscrit.
+
 - **Joueurs** : le modèle d'import est désormais téléchargeable dans 4 formats (Excel .xlsx, OpenDocument .ods, CSV, Texte) au lieu d'Excel uniquement — utile pour qui n'a pas Excel installé. Le fichier importé peut lui aussi être dans n'importe lequel de ces formats. Correctif au passage : un import CSV/Texte perdait les 2 premiers caractères du nom de la première colonne (encodage mal interprété), l'import échouait alors à tort avec "colonne manquante".
 
 - **Tableaux** : sur les fiches de match imprimées, le champ "Tour" est désormais abrégé ("1/8 BAS", "1/32 HAUT"…) au lieu du nom complet ("Huitièmes de finale Bas") — plus de place sur le format compact de la fiche.
