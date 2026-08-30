@@ -130,7 +130,7 @@ router.get('/', (req, res) => {
   // compte n'a de sens (les inscriptions sont scopees a une competition
   // precise).
   const capaciteMaxCategorie = phase
-    ? tirageService.capaciteMaxJoueurs(tirageService.NOMBRE_POULES_MAX_REFERENCE, phase.nombre_tables)
+    ? tirageService.capaciteMaxJoueurs(tirageService.obtenirNombrePoulesMax(), phase.nombre_tables)
     : null;
   const compteursCategories = phase
     ? categoriesFiltrables.map((c) => {

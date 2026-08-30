@@ -16,6 +16,7 @@ const sauvegardeService = require('../services/sauvegardeService');
 const protectionService = require('../services/protectionService');
 const reinitialisationDb = require('../db/requetes/reinitialisation');
 const parametresEcranSalleDb = require('../db/requetes/parametresEcranSalle');
+const placementsQualifiesDb = require('../db/requetes/placementsQualifies');
 const { envoyerErreur } = require('../services/erreurService');
 
 // Memes options que routes/tournoiActif.js (meme mecanisme de cookies) —
@@ -44,6 +45,7 @@ router.get('/', (req, res) => {
   const saisons = listerSaisonsAvecPhases();
   const anneeSuivante = saisons.length ? Math.max(...saisons.map((s) => s.annee_debut)) + 1 : new Date().getFullYear();
   const sauvegardes = sauvegardeService.listerSauvegardes();
+  const placements = placementsQualifiesDb.listerConfigs().map((p) => ({ nombrePoules: p.nombrePoules, mainSize: p.mainSize }));
   // Stocke en minutes decimales (cf. definirDelaiRafraichissementMinutes),
   // mais saisi/affiche en minutes + secondes separees (jamais d'heures,
   // demande explicite) — plus clair qu'une decimale ("2,5" preterait a
@@ -60,6 +62,7 @@ router.get('/', (req, res) => {
     saisons,
     anneeSuivante,
     sauvegardes,
+    placements,
     delaiRafraichissementMinutesEntieres,
     delaiRafraichissementSecondes,
     messageFlash: req.query.reinitialisation === 'ok' ? 'Base de données réinitialisée : clubs et tournois conservés, tout le reste a été vidé.' : null,

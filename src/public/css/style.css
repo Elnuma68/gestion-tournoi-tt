@@ -814,6 +814,48 @@ button.badge { border: none; cursor: pointer; font-family: inherit; }
    restent en face du match qu'elles alimentent (cf. alignerAvantToursSurTour1). */
 .case-match-vide { min-height: 3.7rem; }
 
+/* Editeur de placement des qualifies (Parametrage) : reprend le look de
+   l'arbre ci-dessus (.arbre-tableau/.colonne-tour) pour une case a une seule
+   etiquette (au lieu de 2 lignes adversaire) glissable/deposable — cf.
+   parametrage/placement_edition.ejs. */
+.pq-editeur { display: flex; gap: 1.5rem; align-items: flex-start; flex-wrap: wrap; }
+.pq-sidebar { min-width: 220px; max-width: 260px; flex-shrink: 0; position: sticky; top: 1rem; }
+.pq-zone-sidebar { display: flex; flex-wrap: wrap; gap: 0.4rem; min-height: 2.5rem; padding: 0.5rem; border: 1px dashed var(--couleur-bordure); border-radius: 6px; }
+.pq-slot {
+  border: 1px solid var(--couleur-bordure);
+  border-radius: 6px;
+  background: white;
+  min-height: 2.6rem;
+  padding: 0.3rem 0.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  font-size: 0.82rem;
+  text-align: center;
+}
+.pq-tag {
+  display: inline-block;
+  padding: 0.25rem 0.55rem;
+  border-radius: 999px;
+  background: #dbeafe;
+  color: #1e3a8a;
+  border: 1px solid var(--couleur-primaire-claire);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: grab;
+  white-space: nowrap;
+}
+.pq-tag.en-glissement { opacity: 0.35; }
+.pq-slot-vide { color: var(--couleur-texte-clair); font-style: italic; }
+.pq-avant-tour-bouton { font-size: 0.68rem; padding: 0.15rem 0.4rem; border-radius: 4px; border: 1px solid var(--couleur-bordure); background: transparent; color: var(--couleur-texte-clair); cursor: pointer; }
+.pq-avant-tour-bouton:hover { border-color: var(--couleur-primaire); color: var(--couleur-primaire); }
+.pq-slot-avant-tour { background: #fff7ed; border-color: #fdba74; flex-direction: column; padding: 0.4rem; position: relative; }
+.pq-avant-tour-libelle { font-size: 0.72rem; line-height: 1.25; }
+.pq-avant-tour-effacer { position: absolute; top: 0.15rem; right: 0.3rem; border: none; background: transparent; color: var(--couleur-texte-clair); cursor: pointer; font-size: 0.85rem; line-height: 1; }
+.pq-avant-tour-effacer:hover { color: #b91c1c; }
+.pq-slot-decoratif { color: var(--couleur-texte-clair); font-style: italic; opacity: 0.55; }
+
 /* Action de niveau "match" (demarrer / table attribuee / annuler, cf.
    case_match_tableau.ejs) : une icone ronde unique dans le coin droit de la
    case (jamais plus d'une a la fois, ces trois etats s'excluent
@@ -928,8 +970,17 @@ html[data-theme="dark"] .recherche-joueur-resultats,
 html[data-theme="dark"] .joueur-poule-position,
 html[data-theme="dark"] .pastille,
 html[data-theme="dark"] .rang-badge,
-html[data-theme="dark"] .case-match {
+html[data-theme="dark"] .case-match,
+html[data-theme="dark"] .pq-slot {
   background: var(--couleur-carte);
+}
+html[data-theme="dark"] .pq-slot-avant-tour {
+  background: rgba(217, 154, 92, 0.16);
+  border-color: #c17a3f;
+}
+html[data-theme="dark"] .pq-tag {
+  background: rgba(126, 166, 224, 0.2);
+  color: #bcd3f2;
 }
 html[data-theme="dark"] .recherche-joueur-item:hover,
 html[data-theme="dark"] .joueur-poule,

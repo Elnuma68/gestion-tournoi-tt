@@ -64,7 +64,7 @@ router.get('/', (req, res) => {
   const categoriesApercu = tournoisGroupe.map((t) => {
     const inscritsCategorie = joueursGroupe.filter((j) => j.categorie_id === t.categorie_id);
     const decompositions = tirageService.calculerDecompositionsPoules(inscritsCategorie.length);
-    const capaciteMax = tirageService.capaciteMaxJoueurs(tirageService.NOMBRE_POULES_MAX_REFERENCE, phase.nombre_tables);
+    const capaciteMax = tirageService.capaciteMaxJoueurs(tirageService.obtenirNombrePoulesMax(), phase.nombre_tables);
     return {
       categorieId: t.categorie_id,
       categorieNom: t.categorie_nom,
@@ -147,7 +147,7 @@ router.get('/', (req, res) => {
     tri,
     ordre,
     nbPresents: joueurs.filter((j) => j.present).length,
-    capaciteMaxJoueurs: tirageService.capaciteMaxJoueurs(tirageService.NOMBRE_POULES_MAX_REFERENCE, phase.nombre_tables),
+    capaciteMaxJoueurs: tirageService.capaciteMaxJoueurs(tirageService.obtenirNombrePoulesMax(), phase.nombre_tables),
   });
 });
 

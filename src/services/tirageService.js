@@ -50,7 +50,7 @@
 // essai aleatoire unique.
 // ============================================================================
 
-const { NOMBRE_POULES_MAX_REFERENCE, obtenirReferencePlacement } = require('./placementQualifiesReference');
+const { obtenirNombrePoulesMax, obtenirReferencePlacement } = require('./placementQualifiesReference');
 
 // Melange une portion de tableau (Fisher-Yates) - utilise uniquement pour
 // departager aleatoirement les joueurs de meme classement.
@@ -387,7 +387,7 @@ function ordrePoulesIsolees(nombrePoules) {
     });
   } else {
     // Repli theorique si aucune reference officielle (ne devrait pas arriver
-    // en pratique, le tirage est deja plafonne a NOMBRE_POULES_MAX_REFERENCE).
+    // en pratique, le tirage est deja plafonne a obtenirNombrePoulesMax()).
     for (let p = 1; p <= nombrePoules; p += 1) pouleDuSeed[p] = p;
   }
 
@@ -767,7 +767,7 @@ function tablesMinimumRequises(nbPoulesDe4, nbPoulesDe3) {
 }
 
 // Capacite maximale REELLE de joueurs, compte tenu a la fois du plafond de
-// poules (nombrePoulesMax, cf. NOMBRE_POULES_MAX_REFERENCE) ET du nombre de
+// poules (nombrePoulesMax, cf. obtenirNombrePoulesMax()) ET du nombre de
 // tables disponibles (une table = 1 poule de 4, 1 poule de 3, ou 2 poules de
 // 3 partagees) — PAS simplement nombrePoulesMax*4, qui suppose a tort que
 // toutes les poules seraient des poules de 4 sans jamais se soucier des
@@ -790,12 +790,12 @@ function capaciteMaxJoueurs(nombrePoulesMax, nombreTables) {
 // poules P donne, x poules de 4 + (P-x) poules de 3 = 3P + x joueurs : donc
 // x = nombreJoueurs - 3P doit etre compris entre 0 et P. On explore P de
 // ceil(n/4) a floor(n/3) (bornes theoriques d'une poule moyenne entre 3 et 4),
-// plafonne a NOMBRE_POULES_MAX_REFERENCE (au-dela, aucun placement en tableau
+// plafonne a obtenirNombrePoulesMax() (au-dela, aucun placement en tableau
 // final n'existe, cf. placementQualifiesReference.js — inutile de proposer
 // une repartition qui echouerait a la generation du tableau). Si meme le
 // minimum theorique (ceil(n/4)) depasse cette limite, retourne un tableau
 // vide : c'est le signal qu'il faut retirer des joueurs de cette categorie
-// (cf. NOMBRE_POULES_MAX_REFERENCE * 4 = capacite maximale absolue).
+// (cf. obtenirNombrePoulesMax() * 4 = capacite maximale absolue).
 // Ne choisit PAS automatiquement "le plus de poules de 4 possible" : quand
 // plusieurs repartitions existent (nombre total de poules different), elles
 // sont TOUTES retournees pour que l'organisateur tranche lui-meme, avec le
@@ -806,7 +806,7 @@ function calculerDecompositionsPoules(nombreJoueurs) {
 
   const options = [];
   const pMin = Math.ceil(nombreJoueurs / 4);
-  const pMax = Math.min(Math.floor(nombreJoueurs / 3), NOMBRE_POULES_MAX_REFERENCE);
+  const pMax = Math.min(Math.floor(nombreJoueurs / 3), obtenirNombrePoulesMax());
 
   for (let totalPoules = pMin; totalPoules <= pMax; totalPoules += 1) {
     const nbPoulesDe4 = nombreJoueurs - 3 * totalPoules;
@@ -986,5 +986,5 @@ module.exports = {
   detecterAvertissementsIsolement,
   ordreSeedsDansTableau,
   prochainePuissanceDeDeux,
-  NOMBRE_POULES_MAX_REFERENCE,
+  obtenirNombrePoulesMax,
 };

@@ -33,7 +33,7 @@ const tableService = require('../services/tableService');
 const { construireTours, tourActifNumero } = require('../services/arbreTableauService');
 const { nomTour } = require('../services/pdfService');
 const { calculerPodiumHaut, calculerPodiumBas } = require('../services/podiumService');
-const { NOMBRE_POULES_MAX_REFERENCE } = require('../services/placementQualifiesReference');
+const { obtenirNombrePoulesMax } = require('../services/placementQualifiesReference');
 
 // Une catégorie est à montrer dès qu'elle a quitté l'étape de préparation —
 // c'est-à-dire dès que l'arbitre a validé un tirage (cf. POST
@@ -64,10 +64,14 @@ function determinerEtape(tournoi) {
 // tout l'espace disponible (colonnes plus larges avec peu de poules, plus
 // nombreuses avec beaucoup), donc ce plafond n'est qu'un filet de securite
 // pour un nombre de poules exceptionnellement eleve : alignee sur
-// NOMBRE_POULES_MAX_REFERENCE (cf. placementQualifiesReference), le plafond
+// obtenirNombrePoulesMax() (cf. placementQualifiesReference), le plafond
 // reel de l'application pour une categorie — en pratique, aucune categorie
-// ne declenche donc plus jamais la pagination.
-const POULES_PAR_PAGE = NOMBRE_POULES_MAX_REFERENCE;
+// ne declenche donc plus jamais la pagination. Appelee a chaque usage (pas
+// figee en constante) pour refleter sans redemarrage l'ajout d'une config
+// au-dela de 20 poules depuis Parametrage.
+function poulesParPage() {
+  return obtenirNombrePoulesMax();
+}
 
 // Une categorie en poules devient une ou plusieurs diapositives "poules" —
 // meme niveau de detail (nom des joueurs, table) quelle que soit la taille de
@@ -91,8 +95,8 @@ function construireDiaposPoules(tournoi) {
   });
 
   const pages = [];
-  for (let i = 0; i < poulesDetail.length; i += POULES_PAR_PAGE) {
-    pages.push(poulesDetail.slice(i, i + POULES_PAR_PAGE));
+  for (let i = 0; i < poulesDetail.length; i += poulesParPage()) {
+    pages.push(poulesDetail.slice(i, i + poulesParPage()));
   }
   return pages.map((poulesPage, index) => ({
     type: 'poules',

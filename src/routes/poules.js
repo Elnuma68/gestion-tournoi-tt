@@ -64,7 +64,7 @@ function construireBlocPoule(tournoi) {
   // l'organisateur avec la capacite maximale REELLE (poules ET tables, cf.
   // tirageService.capaciteMaxJoueurs) plutot que de le laisser deviner
   // pourquoi rien ne s'affiche.
-  const capaciteMaxJoueurs = tirageService.capaciteMaxJoueurs(tirageService.NOMBRE_POULES_MAX_REFERENCE, tournoi.phase_nombre_tables);
+  const capaciteMaxJoueurs = tirageService.capaciteMaxJoueurs(tirageService.obtenirNombrePoulesMax(), tournoi.phase_nombre_tables);
   const depassePlafondPoules = presents.length >= 3 && presents.length > capaciteMaxJoueurs;
 
   const { pret, erreursTailles, avertissementsAbsents } = poulesExistantes.length

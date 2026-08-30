@@ -28,7 +28,7 @@
 const fs = require('fs');
 const path = require('path');
 const PDFDocument = require('pdfkit');
-const { obtenirReferencePlacement, NOMBRE_POULES_MAX_REFERENCE } = require('../src/services/placementQualifiesReference');
+const { obtenirReferencePlacement, obtenirNombrePoulesMax } = require('../src/services/placementQualifiesReference');
 const { ordreSeedsDansTableau } = require('../src/services/tirageService');
 
 function proposition2132(n) {
@@ -43,7 +43,7 @@ function proposition2132(n) {
 }
 
 function referencePour(n) {
-  if (n <= NOMBRE_POULES_MAX_REFERENCE) return { ref: obtenirReferencePlacement(n), officielle: true };
+  if (n <= obtenirNombrePoulesMax()) return { ref: obtenirReferencePlacement(n), officielle: true };
   return { ref: proposition2132(n), officielle: false };
 }
 

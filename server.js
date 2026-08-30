@@ -87,6 +87,7 @@ app.use((req, res, next) => {
 app.use('/', require('./src/routes/accueil'));
 app.use('/tournoi-actif', require('./src/routes/tournoiActif'));
 app.use('/parametrage', require('./src/routes/parametrage'));
+app.use('/parametrage', require('./src/routes/placementsQualifies'));
 app.use('/joueurs', require('./src/routes/joueurs'));
 app.use('/clubs', require('./src/routes/clubs'));
 app.use('/emargement', require('./src/routes/emargement'));

@@ -323,5 +323,35 @@
   </div>
 </details>
 
+<details class="carte" id="placements">
+  <summary><span class="resume-titre">Tableaux éliminatoires (placement des qualifiés)</span> <span class="badge neutre"><%= placements.length %></span></summary>
+  <p class="sous-titre" style="margin-top:0.85rem">Détermine où chaque 1er/2e de poule (et, avec la même référence, chaque 3e/4e) est placé dans le tableau final à élimination directe. Modifiez une configuration existante (ex. échanger la place du 2e de la poule 4 avec celle du 2e de la poule 8) ou créez-en une nouvelle pour un nombre de poules non encore couvert.</p>
+
+  <form class="formulaire" style="align-items:flex-end" onsubmit="event.preventDefault(); var n = document.getElementById('placements-select').value; if (n) location.href = '/parametrage/placements/' + n + '/editer';">
+    <div class="champ">
+      <label for="placements-select">Configuration existante</label>
+      <select id="placements-select">
+        <option value="">— choisir —</option>
+        <% placements.forEach(function(p) { %>
+          <option value="<%= p.nombrePoules %>"><%= p.nombrePoules %> poules (tableau <%= p.mainSize %> places)</option>
+        <% }) %>
+      </select>
+    </div>
+    <div>
+      <button class="bouton" type="submit">Ouvrir l'éditeur</button>
+    </div>
+  </form>
+
+  <form class="formulaire" style="align-items:flex-end; margin-top:1rem" onsubmit="event.preventDefault(); var n = document.getElementById('placements-nouveau').value; if (n) location.href = '/parametrage/placements/' + n + '/editer';">
+    <div class="champ">
+      <label for="placements-nouveau">Nouvelle configuration pour N poules</label>
+      <input type="number" id="placements-nouveau" min="2" step="1" placeholder="ex. 21">
+    </div>
+    <div>
+      <button class="bouton secondaire" type="submit">Créer</button>
+    </div>
+  </form>
+</details>
+
 <script src="/js/detailsHash.js" defer></script>
 <%- include('../partials/pied') %>

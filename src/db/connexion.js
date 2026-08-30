@@ -287,4 +287,10 @@ if (sqlClubsTraitement && sqlClubsTraitement.sql.includes('competition_id')) {
   db.pragma('foreign_keys = ON');
 }
 
+// Amorce la reference (editable) de placement des qualifies avec les 19
+// configs officielles (2 a 20 poules) si la table est encore vide -- cf.
+// migrationPlacementsQualifies.js / placementQualifiesReference.js.
+const { semerPlacementsQualifies } = require('./migrationPlacementsQualifies');
+semerPlacementsQualifies(db);
+
 module.exports = db;

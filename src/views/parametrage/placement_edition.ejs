@@ -1,0 +1,322 @@
+<%- include('../partials/entete', { titre, cheminActuel }) %>
+
+<div class="barre-actions">
+  <h1 style="margin:0">Placement des qualifiés — <%= nombrePoules %> poules</h1>
+  <a class="bouton secondaire" href="/parametrage#placements">← Retour au paramétrage</a>
+</div>
+
+<% if (choixTailleRequis) { %>
+  <div class="carte">
+    <p>Aucune configuration n'existe encore pour <%= nombrePoules %> poules. Choisissez la taille du tableau principal (puissance de 2) pour commencer — la plus petite option cochée par défaut limite le nombre d'avant-tours nécessaires, une taille plus grande réduit les avant-tours mais laisse plus d'exempts.</p>
+    <form class="formulaire" style="align-items:flex-end" method="get" action="/parametrage/placements/<%= nombrePoules %>/editer">
+      <div class="champ">
+        <label for="taille-select">Taille du tableau principal</label>
+        <select id="taille-select" name="taille">
+          <% optionsTaille.forEach(function(t, i) { %>
+            <option value="<%= t %>" <%= i === 0 ? 'selected' : '' %>><%= t %> places</option>
+          <% }) %>
+        </select>
+      </div>
+      <div>
+        <button class="bouton" type="submit">Continuer</button>
+      </div>
+    </form>
+  </div>
+<% } else { %>
+  <p class="sous-titre">La même référence sert pour le tableau Haut (1ers/2es de poule) ET le tableau Bas (3es/4es) — impossible de les rendre différents ici, par construction. Glissez une étiquette « Non placés » dans une case vide, glissez une case sur une autre pour échanger leur contenu, ou renvoyez une étiquette dans « Non placés » pour la libérer. Les colonnes suivantes (quarts, demies, finale, ...) sont affichées à titre indicatif uniquement (repère visuel de l'arborescence), sans interaction.</p>
+
+  <div class="pq-editeur">
+    <div class="carte pq-sidebar">
+      <h3 style="margin-top:0">Non placés</h3>
+      <div id="pq-non-places" class="pq-zone-sidebar zone-depot" data-non-places="1">
+        <% nonPlaces.forEach(function(p) { %>
+          <span class="pq-tag" draggable="true" data-rang="<%= p.rang %>" data-poule="<%= p.poule %>"><%= p.rang === 1 ? '1er' : '2e' %> Poule <%= p.poule %></span>
+        <% }) %>
+      </div>
+      <p class="sous-titre" id="pq-non-places-vide" <%= nonPlaces.length ? 'hidden' : '' %>>Tout est placé.</p>
+    </div>
+
+    <div class="carte" style="overflow-x:auto">
+      <div class="arbre-tableau">
+        <div class="colonne-tour">
+          <div class="sous-titre" style="margin-bottom:0.4rem">1er tour (<%= mainSize %> places)</div>
+          <% positions.forEach(function(pos) { %>
+            <% if (pos.avantTour) { %>
+              <div class="pq-slot pq-slot-avant-tour zone-depot" data-position="<%= pos.position %>" data-avant-tour="1">
+                <div class="pq-avant-tour-libelle">
+                  Avant-tour :<br>
+                  <%= pos.avantTour.a.rang === 1 ? '1er' : '2e' %> P.<%= pos.avantTour.a.poule %>
+                  vs
+                  <%= pos.avantTour.b.rang === 1 ? '1er' : '2e' %> P.<%= pos.avantTour.b.poule %>
+                </div>
+                <button type="button" class="pq-avant-tour-effacer" title="Annuler cet avant-tour (les 2 qualifiés retournent en Non placés)">✕</button>
+              </div>
+            <% } else { %>
+              <div class="pq-slot zone-depot" data-position="<%= pos.position %>">
+                <% if (pos.contenu) { %>
+                  <span class="pq-tag" draggable="true" data-rang="<%= pos.contenu.rang %>" data-poule="<%= pos.contenu.poule %>"><%= pos.contenu.rang === 1 ? '1er' : '2e' %> Poule <%= pos.contenu.poule %></span>
+                <% } else { %>
+                  <span class="pq-slot-vide">Exempt</span>
+                  <button type="button" class="pq-avant-tour-bouton" title="Désigner un avant-tour dont le vainqueur occupe cette place">Avant-tour…</button>
+                <% } %>
+              </div>
+            <% } %>
+          <% }) %>
+        </div>
+
+        <% coloDecoratives.forEach(function(nbCases, indexColonne) { %>
+          <div class="colonne-tour">
+            <div class="sous-titre" style="margin-bottom:0.4rem"><%= nbCases === 1 ? 'Finale' : (nbCases === 2 ? 'Demi-finales' : (nbCases === 4 ? 'Quarts de finale' : nbCases + ' matchs')) %></div>
+            <% for (var i = 0; i < nbCases; i += 1) { %>
+              <div class="pq-slot pq-slot-decoratif" aria-hidden="true">? vs ?</div>
+            <% } %>
+          </div>
+        <% }) %>
+      </div>
+    </div>
+  </div>
+
+  <div class="barre-actions" style="margin-top:1rem">
+    <form id="form-placement-enregistrer" method="post" action="/parametrage/placements/<%= nombrePoules %>" data-protege
+          hx-post="/parametrage/placements/<%= nombrePoules %>" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML" hx-push-url="true">
+      <input type="hidden" name="etatJson" id="pq-etat-json">
+      <button class="bouton succes" type="submit" id="pq-bouton-enregistrer">💾 Enregistrer</button>
+    </form>
+    <% if (configExiste) { %>
+      <form method="post" action="/parametrage/placements/<%= nombrePoules %>/supprimer" data-protege
+            hx-post="/parametrage/placements/<%= nombrePoules %>/supprimer" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML" hx-push-url="true"
+            hx-confirm="Supprimer entièrement la configuration pour <%= nombrePoules %> poules ?">
+        <button class="bouton danger" type="submit">Supprimer cette configuration</button>
+      </form>
+    <% } %>
+  </div>
+
+  <script>
+    (function () {
+      var mainSize = <%- mainSize %>;
+      var tagSource = null;
+
+      function attacherDragTag(tag) {
+        tag.addEventListener('dragstart', function () {
+          tagSource = tag;
+          tag.classList.add('en-glissement');
+        });
+        tag.addEventListener('dragend', function () {
+          tag.classList.remove('en-glissement');
+        });
+      }
+
+      function attacherZoneSlot(zone) {
+        zone.addEventListener('dragover', function (e) {
+          if (!tagSource || zone.dataset.avantTour === '1') return;
+          e.preventDefault();
+          zone.classList.add('survol');
+        });
+        zone.addEventListener('dragleave', function () {
+          zone.classList.remove('survol');
+        });
+        zone.addEventListener('drop', function (e) {
+          e.preventDefault();
+          zone.classList.remove('survol');
+          if (!tagSource || zone.dataset.avantTour === '1') return;
+          var zoneSource = tagSource.parentElement;
+          if (zoneSource === zone) { tagSource = null; return; }
+          var tagExistant = zone.querySelector('.pq-tag');
+          var videExistant = zone.querySelector('.pq-slot-vide');
+          var boutonExistant = zone.querySelector('.pq-avant-tour-bouton');
+          if (tagExistant) {
+            zoneSource.appendChild(tagExistant);
+          } else {
+            if (videExistant) videExistant.remove();
+            if (boutonExistant) boutonExistant.remove();
+          }
+          zone.appendChild(tagSource);
+          if (!zoneSource.querySelector('.pq-tag') && zoneSource.dataset.position && !zoneSource.querySelector('.pq-slot-vide')) {
+            var videSpan = document.createElement('span');
+            videSpan.className = 'pq-slot-vide';
+            videSpan.textContent = 'Exempt';
+            zoneSource.appendChild(videSpan);
+            var boutonAt = document.createElement('button');
+            boutonAt.type = 'button';
+            boutonAt.className = 'pq-avant-tour-bouton';
+            boutonAt.title = 'Désigner un avant-tour dont le vainqueur occupe cette place';
+            boutonAt.textContent = 'Avant-tour…';
+            attacherBoutonAvantTour(boutonAt);
+            zoneSource.appendChild(boutonAt);
+          }
+          tagSource = null;
+          majEtatBoutons();
+        });
+      }
+
+      function attacherZoneSidebar(zone) {
+        zone.addEventListener('dragover', function (e) {
+          if (!tagSource) return;
+          e.preventDefault();
+          zone.classList.add('survol');
+        });
+        zone.addEventListener('dragleave', function () {
+          zone.classList.remove('survol');
+        });
+        zone.addEventListener('drop', function (e) {
+          e.preventDefault();
+          zone.classList.remove('survol');
+          if (!tagSource) return;
+          var zoneSource = tagSource.parentElement;
+          zone.appendChild(tagSource);
+          if (zoneSource !== zone && zoneSource.dataset.position && !zoneSource.querySelector('.pq-slot-vide')) {
+            var videSpan = document.createElement('span');
+            videSpan.className = 'pq-slot-vide';
+            videSpan.textContent = 'Exempt';
+            zoneSource.appendChild(videSpan);
+            var boutonAt = document.createElement('button');
+            boutonAt.type = 'button';
+            boutonAt.className = 'pq-avant-tour-bouton';
+            boutonAt.title = 'Désigner un avant-tour dont le vainqueur occupe cette place';
+            boutonAt.textContent = 'Avant-tour…';
+            attacherBoutonAvantTour(boutonAt);
+            zoneSource.appendChild(boutonAt);
+          }
+          tagSource = null;
+          majEtatBoutons();
+        });
+      }
+
+      function libelleTag(rang, poule) {
+        return (Number(rang) === 1 ? '1er' : '2e') + ' Poule ' + poule;
+      }
+
+      function creerTag(rang, poule) {
+        var span = document.createElement('span');
+        span.className = 'pq-tag';
+        span.draggable = true;
+        span.dataset.rang = rang;
+        span.dataset.poule = poule;
+        span.textContent = libelleTag(rang, poule);
+        attacherDragTag(span);
+        return span;
+      }
+
+      function attacherBoutonAvantTour(bouton) {
+        bouton.addEventListener('click', function () {
+          var zone = bouton.closest('.pq-slot');
+          var rangA = window.prompt('Rang du 1er qualifié affronté (1 ou 2) :', '1');
+          if (rangA === null) return;
+          var pouleA = window.prompt('Numéro de poule du 1er qualifié :');
+          if (pouleA === null) return;
+          var rangB = window.prompt('Rang du 2nd qualifié affronté (1 ou 2) :', '2');
+          if (rangB === null) return;
+          var pouleB = window.prompt('Numéro de poule du 2nd qualifié :');
+          if (pouleB === null) return;
+          if (!['1', '2'].includes(String(rangA)) || !['1', '2'].includes(String(rangB)) || !pouleA || !pouleB) {
+            window.alert('Saisie invalide — avant-tour non créé.');
+            return;
+          }
+          // Retire les 2 tags concernes de la ou ils se trouvent (case ou non-places)
+          [[rangA, pouleA], [rangB, pouleB]].forEach(function (paire) {
+            var tag = document.querySelector('.pq-tag[data-rang="' + paire[0] + '"][data-poule="' + paire[1] + '"]');
+            if (tag) {
+              var zoneOrigine = tag.parentElement;
+              tag.remove();
+              if (zoneOrigine.dataset.position && !zoneOrigine.querySelector('.pq-slot-vide')) {
+                var videSpan = document.createElement('span');
+                videSpan.className = 'pq-slot-vide';
+                videSpan.textContent = 'Exempt';
+                zoneOrigine.appendChild(videSpan);
+                var boutonAt = document.createElement('button');
+                boutonAt.type = 'button';
+                boutonAt.className = 'pq-avant-tour-bouton';
+                boutonAt.title = 'Désigner un avant-tour dont le vainqueur occupe cette place';
+                boutonAt.textContent = 'Avant-tour…';
+                attacherBoutonAvantTour(boutonAt);
+                zoneOrigine.appendChild(boutonAt);
+              }
+            }
+          });
+          zone.innerHTML = '';
+          zone.dataset.avantTour = '1';
+          zone.classList.add('pq-slot-avant-tour');
+          zone.dataset.avantTourA = rangA + '-' + pouleA;
+          zone.dataset.avantTourB = rangB + '-' + pouleB;
+          var libelle = document.createElement('div');
+          libelle.className = 'pq-avant-tour-libelle';
+          libelle.innerHTML = 'Avant-tour :<br>' + libelleTag(rangA, pouleA) + ' vs ' + libelleTag(rangB, pouleB);
+          zone.appendChild(libelle);
+          var effacer = document.createElement('button');
+          effacer.type = 'button';
+          effacer.className = 'pq-avant-tour-effacer';
+          effacer.title = 'Annuler cet avant-tour (les 2 qualifiés retournent en Non placés)';
+          attacherBoutonEffacerAvantTour(effacer);
+          zone.appendChild(effacer);
+          majEtatBoutons();
+        });
+      }
+
+      function attacherBoutonEffacerAvantTour(bouton) {
+        bouton.addEventListener('click', function () {
+          var zone = bouton.closest('.pq-slot');
+          var sidebar = document.getElementById('pq-non-places');
+          [zone.dataset.avantTourA, zone.dataset.avantTourB].forEach(function (paire) {
+            var parts = paire.split('-');
+            sidebar.appendChild(creerTag(parts[0], parts[1]));
+          });
+          zone.innerHTML = '';
+          zone.removeAttribute('data-avant-tour');
+          zone.removeAttribute('data-avant-tour-a');
+          zone.removeAttribute('data-avant-tour-b');
+          zone.classList.remove('pq-slot-avant-tour');
+          var videSpan = document.createElement('span');
+          videSpan.className = 'pq-slot-vide';
+          videSpan.textContent = 'Exempt';
+          zone.appendChild(videSpan);
+          var boutonAt = document.createElement('button');
+          boutonAt.type = 'button';
+          boutonAt.className = 'pq-avant-tour-bouton';
+          boutonAt.title = 'Désigner un avant-tour dont le vainqueur occupe cette place';
+          boutonAt.textContent = 'Avant-tour…';
+          attacherBoutonAvantTour(boutonAt);
+          zone.appendChild(boutonAt);
+          majEtatBoutons();
+        });
+      }
+
+      function majEtatBoutons() {
+        var reste = document.querySelectorAll('#pq-non-places .pq-tag').length;
+        document.getElementById('pq-non-places-vide').hidden = reste !== 0;
+      }
+
+      document.querySelectorAll('.pq-tag[draggable]').forEach(attacherDragTag);
+      document.querySelectorAll('.pq-slot[data-position]').forEach(attacherZoneSlot);
+      document.querySelectorAll('.pq-avant-tour-bouton').forEach(attacherBoutonAvantTour);
+      document.querySelectorAll('.pq-avant-tour-effacer').forEach(attacherBoutonEffacerAvantTour);
+      attacherZoneSidebar(document.getElementById('pq-non-places'));
+
+      document.getElementById('form-placement-enregistrer').addEventListener('submit', function (e) {
+        var restants = document.querySelectorAll('#pq-non-places .pq-tag').length;
+        if (restants > 0) {
+          e.preventDefault();
+          window.alert('Il reste ' + restants + ' qualifié(s) non placé(s) — placez-les tous (ou via un avant-tour) avant d\'enregistrer.');
+          return;
+        }
+        var positions = [];
+        document.querySelectorAll('.colonne-tour:first-child .pq-slot[data-position]').forEach(function (zone) {
+          var tag = zone.querySelector('.pq-tag');
+          positions[Number(zone.dataset.position) - 1] = tag ? { rang: tag.dataset.rang, poule: tag.dataset.poule } : null;
+        });
+        var avantTours = [];
+        document.querySelectorAll('.pq-slot[data-avant-tour="1"]').forEach(function (zone) {
+          var a = zone.dataset.avantTourA.split('-');
+          var b = zone.dataset.avantTourB.split('-');
+          avantTours.push({
+            ciblePosition: Number(zone.dataset.position),
+            a: { rang: a[0], poule: a[1] },
+            b: { rang: b[0], poule: b[1] },
+          });
+        });
+        document.getElementById('pq-etat-json').value = JSON.stringify({ mainSize: mainSize, positions: positions, avantTours: avantTours });
+      });
+    })();
+  </script>
+<% } %>
+
+<%- include('../partials/pied') %>

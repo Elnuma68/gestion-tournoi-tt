@@ -325,6 +325,21 @@ CREATE TABLE IF NOT EXISTS parametres_ecran_salle (
 );
 INSERT OR IGNORE INTO parametres_ecran_salle (id, delai_rafraichissement_minutes) VALUES (1, 1.5);
 
+-- Reference (editable) du placement des qualifies de poule dans le tableau
+-- final a elimination directe -- une ligne par nombre de poules pris en
+-- charge. Remplace l'ancien objet fige PLACEMENT_QUALIFIES code en dur (cf.
+-- src/services/placementQualifiesReference.js) : editable depuis
+-- Parametrage sans reconstruire l'executable. slots_json/avant_tours_json
+-- gardent exactement le meme format que l'ancien objet JS (indexe par SEED,
+-- pas par position physique dans l'arbre -- cf. sortieService/tirageService
+-- qui en dependent), toujours lu/ecrit en un seul bloc.
+CREATE TABLE IF NOT EXISTS placements_qualifies (
+  nombre_poules     INTEGER PRIMARY KEY,
+  main_size         INTEGER NOT NULL,
+  slots_json        TEXT NOT NULL,
+  avant_tours_json  TEXT NOT NULL DEFAULT '[]'
+);
+
 -- Index utiles pour les recherches frequentes
 CREATE INDEX IF NOT EXISTS idx_joueurs_club ON joueurs(club_id);
 CREATE INDEX IF NOT EXISTS idx_inscriptions_categorie ON inscriptions(categorie_id, competition_id);

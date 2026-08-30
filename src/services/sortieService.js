@@ -15,7 +15,7 @@
 // (bye) plutot que d'etre place dans le tableau.
 // ============================================================================
 
-const { obtenirReferencePlacement, NOMBRE_POULES_MAX_REFERENCE } = require('./placementQualifiesReference');
+const { obtenirReferencePlacement, obtenirNombrePoulesMax } = require('./placementQualifiesReference');
 const { ordreSeedsDansTableau } = require('./tirageService');
 const classementPouleService = require('./classementPouleService');
 const poulesDb = require('../db/requetes/poules');
@@ -47,7 +47,7 @@ function calculerPlacementBracket(pouleResultats, rangPremier, rangSecond) {
   const reference = obtenirReferencePlacement(nombrePoules);
   if (!reference) {
     throw new Error(
-      `Aucune reference officielle de placement pour ${nombrePoules} poules (maximum pris en charge : ${NOMBRE_POULES_MAX_REFERENCE}).`
+      `Aucune reference officielle de placement pour ${nombrePoules} poules (maximum pris en charge : ${obtenirNombrePoulesMax()}).`
     );
   }
 
