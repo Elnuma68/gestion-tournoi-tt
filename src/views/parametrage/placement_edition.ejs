@@ -5,22 +5,23 @@
   <a class="bouton secondaire" href="/parametrage#placements">← Retour au paramétrage</a>
 </div>
 
-<% if (choixTailleRequis) { %>
+<% if (choixModeleRequis) { %>
   <div class="carte">
-    <p>Aucune configuration n'existe encore pour <%= nombrePoules %> poules. Choisissez la taille du tableau principal (puissance de 2) pour commencer — la plus petite option cochée par défaut limite le nombre d'avant-tours nécessaires, une taille plus grande réduit les avant-tours mais laisse plus d'exempts.</p>
-    <form class="formulaire" style="align-items:flex-end" method="get" action="/parametrage/placements/<%= nombrePoules %>/editer">
-      <div class="champ">
-        <label for="taille-select">Taille du tableau principal</label>
-        <select id="taille-select" name="taille">
-          <% optionsTaille.forEach(function(t, i) { %>
-            <option value="<%= t %>" <%= i === 0 ? 'selected' : '' %>><%= t %> places</option>
-          <% }) %>
-        </select>
-      </div>
-      <div>
-        <button class="bouton" type="submit">Continuer</button>
-      </div>
-    </form>
+    <p><%= configExiste ? 'Choisissez un nouveau modèle pour cette configuration' : `Aucune configuration n'existe encore pour ${nombrePoules} poules — choisissez un modèle pour commencer` %> — un modèle assez grand pour accueillir les <%= 2 * nombrePoules %> qualifiés (2 par poule) donne une case directe à chacun, sans avant-tour nécessaire (le modèle recommandé, ci-dessous). Un modèle plus petit reste possible : les qualifiés en trop devront être placés manuellement, via un avant-tour.</p>
+    <% if (configExiste) { %>
+      <p class="sous-titre">⚠ Choisir un modèle ici affiche une nouvelle proposition de placement, à ajuster puis enregistrer — la configuration actuellement enregistrée n'est pas modifiée tant que vous n'enregistrez pas.</p>
+    <% } %>
+    <div class="grille-cartes">
+      <% modeles.forEach(function(m) { %>
+        <div class="carte pq-carte-modele <%= m.recommande ? 'pq-carte-modele-recommandee' : '' %>">
+          <h3 style="margin-top:0">Tableau de <%= m.taille %> joueurs <% if (m.recommande) { %><span class="badge succes">Recommandé</span><% } %></h3>
+          <p class="sous-titre" style="margin:0 0 0.75rem">
+            <% m.chaineTours.forEach(function(libelle, i) { %><%= i > 0 ? ' → ' : '' %><%= libelle %><% }) %>
+          </p>
+          <a class="bouton" href="/parametrage/placements/<%= nombrePoules %>/editer?taille=<%= m.taille %>">Choisir ce modèle</a>
+        </div>
+      <% }) %>
+    </div>
   </div>
 <% } else { %>
   <p class="sous-titre">La même référence sert pour le tableau Haut (1ers/2es de poule) ET le tableau Bas (3es/4es) — impossible de les rendre différents ici, par construction. Glissez une étiquette « Non placés » dans une case vide, glissez une case sur une autre pour échanger leur contenu, ou renvoyez une étiquette dans « Non placés » pour la libérer. Les colonnes suivantes (quarts, demies, finale, ...) sont affichées à titre indicatif uniquement (repère visuel de l'arborescence), sans interaction.</p>
@@ -36,7 +37,9 @@
       <p class="sous-titre" id="pq-non-places-vide" <%= nonPlaces.length ? 'hidden' : '' %>>Tout est placé.</p>
     </div>
 
-    <div class="carte" style="overflow-x:auto">
+    <div class="carte">
+      <div class="pq-arbre-scroll">
+        <svg id="pq-connecteurs" class="pq-connecteurs" aria-hidden="true"></svg>
       <div class="arbre-tableau">
         <div class="colonne-tour" id="pq-colonne-avant-tour" <%= avantToursPresents ? '' : 'hidden' %>>
           <div class="sous-titre" style="margin-bottom:0.4rem"><%= libelleAvantTour %> (avant-tour)</div>
@@ -73,13 +76,14 @@
         </div>
 
         <% colonnesSuivantes.forEach(function(colonne) { %>
-          <div class="colonne-tour">
+          <div class="colonne-tour pq-colonne-suivante">
             <div class="sous-titre" style="margin-bottom:0.4rem"><%= colonne.libelle %></div>
             <% for (var i = 0; i < colonne.nbCases; i += 1) { %>
               <div class="pq-slot pq-slot-decoratif" aria-hidden="true">? vs ?</div>
             <% } %>
           </div>
         <% }) %>
+      </div>
       </div>
     </div>
   </div>
@@ -90,6 +94,7 @@
       <input type="hidden" name="etatJson" id="pq-etat-json">
       <button class="bouton succes" type="submit" id="pq-bouton-enregistrer">💾 Enregistrer</button>
     </form>
+    <a class="bouton secondaire" href="/parametrage/placements/<%= nombrePoules %>/editer?changerModele=1">Changer de modèle</a>
     <% if (configExiste) { %>
       <form method="post" action="/parametrage/placements/<%= nombrePoules %>/supprimer" data-protege
             hx-post="/parametrage/placements/<%= nombrePoules %>/supprimer" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML" hx-push-url="true"
@@ -267,6 +272,7 @@
           caseAT.appendChild(effacer);
 
           majEtatBoutons();
+          dessinerConnecteurs();
         });
       }
 
@@ -302,6 +308,89 @@
         document.getElementById('pq-non-places-vide').hidden = reste !== 0;
       }
 
+      // Trace les connecteurs entre colonnes (SVG mesure apres mise en page
+      // reelle, plutot qu'un calcul CSS approximatif) pour qu'on comprenne
+      // sans ambiguite qui affronte qui a chaque tour : avant-tour -> 1er
+      // tour (ligne droite, case a case), puis 1er tour -> tour suivant ->
+      // tour d'apres, etc. (2 cases source -> 1 case cible, en coude). Ne
+      // depend que des POSITIONS a l'ecran (jamais du contenu des cases) :
+      // pas besoin de redessiner apres un glisser-deposer, seulement apres
+      // la mise en page initiale, un redimensionnement, ou l'apparition de
+      // la colonne avant-tour (jusque-la masquee).
+      function dessinerConnecteurs() {
+        var svg = document.getElementById('pq-connecteurs');
+        var conteneur = document.querySelector('.pq-arbre-scroll');
+        var arbre = document.querySelector('.arbre-tableau');
+        if (!svg || !conteneur || !arbre) return;
+
+        // Dimensionne sur le CONTENEUR scrollable (pas sur .arbre-tableau
+        // lui-meme) : c'est son coin haut-gauche (padding compris) qui sert
+        // d'origine (0,0) au SVG absolument positionne ci-dessous -- se
+        // caler sur .arbre-tableau seul aurait tronque le bas du dessin de
+        // la hauteur du padding du conteneur.
+        var largeur = conteneur.scrollWidth;
+        var hauteur = conteneur.scrollHeight;
+        svg.setAttribute('width', largeur);
+        svg.setAttribute('height', hauteur);
+        svg.setAttribute('viewBox', '0 0 ' + largeur + ' ' + hauteur);
+        svg.innerHTML = '';
+
+        var origineX = conteneur.getBoundingClientRect().left - conteneur.scrollLeft;
+        var origineY = conteneur.getBoundingClientRect().top - conteneur.scrollTop;
+
+        function mesure(el) {
+          var r = el.getBoundingClientRect();
+          return { gauche: r.left - origineX, droite: r.right - origineX, y: r.top - origineY + r.height / 2 };
+        }
+
+        function tracerLigne(x1, y1, x2, y2) {
+          var ligne = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+          ligne.setAttribute('x1', x1);
+          ligne.setAttribute('y1', y1);
+          ligne.setAttribute('x2', x2);
+          ligne.setAttribute('y2', y2);
+          ligne.setAttribute('class', 'pq-connecteur-ligne');
+          svg.appendChild(ligne);
+        }
+
+        // Avant-tour -> 1er tour : une ligne droite par case avant-tour
+        // effectivement remplie, vers la case du 1er tour juste en face
+        // (meme index, colonnes alignees 1-pour-1).
+        var colonneAT = document.getElementById('pq-colonne-avant-tour');
+        if (colonneAT && !colonneAT.hidden) {
+          var casesAT = colonneAT.querySelectorAll('[data-position]');
+          var casesR1Ref = document.querySelectorAll('#pq-colonne-ronde1 .pq-slot[data-position]');
+          casesAT.forEach(function (caseAT, i) {
+            if (caseAT.dataset.avantTour !== '1') return;
+            var a = mesure(caseAT);
+            var b = mesure(casesR1Ref[i]);
+            tracerLigne(a.droite, a.y, b.gauche, b.y);
+          });
+        }
+
+        // 1er tour -> tour suivant -> ... : 2 cases source (index 2i, 2i+1)
+        // -> 1 case cible (index i), en coude (2 segments horizontaux + 1
+        // vertical) pour bien montrer la paire qui s'affronte.
+        var colonnes = [Array.prototype.slice.call(document.querySelectorAll('#pq-colonne-ronde1 .pq-slot[data-position]'))];
+        document.querySelectorAll('.pq-colonne-suivante').forEach(function (colonne) {
+          colonnes.push(Array.prototype.slice.call(colonne.querySelectorAll('.pq-slot')));
+        });
+        for (var c = 0; c < colonnes.length - 1; c += 1) {
+          var source = colonnes[c];
+          var cible = colonnes[c + 1];
+          for (var i = 0; i < cible.length; i += 1) {
+            var s1 = mesure(source[2 * i]);
+            var s2 = mesure(source[2 * i + 1]);
+            var t = mesure(cible[i]);
+            var xCoude = s1.droite + 14;
+            tracerLigne(s1.droite, s1.y, xCoude, s1.y);
+            tracerLigne(s2.droite, s2.y, xCoude, s2.y);
+            tracerLigne(xCoude, s1.y, xCoude, s2.y);
+            tracerLigne(xCoude, (s1.y + s2.y) / 2, t.gauche, t.y);
+          }
+        }
+      }
+
       document.querySelectorAll('.pq-tag[draggable]').forEach(attacherDragTag);
       document.querySelectorAll('#pq-colonne-ronde1 .pq-slot[data-position]').forEach(attacherZoneSlot);
       document.querySelectorAll('.pq-avant-tour-bouton').forEach(attacherBoutonAvantTour);
@@ -331,6 +420,18 @@
           });
         });
         document.getElementById('pq-etat-json').value = JSON.stringify({ mainSize: mainSize, positions: positions, avantTours: avantTours });
+      });
+
+      // Position initiale (apres mise en page complete, images/polices
+      // comprises) puis redessine si la fenetre change de taille (colonnes
+      // qui se re-repartissent) — jamais apres un simple glisser-deposer,
+      // qui ne change aucune position de case a l'ecran.
+      dessinerConnecteurs();
+      window.addEventListener('load', dessinerConnecteurs);
+      var redessinTimeout;
+      window.addEventListener('resize', function () {
+        clearTimeout(redessinTimeout);
+        redessinTimeout = setTimeout(dessinerConnecteurs, 150);
       });
     })();
   </script>

@@ -864,6 +864,19 @@ button.badge { border: none; cursor: pointer; font-family: inherit; }
    plus a gauche) : simple indication, jamais de bouton "Avant-tour…"
    dessus (deja pris par l'avant-tour existant) ni de case cible de depot. */
 .pq-slot-cible-avant-tour { color: var(--couleur-texte-clair); font-style: italic; font-size: 0.75rem; }
+/* Connecteurs entre colonnes (SVG dessine en JS apres mise en page reelle,
+   cf. dessinerConnecteurs) — superposes en position absolue, jamais
+   interactifs, sous les cases (z-index) pour rester lisibles sans les
+   gener. */
+.pq-arbre-scroll { position: relative; overflow-x: auto; padding: 1rem 0; }
+.pq-connecteurs { position: absolute; top: 0; left: 0; pointer-events: none; z-index: 0; }
+.pq-connecteur-ligne { stroke: var(--couleur-bordure); stroke-width: 1.5; }
+.pq-arbre-scroll .arbre-tableau { position: relative; z-index: 1; padding: 0; }
+
+/* Galerie des modeles fixes ("Tableau de N joueurs") a la creation/au
+   changement de modele d'une configuration. */
+.pq-carte-modele { display: flex; flex-direction: column; }
+.pq-carte-modele-recommandee { border-color: var(--couleur-succes); }
 
 /* Action de niveau "match" (demarrer / table attribuee / annuler, cf.
    case_match_tableau.ejs) : une icone ronde unique dans le coin droit de la

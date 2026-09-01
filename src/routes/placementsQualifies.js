@@ -24,25 +24,29 @@ const { envoyerErreur } = require('../services/erreurService');
 // "1/16", etc.).
 const { nomTour } = require('../services/pdfService');
 
-// Plus petite puissance de 2 telle que le nombre de "byes" (2*nombrePoules -
-// taille, si positif) ne depasse pas taille/4 -- meme regle que celle deja
-// en vigueur dans la reference officielle 2-20 poules (cf. commentaires
-// d'origine, verifiee sur les 19 configs transcrites), reprise ici comme
-// suggestion de taille par defaut pour une nouvelle configuration
-// (l'organisateur reste libre de choisir une autre puissance de 2).
-function tailleSuggeree(nombrePoules) {
-  let taille = 2;
-  while (2 * nombrePoules - taille > taille / 4) taille *= 2;
-  return taille;
-}
+// Modeles fixes de tableaux ("Tableau de N joueurs"), les seules tailles
+// proposees a la creation/au changement de modele d'une configuration --
+// remplace l'ancienne suggestion "au plus petit possible, quitte a
+// multiplier les avant-tours" : avec un modele assez grand, chaque
+// qualifie a directement SA case au 1er tour (cf. propositionInitiale),
+// les places en trop restant simplement exemptes ("bye") plutot que de
+// necessiter un avant-tour. Le choix reste libre : un modele plus petit
+// que necessaire redirige naturellement vers un placement manuel avec
+// avant-tours (cases non placees a completer a la main), toujours possible.
+const TAILLES_MODELES = [4, 8, 16, 32, 64, 128];
 
-// Options de taille proposees dans le selecteur (puissances de 2, de la
-// suggestion par defaut jusqu'a x8 celle-ci pour laisser de la marge).
-function optionsTaille(nombrePoules) {
-  const suggestion = tailleSuggeree(nombrePoules);
-  const options = [];
-  for (let t = suggestion; t <= suggestion * 8; t *= 2) options.push(t);
-  return options;
+// Modeles disponibles pour un nombre de poules donne, avec la chaine de
+// tours qu'ils donneraient (pour previsualiser la forme de l'arbre avant de
+// choisir) et le modele recommande : le plus PETIT qui accueille les 2 x
+// nombrePoules qualifies sans le moindre avant-tour necessaire.
+function modelesDisponibles(nombrePoules) {
+  const tailleRecommandee = TAILLES_MODELES.find((t) => t >= 2 * nombrePoules) || TAILLES_MODELES[TAILLES_MODELES.length - 1];
+  return TAILLES_MODELES.map((taille) => {
+    const nbTours = Math.log2(taille);
+    const chaineTours = [];
+    for (let tour = 1; tour <= nbTours; tour += 1) chaineTours.push(nomTour(tour, nbTours));
+    return { taille, chaineTours, recommande: taille === tailleRecommandee };
+  });
 }
 
 // Proposition initiale pour une configuration encore vide : place directement
@@ -145,19 +149,30 @@ router.get('/placements/:nombrePoules/editer', (req, res) => {
   }
 
   const configExistante = placementsQualifiesDb.obtenirConfig(nombrePoules);
+  const configExiste = Boolean(configExistante);
+  const tailleQuery = Number(req.query.taille);
 
-  if (!configExistante) {
-    const tailleQuery = Number(req.query.taille);
-    if (!tailleQuery) {
-      return res.render('parametrage/placement_edition', {
-        titre: `Placement des qualifiés — ${nombrePoules} poules`,
-        cheminActuel: req.originalUrl,
-        nombrePoules,
-        choixTailleRequis: true,
-        optionsTaille: optionsTaille(nombrePoules),
-        configExiste: false,
-      });
-    }
+  // Choix/changement de modele : soit aucune config n'existe encore, soit
+  // l'organisateur a explicitement demande a en changer (bouton "Changer de
+  // modele" sur l'editeur) -- dans les deux cas, une galerie des 6 modeles
+  // fixes ("Tableau de N joueurs"), jamais un calcul automatique opaque.
+  if (!tailleQuery && (!configExistante || req.query.changerModele === '1')) {
+    return res.render('parametrage/placement_edition', {
+      titre: `Placement des qualifiés — ${nombrePoules} poules`,
+      cheminActuel: req.originalUrl,
+      nombrePoules,
+      choixModeleRequis: true,
+      modeles: modelesDisponibles(nombrePoules),
+      configExiste,
+    });
+  }
+
+  // Un modele choisi explicitement (nouvelle config OU changement de modele
+  // d'une config existante) affiche une PROPOSITION de placement direct
+  // (cf. propositionInitiale) -- rien n'est enregistre tant que l'organisateur
+  // ne clique pas "Enregistrer", donc sans risque d'ecraser la config actuelle
+  // par erreur en cliquant simplement sur un modele.
+  if (tailleQuery) {
     const estPuissanceDeDeux = tailleQuery >= 2 && (tailleQuery & (tailleQuery - 1)) === 0;
     if (!estPuissanceDeDeux) {
       return envoyerErreur(req, res, 'La taille du tableau doit être une puissance de 2 (4, 8, 16, 32, ...).');
@@ -167,8 +182,8 @@ router.get('/placements/:nombrePoules/editer', (req, res) => {
       titre: `Placement des qualifiés — ${nombrePoules} poules`,
       cheminActuel: req.originalUrl,
       nombrePoules,
-      choixTailleRequis: false,
-      configExiste: false,
+      choixModeleRequis: false,
+      configExiste,
       ...vue,
     });
   }
@@ -178,7 +193,7 @@ router.get('/placements/:nombrePoules/editer', (req, res) => {
     titre: `Placement des qualifiés — ${nombrePoules} poules`,
     cheminActuel: req.originalUrl,
     nombrePoules,
-    choixTailleRequis: false,
+    choixModeleRequis: false,
     configExiste: true,
     ...vue,
   });
