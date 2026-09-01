@@ -43,44 +43,50 @@
       <div class="arbre-tableau">
         <div class="colonne-tour" id="pq-colonne-avant-tour" <%= avantToursPresents ? '' : 'hidden' %>>
           <div class="pq-titre-colonne"><%= libelleAvantTour %></div>
-          <% avantToursAlignes.forEach(function(at, i) { %>
-            <% if (at) { %>
-              <div class="pq-slot pq-slot-avant-tour zone-depot" data-position="<%= i + 1 %>" data-avant-tour="1">
-                <div class="pq-avant-tour-libelle">
-                  <%= at.a.rang === 1 ? '1er' : '2e' %> P.<%= at.a.poule %>
-                  vs
-                  <%= at.b.rang === 1 ? '1er' : '2e' %> P.<%= at.b.poule %>
+          <div class="pq-cases-colonne">
+            <% avantToursAlignes.forEach(function(at, i) { %>
+              <% if (at) { %>
+                <div class="pq-slot pq-slot-avant-tour zone-depot" data-position="<%= i + 1 %>" data-avant-tour="1">
+                  <div class="pq-avant-tour-libelle">
+                    <%= at.a.rang === 1 ? '1er' : '2e' %> P.<%= at.a.poule %>
+                    vs
+                    <%= at.b.rang === 1 ? '1er' : '2e' %> P.<%= at.b.poule %>
+                  </div>
+                  <button type="button" class="pq-avant-tour-effacer" title="Annuler cet avant-tour (les 2 qualifiés retournent en Non placés)">✕</button>
                 </div>
-                <button type="button" class="pq-avant-tour-effacer" title="Annuler cet avant-tour (les 2 qualifiés retournent en Non placés)">✕</button>
-              </div>
-            <% } else { %>
-              <div class="pq-slot-avant-tour-vide" data-position="<%= i + 1 %>" aria-hidden="true"></div>
-            <% } %>
-          <% }) %>
+              <% } else { %>
+                <div class="pq-slot-avant-tour-vide" data-position="<%= i + 1 %>" aria-hidden="true"></div>
+              <% } %>
+            <% }) %>
+          </div>
         </div>
 
         <div class="colonne-tour" id="pq-colonne-ronde1">
           <div class="pq-titre-colonne"><%= libelleRonde1 %></div>
-          <% positions.forEach(function(pos) { %>
-            <div class="pq-slot zone-depot" data-position="<%= pos.position %>" <%- pos.cibleAvantTour ? 'data-cible-avant-tour="1"' : '' %>>
-              <% if (pos.contenu) { %>
-                <span class="pq-tag" draggable="true" data-rang="<%= pos.contenu.rang %>" data-poule="<%= pos.contenu.poule %>"><%= pos.contenu.rang === 1 ? '1er' : '2e' %> Poule <%= pos.contenu.poule %></span>
-              <% } else if (pos.cibleAvantTour) { %>
-                <span class="pq-slot-decoratif">? vs ?</span>
-              <% } else { %>
-                <span class="pq-slot-vide">Exempt</span>
-                <button type="button" class="pq-avant-tour-bouton" title="Désigner un avant-tour dont le vainqueur occupe cette place">Avant-tour…</button>
-              <% } %>
-            </div>
-          <% }) %>
+          <div class="pq-cases-colonne">
+            <% positions.forEach(function(pos) { %>
+              <div class="pq-slot zone-depot" data-position="<%= pos.position %>" <%- pos.cibleAvantTour ? 'data-cible-avant-tour="1"' : '' %>>
+                <% if (pos.contenu) { %>
+                  <span class="pq-tag" draggable="true" data-rang="<%= pos.contenu.rang %>" data-poule="<%= pos.contenu.poule %>"><%= pos.contenu.rang === 1 ? '1er' : '2e' %> Poule <%= pos.contenu.poule %></span>
+                <% } else if (pos.cibleAvantTour) { %>
+                  <span class="pq-slot-decoratif">? vs ?</span>
+                <% } else { %>
+                  <span class="pq-slot-vide">Exempt</span>
+                  <button type="button" class="pq-avant-tour-bouton" title="Désigner un avant-tour dont le vainqueur occupe cette place">Avant-tour…</button>
+                <% } %>
+              </div>
+            <% }) %>
+          </div>
         </div>
 
         <% colonnesSuivantes.forEach(function(colonne) { %>
           <div class="colonne-tour pq-colonne-suivante">
             <div class="pq-titre-colonne"><%= colonne.libelle %></div>
-            <% for (var i = 0; i < colonne.nbCases; i += 1) { %>
-              <div class="pq-slot pq-slot-decoratif" aria-hidden="true">? vs ?</div>
-            <% } %>
+            <div class="pq-cases-colonne">
+              <% for (var i = 0; i < colonne.nbCases; i += 1) { %>
+                <div class="pq-slot pq-slot-decoratif" aria-hidden="true">? vs ?</div>
+              <% } %>
+            </div>
           </div>
         <% }) %>
       </div>

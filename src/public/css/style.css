@@ -794,6 +794,11 @@ button.badge { border: none; cursor: pointer; font-family: inherit; }
 /* Tableau final en arbre */
 .arbre-tableau { display: flex; gap: 2rem; overflow-x: auto; padding: 1rem 0; }
 .colonne-tour { display: flex; flex-direction: column; justify-content: space-around; gap: 1rem; min-width: 210px; }
+/* Une colonne masquee (cf. #pq-colonne-avant-tour) doit rester invisible :
+   sans ce rappel, .colonne-tour{display:flex} ci-dessus l'emporterait sur
+   la regle navigateur [hidden]{display:none} (meme specificite, feuille
+   auteur prioritaire) et la colonne redeviendrait visible malgre l'attribut. */
+.colonne-tour[hidden] { display: none; }
 .case-match { border: 1px solid var(--couleur-bordure); border-radius: 6px; background: white; font-size: 0.82rem; overflow: hidden; position: relative; padding-right: 2.1rem; }
 /* Resultat integre directement dans la ligne du joueur (Gagne/Perdu au clic,
    pas de detail de score — une seule rencontre a trancher, contrairement aux
@@ -869,6 +874,17 @@ button.badge { border: none; cursor: pointer; font-family: inherit; }
    chaque colonne, plus marque que le simple .sous-titre generique utilise
    ailleurs dans l'appli. */
 .pq-titre-colonne { text-align: center; font-weight: 700; font-size: 0.95rem; margin-bottom: 0.6rem; color: var(--couleur-primaire); }
+/* Le titre ne doit PAS etre reparti par le justify-content:space-around de
+   .colonne-tour (herite de l'arbre reel, cf. plus haut) : sinon, avec peu
+   de cases dans une colonne (ex. 2 cases "Demi-finales"), le titre se
+   retrouve lui-meme "espace" au milieu de la hauteur au lieu de rester
+   epingle en haut -- bug constate. On annule ce space-around UNIQUEMENT
+   dans cet editeur (.pq-arbre-scroll, jamais l'arbre reel des tableaux
+   generes) et on le reapplique seulement aux cases, dans leur propre
+   conteneur .pq-cases-colonne (qui, lui, remplit tout l'espace restant
+   sous le titre via flex:1). */
+.pq-arbre-scroll .colonne-tour { justify-content: flex-start; }
+.pq-cases-colonne { display: flex; flex-direction: column; justify-content: space-around; gap: 1rem; flex: 1; }
 /* Connecteurs entre colonnes (SVG dessine en JS apres mise en page reelle,
    cf. dessinerConnecteurs) — superposes en position absolue, jamais
    interactifs, sous les cases (z-index) pour rester lisibles sans les
