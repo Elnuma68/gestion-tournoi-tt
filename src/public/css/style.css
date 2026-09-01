@@ -855,6 +855,15 @@ button.badge { border: none; cursor: pointer; font-family: inherit; }
 .pq-avant-tour-effacer { position: absolute; top: 0.15rem; right: 0.3rem; border: none; background: transparent; color: var(--couleur-texte-clair); cursor: pointer; font-size: 0.85rem; line-height: 1; }
 .pq-avant-tour-effacer:hover { color: #b91c1c; }
 .pq-slot-decoratif { color: var(--couleur-texte-clair); font-style: italic; opacity: 0.55; }
+/* Case vide de la colonne avant-tour (un cran plus tot que le 1er tour,
+   jamais au meme niveau) : comble l'absence d'avant-tour pour une position
+   donnee, afin que la colonne reste alignee sur les cases du 1er tour en
+   face — meme principe que .case-match-vide pour l'arbre reel. */
+.pq-slot-avant-tour-vide { min-height: 2.6rem; }
+/* Case du 1er tour dont le contenu vient d'un avant-tour (colonne dediee,
+   plus a gauche) : simple indication, jamais de bouton "Avant-tour…"
+   dessus (deja pris par l'avant-tour existant) ni de case cible de depot. */
+.pq-slot-cible-avant-tour { color: var(--couleur-texte-clair); font-style: italic; font-size: 0.75rem; }
 
 /* Action de niveau "match" (demarrer / table attribuee / annuler, cf.
    case_match_tableau.ejs) : une icone ronde unique dans le coin droit de la

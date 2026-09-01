@@ -15,6 +15,14 @@ const placementsQualifiesDb = require('../db/requetes/placementsQualifies');
 const tirageService = require('../services/tirageService');
 const protectionService = require('../services/protectionService');
 const { envoyerErreur } = require('../services/erreurService');
+// nomTour (deja utilisee pour l'arbre reel, cf. arbreTableauService/pdfService)
+// donne le nom d'un tour selon sa position dans l'arborescence (Finale,
+// Demi-finales, Quarts de finale, Huitiemes de finale, puis fraction "1/N"
+// au-dela) -- reprise ici telle quelle pour que l'editeur nomme ses colonnes
+// exactement comme le reste de l'application, avant-tour compris (numero 0,
+// toujours UN cran plus tot que le 1er tour : "1/32" avant un 1er tour
+// "1/16", etc.).
+const { nomTour } = require('../services/pdfService');
 
 // Plus petite puissance de 2 telle que le nombre de "byes" (2*nombrePoules -
 // taille, si positif) ne depasse pas taille/4 -- meme regle que celle deja
@@ -57,26 +65,39 @@ function propositionInitiale(nombrePoules, mainSize) {
 }
 
 // Construit le modele de vue de l'editeur (positions physiques 1..mainSize,
-// non-places, colonnes decoratives des tours suivants) a partir d'une
-// reference indexee par seed.
+// avant-tours alignes sur ces memes positions dans leur PROPRE colonne --
+// un cran plus tot dans l'arborescence, jamais au meme niveau que le 1er
+// tour, cf. alignerAvantToursSurTour1 dans arbreTableauService pour le
+// meme principe applique a l'arbre reel -- non-places, colonnes suivantes
+// nommees par leur fraction/nom usuel) a partir d'une reference indexee
+// par seed.
 function construireVueEditeur(nombrePoules, reference) {
-  const ordre = tirageService.ordreSeedsDansTableau(reference.mainSize); // ordre[i] = seed de la position (i+1)
-  const avantTourParCible = new Map(reference.avantTours.map((at) => [at.cible, at]));
+  const { mainSize, slots, avantTours } = reference;
+  const nbTours = Math.log2(mainSize);
+  const ordre = tirageService.ordreSeedsDansTableau(mainSize); // ordre[i] = seed de la position (i+1)
+  const avantTourParCible = new Map(avantTours.map((at) => [at.cible, at]));
 
   const positions = ordre.map((seed, i) => {
     const avantTour = avantTourParCible.get(seed) || null;
     return {
       position: i + 1,
-      contenu: avantTour ? null : reference.slots[seed] || null,
-      avantTour,
+      contenu: avantTour ? null : slots[seed] || null,
+      cibleAvantTour: Boolean(avantTour),
     };
   });
 
+  // Alignee 1-pour-1 sur `positions` (meme index) : chaque position du 1er
+  // tour a sa propre case en face dans la colonne avant-tour, vide si cette
+  // position n'est pas concernee -- meme principe que l'arbre reel, mais a
+  // la granularite de la position plutot que du match (l'editeur travaille
+  // directement au niveau des places individuelles).
+  const avantToursAlignes = ordre.map((seed) => avantTourParCible.get(seed) || null);
+
   const places = new Set();
-  Object.values(reference.slots).forEach((c) => {
+  Object.values(slots).forEach((c) => {
     if (c) places.add(`${c.rang}-${c.poule}`);
   });
-  reference.avantTours.forEach((at) => {
+  avantTours.forEach((at) => {
     places.add(`${at.a.rang}-${at.a.poule}`);
     places.add(`${at.b.rang}-${at.b.poule}`);
   });
@@ -88,17 +109,25 @@ function construireVueEditeur(nombrePoules, reference) {
     });
   }
 
-  // Colonnes decoratives (quarts, demies, finale, ...) : uniquement le
-  // nombre de cases par tour, pour donner le repere visuel de l'arborescence
-  // complete -- aucune donnee reelle, aucune interaction.
-  const coloDecoratives = [];
-  let n = reference.mainSize / 4;
-  while (n >= 1) {
-    coloDecoratives.push(n);
-    n /= 2;
+  // Colonnes suivantes (quarts, demies, finale, ...) : uniquement le nombre
+  // de cases par tour, pour donner le repere visuel de l'arborescence
+  // complete -- aucune donnee reelle, aucune interaction. Nommees comme
+  // partout ailleurs dans l'appli (nomTour), jamais "2e tour"/"3e tour".
+  const colonnesSuivantes = [];
+  for (let tour = 2; tour <= nbTours; tour += 1) {
+    colonnesSuivantes.push({ libelle: nomTour(tour, nbTours), nbCases: mainSize / 2 ** tour });
   }
 
-  return { mainSize: reference.mainSize, positions, nonPlaces, coloDecoratives };
+  return {
+    mainSize,
+    positions,
+    avantToursAlignes,
+    avantToursPresents: avantTours.length > 0,
+    libelleRonde1: nomTour(1, nbTours),
+    libelleAvantTour: nomTour(0, nbTours),
+    colonnesSuivantes,
+    nonPlaces,
+  };
 }
 
 function libellePaire(p) {
