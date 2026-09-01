@@ -15,14 +15,17 @@ const placementsQualifiesDb = require('../db/requetes/placementsQualifies');
 const tirageService = require('../services/tirageService');
 const protectionService = require('../services/protectionService');
 const { envoyerErreur } = require('../services/erreurService');
-// nomTour (deja utilisee pour l'arbre reel, cf. arbreTableauService/pdfService)
-// donne le nom d'un tour selon sa position dans l'arborescence (Finale,
-// Demi-finales, Quarts de finale, Huitiemes de finale, puis fraction "1/N"
-// au-dela) -- reprise ici telle quelle pour que l'editeur nomme ses colonnes
-// exactement comme le reste de l'application, avant-tour compris (numero 0,
-// toujours UN cran plus tot que le 1er tour : "1/32" avant un 1er tour
-// "1/16", etc.).
-const { nomTour } = require('../services/pdfService');
+
+// Libelle de colonne en fraction systematique ("1/32", "1/16", "1/8", "1/4",
+// "1/2", puis "Finale") -- demande explicite de l'organisateur pour cet
+// editeur precis (contrairement a nomTour, utilisee ailleurs dans l'appli,
+// qui nomme les derniers tours en toutes lettres : Quarts/Demies/Huitiemes).
+// Numero 0 (avant-tour) suit la meme progression, toujours UN cran plus tot
+// que le 1er tour : "1/32" avant un 1er tour "1/16", etc.
+function libelleColonne(numero, totalTours) {
+  const restant = totalTours - numero;
+  return restant === 0 ? 'Finale' : `1/${2 ** restant}`;
+}
 
 // Modeles fixes de tableaux ("Tableau de N joueurs"), les seules tailles
 // proposees a la creation/au changement de modele d'une configuration --
@@ -44,7 +47,7 @@ function modelesDisponibles(nombrePoules) {
   return TAILLES_MODELES.map((taille) => {
     const nbTours = Math.log2(taille);
     const chaineTours = [];
-    for (let tour = 1; tour <= nbTours; tour += 1) chaineTours.push(nomTour(tour, nbTours));
+    for (let tour = 1; tour <= nbTours; tour += 1) chaineTours.push(libelleColonne(tour, nbTours));
     return { taille, chaineTours, recommande: taille === tailleRecommandee };
   });
 }
@@ -113,13 +116,13 @@ function construireVueEditeur(nombrePoules, reference) {
     });
   }
 
-  // Colonnes suivantes (quarts, demies, finale, ...) : uniquement le nombre
+  // Colonnes suivantes (1/8, 1/4, 1/2, Finale, ...) : uniquement le nombre
   // de cases par tour, pour donner le repere visuel de l'arborescence
-  // complete -- aucune donnee reelle, aucune interaction. Nommees comme
-  // partout ailleurs dans l'appli (nomTour), jamais "2e tour"/"3e tour".
+  // complete -- aucune donnee reelle, aucune interaction. Nommees en
+  // fraction systematique (cf. libelleColonne), jamais "2e tour"/"3e tour".
   const colonnesSuivantes = [];
   for (let tour = 2; tour <= nbTours; tour += 1) {
-    colonnesSuivantes.push({ libelle: nomTour(tour, nbTours), nbCases: mainSize / 2 ** tour });
+    colonnesSuivantes.push({ libelle: libelleColonne(tour, nbTours), nbCases: mainSize / 2 ** tour });
   }
 
   return {
@@ -127,8 +130,8 @@ function construireVueEditeur(nombrePoules, reference) {
     positions,
     avantToursAlignes,
     avantToursPresents: avantTours.length > 0,
-    libelleRonde1: nomTour(1, nbTours),
-    libelleAvantTour: nomTour(0, nbTours),
+    libelleRonde1: libelleColonne(1, nbTours),
+    libelleAvantTour: libelleColonne(0, nbTours),
     colonnesSuivantes,
     nonPlaces,
   };

@@ -850,7 +850,12 @@ button.badge { border: none; cursor: pointer; font-family: inherit; }
 .pq-slot-vide { color: var(--couleur-texte-clair); font-style: italic; }
 .pq-avant-tour-bouton { font-size: 0.68rem; padding: 0.15rem 0.4rem; border-radius: 4px; border: 1px solid var(--couleur-bordure); background: transparent; color: var(--couleur-texte-clair); cursor: pointer; }
 .pq-avant-tour-bouton:hover { border-color: var(--couleur-primaire); color: var(--couleur-primaire); }
-.pq-slot-avant-tour { background: #fff7ed; border-color: #fdba74; flex-direction: column; padding: 0.4rem; position: relative; }
+/* Case d'avant-tour : MEME apparence qu'une case normale (demande
+   explicite : un avant-tour reste un 1/32 comme un autre, pas besoin de le
+   mettre en evidence) — seule la mise en page differe (2 lignes de texte +
+   bouton effacer en coin, d'ou le besoin d'un `position: relative` propre
+   plutot que le centrage simple de .pq-slot). */
+.pq-slot-avant-tour { flex-direction: column; padding: 0.4rem; position: relative; }
 .pq-avant-tour-libelle { font-size: 0.72rem; line-height: 1.25; }
 .pq-avant-tour-effacer { position: absolute; top: 0.15rem; right: 0.3rem; border: none; background: transparent; color: var(--couleur-texte-clair); cursor: pointer; font-size: 0.85rem; line-height: 1; }
 .pq-avant-tour-effacer:hover { color: #b91c1c; }
@@ -860,10 +865,10 @@ button.badge { border: none; cursor: pointer; font-family: inherit; }
    donnee, afin que la colonne reste alignee sur les cases du 1er tour en
    face — meme principe que .case-match-vide pour l'arbre reel. */
 .pq-slot-avant-tour-vide { min-height: 2.6rem; }
-/* Case du 1er tour dont le contenu vient d'un avant-tour (colonne dediee,
-   plus a gauche) : simple indication, jamais de bouton "Avant-tour…"
-   dessus (deja pris par l'avant-tour existant) ni de case cible de depot. */
-.pq-slot-cible-avant-tour { color: var(--couleur-texte-clair); font-style: italic; font-size: 0.75rem; }
+/* Titre de colonne (1/32, 1/16, ..., Finale) : mis en evidence en haut de
+   chaque colonne, plus marque que le simple .sous-titre generique utilise
+   ailleurs dans l'appli. */
+.pq-titre-colonne { text-align: center; font-weight: 700; font-size: 0.95rem; margin-bottom: 0.6rem; color: var(--couleur-primaire); }
 /* Connecteurs entre colonnes (SVG dessine en JS apres mise en page reelle,
    cf. dessinerConnecteurs) — superposes en position absolue, jamais
    interactifs, sous les cases (z-index) pour rester lisibles sans les
@@ -995,10 +1000,6 @@ html[data-theme="dark"] .rang-badge,
 html[data-theme="dark"] .case-match,
 html[data-theme="dark"] .pq-slot {
   background: var(--couleur-carte);
-}
-html[data-theme="dark"] .pq-slot-avant-tour {
-  background: rgba(217, 154, 92, 0.16);
-  border-color: #c17a3f;
 }
 html[data-theme="dark"] .pq-tag {
   background: rgba(126, 166, 224, 0.2);
