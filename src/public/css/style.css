@@ -861,13 +861,14 @@ button.badge { border: none; cursor: pointer; font-family: inherit; }
 .pq-slot-vide { color: var(--couleur-texte-clair); font-style: italic; }
 .pq-avant-tour-bouton { font-size: 0.68rem; padding: 0.15rem 0.4rem; border-radius: 4px; border: 1px solid var(--couleur-bordure); background: transparent; color: var(--couleur-texte-clair); cursor: pointer; }
 .pq-avant-tour-bouton:hover { border-color: var(--couleur-primaire); color: var(--couleur-primaire); }
-/* Case d'avant-tour : MEME apparence qu'une case normale (demande
-   explicite : un avant-tour reste un 1/32 comme un autre, pas besoin de le
-   mettre en evidence) — seule la mise en page differe (2 lignes de texte +
-   bouton effacer en coin, d'ou le besoin d'un `position: relative` propre
-   plutot que le centrage simple de .pq-slot). */
-.pq-slot-avant-tour { flex-direction: column; padding: 0.4rem; position: relative; }
-.pq-avant-tour-libelle { font-size: 0.72rem; line-height: 1.25; }
+/* Case d'avant-tour : MEME apparence que le 1er tour/tour suivant (demande
+   explicite : garder le meme affichage, en pastille .pq-tag, plutot qu'une
+   ligne de texte brut — quitte a etre plus haute pour les 2 pastilles + le
+   "vs", ce qui est volontairement accepte). `position: relative` propre
+   (plutot que le centrage simple de .pq-slot) pour ancrer le bouton
+   effacer dans le coin. */
+.pq-slot-avant-tour { flex-direction: column; padding: 0.5rem; position: relative; gap: 0.2rem; }
+.pq-avant-tour-vs { font-size: 0.7rem; color: var(--couleur-texte-clair); font-style: italic; }
 .pq-avant-tour-effacer { position: absolute; top: 0.15rem; right: 0.3rem; border: none; background: transparent; color: var(--couleur-texte-clair); cursor: pointer; font-size: 0.85rem; line-height: 1; }
 .pq-avant-tour-effacer:hover { color: #b91c1c; }
 .pq-slot-decoratif { color: var(--couleur-texte-clair); font-style: italic; opacity: 0.55; }
@@ -875,7 +876,7 @@ button.badge { border: none; cursor: pointer; font-family: inherit; }
    jamais au meme niveau) : comble l'absence d'avant-tour pour une position
    donnee, afin que la colonne reste alignee sur les cases du 1er tour en
    face — meme principe que .case-match-vide pour l'arbre reel. */
-.pq-slot-avant-tour-vide { min-height: 2.6rem; }
+.pq-slot-avant-tour-vide { min-height: 3.6rem; }
 /* Titre de colonne (1/32, 1/16, ..., Finale) : mis en evidence en haut de
    chaque colonne, plus marque que le simple .sous-titre generique utilise
    ailleurs dans l'appli. */

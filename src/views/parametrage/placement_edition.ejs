@@ -47,11 +47,9 @@
             <% avantToursAlignes.forEach(function(at, i) { %>
               <% if (at) { %>
                 <div class="pq-slot pq-slot-avant-tour zone-depot" data-position="<%= i + 1 %>" data-avant-tour="1">
-                  <div class="pq-avant-tour-libelle">
-                    <%= at.a.rang === 1 ? '1er' : '2e' %> P.<%= at.a.poule %>
-                    vs
-                    <%= at.b.rang === 1 ? '1er' : '2e' %> P.<%= at.b.poule %>
-                  </div>
+                  <span class="pq-tag pq-tag-miroir"><%= at.a.rang === 1 ? '1er' : '2e' %> Poule <%= at.a.poule %></span>
+                  <span class="pq-avant-tour-vs">vs</span>
+                  <span class="pq-tag pq-tag-miroir"><%= at.b.rang === 1 ? '1er' : '2e' %> Poule <%= at.b.poule %></span>
                   <button type="button" class="pq-avant-tour-effacer" title="Annuler cet avant-tour (les 2 qualifiés retournent en Non placés)">✕</button>
                 </div>
               <% } else { %>
@@ -328,10 +326,18 @@
           caseAT.dataset.avantTourA = rangA + '-' + pouleA;
           caseAT.dataset.avantTourB = rangB + '-' + pouleB;
           caseAT.innerHTML = '';
-          var libelle = document.createElement('div');
-          libelle.className = 'pq-avant-tour-libelle';
-          libelle.innerHTML = libelleTag(rangA, pouleA) + ' vs ' + libelleTag(rangB, pouleB);
-          caseAT.appendChild(libelle);
+          var tagA = document.createElement('span');
+          tagA.className = 'pq-tag pq-tag-miroir';
+          tagA.textContent = libelleTag(rangA, pouleA);
+          caseAT.appendChild(tagA);
+          var vsSpan = document.createElement('span');
+          vsSpan.className = 'pq-avant-tour-vs';
+          vsSpan.textContent = 'vs';
+          caseAT.appendChild(vsSpan);
+          var tagB = document.createElement('span');
+          tagB.className = 'pq-tag pq-tag-miroir';
+          tagB.textContent = libelleTag(rangB, pouleB);
+          caseAT.appendChild(tagB);
           var effacer = document.createElement('button');
           effacer.type = 'button';
           effacer.className = 'pq-avant-tour-effacer';
