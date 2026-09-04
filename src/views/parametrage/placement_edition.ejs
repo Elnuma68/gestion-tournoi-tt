@@ -24,7 +24,7 @@
     </div>
   </div>
 <% } else { %>
-  <p class="sous-titre">La même référence sert pour le tableau Haut (1ers/2es de poule) ET le tableau Bas (3es/4es) — impossible de les rendre différents ici, par construction. Glissez une étiquette « Non placés » dans une case vide, glissez une case sur une autre pour échanger leur contenu, ou renvoyez une étiquette dans « Non placés » pour la libérer. Les colonnes suivantes (quarts, demies, finale, ...) sont affichées à titre indicatif uniquement (repère visuel de l'arborescence), sans interaction.</p>
+  <p class="sous-titre">La même référence sert pour le tableau Haut (1ers/2es de poule) ET le tableau Bas (3es/4es) — impossible de les rendre différents ici, par construction. Glissez une étiquette « Non placés » dans une case vide, glissez une case sur une autre pour échanger leur contenu, ou renvoyez une étiquette dans « Non placés » pour la libérer. Les 2 premières colonnes (1er tour et le tour suivant) sont toutes les deux modifiables : un qualifié exempté au 1er tour avance directement au tour suivant, sa case y est donc éditable elle aussi — sauf si le 1er tour y oppose déjà 2 vrais adversaires (ou un avant-tour en attente), auquel cas l'issue est encore inconnue et la case reste "? vs ?". Les colonnes plus loin (quarts, demies, finale, ...) restent purement indicatives (repère visuel de l'arborescence), sans interaction.</p>
 
   <div class="pq-editeur">
     <div class="carte pq-sidebar">
@@ -79,12 +79,26 @@
           </div>
         </div>
 
-        <% colonnesSuivantes.forEach(function(colonne) { %>
-          <div class="colonne-tour pq-colonne-suivante">
+        <% colonnesSuivantes.forEach(function(colonne, indexColonne) { %>
+          <div class="colonne-tour pq-colonne-suivante" <%- indexColonne === 0 ? 'id="pq-colonne-ronde2"' : '' %>>
             <div class="pq-titre-colonne"><%= colonne.libelle %></div>
             <div class="pq-cases-colonne">
-              <% for (var i = 0; i < colonne.nbCases; i += 1) { %>
-                <div class="pq-slot pq-slot-decoratif" aria-hidden="true">? vs ?</div>
+              <% if (indexColonne === 0) { %>
+                <% ronde2.forEach(function(r2, i) { %>
+                  <div class="pq-slot zone-depot" data-position="<%= i + 1 %>" <%- r2.etat === 'determine' ? 'data-determine="1"' : '' %>>
+                    <% if (r2.etat === 'determine') { %>
+                      <span class="pq-slot-decoratif">? vs ?</span>
+                    <% } else if (r2.etat === 'direct') { %>
+                      <span class="pq-tag pq-tag-miroir" data-rang="<%= r2.contenu.rang %>" data-poule="<%= r2.contenu.poule %>"><%= r2.contenu.rang === 1 ? '1er' : '2e' %> Poule <%= r2.contenu.poule %></span>
+                    <% } else { %>
+                      <span class="pq-slot-vide">Exempt</span>
+                    <% } %>
+                  </div>
+                <% }) %>
+              <% } else { %>
+                <% for (var i = 0; i < colonne.nbCases; i += 1) { %>
+                  <div class="pq-slot pq-slot-decoratif" aria-hidden="true">? vs ?</div>
+                <% } %>
               <% } %>
             </div>
           </div>
@@ -160,6 +174,31 @@
         zone.appendChild(boutonAt);
       }
 
+      // Depose tagSource (deja verifie non-null) dans une case du 1er tour
+      // -- factorise : appele directement au drop sur une case du 1er tour,
+      // ET indirectement depuis la ronde 2 (deposerSurCaseRonde2 resout
+      // d'abord QUELLE case du 1er tour ecrire, puis delegue ici) : la
+      // ronde 2 n'ecrit jamais sa propre donnee, toujours a travers le 1er
+      // tour (seule source de verite serialisee, cf. l'enregistrement plus
+      // bas).
+      function deposerSurCaseRonde1(zone) {
+        var zoneSource = tagSource.parentElement;
+        if (zoneSource === zone) { tagSource = null; return; }
+        var tagExistant = zone.querySelector('.pq-tag');
+        if (tagExistant) {
+          zoneSource.appendChild(tagExistant);
+        } else {
+          zone.innerHTML = '';
+        }
+        zone.appendChild(tagSource);
+        if (!zoneSource.querySelector('.pq-tag') && zoneSource.dataset.position) {
+          restaurerCaseRonde1Vide(zoneSource);
+        }
+        tagSource = null;
+        majEtatBoutons();
+        synchroniserRonde2();
+      }
+
       function attacherZoneSlot(zone) {
         zone.addEventListener('dragover', function (e) {
           if (!tagSource || zone.dataset.cibleAvantTour === '1') return;
@@ -173,20 +212,38 @@
           e.preventDefault();
           zone.classList.remove('survol');
           if (!tagSource || zone.dataset.cibleAvantTour === '1') return;
-          var zoneSource = tagSource.parentElement;
-          if (zoneSource === zone) { tagSource = null; return; }
-          var tagExistant = zone.querySelector('.pq-tag');
-          if (tagExistant) {
-            zoneSource.appendChild(tagExistant);
-          } else {
-            zone.innerHTML = '';
-          }
-          zone.appendChild(tagSource);
-          if (!zoneSource.querySelector('.pq-tag') && zoneSource.dataset.position) {
-            restaurerCaseRonde1Vide(zoneSource);
-          }
-          tagSource = null;
-          majEtatBoutons();
+          deposerSurCaseRonde1(zone);
+        });
+      }
+
+      // Ronde 2 (colonne editable "colonnesSuivantes[0]") : une case y
+      // represente une PAIRE de cases du 1er tour. Bloquee (garde-fou) si
+      // cette paire est deja "determine" (2 vrais adversaires, ou un
+      // avant-tour en attente) -- demande explicite : "si je mets deux
+      // adversaires en 1/32, je ne peux pas en mettre en 1/16 a l'endroit
+      // destine au gagnant". Sinon, le drop ecrit dans la case du 1er tour
+      // deja occupee de cette paire (echange) ou, si les 2 sont vides, dans
+      // la premiere des 2 (peu importe laquelle, un exempt cote a cote
+      // donne le meme resultat).
+      function attacherZoneRonde2(zone) {
+        zone.addEventListener('dragover', function (e) {
+          if (!tagSource || zone.dataset.determine === '1') return;
+          e.preventDefault();
+          zone.classList.add('survol');
+        });
+        zone.addEventListener('dragleave', function () {
+          zone.classList.remove('survol');
+        });
+        zone.addEventListener('drop', function (e) {
+          e.preventDefault();
+          zone.classList.remove('survol');
+          if (!tagSource || zone.dataset.determine === '1') return;
+          var pairIndex = Number(zone.dataset.position) - 1;
+          var casesR1 = document.querySelectorAll('#pq-colonne-ronde1 .pq-slot[data-position]');
+          var posA = casesR1[2 * pairIndex];
+          var posB = casesR1[2 * pairIndex + 1];
+          var caseCible = posA.querySelector('.pq-tag') ? posA : (posB.querySelector('.pq-tag') ? posB : posA);
+          deposerSurCaseRonde1(caseCible);
         });
       }
 
@@ -210,6 +267,7 @@
           }
           tagSource = null;
           majEtatBoutons();
+          synchroniserRonde2();
         });
       }
 
@@ -282,6 +340,7 @@
           caseAT.appendChild(effacer);
 
           majEtatBoutons();
+          synchroniserRonde2();
           dessinerConnecteurs();
         });
       }
@@ -310,12 +369,56 @@
           restaurerCaseRonde1Vide(caseRonde1);
 
           majEtatBoutons();
+          synchroniserRonde2();
         });
       }
 
       function majEtatBoutons() {
         var reste = document.querySelectorAll('#pq-non-places .pq-tag').length;
         document.getElementById('pq-non-places-vide').hidden = reste !== 0;
+      }
+
+      // Recalcule l'etat de chaque case de la ronde 2 a partir de la PAIRE
+      // de cases du 1er tour qui l'alimente (jamais de donnee stockee a
+      // part) — appele apres toute mutation du 1er tour (drop, creation ou
+      // suppression d'un avant-tour). Meme logique que cote serveur
+      // (construireVueEditeur > ronde2), rejouee ici car le DOM change sans
+      // rechargement de page.
+      function synchroniserRonde2() {
+        var colonneR2 = document.getElementById('pq-colonne-ronde2');
+        if (!colonneR2) return;
+        var casesR1 = document.querySelectorAll('#pq-colonne-ronde1 .pq-slot[data-position]');
+        colonneR2.querySelectorAll('.pq-slot[data-position]').forEach(function (zone, i) {
+          var posA = casesR1[2 * i];
+          var posB = casesR1[2 * i + 1];
+          var tagA = posA.querySelector('.pq-tag');
+          var tagB = posB.querySelector('.pq-tag');
+          var enAttenteA = posA.dataset.cibleAvantTour === '1';
+          var enAttenteB = posB.dataset.cibleAvantTour === '1';
+          zone.innerHTML = '';
+          if (enAttenteA || enAttenteB || (tagA && tagB)) {
+            zone.dataset.determine = '1';
+            var indication = document.createElement('span');
+            indication.className = 'pq-slot-decoratif';
+            indication.textContent = '? vs ?';
+            zone.appendChild(indication);
+          } else if (tagA || tagB) {
+            zone.removeAttribute('data-determine');
+            var source = tagA || tagB;
+            var miroir = document.createElement('span');
+            miroir.className = 'pq-tag pq-tag-miroir';
+            miroir.dataset.rang = source.dataset.rang;
+            miroir.dataset.poule = source.dataset.poule;
+            miroir.textContent = libelleTag(source.dataset.rang, source.dataset.poule);
+            zone.appendChild(miroir);
+          } else {
+            zone.removeAttribute('data-determine');
+            var videSpan = document.createElement('span');
+            videSpan.className = 'pq-slot-vide';
+            videSpan.textContent = 'Exempt';
+            zone.appendChild(videSpan);
+          }
+        });
       }
 
       // Trace les connecteurs entre colonnes (SVG mesure apres mise en page
@@ -425,6 +528,7 @@
 
       document.querySelectorAll('.pq-tag[draggable]').forEach(attacherDragTag);
       document.querySelectorAll('#pq-colonne-ronde1 .pq-slot[data-position]').forEach(attacherZoneSlot);
+      document.querySelectorAll('#pq-colonne-ronde2 .pq-slot[data-position]').forEach(attacherZoneRonde2);
       document.querySelectorAll('.pq-avant-tour-bouton').forEach(attacherBoutonAvantTour);
       document.querySelectorAll('.pq-avant-tour-effacer').forEach(attacherBoutonEffacerAvantTour);
       attacherZoneSidebar(document.getElementById('pq-non-places'));

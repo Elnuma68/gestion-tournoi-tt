@@ -852,6 +852,12 @@ button.badge { border: none; cursor: pointer; font-family: inherit; }
   white-space: nowrap;
 }
 .pq-tag.en-glissement { opacity: 0.35; }
+/* Case ronde 2 (colonne editable "colonnesSuivantes[0]") en etat "direct" :
+   simple reflet en lecture du qualifie qui occupe deja cette place via un
+   exempt au 1er tour -- jamais draggable D'ICI (le 1er tour reste la seule
+   source geree en glisser-depose), d'ou le curseur par defaut plutot que
+   "grab" pour ne pas suggerer le contraire. */
+.pq-tag-miroir { cursor: default; opacity: 0.85; }
 .pq-slot-vide { color: var(--couleur-texte-clair); font-style: italic; }
 .pq-avant-tour-bouton { font-size: 0.68rem; padding: 0.15rem 0.4rem; border-radius: 4px; border: 1px solid var(--couleur-bordure); background: transparent; color: var(--couleur-texte-clair); cursor: pointer; }
 .pq-avant-tour-bouton:hover { border-color: var(--couleur-primaire); color: var(--couleur-primaire); }

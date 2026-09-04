@@ -118,11 +118,38 @@ function construireVueEditeur(nombrePoules, reference) {
 
   // Colonnes suivantes (1/8, 1/4, 1/2, Finale, ...) : uniquement le nombre
   // de cases par tour, pour donner le repere visuel de l'arborescence
-  // complete -- aucune donnee reelle, aucune interaction. Nommees en
-  // fraction systematique (cf. libelleColonne), jamais "2e tour"/"3e tour".
+  // complete -- aucune donnee reelle, aucune interaction au-dela de la
+  // ronde 2 (cf. ronde2 ci-dessous). Nommees en fraction systematique (cf.
+  // libelleColonne), jamais "2e tour"/"3e tour".
   const colonnesSuivantes = [];
   for (let tour = 2; tour <= nbTours; tour += 1) {
     colonnesSuivantes.push({ libelle: libelleColonne(tour, nbTours), nbCases: mainSize / 2 ** tour });
+  }
+
+  // Ronde 2 (immediatement apres le 1er tour, colonnesSuivantes[0]) EST
+  // editable elle aussi -- demande explicite : un qualifie "seul" (exempt
+  // au 1er tour) avance directement en ronde 2, autant pouvoir l'y placer
+  // sans detour par une case du 1er tour laissee vide expres. Etat derive
+  // de la PAIRE de positions du 1er tour qui alimente cette case (aucune
+  // donnee stockee en plus -- cf. deposerSurCaseRonde1 cote client, qui
+  // ecrit toujours a travers vers le 1er tour) :
+  //   - les 2 sont occupees (vrai match), OU l'une des 2 est en attente
+  //     d'un avant-tour (issue inconnue) -> 'determine' (garde-fou : case
+  //     non editable, "? vs ?" -- on ne peut pas presupposer le vainqueur).
+  //   - une seule occupee (exempt) -> 'direct' (ce qualifie EST deja
+  //     l'occupant de cette place, case modifiable/echangeable).
+  //   - aucune occupee -> 'vide' (case librement assignable).
+  const ronde2 = [];
+  for (let i = 0; i < positions.length / 2; i += 1) {
+    const posA = positions[2 * i];
+    const posB = positions[2 * i + 1];
+    if (posA.cibleAvantTour || posB.cibleAvantTour || (posA.contenu && posB.contenu)) {
+      ronde2.push({ etat: 'determine', contenu: null });
+    } else if (posA.contenu || posB.contenu) {
+      ronde2.push({ etat: 'direct', contenu: posA.contenu || posB.contenu });
+    } else {
+      ronde2.push({ etat: 'vide', contenu: null });
+    }
   }
 
   return {
@@ -133,6 +160,7 @@ function construireVueEditeur(nombrePoules, reference) {
     libelleRonde1: libelleColonne(1, nbTours),
     libelleAvantTour: libelleColonne(0, nbTours),
     colonnesSuivantes,
+    ronde2,
     nonPlaces,
   };
 }
