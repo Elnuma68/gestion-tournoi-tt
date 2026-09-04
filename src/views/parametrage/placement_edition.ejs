@@ -378,10 +378,37 @@
           });
         }
 
-        // 1er tour -> tour suivant -> ... : 2 cases source (index 2i, 2i+1)
-        // -> 1 case cible (index i), en coude (2 segments horizontaux + 1
-        // vertical) pour bien montrer la paire qui s'affronte.
-        var colonnes = [Array.prototype.slice.call(document.querySelectorAll('#pq-colonne-ronde1 .pq-slot[data-position]'))];
+        // Coude standard : 2 points source -> 1 point cible (2 segments
+        // horizontaux + 1 vertical), pour bien montrer la paire qui
+        // s'affronte. Retourne un point "virtuel" (le coude lui-meme, cote
+        // droit) plutot que de rien retourner : sert a chainer ce match
+        // vers la colonne suivante exactement comme une vraie case.
+        function connecterPaire(s1, s2, t) {
+          var xCoude = Math.max(s1.droite, s2.droite) + 14;
+          tracerLigne(s1.droite, s1.y, xCoude, s1.y);
+          tracerLigne(s2.droite, s2.y, xCoude, s2.y);
+          tracerLigne(xCoude, s1.y, xCoude, s2.y);
+          var yMilieu = (s1.y + s2.y) / 2;
+          if (t) tracerLigne(xCoude, yMilieu, t.gauche, t.y);
+          return { gauche: xCoude, droite: xCoude, y: yMilieu };
+        }
+
+        // Le 1er tour est mesure a la granularite JOUEUR (une case = 1
+        // qualifie), alors que TOUTES les colonnes suivantes sont a la
+        // granularite MATCH (une case = 1 rencontre, "? vs ?") : il faut
+        // donc d'abord regrouper les cases du 1er tour 2 par 2 (= les
+        // matchs du 1er tour) et ne chainer que ces points de match vers la
+        // colonne suivante, jamais les cases individuelles directement
+        // (bug corrige : la case 4 se retrouvait a tort connectee au match
+        // des cases 3-4 seules, au lieu du VAINQUEUR du match des cases 1-2
+        // ET de celui des cases 3-4 ensemble, comme demande).
+        var casesRonde1 = Array.prototype.slice.call(document.querySelectorAll('#pq-colonne-ronde1 .pq-slot[data-position]'));
+        var pointsMatchsRonde1 = [];
+        for (var p = 0; p < casesRonde1.length / 2; p += 1) {
+          pointsMatchsRonde1.push(connecterPaire(mesure(casesRonde1[2 * p]), mesure(casesRonde1[2 * p + 1]), null));
+        }
+
+        var colonnes = [pointsMatchsRonde1];
         document.querySelectorAll('.pq-colonne-suivante').forEach(function (colonne) {
           colonnes.push(Array.prototype.slice.call(colonne.querySelectorAll('.pq-slot')));
         });
@@ -389,14 +416,9 @@
           var source = colonnes[c];
           var cible = colonnes[c + 1];
           for (var i = 0; i < cible.length; i += 1) {
-            var s1 = mesure(source[2 * i]);
-            var s2 = mesure(source[2 * i + 1]);
-            var t = mesure(cible[i]);
-            var xCoude = s1.droite + 14;
-            tracerLigne(s1.droite, s1.y, xCoude, s1.y);
-            tracerLigne(s2.droite, s2.y, xCoude, s2.y);
-            tracerLigne(xCoude, s1.y, xCoude, s2.y);
-            tracerLigne(xCoude, (s1.y + s2.y) / 2, t.gauche, t.y);
+            var s1 = c === 0 ? source[2 * i] : mesure(source[2 * i]);
+            var s2 = c === 0 ? source[2 * i + 1] : mesure(source[2 * i + 1]);
+            connecterPaire(s1, s2, mesure(cible[i]));
           }
         }
       }
