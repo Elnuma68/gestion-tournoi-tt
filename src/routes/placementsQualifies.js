@@ -93,12 +93,24 @@ function construireVueEditeur(nombrePoules, reference) {
     };
   });
 
-  // Alignee 1-pour-1 sur `positions` (meme index) : chaque position du 1er
-  // tour a sa propre case en face dans la colonne avant-tour, vide si cette
-  // position n'est pas concernee -- meme principe que l'arbre reel, mais a
-  // la granularite de la position plutot que du match (l'editeur travaille
-  // directement au niveau des places individuelles).
-  const avantToursAlignes = ordre.map((seed) => avantTourParCible.get(seed) || null);
+  // Colonne avant-tour, alignee 1-pour-1 sur `positions` (meme index) --
+  // TOUJOURS interactive, exactement comme le 1er tour (demande explicite
+  // du glisser-deposer sur l'avant-tour, jamais plus un simple bouton +
+  // fenetres de saisie) :
+  //   - 'bloque' : la position du 1er tour a deja un occupant direct --
+  //     impossible d'y demarrer un avant-tour (l'inverse du garde-fou deja
+  //     en place sur la ronde 2 : un 1/32 ne peut pas empieter sur une
+  //     place du 1er tour deja prise).
+  //   - 'complet' : avant-tour deja defini (2 qualifies).
+  //   - sinon (vide) : les 2 sous-cases sont libres, deposables -- l'etat
+  //     'partiel' (1 seule remplie) n'existe qu'a l'ecran, jamais enregistre
+  //     (cf. cote client : bloque la sauvegarde tant qu'incomplet).
+  const avantTourColonne = positions.map((pos, i) => {
+    if (pos.contenu) return { etat: 'bloque' };
+    const at = avantTourParCible.get(ordre[i]);
+    if (at) return { etat: 'complet', a: at.a, b: at.b };
+    return { etat: 'vide' };
+  });
 
   const places = new Set();
   Object.values(slots).forEach((c) => {
@@ -155,8 +167,7 @@ function construireVueEditeur(nombrePoules, reference) {
   return {
     mainSize,
     positions,
-    avantToursAlignes,
-    avantToursPresents: avantTours.length > 0,
+    avantTourColonne,
     libelleRonde1: libelleColonne(1, nbTours),
     libelleAvantTour: libelleColonne(0, nbTours),
     colonnesSuivantes,

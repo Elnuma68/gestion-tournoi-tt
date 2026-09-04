@@ -859,24 +859,25 @@ button.badge { border: none; cursor: pointer; font-family: inherit; }
    "grab" pour ne pas suggerer le contraire. */
 .pq-tag-miroir { cursor: default; opacity: 0.85; }
 .pq-slot-vide { color: var(--couleur-texte-clair); font-style: italic; }
-.pq-avant-tour-bouton { font-size: 0.68rem; padding: 0.15rem 0.4rem; border-radius: 4px; border: 1px solid var(--couleur-bordure); background: transparent; color: var(--couleur-texte-clair); cursor: pointer; }
-.pq-avant-tour-bouton:hover { border-color: var(--couleur-primaire); color: var(--couleur-primaire); }
 /* Case d'avant-tour : MEME apparence que le 1er tour/tour suivant (demande
    explicite : garder le meme affichage, en pastille .pq-tag, plutot qu'une
    ligne de texte brut — quitte a etre plus haute pour les 2 pastilles + le
-   "vs", ce qui est volontairement accepte). `position: relative` propre
-   (plutot que le centrage simple de .pq-slot) pour ancrer le bouton
-   effacer dans le coin. */
+   "vs", ce qui est volontairement accepte), et deposable directement (2
+   sous-cases glisser-deposer, comme n'importe quelle case du 1er tour).
+   `position: relative` propre (plutot que le centrage simple de .pq-slot)
+   pour ancrer le bouton effacer dans le coin. */
 .pq-slot-avant-tour { flex-direction: column; padding: 0.5rem; position: relative; gap: 0.2rem; }
+.pq-avant-tour-sous-case { min-height: 1.7rem; display: flex; align-items: center; justify-content: center; border-radius: 999px; border: 1px dashed transparent; transition: border-color var(--transition); }
+.pq-avant-tour-sous-case:empty { border-color: var(--couleur-bordure); }
 .pq-avant-tour-vs { font-size: 0.7rem; color: var(--couleur-texte-clair); font-style: italic; }
 .pq-avant-tour-effacer { position: absolute; top: 0.15rem; right: 0.3rem; border: none; background: transparent; color: var(--couleur-texte-clair); cursor: pointer; font-size: 0.85rem; line-height: 1; }
 .pq-avant-tour-effacer:hover { color: #b91c1c; }
 .pq-slot-decoratif { color: var(--couleur-texte-clair); font-style: italic; opacity: 0.55; }
-/* Case vide de la colonne avant-tour (un cran plus tot que le 1er tour,
-   jamais au meme niveau) : comble l'absence d'avant-tour pour une position
-   donnee, afin que la colonne reste alignee sur les cases du 1er tour en
-   face — meme principe que .case-match-vide pour l'arbre reel. */
-.pq-slot-avant-tour-vide { min-height: 3.6rem; }
+/* Case avant-tour BLOQUEE (la position du 1er tour en face a deja un
+   occupant direct — impossible d'y demarrer un avant-tour, garde-fou
+   inverse de celui de la ronde 2) : simple case vide, non interactive,
+   meme gabarit que les autres pour rester alignee dans la colonne. */
+.pq-slot-avant-tour-bloque { min-height: 5.4rem; }
 /* Titre de colonne (1/32, 1/16, ..., Finale) : mis en evidence en haut de
    chaque colonne, plus marque que le simple .sous-titre generique utilise
    ailleurs dans l'appli. */
