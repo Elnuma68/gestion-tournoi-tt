@@ -24,7 +24,7 @@
     </div>
   </div>
 <% } else { %>
-  <p class="sous-titre">La même référence sert pour le tableau Haut (1ers/2es de poule) ET le tableau Bas (3es/4es) — impossible de les rendre différents ici, par construction. Glissez une étiquette « Non placés » dans une case vide, glissez une case sur une autre pour échanger leur contenu, ou renvoyez une étiquette dans « Non placés » pour la libérer. La colonne avant-tour propose toujours ses <%= mainSize %> cases (un modèle statique, jamais une case qui apparaît/disparaît selon vos choix) : chacune accueille 2 qualifiés pour le seed correspondant, indépendamment de ce que vous faites au 1er tour — à vous de choisir lequel des deux vous utilisez, seule la cohérence technique est vérifiée à l'enregistrement (un même qualifié ou un même seed ne peuvent pas servir deux fois). Le 1er tour et le tour suivant restent également modifiables par glisser-déposer : un qualifié exempté au 1er tour avance directement au tour suivant, sa case y est donc éditable elle aussi — sauf si le 1er tour y oppose déjà 2 vrais adversaires, auquel cas l'issue est encore inconnue et la case reste "? vs ?". Les colonnes plus loin (quarts, demies, finale, ...) restent purement indicatives (repère visuel de l'arborescence), sans interaction.</p>
+  <p class="sous-titre">La même référence sert pour le tableau Haut (1ers/2es de poule) ET le tableau Bas (3es/4es) — impossible de les rendre différents ici, par construction. Glissez une étiquette « Non placés » dans une case vide, glissez une case sur une autre pour échanger leur contenu, ou renvoyez une étiquette dans « Non placés » pour la libérer. La colonne avant-tour propose toujours ses <%= mainSize %> cases (un modèle statique, jamais une case qui apparaît/disparaît selon vos choix) : chacune accueille 2 qualifiés pour le seed correspondant, indépendamment de ce que vous faites au 1er tour — à vous de choisir lequel des deux vous utilisez, seule la cohérence technique est vérifiée à l'enregistrement (un même qualifié ou un même seed ne peuvent pas servir deux fois). Le 1er tour et le tour suivant restent également modifiables par glisser-déposer : un qualifié exempté au 1er tour avance directement au tour suivant, sa case y est donc éditable elle aussi — sauf si le 1er tour y oppose déjà 2 vrais adversaires (directement, ou via un avant-tour pas encore complété — repéré par "En attente" au lieu de "Exempt"), auquel cas l'issue est encore inconnue et la case reste "? vs ?". Les colonnes plus loin (quarts, demies, finale, ...) restent purement indicatives (repère visuel de l'arborescence), sans interaction.</p>
 
   <div class="pq-editeur">
     <div class="carte pq-sidebar">
@@ -73,7 +73,7 @@
                 <% if (pos.contenu) { %>
                   <span class="pq-tag" draggable="true" data-rang="<%= pos.contenu.rang %>" data-poule="<%= pos.contenu.poule %>"><%= pos.contenu.rang === 1 ? '1er' : '2e' %> Poule <%= pos.contenu.poule %></span>
                 <% } else { %>
-                  <span class="pq-slot-vide">Exempt</span>
+                  <span class="pq-slot-vide"><%= pos.attente ? 'En attente' : 'Exempt' %></span>
                 <% } %>
               </div>
             <% }) %>
@@ -156,14 +156,30 @@
         return span;
       }
 
-      // Remet une case du 1er tour (round1) a l'etat "Exempt" -- factorise,
+      // Une case du 1er tour vide n'est un vrai bye ("Exempt") QUE si aucun
+      // avant-tour ne la cible -- sinon un adversaire (encore inconnu) y
+      // arrivera forcement une fois cet avant-tour joue ("En attente").
+      // Les 2 colonnes restent alignees 1-pour-1 par position (meme index),
+      // cf. dessinerConnecteurs plus bas qui exploite deja cet alignement.
+      function avantTourPourPosition(position) {
+        return document.querySelector('#pq-colonne-avant-tour .pq-slot-avant-tour[data-position="' + position + '"]');
+      }
+      function estEnAttenteAvantTour(caseR1) {
+        var caseAT = avantTourPourPosition(caseR1.dataset.position);
+        if (!caseAT) return false;
+        var tagA = caseAT.querySelector('[data-sous-case="a"] .pq-tag');
+        var tagB = caseAT.querySelector('[data-sous-case="b"] .pq-tag');
+        return Boolean(tagA && tagB);
+      }
+
+      // Remet une case du 1er tour (round1) a l'etat vide -- factorise,
       // appele a chaque fois qu'une case perd son occupant (drop hors de la
       // case, vers Non-places, ou vers une sous-case avant-tour).
       function restaurerCaseRonde1Vide(zone) {
         zone.innerHTML = '';
         var videSpan = document.createElement('span');
         videSpan.className = 'pq-slot-vide';
-        videSpan.textContent = 'Exempt';
+        videSpan.textContent = estEnAttenteAvantTour(zone) ? 'En attente' : 'Exempt';
         zone.appendChild(videSpan);
       }
 
@@ -271,11 +287,14 @@
         });
       }
 
-      // Recalcule uniquement le bouton effacer d'une case avant-tour
-      // d'apres ses 2 sous-cases actuelles — appele apres tout depot/
-      // retrait sur l'une d'elles. Le 1er tour n'est JAMAIS touche ici
-      // (les 2 colonnes sont volontairement independantes, demande
-      // explicite) : ni verrouillage, ni "? vs ?" automatique.
+      // Recalcule le bouton effacer d'une case avant-tour d'apres ses 2
+      // sous-cases actuelles — appele apres tout depot/retrait sur l'une
+      // d'elles. Le 1er tour ne stocke JAMAIS l'etat de l'avant-tour (les 2
+      // colonnes restent volontairement independantes, aucun verrouillage
+      // de case), mais son libelle case-vide ("Exempt"/"En attente") ET
+      // l'etat de la ronde 2 en dependent (cf. estEnAttenteAvantTour) --
+      // toujours rafraichis ici pour rester coherents avec l'avant-tour
+      // sans attendre un rechargement de page.
       function synchroniserBoiteAvantTour(caseAT) {
         var sousA = caseAT.querySelector('[data-sous-case="a"]');
         var sousB = caseAT.querySelector('[data-sous-case="b"]');
@@ -295,6 +314,11 @@
         } else if (effacer) {
           effacer.remove();
         }
+
+        var casesR1 = document.querySelectorAll('#pq-colonne-ronde1 .pq-slot[data-position]');
+        var caseR1 = casesR1[Number(caseAT.dataset.position) - 1];
+        if (caseR1 && !caseR1.querySelector('.pq-tag')) restaurerCaseRonde1Vide(caseR1);
+        synchroniserRonde2();
       }
 
       // Case avant-tour ENTIERE deposable (pas seulement ses 2 sous-cases,
@@ -381,9 +405,15 @@
 
       // Recalcule l'etat de chaque case de la ronde 2 a partir de la PAIRE
       // de cases DIRECTES du 1er tour qui l'alimente (jamais de donnee
-      // stockee a part) — appele apres toute mutation du 1er tour. Meme
-      // logique que cote serveur (construireVueEditeur > ronde2), rejouee
-      // ici car le DOM change sans rechargement de page. Ce garde-fou
+      // stockee a part) — appele apres toute mutation du 1er tour OU d'un
+      // avant-tour (cf. synchroniserBoiteAvantTour). Meme logique que cote
+      // serveur (construireVueEditeur > ronde2), rejouee ici car le DOM
+      // change sans rechargement de page. Une case du 1er tour visee par un
+      // avant-tour pas encore complete compte comme "occupee" ici (un
+      // adversaire y arrivera forcement) sans pour autant fournir de tag a
+      // afficher -- bug corrige : le 1/8 mirait a tort le vainqueur suppose
+      // du 1er tour des qu'un seul cote avait un tag, meme si l'autre cote
+      // etait en realite en attente d'un avant-tour non joue. Ce garde-fou
       // (contrairement a celui, retire, entre avant-tour et 1er tour) reste
       // en place : demande explicite lors de son ajout.
       function synchroniserRonde2() {
@@ -395,8 +425,10 @@
           var posB = casesR1[2 * i + 1];
           var tagA = posA.querySelector('.pq-tag');
           var tagB = posB.querySelector('.pq-tag');
+          var aOccupe = Boolean(tagA) || estEnAttenteAvantTour(posA);
+          var bOccupe = Boolean(tagB) || estEnAttenteAvantTour(posB);
           zone.innerHTML = '';
-          if (tagA && tagB) {
+          if (aOccupe && bOccupe) {
             zone.dataset.determine = '1';
             var indication = document.createElement('span');
             indication.className = 'pq-slot-decoratif';
@@ -501,23 +533,50 @@
           return { gauche: xCoude, droite: xCoude, y: yMilieu };
         }
 
-        // Le 1er tour est mesure a la granularite JOUEUR (une case = 1
-        // qualifie), alors que TOUTES les colonnes suivantes sont a la
-        // granularite MATCH (une case = 1 rencontre, "? vs ?") : il faut
-        // donc d'abord regrouper les cases du 1er tour 2 par 2 (= les
-        // matchs du 1er tour) et ne chainer que ces points de match vers la
-        // colonne suivante, jamais les cases individuelles directement
-        // (bug corrige : la case 4 se retrouvait a tort connectee au match
-        // des cases 3-4 seules, au lieu du VAINQUEUR du match des cases 1-2
-        // ET de celui des cases 3-4 ensemble, comme demande).
+        // Le 1er tour est mesure a la granularite JOUEUR/QUALIFIE (une case
+        // = 1 qualifie) : on regroupe donc ses cases 2 par 2 (= les matchs
+        // du 1er tour) pour obtenir un point de match par paire.
         var casesRonde1 = Array.prototype.slice.call(document.querySelectorAll('#pq-colonne-ronde1 .pq-slot[data-position]'));
         var pointsMatchsRonde1 = [];
         for (var p = 0; p < casesRonde1.length / 2; p += 1) {
           pointsMatchsRonde1.push(connecterPaire(mesure(casesRonde1[2 * p]), mesure(casesRonde1[2 * p + 1]), null));
         }
 
-        var colonnes = [pointsMatchsRonde1];
-        document.querySelectorAll('.pq-colonne-suivante').forEach(function (colonne) {
+        // La ronde 2 (colonne "pq-colonne-ronde2") est ELLE AUSSI a la
+        // granularite QUALIFIE, exactement comme le 1er tour (une case = 1
+        // futur occupant, pas un match) : chaque point de match du 1er tour
+        // alimente donc EXACTEMENT une case de la ronde 2, au MEME INDEX
+        // (cf. construction de "ronde2" cote serveur, qui prend les paires
+        // du 1er tour dans l'ordre) -- une ligne droite case a case, jamais
+        // un regroupement par 2 (bug corrige : le code traitait a tort
+        // cette colonne comme deja a la granularite MATCH, regroupant ses
+        // cases par 2 pour alimenter les quarts -- au-dela de la case 8,
+        // les index sortaient du tableau des points sources, ce qui
+        // interrompait silencieusement tout le dessin : les cases situees
+        // plus bas dans l'arbre perdaient purement et simplement leurs
+        // liens, aussi bien vers le 1er tour que vers les tours suivants).
+        var casesRonde2 = Array.prototype.slice.call(document.querySelectorAll('#pq-colonne-ronde2 .pq-slot[data-position]'));
+        casesRonde2.forEach(function (caseR2, i) {
+          var source = pointsMatchsRonde1[i];
+          if (!source) return;
+          var cible = mesure(caseR2);
+          tracerLigne(source.droite, source.y, cible.gauche, cible.y);
+        });
+
+        // A partir d'ici, on repasse a la granularite MATCH pour de bon :
+        // les matchs de la ronde 2 elle-meme (ses cases regroupees 2 par
+        // 2), puis chaque colonne decorative suivante (quarts, demies,
+        // finale, ...) qui est deja a cette granularite (une case = 1
+        // rencontre, "? vs ?") -- meme regle uniforme "2 sources -> 1
+        // cible" pour toute la suite de la chaine.
+        var pointsMatchsRonde2 = [];
+        for (var p2 = 0; p2 < casesRonde2.length / 2; p2 += 1) {
+          pointsMatchsRonde2.push(connecterPaire(mesure(casesRonde2[2 * p2]), mesure(casesRonde2[2 * p2 + 1]), null));
+        }
+
+        var colonnes = [pointsMatchsRonde2];
+        document.querySelectorAll('.pq-colonne-suivante').forEach(function (colonne, idx) {
+          if (idx === 0) return; // ronde 2 (pq-colonne-ronde2) deja traitee ci-dessus
           colonnes.push(Array.prototype.slice.call(colonne.querySelectorAll('.pq-slot')));
         });
         for (var c = 0; c < colonnes.length - 1; c += 1) {

@@ -98,6 +98,14 @@ function construireVueEditeur(nombrePoules, reference) {
   const positions = ordre.map((seed, i) => ({
     position: i + 1,
     contenu: slots[seed] || null,
+    // Un seed cible par un avant-tour n'est pas un vrai bye : un adversaire
+    // (encore inconnu) y arrivera forcement une fois l'avant-tour joue --
+    // distingue l'affichage ("En attente" vs "Exempt") ET la ronde 2
+    // ci-dessous (qui ne doit jamais presupposer un adversaire "exempt"
+    // ici, cf. bug remonte : le 1/8 affichait a tort le vainqueur suppose
+    // du 1er tour alors que son adversaire reel restait a determiner par
+    // un avant-tour non encore joue).
+    attente: !slots[seed] && avantTourParCible.has(seed),
   }));
 
   // Colonne avant-tour : TOUJOURS mainSize cases identiques et interactives
@@ -149,16 +157,21 @@ function construireVueEditeur(nombrePoules, reference) {
   // client, qui ecrit toujours a travers vers le 1er tour) -- ce garde-fou
   // reste en place ici (contrairement a la colonne avant-tour ci-dessus) :
   // demande explicite lors de son ajout, jamais remise en cause depuis.
-  //   - les 2 sont occupees directement (vrai match) -> 'determine' (case
-  //     non editable, "? vs ?" -- on ne peut pas presupposer le vainqueur).
-  //   - une seule occupee (exempt) -> 'direct' (ce qualifie EST deja
+  //   - les 2 sont occupees (directement OU en attente d'un avant-tour) ->
+  //     'determine' (case non editable, "? vs ?" -- on ne peut pas
+  //     presupposer le vainqueur, ni meme l'un des 2 adversaires si l'un
+  //     des cotes attend encore l'issue de son avant-tour).
+  //   - une seule occupee DIRECTEMENT, l'autre un vrai bye (ni contenu ni
+  //     avant-tour en attente) -> 'direct' (ce qualifie EST deja
   //     l'occupant de cette place, case modifiable/echangeable).
   //   - aucune occupee -> 'vide' (case librement assignable).
   const ronde2 = [];
   for (let i = 0; i < positions.length / 2; i += 1) {
     const posA = positions[2 * i];
     const posB = positions[2 * i + 1];
-    if (posA.contenu && posB.contenu) {
+    const aOccupe = Boolean(posA.contenu) || posA.attente;
+    const bOccupe = Boolean(posB.contenu) || posB.attente;
+    if (aOccupe && bOccupe) {
       ronde2.push({ etat: 'determine', contenu: null });
     } else if (posA.contenu || posB.contenu) {
       ronde2.push({ etat: 'direct', contenu: posA.contenu || posB.contenu });
