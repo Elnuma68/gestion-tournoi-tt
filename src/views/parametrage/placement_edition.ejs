@@ -24,7 +24,7 @@
     </div>
   </div>
 <% } else { %>
-  <p class="sous-titre">La même référence sert pour le tableau Haut (1ers/2es de poule) ET le tableau Bas (3es/4es) — impossible de les rendre différents ici, par construction. Glissez une étiquette « Non placés » dans une case vide, glissez une case sur une autre pour échanger leur contenu, ou renvoyez une étiquette dans « Non placés » pour la libérer. Les 3 premières colonnes (avant-tour, 1er tour, tour suivant) sont toutes modifiables par glisser-déposer : une case avant-tour accueille 2 qualifiés (un contre l'autre) pour la position du 1er tour juste en face, tant que cette position n'a pas déjà un occupant direct ; un qualifié exempté au 1er tour avance directement au tour suivant, sa case y est donc éditable elle aussi — sauf si le 1er tour y oppose déjà 2 vrais adversaires (ou un avant-tour, complet ou en cours), auquel cas l'issue est encore inconnue et la case reste "? vs ?". Les colonnes plus loin (quarts, demies, finale, ...) restent purement indicatives (repère visuel de l'arborescence), sans interaction.</p>
+  <p class="sous-titre">La même référence sert pour le tableau Haut (1ers/2es de poule) ET le tableau Bas (3es/4es) — impossible de les rendre différents ici, par construction. Glissez une étiquette « Non placés » dans une case vide, glissez une case sur une autre pour échanger leur contenu, ou renvoyez une étiquette dans « Non placés » pour la libérer. La colonne avant-tour propose toujours ses <%= mainSize %> cases (un modèle statique, jamais une case qui apparaît/disparaît selon vos choix) : chacune accueille 2 qualifiés pour le seed correspondant, indépendamment de ce que vous faites au 1er tour — à vous de choisir lequel des deux vous utilisez, seule la cohérence technique est vérifiée à l'enregistrement (un même qualifié ou un même seed ne peuvent pas servir deux fois). Le 1er tour et le tour suivant restent également modifiables par glisser-déposer : un qualifié exempté au 1er tour avance directement au tour suivant, sa case y est donc éditable elle aussi — sauf si le 1er tour y oppose déjà 2 vrais adversaires, auquel cas l'issue est encore inconnue et la case reste "? vs ?". Les colonnes plus loin (quarts, demies, finale, ...) restent purement indicatives (repère visuel de l'arborescence), sans interaction.</p>
 
   <div class="pq-editeur">
     <div class="carte pq-sidebar">
@@ -45,26 +45,22 @@
           <div class="pq-titre-colonne"><%= libelleAvantTour %></div>
           <div class="pq-cases-colonne">
             <% avantTourColonne.forEach(function(box, i) { %>
-              <% if (box.etat === 'bloque') { %>
-                <div class="pq-slot-avant-tour-bloque" data-position="<%= i + 1 %>" aria-hidden="true"></div>
-              <% } else { %>
-                <div class="pq-slot pq-slot-avant-tour" data-position="<%= i + 1 %>">
-                  <div class="pq-avant-tour-sous-case zone-depot" data-sous-case="a">
-                    <% if (box.etat === 'complet') { %>
-                      <span class="pq-tag" draggable="true" data-rang="<%= box.a.rang %>" data-poule="<%= box.a.poule %>"><%= box.a.rang === 1 ? '1er' : '2e' %> Poule <%= box.a.poule %></span>
-                    <% } %>
-                  </div>
-                  <span class="pq-avant-tour-vs">vs</span>
-                  <div class="pq-avant-tour-sous-case zone-depot" data-sous-case="b">
-                    <% if (box.etat === 'complet') { %>
-                      <span class="pq-tag" draggable="true" data-rang="<%= box.b.rang %>" data-poule="<%= box.b.poule %>"><%= box.b.rang === 1 ? '1er' : '2e' %> Poule <%= box.b.poule %></span>
-                    <% } %>
-                  </div>
+              <div class="pq-slot pq-slot-avant-tour" data-position="<%= i + 1 %>">
+                <div class="pq-avant-tour-sous-case zone-depot" data-sous-case="a">
                   <% if (box.etat === 'complet') { %>
-                    <button type="button" class="pq-avant-tour-effacer" title="Annuler cet avant-tour (les 2 qualifiés retournent en Non placés)">✕</button>
+                    <span class="pq-tag" draggable="true" data-rang="<%= box.a.rang %>" data-poule="<%= box.a.poule %>"><%= box.a.rang === 1 ? '1er' : '2e' %> Poule <%= box.a.poule %></span>
                   <% } %>
                 </div>
-              <% } %>
+                <span class="pq-avant-tour-vs">vs</span>
+                <div class="pq-avant-tour-sous-case zone-depot" data-sous-case="b">
+                  <% if (box.etat === 'complet') { %>
+                    <span class="pq-tag" draggable="true" data-rang="<%= box.b.rang %>" data-poule="<%= box.b.poule %>"><%= box.b.rang === 1 ? '1er' : '2e' %> Poule <%= box.b.poule %></span>
+                  <% } %>
+                </div>
+                <% if (box.etat === 'complet') { %>
+                  <button type="button" class="pq-avant-tour-effacer" title="Annuler cet avant-tour (les 2 qualifiés retournent en Non placés)">✕</button>
+                <% } %>
+              </div>
             <% }) %>
           </div>
         </div>
@@ -73,11 +69,9 @@
           <div class="pq-titre-colonne"><%= libelleRonde1 %></div>
           <div class="pq-cases-colonne">
             <% positions.forEach(function(pos) { %>
-              <div class="pq-slot zone-depot" data-position="<%= pos.position %>" <%- pos.cibleAvantTour ? 'data-cible-avant-tour="1"' : '' %>>
+              <div class="pq-slot zone-depot" data-position="<%= pos.position %>">
                 <% if (pos.contenu) { %>
                   <span class="pq-tag" draggable="true" data-rang="<%= pos.contenu.rang %>" data-poule="<%= pos.contenu.poule %>"><%= pos.contenu.rang === 1 ? '1er' : '2e' %> Poule <%= pos.contenu.poule %></span>
-                <% } else if (pos.cibleAvantTour) { %>
-                  <span class="pq-slot-decoratif">? vs ?</span>
                 <% } else { %>
                   <span class="pq-slot-vide">Exempt</span>
                 <% } %>
@@ -121,6 +115,7 @@
       <input type="hidden" name="etatJson" id="pq-etat-json">
       <button class="bouton succes" type="submit" id="pq-bouton-enregistrer">💾 Enregistrer</button>
     </form>
+    <button class="bouton secondaire" type="button" onclick="location.reload()" title="Recharge la page : annule tous les glisser-déposer faits depuis le dernier enregistrement">↺ Annuler</button>
     <a class="bouton secondaire" href="/parametrage/placements/<%= nombrePoules %>/editer?changerModele=1">Changer de modèle</a>
     <% if (configExiste) { %>
       <form method="post" action="/parametrage/placements/<%= nombrePoules %>/supprimer" data-protege
@@ -166,7 +161,6 @@
       // case, vers Non-places, ou vers une sous-case avant-tour).
       function restaurerCaseRonde1Vide(zone) {
         zone.innerHTML = '';
-        zone.removeAttribute('data-cible-avant-tour');
         var videSpan = document.createElement('span');
         videSpan.className = 'pq-slot-vide';
         videSpan.textContent = 'Exempt';
@@ -178,7 +172,11 @@
       // ET indirectement depuis la ronde 2 (qui resout d'abord QUELLE case
       // du 1er tour ecrire, puis delegue ici) : la ronde 2 n'ecrit jamais
       // sa propre donnee, toujours a travers le 1er tour (seule source de
-      // verite serialisee, cf. l'enregistrement plus bas).
+      // verite serialisee, cf. l'enregistrement plus bas). Le 1er tour et
+      // la colonne avant-tour sont volontairement INDEPENDANTS (demande
+      // explicite) : deposer ici ne touche jamais a la case avant-tour en
+      // face, meme si un avant-tour y est deja complet pour ce seed --
+      // seule la sauvegarde verifie qu'un seed ne sert pas 2 fois.
       function deposerSurCaseRonde1(zone) {
         var zoneSource = tagSource.parentElement;
         if (zoneSource === zone) { tagSource = null; return; }
@@ -190,14 +188,8 @@
         }
         zone.appendChild(tagSource);
         tagSource = null;
-        // Cette case vient de gagner un occupant direct : plus question d'y
-        // demarrer un avant-tour (garde-fou inverse de celui de la ronde 2).
-        bloquerCaseAvantTour(zone.dataset.position);
         if (zoneSource.dataset && zoneSource.dataset.position) {
-          if (!zoneSource.querySelector('.pq-tag')) {
-            restaurerCaseRonde1Vide(zoneSource);
-            debloquerCaseAvantTour(zoneSource.dataset.position);
-          }
+          if (!zoneSource.querySelector('.pq-tag')) restaurerCaseRonde1Vide(zoneSource);
         } else if (zoneSource.classList && zoneSource.classList.contains('pq-avant-tour-sous-case')) {
           synchroniserBoiteAvantTour(zoneSource.closest('.pq-slot-avant-tour'));
         }
@@ -207,7 +199,7 @@
 
       function attacherZoneSlot(zone) {
         zone.addEventListener('dragover', function (e) {
-          if (!tagSource || zone.dataset.cibleAvantTour === '1') return;
+          if (!tagSource) return;
           e.preventDefault();
           zone.classList.add('survol');
         });
@@ -217,7 +209,7 @@
         zone.addEventListener('drop', function (e) {
           e.preventDefault();
           zone.classList.remove('survol');
-          if (!tagSource || zone.dataset.cibleAvantTour === '1') return;
+          if (!tagSource) return;
           deposerSurCaseRonde1(zone);
         });
       }
@@ -271,7 +263,6 @@
           tagSource = null;
           if (zoneSource !== zone && zoneSource.dataset && zoneSource.dataset.position) {
             restaurerCaseRonde1Vide(zoneSource);
-            debloquerCaseAvantTour(zoneSource.dataset.position);
           } else if (zoneSource.classList && zoneSource.classList.contains('pq-avant-tour-sous-case')) {
             synchroniserBoiteAvantTour(zoneSource.closest('.pq-slot-avant-tour'));
           }
@@ -280,86 +271,17 @@
         });
       }
 
-      // Case avant-tour correspondant a la MEME position que la case
-      // ronde1 fournie — les 2 colonnes sont alignees 1-pour-1 par
-      // data-position (cf. construireVueEditeur cote serveur).
-      function caseAvantTourPourPosition(position) {
-        return document.querySelector('#pq-colonne-avant-tour [data-position="' + position + '"]');
-      }
-
-      // Cree une sous-case avant-tour vide et deposable (une des 2 "cotes"
-      // d'un match avant-tour).
-      function creerSousCaseAvantTour(cote) {
-        var div = document.createElement('div');
-        div.className = 'pq-avant-tour-sous-case zone-depot';
-        div.dataset.sousCase = cote;
-        attacherZoneAvantTour(div);
-        return div;
-      }
-
-      // Cette case ronde1 vient de gagner un occupant DIRECT : verrouille
-      // sa case avant-tour correspondante (impossible d'y demarrer un
-      // avant-tour tant que la place est prise directement) — garde-fou
-      // inverse de celui deja en place sur la ronde 2.
-      function bloquerCaseAvantTour(position) {
-        var caseAT = caseAvantTourPourPosition(position);
-        if (!caseAT || caseAT.classList.contains('pq-slot-avant-tour-bloque')) return;
-        // Ne devrait normalement rien contenir (le garde-fou cote ronde1
-        // empeche deja d'y deposer si un avant-tour y est en cours) — au
-        // cas ou, renvoie tout occupant en Non-places plutot que de le perdre.
-        caseAT.querySelectorAll('.pq-tag').forEach(function (t) {
-          document.getElementById('pq-non-places').appendChild(t);
-        });
-        caseAT.className = 'pq-slot-avant-tour-bloque';
-        caseAT.setAttribute('aria-hidden', 'true');
-        caseAT.innerHTML = '';
-      }
-
-      // Cette case ronde1 vient de se liberer (redevenue Exempt) : sa case
-      // avant-tour redevient interactive (2 sous-cases vides deposables).
-      function debloquerCaseAvantTour(position) {
-        var caseAT = caseAvantTourPourPosition(position);
-        if (!caseAT || !caseAT.classList.contains('pq-slot-avant-tour-bloque')) return;
-        caseAT.className = 'pq-slot pq-slot-avant-tour';
-        caseAT.removeAttribute('aria-hidden');
-        caseAT.innerHTML = '';
-        caseAT.appendChild(creerSousCaseAvantTour('a'));
-        var vsSpan = document.createElement('span');
-        vsSpan.className = 'pq-avant-tour-vs';
-        vsSpan.textContent = 'vs';
-        caseAT.appendChild(vsSpan);
-        caseAT.appendChild(creerSousCaseAvantTour('b'));
-      }
-
-      // Recalcule l'etat d'une case avant-tour (verrouillage de la case
-      // ronde1 correspondante + bouton effacer) a partir du contenu ACTUEL
-      // de ses 2 sous-cases — appele apres tout depot/retrait sur l'une
-      // d'elles. 2 remplies -> avant-tour complet, ronde1 verrouillee ("?
-      // vs ?"). 1 seule remplie -> incomplet mais deja "reserve" (ronde1
-      // verrouillee quand meme : l'issue reste inconnue tant que le 2e
-      // qualifie n'est pas designe, jamais enregistrable en l'etat, cf.
-      // garde-fou a la soumission). Aucune -> ronde1 liberee.
+      // Recalcule uniquement le bouton effacer d'une case avant-tour
+      // d'apres ses 2 sous-cases actuelles — appele apres tout depot/
+      // retrait sur l'une d'elles. Le 1er tour n'est JAMAIS touche ici
+      // (les 2 colonnes sont volontairement independantes, demande
+      // explicite) : ni verrouillage, ni "? vs ?" automatique.
       function synchroniserBoiteAvantTour(caseAT) {
-        var position = caseAT.dataset.position;
         var sousA = caseAT.querySelector('[data-sous-case="a"]');
         var sousB = caseAT.querySelector('[data-sous-case="b"]');
         var tagA = sousA.querySelector('.pq-tag');
         var tagB = sousB.querySelector('.pq-tag');
-        var caseRonde1 = document.querySelector('#pq-colonne-ronde1 [data-position="' + position + '"]');
         var effacer = caseAT.querySelector('.pq-avant-tour-effacer');
-
-        if (tagA || tagB) {
-          if (caseRonde1.dataset.cibleAvantTour !== '1') {
-            caseRonde1.innerHTML = '';
-            caseRonde1.dataset.cibleAvantTour = '1';
-            var indication = document.createElement('span');
-            indication.className = 'pq-slot-decoratif';
-            indication.textContent = '? vs ?';
-            caseRonde1.appendChild(indication);
-          }
-        } else if (caseRonde1.dataset.cibleAvantTour === '1') {
-          restaurerCaseRonde1Vide(caseRonde1);
-        }
 
         if (tagA && tagB) {
           if (!effacer) {
@@ -373,15 +295,13 @@
         } else if (effacer) {
           effacer.remove();
         }
-
-        synchroniserRonde2();
       }
 
-      // Sous-case avant-tour : deposable tant que la case ronde1
-      // correspondante n'a pas deja un occupant direct (elle n'a alors meme
-      // pas cette structure, cf. bloquerCaseAvantTour). Accepte un depot
-      // venant du 1er tour, de Non-places, ou d'une AUTRE sous-case
-      // avant-tour (deplacer un qualifie d'un avant-tour a un autre).
+      // Sous-case avant-tour : TOUJOURS deposable (la colonne avant-tour
+      // est un modele statique, jamais liee a l'etat du 1er tour, demande
+      // explicite). Accepte un depot venant du 1er tour, de Non-places, ou
+      // d'une AUTRE sous-case avant-tour (deplacer un qualifie d'un
+      // avant-tour a un autre).
       function attacherZoneAvantTour(sousCase) {
         sousCase.addEventListener('dragover', function (e) {
           if (!tagSource) return;
@@ -407,10 +327,7 @@
           tagSource = null;
 
           if (zoneSource.dataset && zoneSource.dataset.position) {
-            if (!zoneSource.querySelector('.pq-tag')) {
-              restaurerCaseRonde1Vide(zoneSource);
-              debloquerCaseAvantTour(zoneSource.dataset.position);
-            }
+            if (!zoneSource.querySelector('.pq-tag')) restaurerCaseRonde1Vide(zoneSource);
           } else if (zoneSource.classList && zoneSource.classList.contains('pq-avant-tour-sous-case')) {
             var caseATSource = zoneSource.closest('.pq-slot-avant-tour');
             var caseATCible = sousCase.closest('.pq-slot-avant-tour');
@@ -419,6 +336,7 @@
 
           synchroniserBoiteAvantTour(sousCase.closest('.pq-slot-avant-tour'));
           majEtatBoutons();
+          synchroniserRonde2();
         });
       }
 
@@ -455,11 +373,12 @@
       }
 
       // Recalcule l'etat de chaque case de la ronde 2 a partir de la PAIRE
-      // de cases du 1er tour qui l'alimente (jamais de donnee stockee a
-      // part) — appele apres toute mutation du 1er tour (drop, creation ou
-      // suppression d'un avant-tour). Meme logique que cote serveur
-      // (construireVueEditeur > ronde2), rejouee ici car le DOM change sans
-      // rechargement de page.
+      // de cases DIRECTES du 1er tour qui l'alimente (jamais de donnee
+      // stockee a part) — appele apres toute mutation du 1er tour. Meme
+      // logique que cote serveur (construireVueEditeur > ronde2), rejouee
+      // ici car le DOM change sans rechargement de page. Ce garde-fou
+      // (contrairement a celui, retire, entre avant-tour et 1er tour) reste
+      // en place : demande explicite lors de son ajout.
       function synchroniserRonde2() {
         var colonneR2 = document.getElementById('pq-colonne-ronde2');
         if (!colonneR2) return;
@@ -469,10 +388,8 @@
           var posB = casesR1[2 * i + 1];
           var tagA = posA.querySelector('.pq-tag');
           var tagB = posB.querySelector('.pq-tag');
-          var enAttenteA = posA.dataset.cibleAvantTour === '1';
-          var enAttenteB = posB.dataset.cibleAvantTour === '1';
           zone.innerHTML = '';
-          if (enAttenteA || enAttenteB || (tagA && tagB)) {
+          if (tagA && tagB) {
             zone.dataset.determine = '1';
             var indication = document.createElement('span');
             indication.className = 'pq-slot-decoratif';
@@ -543,18 +460,19 @@
         }
 
         // Avant-tour -> 1er tour : une ligne droite par case avant-tour
-        // dont la case ronde1 en face est verrouillee (avant-tour complet
-        // OU en cours — jamais pour une case ronde1 a occupant direct, ou
-        // simplement Exempt), colonnes alignees 1-pour-1 par index. Le
-        // verrou (data-cible-avant-tour) est LA source de verite, jamais
-        // un attribut separe sur la case avant-tour elle-meme.
+        // COMPLETE (ses 2 sous-cases remplies), vers la case du 1er tour
+        // juste en face (meme index, colonnes alignees 1-pour-1) -- purement
+        // informatif ("le vainqueur de cet avant-tour occuperait ce seed"),
+        // les 2 colonnes restant par ailleurs independantes.
         var colonneAT = document.getElementById('pq-colonne-avant-tour');
         if (colonneAT) {
-          var casesAT = colonneAT.querySelectorAll('[data-position]');
+          var casesAT = colonneAT.querySelectorAll('.pq-slot-avant-tour');
           var casesR1Ref = document.querySelectorAll('#pq-colonne-ronde1 .pq-slot[data-position]');
           casesAT.forEach(function (caseAT, i) {
+            var tagA = caseAT.querySelector('[data-sous-case="a"] .pq-tag');
+            var tagB = caseAT.querySelector('[data-sous-case="b"] .pq-tag');
             var caseR1 = casesR1Ref[i];
-            if (!caseR1 || caseR1.dataset.cibleAvantTour !== '1') return;
+            if (!tagA || !tagB || !caseR1) return;
             var a = mesure(caseAT);
             var b = mesure(caseR1);
             tracerLigne(a.droite, a.y, b.gauche, b.y);

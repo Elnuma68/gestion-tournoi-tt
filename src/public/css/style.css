@@ -873,11 +873,6 @@ button.badge { border: none; cursor: pointer; font-family: inherit; }
 .pq-avant-tour-effacer { position: absolute; top: 0.15rem; right: 0.3rem; border: none; background: transparent; color: var(--couleur-texte-clair); cursor: pointer; font-size: 0.85rem; line-height: 1; }
 .pq-avant-tour-effacer:hover { color: #b91c1c; }
 .pq-slot-decoratif { color: var(--couleur-texte-clair); font-style: italic; opacity: 0.55; }
-/* Case avant-tour BLOQUEE (la position du 1er tour en face a deja un
-   occupant direct — impossible d'y demarrer un avant-tour, garde-fou
-   inverse de celui de la ronde 2) : simple case vide, non interactive,
-   meme gabarit que les autres pour rester alignee dans la colonne. */
-.pq-slot-avant-tour-bloque { min-height: 5.4rem; }
 /* Titre de colonne (1/32, 1/16, ..., Finale) : mis en evidence en haut de
    chaque colonne, plus marque que le simple .sous-titre generique utilise
    ailleurs dans l'appli. */

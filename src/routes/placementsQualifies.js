@@ -84,30 +84,32 @@ function construireVueEditeur(nombrePoules, reference) {
   const ordre = tirageService.ordreSeedsDansTableau(mainSize); // ordre[i] = seed de la position (i+1)
   const avantTourParCible = new Map(avantTours.map((at) => [at.cible, at]));
 
-  const positions = ordre.map((seed, i) => {
-    const avantTour = avantTourParCible.get(seed) || null;
-    return {
-      position: i + 1,
-      contenu: avantTour ? null : slots[seed] || null,
-      cibleAvantTour: Boolean(avantTour),
-    };
-  });
+  // Round1 et avant-tour sont VOLONTAIREMENT INDEPENDANTS l'un de l'autre
+  // (demande explicite : "je peux mettre des joueurs en 1/32 et en 1/16",
+  // aucune case ne doit disparaitre/se verrouiller a cause de l'etat de
+  // l'autre colonne). Round1 affiche donc uniquement son PROPRE contenu
+  // direct (Exempt ou un qualifie), sans jamais tenir compte d'un
+  // eventuel avant-tour ciblant ce seed. La coherence (un meme seed ne
+  // peut pas etre a la fois occupe directement ET vise par un avant-tour,
+  // un meme qualifie ne peut pas etre place 2 fois) reste verifiee, mais
+  // UNIQUEMENT a l'enregistrement (garde-fou technique, jamais une
+  // interdiction de saisie a l'ecran) -- cf. la validation du POST
+  // ci-dessous, deja strictement suffisante et inchangee.
+  const positions = ordre.map((seed, i) => ({
+    position: i + 1,
+    contenu: slots[seed] || null,
+  }));
 
-  // Colonne avant-tour, alignee 1-pour-1 sur `positions` (meme index) --
-  // TOUJOURS interactive, exactement comme le 1er tour (demande explicite
-  // du glisser-deposer sur l'avant-tour, jamais plus un simple bouton +
-  // fenetres de saisie) :
-  //   - 'bloque' : la position du 1er tour a deja un occupant direct --
-  //     impossible d'y demarrer un avant-tour (l'inverse du garde-fou deja
-  //     en place sur la ronde 2 : un 1/32 ne peut pas empieter sur une
-  //     place du 1er tour deja prise).
-  //   - 'complet' : avant-tour deja defini (2 qualifies).
-  //   - sinon (vide) : les 2 sous-cases sont libres, deposables -- l'etat
-  //     'partiel' (1 seule remplie) n'existe qu'a l'ecran, jamais enregistre
-  //     (cf. cote client : bloque la sauvegarde tant qu'incomplet).
-  const avantTourColonne = positions.map((pos, i) => {
-    if (pos.contenu) return { etat: 'bloque' };
-    const at = avantTourParCible.get(ordre[i]);
+  // Colonne avant-tour : TOUJOURS mainSize cases identiques et interactives
+  // (demande explicite : "un template statique qui propose tous les
+  // schemas possibles avec 1/32 meme si je ne les utilise pas") -- jamais
+  // de case qui disparait ou change de forme selon ce qui se passe au 1er
+  // tour. Seuls 2 etats possibles a l'affichage initial : 'complet' (un
+  // avant-tour est deja enregistre pour ce seed) ou 'vide' (les 2
+  // sous-cases sont libres) -- l'etat 'partiel' (1 seul qualifie designe)
+  // n'existe qu'a l'ecran pendant l'edition, jamais enregistre tel quel.
+  const avantTourColonne = ordre.map((seed) => {
+    const at = avantTourParCible.get(seed);
     if (at) return { etat: 'complet', a: at.a, b: at.b };
     return { etat: 'vide' };
   });
@@ -142,11 +144,12 @@ function construireVueEditeur(nombrePoules, reference) {
   // editable elle aussi -- demande explicite : un qualifie "seul" (exempt
   // au 1er tour) avance directement en ronde 2, autant pouvoir l'y placer
   // sans detour par une case du 1er tour laissee vide expres. Etat derive
-  // de la PAIRE de positions du 1er tour qui alimente cette case (aucune
-  // donnee stockee en plus -- cf. deposerSurCaseRonde1 cote client, qui
-  // ecrit toujours a travers vers le 1er tour) :
-  //   - les 2 sont occupees (vrai match), OU l'une des 2 est en attente
-  //     d'un avant-tour (issue inconnue) -> 'determine' (garde-fou : case
+  // de la PAIRE de positions DIRECTES du 1er tour qui alimente cette case
+  // (aucune donnee stockee en plus -- cf. deposerSurCaseRonde1 cote
+  // client, qui ecrit toujours a travers vers le 1er tour) -- ce garde-fou
+  // reste en place ici (contrairement a la colonne avant-tour ci-dessus) :
+  // demande explicite lors de son ajout, jamais remise en cause depuis.
+  //   - les 2 sont occupees directement (vrai match) -> 'determine' (case
   //     non editable, "? vs ?" -- on ne peut pas presupposer le vainqueur).
   //   - une seule occupee (exempt) -> 'direct' (ce qualifie EST deja
   //     l'occupant de cette place, case modifiable/echangeable).
@@ -155,7 +158,7 @@ function construireVueEditeur(nombrePoules, reference) {
   for (let i = 0; i < positions.length / 2; i += 1) {
     const posA = positions[2 * i];
     const posB = positions[2 * i + 1];
-    if (posA.cibleAvantTour || posB.cibleAvantTour || (posA.contenu && posB.contenu)) {
+    if (posA.contenu && posB.contenu) {
       ronde2.push({ etat: 'determine', contenu: null });
     } else if (posA.contenu || posB.contenu) {
       ronde2.push({ etat: 'direct', contenu: posA.contenu || posB.contenu });
