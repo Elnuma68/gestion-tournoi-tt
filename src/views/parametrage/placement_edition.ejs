@@ -45,14 +45,14 @@
           <div class="pq-titre-colonne"><%= libelleAvantTour %></div>
           <div class="pq-cases-colonne">
             <% avantTourColonne.forEach(function(box, i) { %>
-              <div class="pq-slot pq-slot-avant-tour" data-position="<%= i + 1 %>">
-                <div class="pq-avant-tour-sous-case zone-depot" data-sous-case="a">
+              <div class="pq-slot pq-slot-avant-tour zone-depot" data-position="<%= i + 1 %>">
+                <div class="pq-avant-tour-sous-case" data-sous-case="a">
                   <% if (box.etat === 'complet') { %>
                     <span class="pq-tag" draggable="true" data-rang="<%= box.a.rang %>" data-poule="<%= box.a.poule %>"><%= box.a.rang === 1 ? '1er' : '2e' %> Poule <%= box.a.poule %></span>
                   <% } %>
                 </div>
                 <span class="pq-avant-tour-vs">vs</span>
-                <div class="pq-avant-tour-sous-case zone-depot" data-sous-case="b">
+                <div class="pq-avant-tour-sous-case" data-sous-case="b">
                   <% if (box.etat === 'complet') { %>
                     <span class="pq-tag" draggable="true" data-rang="<%= box.b.rang %>" data-poule="<%= box.b.poule %>"><%= box.b.rang === 1 ? '1er' : '2e' %> Poule <%= box.b.poule %></span>
                   <% } %>
@@ -297,44 +297,51 @@
         }
       }
 
-      // Sous-case avant-tour : TOUJOURS deposable (la colonne avant-tour
-      // est un modele statique, jamais liee a l'etat du 1er tour, demande
-      // explicite). Accepte un depot venant du 1er tour, de Non-places, ou
-      // d'une AUTRE sous-case avant-tour (deplacer un qualifie d'un
-      // avant-tour a un autre).
-      function attacherZoneAvantTour(sousCase) {
-        sousCase.addEventListener('dragover', function (e) {
+      // Case avant-tour ENTIERE deposable (pas seulement ses 2 sous-cases,
+      // trop etroites autour du "vs" pour viser precisement au
+      // glisser-deposer — bug remonte : impossible de viser la bonne
+      // sous-case) : TOUJOURS deposable (la colonne avant-tour est un
+      // modele statique, jamais liee a l'etat du 1er tour, demande
+      // explicite). Deposer n'importe ou dans la case remplit la premiere
+      // sous-case encore vide (a puis b), ou remplace la sous-case a si les
+      // 2 sont deja prises (echange). Accepte un depot venant du 1er tour,
+      // de Non-places, ou d'une AUTRE case avant-tour (deplacer un qualifie
+      // d'un avant-tour a un autre).
+      function attacherZoneAvantTour(caseAT) {
+        caseAT.addEventListener('dragover', function (e) {
           if (!tagSource) return;
           e.preventDefault();
-          sousCase.classList.add('survol');
+          caseAT.classList.add('survol');
         });
-        sousCase.addEventListener('dragleave', function () {
-          sousCase.classList.remove('survol');
+        caseAT.addEventListener('dragleave', function () {
+          caseAT.classList.remove('survol');
         });
-        sousCase.addEventListener('drop', function (e) {
+        caseAT.addEventListener('drop', function (e) {
           e.preventDefault();
-          sousCase.classList.remove('survol');
+          caseAT.classList.remove('survol');
           if (!tagSource) return;
+          var sousA = caseAT.querySelector('[data-sous-case="a"]');
+          var sousB = caseAT.querySelector('[data-sous-case="b"]');
+          var cible = !sousA.querySelector('.pq-tag') ? sousA : (!sousB.querySelector('.pq-tag') ? sousB : sousA);
           var zoneSource = tagSource.parentElement;
-          if (zoneSource === sousCase) { tagSource = null; return; }
-          var tagExistant = sousCase.querySelector('.pq-tag');
+          if (zoneSource === cible) { tagSource = null; return; }
+          var tagExistant = cible.querySelector('.pq-tag');
           if (tagExistant) {
             zoneSource.appendChild(tagExistant);
           } else {
-            sousCase.innerHTML = '';
+            cible.innerHTML = '';
           }
-          sousCase.appendChild(tagSource);
+          cible.appendChild(tagSource);
           tagSource = null;
 
           if (zoneSource.dataset && zoneSource.dataset.position) {
             if (!zoneSource.querySelector('.pq-tag')) restaurerCaseRonde1Vide(zoneSource);
           } else if (zoneSource.classList && zoneSource.classList.contains('pq-avant-tour-sous-case')) {
             var caseATSource = zoneSource.closest('.pq-slot-avant-tour');
-            var caseATCible = sousCase.closest('.pq-slot-avant-tour');
-            if (caseATSource && caseATSource !== caseATCible) synchroniserBoiteAvantTour(caseATSource);
+            if (caseATSource && caseATSource !== caseAT) synchroniserBoiteAvantTour(caseATSource);
           }
 
-          synchroniserBoiteAvantTour(sousCase.closest('.pq-slot-avant-tour'));
+          synchroniserBoiteAvantTour(caseAT);
           majEtatBoutons();
           synchroniserRonde2();
         });
@@ -527,7 +534,7 @@
       document.querySelectorAll('.pq-tag[draggable]').forEach(attacherDragTag);
       document.querySelectorAll('#pq-colonne-ronde1 .pq-slot[data-position]').forEach(attacherZoneSlot);
       document.querySelectorAll('#pq-colonne-ronde2 .pq-slot[data-position]').forEach(attacherZoneRonde2);
-      document.querySelectorAll('.pq-avant-tour-sous-case').forEach(attacherZoneAvantTour);
+      document.querySelectorAll('#pq-colonne-avant-tour .pq-slot-avant-tour').forEach(attacherZoneAvantTour);
       document.querySelectorAll('.pq-avant-tour-effacer').forEach(attacherBoutonEffacerAvantTour);
       attacherZoneSidebar(document.getElementById('pq-non-places'));
 
