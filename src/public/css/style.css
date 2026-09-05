@@ -851,6 +851,12 @@ button.badge { border: none; cursor: pointer; font-family: inherit; }
   cursor: grab;
   white-space: nowrap;
 }
+/* 1er (bleu, couleur par defaut ci-dessus) vs 2e (ambre) de poule : demande
+   explicite, pour reperer le rang d'un coup d'oeil dans l'arbre sans avoir
+   a relire chaque etiquette -- le selecteur d'attribut s'applique a toute
+   pastille .pq-tag (1er tour, avant-tour, "Non places", reflet ronde 2)
+   sans rien changer cote JS, deja porteur de data-rang partout. */
+.pq-tag[data-rang="2"] { background: #fef3c7; color: #92400e; border-color: #f3d38a; }
 .pq-tag.en-glissement { opacity: 0.35; }
 /* Case ronde 2 (colonne editable "colonnesSuivantes[0]") en etat "direct" :
    simple reflet en lecture du qualifie qui occupe deja cette place via un
@@ -1023,6 +1029,10 @@ html[data-theme="dark"] .pq-slot {
 html[data-theme="dark"] .pq-tag {
   background: rgba(126, 166, 224, 0.2);
   color: #bcd3f2;
+}
+html[data-theme="dark"] .pq-tag[data-rang="2"] {
+  background: rgba(217, 168, 76, 0.22);
+  color: #e8c887;
 }
 html[data-theme="dark"] .recherche-joueur-item:hover,
 html[data-theme="dark"] .joueur-poule,

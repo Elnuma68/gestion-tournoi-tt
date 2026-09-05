@@ -24,7 +24,25 @@
     </div>
   </div>
 <% } else { %>
-  <p class="sous-titre">La même référence sert pour le tableau Haut (1ers/2es de poule) ET le tableau Bas (3es/4es) — impossible de les rendre différents ici, par construction. Glissez une étiquette « Non placés » dans une case vide, glissez une case sur une autre pour échanger leur contenu, ou renvoyez une étiquette dans « Non placés » pour la libérer. La colonne avant-tour propose toujours ses <%= mainSize %> cases (un modèle statique, jamais une case qui apparaît/disparaît selon vos choix) : chacune accueille 2 qualifiés pour le seed correspondant, indépendamment de ce que vous faites au 1er tour — à vous de choisir lequel des deux vous utilisez, seule la cohérence technique est vérifiée à l'enregistrement (un même qualifié ou un même seed ne peuvent pas servir deux fois). Le 1er tour et le tour suivant restent également modifiables par glisser-déposer : un qualifié exempté au 1er tour avance directement au tour suivant, sa case y est donc éditable elle aussi — sauf si le 1er tour y oppose déjà 2 vrais adversaires (directement, ou via un avant-tour pas encore complété — repéré par "En attente" au lieu de "Exempt"), auquel cas l'issue est encore inconnue et la case reste "? vs ?". Les colonnes plus loin (quarts, demies, finale, ...) restent purement indicatives (repère visuel de l'arborescence), sans interaction.</p>
+  <p class="sous-titre">La même référence sert pour le tableau Haut (1ers/2es de poule) ET le tableau Bas (3es/4es) — impossible de les rendre différents ici, par construction. Glissez une étiquette « Non placés » dans une case vide, glissez une case sur une autre pour échanger leur contenu, ou renvoyez une étiquette dans « Non placés » pour la libérer (les 1ers de poule en bleu, les 2es en ambre, pour les repérer d'un coup d'œil). La colonne avant-tour propose toujours ses <%= mainSize %> cases (un modèle statique, jamais une case qui apparaît/disparaît selon vos choix) : chacune accueille 2 qualifiés pour le seed correspondant, indépendamment de ce que vous faites au 1er tour — à vous de choisir lequel des deux vous utilisez, seule la cohérence technique est vérifiée à l'enregistrement (un même qualifié ou un même seed ne peuvent pas servir deux fois). Le 1er tour et le tour suivant restent également modifiables par glisser-déposer : un qualifié exempté au 1er tour avance directement au tour suivant, sa case y est donc éditable elle aussi — sauf si le 1er tour y oppose déjà 2 vrais adversaires (directement, ou via un avant-tour pas encore complété — repéré par "En attente" au lieu de "Exempt"), auquel cas l'issue est encore inconnue et la case reste "? vs ?". Les colonnes plus loin (quarts, demies, finale, ...) restent purement indicatives (repère visuel de l'arborescence), sans interaction.</p>
+
+  <div class="barre-actions">
+    <form id="form-placement-enregistrer" method="post" action="/parametrage/placements/<%= nombrePoules %>" data-protege
+          hx-post="/parametrage/placements/<%= nombrePoules %>" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML" hx-push-url="true">
+      <input type="hidden" name="etatJson" id="pq-etat-json">
+      <button class="bouton succes" type="submit" id="pq-bouton-enregistrer">💾 Enregistrer</button>
+    </form>
+    <button class="bouton secondaire" type="button" id="pq-bouton-tout-retirer" title="Renvoie tous les qualifiés déjà placés (1er tour et avant-tours) dans « Non placés », pour repartir de zéro sur cet écran">↩ Tout retirer</button>
+    <button class="bouton secondaire" type="button" onclick="location.reload()" title="Recharge la page : annule tous les glisser-déposer faits depuis le dernier enregistrement">↺ Annuler</button>
+    <a class="bouton secondaire" href="/parametrage/placements/<%= nombrePoules %>/editer?changerModele=1">Changer de modèle</a>
+    <% if (configExiste) { %>
+      <form method="post" action="/parametrage/placements/<%= nombrePoules %>/supprimer" data-protege
+            hx-post="/parametrage/placements/<%= nombrePoules %>/supprimer" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML" hx-push-url="true"
+            hx-confirm="Supprimer entièrement la configuration pour <%= nombrePoules %> poules ?">
+        <button class="bouton danger" type="submit">Supprimer cette configuration</button>
+      </form>
+    <% } %>
+  </div>
 
   <div class="pq-editeur">
     <div class="carte pq-sidebar">
@@ -107,23 +125,6 @@
       </div>
       </div>
     </div>
-  </div>
-
-  <div class="barre-actions" style="margin-top:1rem">
-    <form id="form-placement-enregistrer" method="post" action="/parametrage/placements/<%= nombrePoules %>" data-protege
-          hx-post="/parametrage/placements/<%= nombrePoules %>" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML" hx-push-url="true">
-      <input type="hidden" name="etatJson" id="pq-etat-json">
-      <button class="bouton succes" type="submit" id="pq-bouton-enregistrer">💾 Enregistrer</button>
-    </form>
-    <button class="bouton secondaire" type="button" onclick="location.reload()" title="Recharge la page : annule tous les glisser-déposer faits depuis le dernier enregistrement">↺ Annuler</button>
-    <a class="bouton secondaire" href="/parametrage/placements/<%= nombrePoules %>/editer?changerModele=1">Changer de modèle</a>
-    <% if (configExiste) { %>
-      <form method="post" action="/parametrage/placements/<%= nombrePoules %>/supprimer" data-protege
-            hx-post="/parametrage/placements/<%= nombrePoules %>/supprimer" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML" hx-push-url="true"
-            hx-confirm="Supprimer entièrement la configuration pour <%= nombrePoules %> poules ?">
-        <button class="bouton danger" type="submit">Supprimer cette configuration</button>
-      </form>
-    <% } %>
   </div>
 
   <script>
@@ -383,6 +384,25 @@
         });
       }
 
+      // "Tout retirer" : repart de zero sur cet ecran, sans toucher a la
+      // configuration deja enregistree (aucun aller-retour serveur, comme
+      // le reste de l'edition -- seul "Enregistrer" ecrit quoi que ce
+      // soit). Renvoie toutes les etiquettes (1er tour ET avant-tours) vers
+      // "Non places", puis rejoue les memes fonctions de synchronisation
+      // que chaque glisser-depose individuel pour que l'ecran reste
+      // entierement coherent (libelles Exempt, boutons effacer, ronde 2).
+      function reinitialiserPlacement() {
+        if (!window.confirm('Renvoyer tous les qualifiés déjà placés dans « Non placés » ? Rien n\'est enregistré tant que vous ne cliquez pas sur Enregistrer.')) return;
+        var sidebar = document.getElementById('pq-non-places');
+        document.querySelectorAll('#pq-colonne-ronde1 .pq-tag, #pq-colonne-avant-tour .pq-tag').forEach(function (tag) {
+          sidebar.appendChild(tag);
+        });
+        document.querySelectorAll('#pq-colonne-ronde1 .pq-slot[data-position]').forEach(restaurerCaseRonde1Vide);
+        document.querySelectorAll('#pq-colonne-avant-tour .pq-slot-avant-tour').forEach(synchroniserBoiteAvantTour);
+        majEtatBoutons();
+        synchroniserRonde2();
+      }
+
       // Nombre d'avant-tours incomplets (1 seul qualifie place sur les 2
       // attendus) — un tel avant-tour ne doit jamais etre enregistrable
       // (son unique occupant serait sinon silencieusement perdu, ni
@@ -596,6 +616,7 @@
       document.querySelectorAll('#pq-colonne-avant-tour .pq-slot-avant-tour').forEach(attacherZoneAvantTour);
       document.querySelectorAll('.pq-avant-tour-effacer').forEach(attacherBoutonEffacerAvantTour);
       attacherZoneSidebar(document.getElementById('pq-non-places'));
+      document.getElementById('pq-bouton-tout-retirer').addEventListener('click', reinitialiserPlacement);
 
       document.getElementById('form-placement-enregistrer').addEventListener('submit', function (e) {
         var restants = document.querySelectorAll('#pq-non-places .pq-tag').length;
