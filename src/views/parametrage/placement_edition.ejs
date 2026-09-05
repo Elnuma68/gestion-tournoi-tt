@@ -7,9 +7,9 @@
 
 <% if (choixModeleRequis) { %>
   <div class="carte">
-    <p><%= configExiste ? 'Choisissez un nouveau modèle pour cette configuration' : `Aucune configuration n'existe encore pour ${nombrePoules} poules — choisissez un modèle pour commencer` %> — un modèle assez grand pour accueillir les <%= 2 * nombrePoules %> qualifiés (2 par poule) donne une case directe à chacun, sans avant-tour nécessaire (le modèle recommandé, ci-dessous). Un modèle plus petit reste possible : les qualifiés en trop devront être placés manuellement, via un avant-tour.</p>
+    <p><%= configExiste ? 'Choisissez un nouveau modèle pour cette configuration' : `Aucune configuration n'existe encore pour ${nombrePoules} poules — choisissez un modèle pour commencer` %> — un modèle assez grand pour accueillir les <%= 2 * nombrePoules %> qualifiés (2 par poule) permet de tous les placer directement, sans avant-tour nécessaire (le modèle recommandé, ci-dessous). Un modèle plus petit reste possible : les qualifiés en trop devront être placés via un avant-tour. Rien n'est prérempli : l'écran qui s'ouvre est entièrement vide, tout est à placer à la main.</p>
     <% if (configExiste) { %>
-      <p class="sous-titre">⚠ Choisir un modèle ici affiche une nouvelle proposition de placement, à ajuster puis enregistrer — la configuration actuellement enregistrée n'est pas modifiée tant que vous n'enregistrez pas.</p>
+      <p class="sous-titre">⚠ Choisir un modèle ici affiche un écran d'édition vide pour ce modèle, à remplir puis enregistrer — la configuration actuellement enregistrée n'est pas modifiée tant que vous n'enregistrez pas.</p>
     <% } %>
     <div class="grille-cartes">
       <% modeles.forEach(function(m) { %>
@@ -418,7 +418,26 @@
         return n;
       }
 
+      // Garde "Non places" trie par poule (puis 1er avant 2e) -- sans ca,
+      // l'ordre suit simplement l'historique des glisser-deposer (dernier
+      // sorti d'une case = dernier de la liste), illisible des qu'on a
+      // beaucoup manipule l'ecran. Rejoue a chaque mutation (cf.
+      // majEtatBoutons, appelee par tous les points d'entree qui peuvent
+      // faire atterrir un qualifie ici) plutot qu'a chaque point d'entree
+      // individuellement.
+      function trierNonPlaces() {
+        var sidebar = document.getElementById('pq-non-places');
+        var tags = Array.prototype.slice.call(sidebar.querySelectorAll('.pq-tag'));
+        tags.sort(function (a, b) {
+          var pa = Number(a.dataset.poule);
+          var pb = Number(b.dataset.poule);
+          return pa !== pb ? pa - pb : Number(a.dataset.rang) - Number(b.dataset.rang);
+        });
+        tags.forEach(function (tag) { sidebar.appendChild(tag); });
+      }
+
       function majEtatBoutons() {
+        trierNonPlaces();
         var reste = document.querySelectorAll('#pq-non-places .pq-tag').length;
         document.getElementById('pq-non-places-vide').hidden = reste !== 0 || compterAvantToursIncomplets() > 0;
       }

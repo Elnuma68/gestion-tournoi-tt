@@ -824,7 +824,11 @@ button.badge { border: none; cursor: pointer; font-family: inherit; }
    etiquette (au lieu de 2 lignes adversaire) glissable/deposable — cf.
    parametrage/placement_edition.ejs. */
 .pq-editeur { display: flex; gap: 1.5rem; align-items: flex-start; flex-wrap: wrap; }
-.pq-sidebar { min-width: 220px; max-width: 260px; flex-shrink: 0; position: sticky; top: 1rem; }
+/* z-index explicite necessaire : sans lui, la sidebar (sticky, sans z-index
+   propre) passait sous .arbre-tableau (position:relative + z-index:1, cf.
+   plus bas) des que les 2 se chevauchent au defilement -- bug remonte,
+   "Non places" invisible derriere l'arborescence. */
+.pq-sidebar { min-width: 220px; max-width: 260px; flex-shrink: 0; position: sticky; top: 1rem; z-index: 2; }
 .pq-zone-sidebar { display: flex; flex-wrap: wrap; gap: 0.4rem; min-height: 2.5rem; padding: 0.5rem; border: 1px dashed var(--couleur-bordure); border-radius: 6px; }
 .pq-slot {
   border: 1px solid var(--couleur-bordure);

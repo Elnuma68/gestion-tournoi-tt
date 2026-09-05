@@ -52,22 +52,15 @@ function modelesDisponibles(nombrePoules) {
   });
 }
 
-// Proposition initiale pour une configuration encore vide : place directement
-// chaque poule (sans avant-tour) UNIQUEMENT si le tableau est assez grand
-// pour eviter toute collision (mainSize >= 2*nombrePoules) -- separation
-// maximale entre les 2 qualifies d'une meme poule (seeds opposes), meme
-// principe que scripts/genererPropositionPlacement2132.js. Sinon, laisse tout
-// non place (l'organisateur place alors tout a la main, avant-tours compris,
-// via le glisser-deposer) plutot que de risquer un placement incorrect.
+// Proposition initiale pour une configuration encore vide : toujours
+// entierement vide (demande explicite -- un remplissage automatique, meme
+// plausible, empechait l'organisateur de repartir vraiment de zero et
+// pouvait passer inapercu s'il n'y touchait pas). Tout reste donc dans
+// "Non places", a placer entierement a la main via le glisser-deposer,
+// avant-tours compris.
 function propositionInitiale(nombrePoules, mainSize) {
   const slots = {};
   for (let s = 1; s <= mainSize; s += 1) slots[s] = null;
-  if (mainSize >= 2 * nombrePoules) {
-    for (let k = 1; k <= nombrePoules; k += 1) {
-      slots[k] = { rang: 1, poule: k };
-      slots[mainSize + 1 - k] = { rang: 2, poule: k };
-    }
-  }
   return { mainSize, slots, avantTours: [] };
 }
 
