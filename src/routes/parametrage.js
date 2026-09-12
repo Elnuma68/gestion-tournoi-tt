@@ -59,6 +59,12 @@ router.get('/', (req, res) => {
     cheminActuel: req.originalUrl,
     competitions,
     categories,
+    // Adultes et jeunes ont chacun leur propre barre d'onglets partout dans
+    // l'appli (jamais melangees) : l'ordre n'a donc de sens QUE separement
+    // au sein de chaque groupe (cf. section "Ordre des onglets" ci-dessous)
+    // — deja triees par ordre (cf. categoriesDb.listerCategories).
+    categoriesAdultes: categories.filter((c) => c.type === 'classement'),
+    categoriesJeunes: categories.filter((c) => c.type === 'age'),
     saisons,
     anneeSuivante,
     sauvegardes,
@@ -201,7 +207,7 @@ router.post('/categories/:id/supprimer', protectionService.exigerMotDePasse, (re
 router.post('/categories/:id/deplacer', (req, res) => {
   const id = Number(req.params.id);
   const categorie = categoriesDb.obtenirCategorie(id);
-  if (!categorie) return res.redirect('/parametrage#categories');
+  if (!categorie) return res.redirect('/parametrage#ordre-onglets');
 
   const memeType = categoriesDb.listerCategories().filter((c) => c.type === categorie.type);
   const index = memeType.findIndex((c) => c.id === id);
@@ -213,7 +219,7 @@ router.post('/categories/:id/deplacer', (req, res) => {
     categoriesDb.definirOrdre(voisine.id, categorie.ordre);
   }
 
-  res.redirect('/parametrage#categories');
+  res.redirect('/parametrage#ordre-onglets');
 });
 
 // --- Compétitions -------------------------------------------------------------

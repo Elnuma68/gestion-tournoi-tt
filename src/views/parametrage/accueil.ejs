@@ -270,27 +270,21 @@
 
 <details class="carte" id="categories">
   <summary><span class="resume-titre">Catégories</span> <span class="badge neutre"><%= categories.length %></span></summary>
+  <div id="categories-corps">
   <p class="sous-titre" style="margin-top:0.85rem">Les 8 catégories du club sont unisexes et calculées automatiquement pour chaque joueur (classement pour les adultes, année de naissance pour les jeunes) — elles ne sont normalement pas à modifier, sauf ajustement des bornes. Le signalement sur la page Joueurs (nombre d'inscrits qui approche/atteint la capacité) est désormais calculé automatiquement à partir du nombre de tables du tour actif, plus besoin de seuil à saisir ici.</p>
-  <p class="sous-titre">L'ordre ci-dessous pilote l'ordre des onglets de catégorie sur toutes les pages concernées (Poules, Tableaux, Résultats, Émargement, Statistiques...) — utilisez ↑/↓ pour réordonner une catégorie parmi celles de même type (adultes/jeunes ont chacun leur propre barre d'onglets).</p>
+  <p class="sous-titre">L'ordre des onglets de catégorie se règle séparément, section « Ordre des onglets » ci-dessous.</p>
   <div style="overflow-x:auto">
   <table>
     <thead>
       <tr>
-        <th>Ordre</th><th>Code</th><th>Nom</th><th>Type</th>
+        <th>Code</th><th>Nom</th><th>Type</th>
         <th>Borne forte</th><th>Borne faible</th><th></th>
       </tr>
     </thead>
     <tbody>
       <% categories.forEach(function(cat, index) { %>
         <% const idf = 'form-cat-' + index; %>
-        <% const memeType = categories.filter(function(c) { return c.type === cat.type; }); %>
-        <% const indexMemeType = memeType.findIndex(function(c) { return c.id === cat.id; }); %>
         <tr>
-          <td style="width:95px; white-space:nowrap">
-            <input type="number" name="ordre" form="<%= idf %>" value="<%= cat.ordre %>" style="width:55px">
-            <button class="bouton petit" type="submit" form="form-cat-monter-<%= index %>" title="Monter" aria-label="Monter <%= cat.nom %>" <%= indexMemeType === 0 ? 'disabled' : '' %>>↑</button>
-            <button class="bouton petit" type="submit" form="form-cat-descendre-<%= index %>" title="Descendre" aria-label="Descendre <%= cat.nom %>" <%= indexMemeType === memeType.length - 1 ? 'disabled' : '' %>>↓</button>
-          </td>
           <td style="width:170px"><input type="text" name="code" form="<%= idf %>" value="<%= cat.code %>" required></td>
           <td style="min-width:220px"><input type="text" name="nom" form="<%= idf %>" value="<%= cat.nom %>" required style="width:100%"></td>
           <td>
@@ -307,21 +301,14 @@
           </td>
         </tr>
         <form id="<%= idf %>" method="post" action="/parametrage/categories/<%= cat.id %>"
-              hx-post="/parametrage/categories/<%= cat.id %>" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML show:#categories:top" hx-push-url="true"></form>
+              hx-post="/parametrage/categories/<%= cat.id %>" hx-target="#categories-corps" hx-select="#categories-corps" hx-swap="outerHTML" hx-push-url="true">
+          <input type="hidden" name="ordre" value="<%= cat.ordre %>">
+        </form>
         <form id="form-cat-suppr-<%= index %>" method="post" action="/parametrage/categories/<%= cat.id %>/supprimer" data-protege
-              hx-post="/parametrage/categories/<%= cat.id %>/supprimer" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML show:#categories:top" hx-push-url="true"
+              hx-post="/parametrage/categories/<%= cat.id %>/supprimer" hx-target="#categories-corps" hx-select="#categories-corps" hx-swap="outerHTML" hx-push-url="true"
               hx-confirm="Supprimer cette catégorie ?"></form>
-        <form id="form-cat-monter-<%= index %>" method="post" action="/parametrage/categories/<%= cat.id %>/deplacer"
-              hx-post="/parametrage/categories/<%= cat.id %>/deplacer" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML show:#categories:top" hx-push-url="true">
-          <input type="hidden" name="direction" value="haut">
-        </form>
-        <form id="form-cat-descendre-<%= index %>" method="post" action="/parametrage/categories/<%= cat.id %>/deplacer"
-              hx-post="/parametrage/categories/<%= cat.id %>/deplacer" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML show:#categories:top" hx-push-url="true">
-          <input type="hidden" name="direction" value="bas">
-        </form>
       <% }) %>
       <tr>
-        <td><input type="number" name="ordre" form="form-cat-nouvelle" value="<%= categories.length + 1 %>" style="width:55px"></td>
         <td><input type="text" name="code" form="form-cat-nouvelle" placeholder="ex. CODE" required></td>
         <td><input type="text" name="nom" form="form-cat-nouvelle" placeholder="ex. Nouvelle catégorie" required style="width:100%"></td>
         <td>
@@ -332,9 +319,50 @@
         <td><button class="bouton petit succes" type="submit" form="form-cat-nouvelle">+ Ajouter</button></td>
       </tr>
       <form id="form-cat-nouvelle" method="post" action="/parametrage/categories"
-            hx-post="/parametrage/categories" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML show:#categories:top" hx-push-url="true"></form>
+            hx-post="/parametrage/categories" hx-target="#categories-corps" hx-select="#categories-corps" hx-swap="outerHTML" hx-push-url="true">
+        <input type="hidden" name="ordre" value="<%= categories.length + 1 %>">
+      </form>
     </tbody>
   </table>
+  </div>
+  </div>
+</details>
+
+<details class="carte" id="ordre-onglets">
+  <summary><span class="resume-titre">Ordre des onglets</span></summary>
+  <div id="ordre-onglets-corps">
+  <p class="sous-titre" style="margin-top:0.85rem">Pilote l'ordre des onglets de catégorie sur toutes les pages concernées (Poules, Tableaux, Résultats, Émargement, Statistiques...). Adultes et jeunes ont chacun leur propre barre d'onglets, complètement indépendante — réordonnez-les séparément avec ↑/↓.</p>
+  <div style="display:flex; gap:2rem; flex-wrap:wrap">
+    <% [{ titre: 'Adultes', liste: categoriesAdultes }, { titre: 'Jeunes', liste: categoriesJeunes }].forEach(function(groupe) { %>
+      <div style="flex:1; min-width:240px">
+        <h3 style="margin-top:0"><%= groupe.titre %></h3>
+        <% if (!groupe.liste.length) { %>
+          <p class="sous-titre">Aucune catégorie.</p>
+        <% } else { %>
+          <ol class="liste-classement-poule">
+            <% groupe.liste.forEach(function(cat, i) { %>
+              <li class="ligne-classement">
+                <span class="rang-badge"><%= i + 1 %></span>
+                <span class="nom-joueur"><%= cat.nom %></span>
+                <div class="joueur-poule-positionner">
+                  <button class="bouton-positionner" type="submit" form="form-ordre-monter-<%= cat.id %>" title="Monter" aria-label="Monter <%= cat.nom %>" <%= i === 0 ? 'disabled' : '' %>>▲</button>
+                  <button class="bouton-positionner" type="submit" form="form-ordre-descendre-<%= cat.id %>" title="Descendre" aria-label="Descendre <%= cat.nom %>" <%= i === groupe.liste.length - 1 ? 'disabled' : '' %>>▼</button>
+                </div>
+              </li>
+              <form id="form-ordre-monter-<%= cat.id %>" method="post" action="/parametrage/categories/<%= cat.id %>/deplacer"
+                    hx-post="/parametrage/categories/<%= cat.id %>/deplacer" hx-target="#ordre-onglets-corps" hx-select="#ordre-onglets-corps" hx-swap="outerHTML" hx-push-url="true">
+                <input type="hidden" name="direction" value="haut">
+              </form>
+              <form id="form-ordre-descendre-<%= cat.id %>" method="post" action="/parametrage/categories/<%= cat.id %>/deplacer"
+                    hx-post="/parametrage/categories/<%= cat.id %>/deplacer" hx-target="#ordre-onglets-corps" hx-select="#ordre-onglets-corps" hx-swap="outerHTML" hx-push-url="true">
+                <input type="hidden" name="direction" value="bas">
+              </form>
+            <% }) %>
+          </ol>
+        <% } %>
+      </div>
+    <% }) %>
+  </div>
   </div>
 </details>
 
