@@ -48,6 +48,17 @@
 // retient le meilleur au sens des priorites ci-dessus (cf. scoreTirage) :
 // le tirage propose en premier est deja le meilleur atteignable, pas un
 // essai aleatoire unique.
+//
+// EXCEPTION 2nd TOUR (cf. composerPoulesUneFois, seedingService) : quand un
+// ordre de tete de serie du tour precedent est impose, ce n'est PLUS un
+// tirage au sort — demande explicite de l'organisateur. Seule la regle D
+// (serpent, avec la notion de poules de 3/4) s'applique, a partir de ce
+// classement plutot que du classement federal ; les regles A/B/C/D2/E
+// (club, famille, sexe, doublon de classement, isolement dans
+// l'arborescence) ne sont PLUS appliquees du tout pour ce tour — un
+// eventuel regroupement club/famille/sexe qui en resulte n'est jamais
+// corrige, seulement signale (comme les autres avertissements). Le 1er tour
+// reste, lui, un tirage au sort classique avec toutes ces regles.
 // ============================================================================
 
 const { obtenirNombrePoulesMax, obtenirReferencePlacement } = require('./placementQualifiesReference');
@@ -618,27 +629,13 @@ function reparerIsolementGroupesLies(poules, nombrePoules) {
 // joueur par un autre A SA PLACE (meme position), sans egard a son
 // classement relatif aux autres membres de la poule. A appliquer apres tous
 // les echanges, juste avant placerConflitsClubEnPremier (seule exception
-// volontaire a cet ordre, cf. plus bas).
-// Trie chaque poule du plus fort au plus faible en position 1/2/3/4.
-// rangDansTirage (position dans joueursTries) n'est fourni QUE si un ordre
-// de tete de serie du tour precedent est actif (2nd tour, cf.
-// composerPoulesUneFois) : dans ce cas, on trie par CE rang plutot que par
-// classement federal brut, sinon un joueur bien classe federalement mais
-// moins bien classe a l'issue du tour precedent redeviendrait a tort
-// "position 1" ici, cassant l'ancre deja preservee par
-// reparerIsolementGroupesLies (cf. ancreDeLaPoule) — correctif d'un bug ou
-// la position 1 d'une poule au 2nd tour pouvait ne pas etre sa veritable
-// tete de serie. Pour un tirage classique (1er tour, rangDansTirage absent),
-// le tri reste EXACTEMENT l'ancien comparateur par classement federal brut —
-// aucune equivalence supposee, le code est strictement identique a avant ce
-// correctif, demande explicite de l'organisateur (le 1er tour ne doit
-// dependre d'aucune des regles introduites pour le 2nd).
-function trierPoulesParClassement(poules, rangDansTirage) {
-  if (rangDansTirage) {
-    poules.forEach((poule) => poule.sort((a, b) => rangDansTirage.get(a.id) - rangDansTirage.get(b.id)));
-  } else {
-    poules.forEach((poule) => poule.sort((a, b) => a.classement - b.classement));
-  }
+// volontaire a cet ordre, cf. plus bas). Concerne UNIQUEMENT le tirage
+// classique (1er tour, seul appelant restant cf. composerPoulesUneFois) : le
+// 2nd tour (ordre de tete de serie impose) n'a pas besoin de ce recalage,
+// remplirEnSerpent produit deja chaque poule triee du plus fort au plus
+// faible par construction, et n'est jamais retouchee ensuite.
+function trierPoulesParClassement(poules) {
+  poules.forEach((poule) => poule.sort((a, b) => a.classement - b.classement));
 }
 
 // Quand deux joueurs du meme club n'ont pas pu etre separes (regle B), ils
@@ -695,24 +692,37 @@ function trierSelonOrdreForce(joueursPresents, ordreSeedForce) {
 // aleatoire entre classements identiques, cf. trierAvecAleaSurEgalite).
 // Isole de composerPoules pour permettre a ce dernier d'en essayer plusieurs
 // et de retenir le meilleur (cf. scoreTirage/ESSAIS_TIRAGE ci-dessous).
+//
+// Quand un ordre de tete de serie du tour precedent est impose (2nd tour,
+// ordreSeedForce actif — cf. seedingService), le placement en poule suit
+// EXCLUSIVEMENT ce classement (+ les nouveaux joueurs, inseres a la position
+// choisie par l'organisateur) via le serpent (regle D) : demande explicite
+// de l'organisateur, ce n'est alors plus un tirage au sort a proprement
+// parler — aucune des regles A/B/C/D2/E (club, famille, sexe, doublon de
+// classement, isolement dans l'arborescence) n'intervient plus, seule la
+// notion de poules de 3/4 (deja decidee en amont, cf. calculerDecompositionsPoules)
+// est conservee. Un eventuel regroupement club/famille/sexe qui en resulte
+// n'est jamais corrige, mais reste neanmoins signale a l'organisateur (cf.
+// routes/poules.js, detecterExceptions — recalcule en continu sur la page
+// Poules independamment de la maniere dont les poules ont ete composees,
+// aucun cablage supplementaire necessaire ici). Le 1er tour (ordreSeedForce
+// absent) reste, lui, un tirage au sort classique avec toutes ces regles.
 function composerPoulesUneFois(joueursPresents, nombrePoules, ordreSeedForce) {
   const seedActif = Boolean(ordreSeedForce && ordreSeedForce.length);
   const joueursTries = seedActif
     ? trierSelonOrdreForce(joueursPresents, ordreSeedForce)
     : trierAvecAleaSurEgalite(joueursPresents);
-  // Rang de chaque joueur dans CET ordre de depart (0 = tete de serie n°1) —
-  // reutilise par trierPoulesParClassement pour restaurer position 1/2/3/4
-  // apres les echanges des regles A/B/C/E, cf. son entete pour le pourquoi.
-  // UNIQUEMENT quand un ordre de tete de serie du tour precedent est actif
-  // (2nd tour) : un tirage classique (1er tour) reste sur son comparateur
-  // d'origine (classement federal brut), sans aucune exception.
-  const rangDansTirage = seedActif ? new Map(joueursTries.map((j, index) => [j.id, index])) : null;
   const poules = remplirEnSerpent(joueursTries, nombrePoules);
+
+  if (seedActif) {
+    return { poules, exceptions: [] };
+  }
+
   reparerViolations(poules);
   reparerEquilibreClassement(poules); // regle D2 : apres A/B/C (jamais casse), avant E (qui prefere deja l'ecart de classement minimal et ne devrait donc pas gravement redefaire ce lissage)
   reparerIsolementGroupesLies(poules, nombrePoules);
   const violationsRestantes = reparerViolations(poules); // filet de securite apres les echanges de la regle E
-  trierPoulesParClassement(poules, rangDansTirage); // position 1 = tete de serie de la poule, 2 = 2e, etc.
+  trierPoulesParClassement(poules); // position 1 = plus fort, 2 = 2e plus fort, etc.
   placerConflitsClubEnPremier(poules); // regle B (exception) : les 2 joueurs du meme club s'affrontent en 1er (positions 1/4)
 
   const exceptions = violationsRestantes.map(
