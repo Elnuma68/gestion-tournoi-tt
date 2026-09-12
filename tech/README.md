@@ -6,59 +6,82 @@ tableaux (Haut/Bas), classements séparés hommes/femmes, points cumulés et doc
 
 Conçue pour fonctionner **entièrement depuis une clé USB**, sans installation sur le PC utilisé le jour du tournoi.
 
+## Structure du dossier AGR
+
+Le projet est scindé en 2 dossiers séparés à la racine d'`AGR/`, pour que l'utilisateur final n'ait jamais à
+fouiller dans le code :
+
+```
+AGR/
+  GestionTournoi.exe   Exécutable Windows autonome (double-clic pour lancer le tournoi)
+  GestionTournoi.bat   Lanceur de secours (nécessite Node.js), si l'exe ne fonctionne pas
+  data/                Toutes les VRAIES données : base SQLite, documents déposés par les clubs, sauvegardes
+  tech/                Tout le code technique (source, dépendances) — jamais touché par l'utilisateur final
+```
+
 ## Démarrage rapide (jour du tournoi)
 
-1. Double-cliquez sur **`dist\GestionTournoi.exe`**.
+1. Double-cliquez sur **`AGR\GestionTournoi.exe`** (à la racine du dossier `AGR`).
 2. Le navigateur s'ouvre automatiquement sur [http://localhost:3001](http://localhost:3001).
-3. Toutes les données sont enregistrées dans le dossier `dist\data\tournoi.sqlite`, créé automatiquement à côté de l'exécutable.
+3. Toutes les données sont enregistrées dans `AGR\data\tournoi.sqlite`, créé automatiquement à côté de l'exécutable.
 
-Si `GestionTournoi.exe` ne fonctionne pas sur un PC particulier (rare, cas de restrictions antivirus), utilisez le fichier **`Lancer (secours - necessite Node.js).bat`** à la racine du projet — celui-ci nécessite que Node.js soit installé sur le PC.
+Si `GestionTournoi.exe` ne fonctionne pas sur un PC particulier (rare, cas de restrictions antivirus), utilisez
+**`AGR\GestionTournoi.bat`** — celui-ci nécessite que Node.js soit installé sur le PC.
 
 ## Consulter la base de données dans VS Code
 
-Aucune installation n'est nécessaire côté serveur : ouvrez simplement `data/tournoi.sqlite` (ou `dist/data/tournoi.sqlite`) avec l'extension VS Code **[SQLite Viewer](https://marketplace.visualstudio.com/items?itemName=qwtel.sqlite-viewer)** (ou `SQLTools` + driver SQLite).
+Aucune installation n'est nécessaire côté serveur : ouvrez simplement `data/tournoi.sqlite` (la vraie base, à la
+racine d'`AGR`) ou `tech/data/tournoi.sqlite` (base de développement) avec l'extension VS Code
+**[SQLite Viewer](https://marketplace.visualstudio.com/items?itemName=qwtel.sqlite-viewer)** (ou `SQLTools` + driver SQLite).
 
 ## Développement
 
+Toutes les commandes ci-dessous s'exécutent depuis `tech/` :
+
 ```bash
+cd tech
 npm install        # installe les dépendances (une seule fois)
-npm run init-db    # crée/actualise le schéma + catégories par défaut
+npm run init-db    # crée/actualise le schéma + catégories par défaut (tech/data/tournoi.sqlite, base de dev)
 npm start           # démarre le serveur sur http://localhost:3001
 ```
 
 ### Reconstruire l'exécutable portable
 
 ```bash
+cd tech
 npm run build:exe
 ```
 
-Génère `dist/GestionTournoi.exe` (exécutable Windows autonome, Node.js embarqué). Le build utilise `@yao-pkg/pkg`.
+Génère `AGR/GestionTournoi.exe` (un niveau au-dessus de `tech/`, exécutable Windows autonome, Node.js embarqué). Le
+build utilise `@yao-pkg/pkg`.
 
 > Après un `npm install` qui change les dépendances, relancez `npm run build:exe`. Si le schéma de la base a changé
-> (mise à jour majeure de l'application), la base existante dans `dist/data/` doit être recréée : elle n'est jamais
+> (mise à jour majeure de l'application), la base existante dans `AGR/data/` doit être recréée : elle n'est jamais
 > migrée automatiquement, seulement créée si absente.
 
-## Structure du projet
+## Structure du code (tech/)
 
 ```
-server.js                 Point d'entrée (port 3001, ouverture auto du navigateur)
-data/schema.sql           Schéma SQLite (appliqué automatiquement au démarrage)
-src/db/categoriesParDefaut.js  Les 8 catégories fixes, semées automatiquement au démarrage
-src/db/requetes/           Toutes les requêtes SQL, une seule couche d'accès aux données
-src/services/               Logique métier pure
-  categorieService.js         Catégorie(s) calculée(s) d'un joueur (classement et/ou âge)
-  saisonService.js            Génère la structure standard d'une saison (2 tours x 8 catégories)
-  tirageService.js            Composition des poules (règles D/A/B/C/E)
-  classementPouleService.js   Classement de poule (absent = toujours dernier)
-  redistributionService.js    Validation (3/4 joueurs) et détection des absents multiples
-  tableService.js             Attribution des poules aux 16 tables de jeu
-  sortieService.js            Placement en tableaux Haut (1ers/2èmes) et Bas (3èmes/4èmes)
-  pointsService.js            Barème de points par tour + classement cumulé
-  pdfService.js               Génération des documents PDF (pdfkit)
-src/routes/                 Routeurs Express (un par page/domaine)
-src/views/                  Templates EJS (HTML séparé du code serveur)
-src/public/                 CSS et JS côté client
-dist/                       Exécutable généré (GestionTournoi.exe)
+tech/
+  server.js                 Point d'entrée (port 3001, ouverture auto du navigateur)
+  data/schema.sql           Schéma SQLite source (appliqué automatiquement au démarrage)
+  data/tournoi.sqlite       Base de DÉVELOPPEMENT (jetable) — jamais la vraie base (cf. AGR/data/)
+  src/db/categoriesParDefaut.js  Les 8 catégories fixes, semées automatiquement au démarrage
+  src/db/requetes/           Toutes les requêtes SQL, une seule couche d'accès aux données
+  src/services/               Logique métier pure
+    categorieService.js         Catégorie(s) calculée(s) d'un joueur (classement et/ou âge)
+    saisonService.js            Génère la structure standard d'une saison (2 tours x 8 catégories)
+    tirageService.js            Composition des poules (règles D/A/B/C/E)
+    classementPouleService.js   Classement de poule (absent = toujours dernier)
+    redistributionService.js    Validation (3/4 joueurs) et détection des absents multiples
+    tableService.js             Attribution des poules aux tables de jeu
+    sortieService.js            Placement en tableaux Haut (1ers/2èmes) et Bas (3èmes/4èmes), génération et
+                                 complétion automatique des tableaux finaux au fil des résultats de poule
+    pointsService.js            Barème de points par tour + classement cumulé
+    pdfService.js               Génération des documents PDF (pdfkit)
+  src/routes/                 Routeurs Express (un par page/domaine)
+  src/views/                  Templates EJS (HTML séparé du code serveur)
+  src/public/                 CSS et JS côté client
 ```
 
 ## Fonctionnement général
@@ -96,9 +119,10 @@ valides en même temps (son âge ET son classement adulte) et s'inscrire aux deu
    dernier, sans avoir à régénérer le tirage.
 5. **Tables** : attribution des poules (toutes catégories confondues du même tour) aux 16 tables physiques, partagées
    entre catégories — l'organisateur réattribue lui-même une table libérée à une autre catégorie.
-6. **Tableaux** : une fois les poules terminées, génère deux tableaux à élimination directe — **Haut** (1ers et 2èmes
-   de chaque poule) et **Bas** (3èmes et 4èmes). Au 1er tour de chaque tableau, un 1er affronte toujours un 2e d'une
-   autre poule (jamais la sienne), de même pour 3e/4e.
+6. **Tableaux** : dès la validation du tirage, deux tableaux à élimination directe sont créés — **Haut** (1ers et
+   2èmes de chaque poule) et **Bas** (3èmes et 4èmes), vides au départ — puis se complètent automatiquement au fil
+   des résultats de poule (aucune génération manuelle). Au 1er tour de chaque tableau, un 1er affronte toujours un
+   2e d'une autre poule (jamais la sienne), de même pour 3e/4e.
 7. **Résultats** : classement du tour (général + hommes + femmes séparés — une femme 3e devient 1ère en féminin) et
    classement cumulé sur les 2 tours dès que les deux existent.
 8. **Documents PDF** : émargement, feuilles de matchs de poule (avec numéro de table), tableaux Haut/Bas, classement.

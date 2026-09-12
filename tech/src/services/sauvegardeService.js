@@ -17,9 +17,12 @@
 const path = require('path');
 const fs = require('fs');
 const db = require('../db/connexion');
-const { dossierBase, cheminBase } = require('../db/cheminsBase');
+const { dossierDonnees, cheminBase } = require('../db/cheminsBase');
 
-const dossierSauvegardes = path.join(dossierBase, 'sauvegardes');
+// Sous dossierDonnees (data/), pas a la racine d'AGR : toute la donnee
+// utilisateur (base, documents, sauvegardes) reste regroupee au meme
+// endroit, cf. cheminsBase.js.
+const dossierSauvegardes = path.join(dossierDonnees, 'sauvegardes');
 
 function horodatage() {
   const d = new Date();

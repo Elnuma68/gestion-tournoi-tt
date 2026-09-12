@@ -7,7 +7,7 @@
   "scripts": {
     "start": "node server.js",
     "init-db": "node scripts/init-db.js",
-    "build:exe": "pkg . --output dist/GestionTournoi.exe"
+    "build:exe": "pkg . --output ../GestionTournoi.exe"
   },
   "dependencies": {
     "better-sqlite3": "^11.3.0",
@@ -30,8 +30,7 @@
     ],
     "targets": [
       "node18-win-x64"
-    ],
-    "outputPath": "dist"
+    ]
   },
   "devDependencies": {
     "@yao-pkg/pkg": "^6.0.0"

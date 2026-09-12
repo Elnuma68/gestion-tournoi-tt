@@ -16,11 +16,14 @@
 const path = require('path');
 const fs = require('fs');
 const multer = require('multer');
-const { dossierBase } = require('../db/cheminsBase');
+const { dossierDonnees } = require('../db/cheminsBase');
 const clubsDb = require('../db/requetes/clubs');
 const db = require('../db/connexion');
 
-const dossierDocumentsClubs = path.join(dossierBase, 'documents_clubs');
+// Sous dossierDonnees (data/), pas a la racine d'AGR : toute la donnee
+// utilisateur (base, documents, sauvegardes) reste regroupee au meme
+// endroit, cf. cheminsBase.js.
+const dossierDocumentsClubs = path.join(dossierDonnees, 'documents_clubs');
 
 // Caracteres interdits dans un nom de dossier Windows, remplaces par un
 // tiret ; un nom de dossier ne peut pas non plus se terminer par un point.

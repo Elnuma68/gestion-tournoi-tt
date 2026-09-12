@@ -1,20 +1,26 @@
 # Dependencies
-node_modules/
+tech/node_modules/
 
-# Build output (executable + bundled production data)
-dist/
+# Executable produit par tech/npm run build:exe (jamais commite)
+/GestionTournoi.exe
 
-# Local databases (contain real player data - never commit)
-data/*.sqlite
-data/*.sqlite-wal
-data/*.sqlite-shm
-data/backup_*/
+# Donnees utilisateur final : base reelle, documents deposes, sauvegardes,
+# logs d'execution - jamais commitees (structure separee de tech/, cf.
+# tech/src/db/cheminsBase.js)
+/data/
+
+# Base de developpement (tech/data/tournoi.sqlite) - jamais la base source
+# (tech/data/schema.sql, elle, est trackee)
+tech/data/*.sqlite
+tech/data/*.sqlite-wal
+tech/data/*.sqlite-shm
+tech/data/backup_*/
 
 # Exported documents (contain real player data - never commit)
 restitution/
 
 # Player import templates (local working copies, not part of the app)
-template/modele_joueurs_*.xlsx
+tech/template/modele_joueurs_*.xlsx
 
 # Scratch/temp files used during development sessions
 scratch_*.js
