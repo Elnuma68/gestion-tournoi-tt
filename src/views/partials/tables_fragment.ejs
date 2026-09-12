@@ -72,7 +72,7 @@
                   <select name="numeroTable" required style="font-size:0.75rem">
                     <option value="">Table précise…</option>
                     <% grille.forEach(function(t) { %>
-                      <option value="<%= t.numero %>"><%= t.numero %><%= (t.poules.length || t.matchs.length) ? ' (occupée)' : ' (libre)' %></option>
+                      <option value="<%= t.numero %>"><%= t.numero %><%= t.indisponible ? ' (indisponible)' : ((t.poules.length || t.matchs.length) ? ' (occupée)' : ' (libre)') %></option>
                     <% }) %>
                   </select>
                   <button class="bouton petit secondaire" type="submit">Assigner</button>
@@ -141,21 +141,33 @@
           <tbody>
             <% grille.forEach(function(t) { %>
               <% const occupee = t.poules.length || t.matchs.length; %>
-              <tr class="<%= !occupee ? 'ligne-libre' : (t.partagePoulesDe3 ? 'ligne-partagee' : '') %>">
+              <tr class="<%= t.indisponible ? 'ligne-indisponible' : (!occupee ? 'ligne-libre' : (t.partagePoulesDe3 ? 'ligne-partagee' : '')) %>">
                 <td class="numero-table-liste"><%= t.numero %></td>
                 <td>
-                  <span class="point-statut <%= !occupee ? 'libre' : (t.partagePoulesDe3 ? 'partagee' : 'occ') %>"></span>
-                  <%= !occupee ? 'Libre' : (t.partagePoulesDe3 ? 'Occupée (partagée)' : 'Occupée') %>
+                  <span class="point-statut <%= t.indisponible ? 'indisponible' : (!occupee ? 'libre' : (t.partagePoulesDe3 ? 'partagee' : 'occ')) %>"></span>
+                  <%= t.indisponible ? 'Indisponible' : (!occupee ? 'Libre' : (t.partagePoulesDe3 ? 'Occupée (partagée)' : 'Occupée')) %>
+                  <% if (t.indisponible && t.indisponible.depuisSecondes !== null) { %>
+                    <div class="sous-titre" style="font-size:0.72rem">depuis <span data-chrono-depuis="<%= t.indisponible.depuisSecondes %>">--:--</span></div>
+                  <% } %>
                 </td>
                 <td>
-                  <% if (!occupee) { %>
-                    <% if (!rienEnAttente) { %>
-                      <button type="button" class="bouton petit secondaire" onclick="document.getElementById('dialog-table-<%= t.numero %>').showModal()">▶ Démarrer ici</button>
-                    <% } else { %><em>—</em><% } %>
+                  <% if (t.indisponible) { %>
+                    <% if (t.indisponible.motif) { %><div class="sous-titre" style="font-size:0.8rem; margin-bottom:0.3rem"><%= t.indisponible.motif %></div><% } %>
+                    <form method="post" action="/tables/<%= t.numero %>/disponible"
+                          hx-post="/tables/<%= t.numero %>/disponible" hx-target="#tables-fragment" hx-select="#tables-fragment" hx-swap="outerHTML">
+                      <button class="bouton petit secondaire" type="submit">Remettre en service</button>
+                    </form>
                   <% } else { %>
-                    <div class="liste-table-occupants">
-                      <%- include('case_table_occupants', { t, poulesNonAffectees }) %>
-                    </div>
+                    <% if (!occupee) { %>
+                      <% if (!rienEnAttente) { %>
+                        <button type="button" class="bouton petit secondaire" onclick="document.getElementById('dialog-table-<%= t.numero %>').showModal()">▶ Démarrer ici</button>
+                      <% } else { %><em>—</em><% } %>
+                    <% } else { %>
+                      <div class="liste-table-occupants">
+                        <%- include('case_table_occupants', { t, poulesNonAffectees }) %>
+                      </div>
+                    <% } %>
+                    <button type="button" class="bouton petit secondaire" style="margin-top:0.3rem" onclick="document.getElementById('dialog-indispo-<%= t.numero %>').showModal()">🚫 Indisponible</button>
                   <% } %>
                 </td>
               </tr>
@@ -244,6 +256,20 @@
             <% }) %>
           </ul>
         <% } %>
+      </dialog>
+    <% } %>
+    <% if (!t.indisponible) { %>
+      <dialog id="dialog-indispo-<%= t.numero %>" class="dialog-table-choix">
+        <form method="dialog" class="dialog-poule-fermer"><button type="submit" class="bouton petit secondaire" aria-label="Fermer">✕ Fermer</button></form>
+        <h3 style="margin-top:0">Rendre la table <%= t.numero %> indisponible</h3>
+        <form method="post" action="/tables/<%= t.numero %>/indisponible"
+              hx-post="/tables/<%= t.numero %>/indisponible" hx-target="#tables-fragment" hx-select="#tables-fragment" hx-swap="outerHTML">
+          <div class="champ">
+            <label for="motif-indispo-<%= t.numero %>">Motif (facultatif)</label>
+            <input type="text" id="motif-indispo-<%= t.numero %>" name="motif" placeholder="ex. soleil trop présent, filet hors normes…">
+          </div>
+          <button class="bouton petit danger" type="submit" style="margin-top:0.5rem">🚫 Marquer indisponible</button>
+        </form>
       </dialog>
     <% } %>
   <% }) %>

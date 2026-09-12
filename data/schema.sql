@@ -223,6 +223,24 @@ CREATE TABLE IF NOT EXISTS affectations_table (
   UNIQUE (poule_id, numero_table)
 );
 
+-- Tables de jeu rendues indisponibles (soleil trop present, filet hors
+-- normes, ...) — momentanement ou jusqu'a la fin du tournoi : pas de
+-- distinction en base, l'organisateur remet simplement la table en service
+-- (suppression de la ligne) quand le probleme est resolu, ou ne le fait
+-- jamais si l'indisponibilite dure jusqu'a la fin. Scope par tour (phase_id,
+-- comme phases.nombre_tables) : la salle et sa disposition sont propres a
+-- chaque tour. `depuis` alimente le chrono ("indisponible depuis Xmin", cf.
+-- tableService) — une seule ligne active par table (UNIQUE), la remettre en
+-- service puis l'indisponibiliser a nouveau redemarre le chrono a zero.
+CREATE TABLE IF NOT EXISTS tables_indisponibles (
+  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  phase_id      INTEGER NOT NULL REFERENCES phases(id) ON DELETE CASCADE,
+  numero_table  INTEGER NOT NULL CHECK (numero_table BETWEEN 1 AND 99),
+  motif         TEXT,
+  depuis        TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (phase_id, numero_table)
+);
+
 -- Tableaux a elimination directe en sortie de poules : deux par tournoi,
 -- Haut (1ers + 2emes de chaque poule) et Bas (3emes + 4emes).
 CREATE TABLE IF NOT EXISTS tableaux (

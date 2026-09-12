@@ -4,22 +4,35 @@
 // demi-grilles (avant/après le passage central), cf. tables_fragment.ejs.
 // Attend : t (une entree de `grille`), rienEnAttente, poulesNonAffectees.
 const occupee = t.poules.length || t.matchs.length;
+const etatPlateau = t.indisponible ? 'indisponible' : (!occupee ? 'libre' : (t.partagePoulesDe3 ? 'partagee' : 'occ'));
 %>
 <div class="case-plan">
-  <div class="plateau <%= !occupee ? 'libre' : (t.partagePoulesDe3 ? 'partagee' : 'occ') %>"
-       <%- (!occupee && !rienEnAttente) ? 'role="button" tabindex="0" title="Cliquer pour démarrer un match sur cette table" onclick="document.getElementById(\'dialog-table-' + t.numero + '\').showModal()" onkeydown="if (event.key === \'Enter\' || event.key === \' \') { event.preventDefault(); this.click(); }"' : '' %>>
+  <div class="plateau <%= etatPlateau %>"
+       <%- (!occupee && !rienEnAttente && !t.indisponible) ? 'role="button" tabindex="0" title="Cliquer pour démarrer un match sur cette table" onclick="document.getElementById(\'dialog-table-' + t.numero + '\').showModal()" onkeydown="if (event.key === \'Enter\' || event.key === \' \') { event.preventDefault(); this.click(); }"' : '' %>>
     <span class="plateau-numero"><%= t.numero %></span>
-    <% if (occupee && t.chronoDepuisSecondes !== null) { %>
+    <% if (t.indisponible && t.indisponible.depuisSecondes !== null) { %>
+      <span class="plateau-chrono" data-chrono-depuis="<%= t.indisponible.depuisSecondes %>" title="Indisponible depuis">--:--</span>
+    <% } else if (occupee && t.chronoDepuisSecondes !== null) { %>
       <span class="plateau-chrono" data-chrono-depuis="<%= t.chronoDepuisSecondes %>" title="Durée d'occupation de cette table">--:--</span>
     <% } %>
   </div>
   <div class="plan-detail">
-    <% if (!occupee) { %>
-      <span class="badge neutre">Libre</span>
-      <% if (!rienEnAttente) { %><div class="sous-titre" style="font-size:0.7rem; margin-top:0.2rem">▶ Cliquer pour démarrer</div><% } %>
+    <% if (t.indisponible) { %>
+      <span class="badge alerte">🚫 Indisponible</span>
+      <% if (t.indisponible.motif) { %><div class="sous-titre" style="font-size:0.7rem; margin-top:0.2rem"><%= t.indisponible.motif %></div><% } %>
+      <form method="post" action="/tables/<%= t.numero %>/disponible"
+            hx-post="/tables/<%= t.numero %>/disponible" hx-target="#tables-fragment" hx-select="#tables-fragment" hx-swap="outerHTML" style="margin-top:0.3rem">
+        <button class="bouton petit secondaire" type="submit">Remettre en service</button>
+      </form>
     <% } else { %>
-      <% if (t.partagePoulesDe3) { %><div class="badge alerte" style="margin-bottom:0.3rem">⚠ 2 poules de 3</div><% } %>
-      <%- include('case_table_occupants', { t, poulesNonAffectees }) %>
+      <% if (!occupee) { %>
+        <span class="badge neutre">Libre</span>
+        <% if (!rienEnAttente) { %><div class="sous-titre" style="font-size:0.7rem; margin-top:0.2rem">▶ Cliquer pour démarrer</div><% } %>
+      <% } else { %>
+        <% if (t.partagePoulesDe3) { %><div class="badge alerte" style="margin-bottom:0.3rem">⚠ 2 poules de 3</div><% } %>
+        <%- include('case_table_occupants', { t, poulesNonAffectees }) %>
+      <% } %>
+      <button type="button" class="bouton petit secondaire" style="margin-top:0.3rem" onclick="document.getElementById('dialog-indispo-<%= t.numero %>').showModal()">🚫 Indisponible</button>
     <% } %>
   </div>
 </div>

@@ -11,6 +11,7 @@ const affectationsTableDb = require('../db/requetes/affectationsTable');
 const matchsTableauDb = require('../db/requetes/matchsTableau');
 const poulesDb = require('../db/requetes/poules');
 const tournoisDb = require('../db/requetes/tournois');
+const tablesIndisponiblesDb = require('../db/requetes/tablesIndisponibles');
 const tableService = require('../services/tableService');
 const { nomTour } = require('../services/pdfService');
 
@@ -27,7 +28,8 @@ function construireDonneesTables(phaseId, typeGroupe, nombreTables) {
     .listerMatchsAvecTableParPhase(phaseId)
     .filter((m) => m.categorie_type === typeGroupe)
     .map((m) => ({ ...m, tourLabel: nomTour(m.tour, Math.log2(m.taille)) }));
-  const grille = tableService.construireGrilleTables(affectations, matchsAvecTable, nombreTables);
+  const indisponibilites = tablesIndisponiblesDb.listerIndisponibilitesParPhase(phaseId);
+  const grille = tableService.construireGrilleTables(affectations, matchsAvecTable, nombreTables, indisponibilites);
   const avertissements = tableService.detecterAvertissements(grille);
   const poulesNonAffectees = tableService.filtrerPoulesEnCours(
     affectationsTableDb.listerPoulesNonAffecteesPhase(phaseId).filter((p) => p.categorie_type === typeGroupe)
@@ -95,7 +97,7 @@ router.post('/assigner', (req, res) => {
 
   if (req.body.numeroTable) {
     const numeroTable = Number(req.body.numeroTable);
-    const { valide, raison } = tableService.verifierAffectationValide(numeroTable, tailleNouvellePoule, affectations, matchsAvecTable);
+    const { valide, raison } = tableService.verifierAffectationValide(numeroTable, tailleNouvellePoule, affectations, matchsAvecTable, tournoi.phase_id);
     if (!valide) return res.redirect(`/tables?erreurTable=${encodeURIComponent(raison)}`);
     affectationsTableDb.assignerTable(tournoiId, pouleId, numeroTable);
     return res.redirect('/tables');
@@ -110,6 +112,30 @@ router.post('/assigner', (req, res) => {
 
 router.post('/:id/retirer', (req, res) => {
   affectationsTableDb.retirerAffectation(req.params.id);
+  res.redirect('/tables');
+});
+
+// Rend une table indisponible (soleil, filet hors normes...) : reste
+// indisponible tant que l'organisateur ne la remet pas explicitement en
+// service, momentanement ou jusqu'a la fin du tournoi selon le cas — aucune
+// difference de traitement entre les deux cote application (cf. schema.sql).
+// N'affecte que l'ATTRIBUTION de table (aucune nouvelle poule/match ne
+// pourra y etre demarre), jamais la composition des poules elle-meme.
+router.post('/:numero/indisponible', (req, res) => {
+  const phase = res.locals.phaseActif;
+  const numero = Number(req.params.numero);
+  if (phase && numero >= 1) {
+    tablesIndisponiblesDb.marquerIndisponible(phase.id, numero, (req.body.motif || '').trim());
+  }
+  res.redirect('/tables');
+});
+
+router.post('/:numero/disponible', (req, res) => {
+  const phase = res.locals.phaseActif;
+  const numero = Number(req.params.numero);
+  if (phase && numero >= 1) {
+    tablesIndisponiblesDb.remettreEnService(phase.id, numero);
+  }
   res.redirect('/tables');
 });
 

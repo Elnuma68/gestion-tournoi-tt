@@ -703,11 +703,14 @@ button.badge { border: none; cursor: pointer; font-family: inherit; }
 .table-tables tr:last-child td { border-bottom: none; }
 .table-tables tr.ligne-libre td { color: var(--couleur-texte-clair); }
 .table-tables tr.ligne-partagee { background: #fffbeb; }
+.table-tables tr.ligne-indisponible { background: #fef2f2; }
+html[data-theme="dark"] .table-tables tr.ligne-indisponible { background: rgba(193, 71, 63, 0.12); }
 .numero-table-liste { font-weight: 800; font-variant-numeric: tabular-nums; color: var(--couleur-primaire-fonce); font-size: 1.05rem; }
 .point-statut { display: inline-block; width: 0.55rem; height: 0.55rem; border-radius: 50%; margin-right: 0.4rem; }
 .point-statut.libre { background: var(--couleur-succes); }
 .point-statut.occ { background: var(--couleur-primaire); }
 .point-statut.partagee { background: #d97706; }
+.point-statut.indisponible { background: var(--couleur-accent); }
 .liste-table-occupants { display: flex; flex-direction: column; gap: 0.3rem; }
 
 /* --- Vue Plan de salle ------------------------------------------------------
@@ -760,6 +763,7 @@ button.badge { border: none; cursor: pointer; font-family: inherit; }
 .plateau.libre:hover, .plateau.libre:focus-visible { box-shadow: var(--ombre-hover); transform: translateY(-2px); outline: none; }
 .plateau.occ { background: linear-gradient(160deg, var(--couleur-primaire-claire), var(--couleur-primaire)); border-color: var(--couleur-primaire-fonce); }
 .plateau.partagee { background: linear-gradient(160deg, #e3ab6c, #d97706); border-color: #d97706; }
+.plateau.indisponible { background: repeating-linear-gradient(135deg, var(--couleur-accent), var(--couleur-accent) 10px, #a83a33 10px, #a83a33 20px); border-color: var(--couleur-accent); }
 .plateau-numero { position: relative; z-index: 1; font-size: 1.35rem; font-weight: 800; color: white; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.25); font-variant-numeric: tabular-nums; }
 /* Chrono d'occupation (Plan de salle uniquement) — demarre a l'attribution
    d'une poule/d'un match a la table, tenu a jour cote client (cf.

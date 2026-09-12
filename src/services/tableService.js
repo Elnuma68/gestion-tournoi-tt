@@ -19,6 +19,7 @@
 const affectationsTableDb = require('../db/requetes/affectationsTable');
 const matchsTableauDb = require('../db/requetes/matchsTableau');
 const poulesDb = require('../db/requetes/poules');
+const tablesIndisponiblesDb = require('../db/requetes/tablesIndisponibles');
 const classementPouleService = require('./classementPouleService');
 
 // Repli defensif si un appelant omet le nombre de tables (ne devrait pas
@@ -28,8 +29,12 @@ const classementPouleService = require('./classementPouleService');
 const NB_TABLES_PAR_DEFAUT = 16;
 
 // Ensemble des numeros de table actuellement occupes (poules + matchs de
-// tableau), pour un groupe (adultes/jeunes) d'une phase donnee — utilise
-// pour ne proposer que les tables reellement libres lors d'une attribution.
+// tableau) OU rendus indisponibles (cf. tablesIndisponiblesDb), pour un
+// groupe (adultes/jeunes) d'une phase donnee — utilise pour ne proposer que
+// les tables reellement libres lors d'une attribution. Une table
+// indisponible est traitee comme occupee pour toute NOUVELLE attribution
+// (automatique ou manuelle) ; elle ne touche jamais aux occupants qu'elle
+// portait deja (cf. construireGrilleTables).
 function calculerTablesOccupeesGroupe(phaseId, typeGroupe) {
   const occupees = new Set();
   affectationsTableDb
@@ -40,6 +45,7 @@ function calculerTablesOccupeesGroupe(phaseId, typeGroupe) {
     .listerMatchsAvecTableParPhase(phaseId)
     .filter((m) => m.categorie_type === typeGroupe)
     .forEach((m) => occupees.add(m.numero_table));
+  tablesIndisponiblesDb.listerIndisponibilitesParPhase(phaseId).forEach((i) => occupees.add(i.numero_table));
   return occupees;
 }
 
@@ -66,12 +72,27 @@ function filtrerPoulesEnCours(poules) {
   });
 }
 
+// Secondes ecoulees depuis un horodatage SQLite ("AAAA-MM-JJ HH:MM:SS", UTC
+// sans 'T' ni 'Z') — factorise (chrono d'occupation de table ET chrono
+// d'indisponibilite partagent exactement ce calcul). datetime('now') de
+// SQLite est en UTC, mais ce format sans 'T' ni 'Z' serait sinon interprete
+// comme une heure LOCALE par new Date(...) dans la plupart des moteurs JS —
+// d'ou leur ajout explicite avant de parser.
+function secondesDepuis(horodatage) {
+  if (!horodatage) return null;
+  return Math.max(0, Math.round((Date.now() - Date.parse(`${horodatage.replace(' ', 'T')}Z`)) / 1000));
+}
+
 // Construit la grille des tables a partir des affectations de poules ET
 // des matchs de tableau assignes. `partagePoulesDe3` distingue le cas
 // particulier ou 2 poules de 3 partagent la meme table (autorise mais a
-// signaler visuellement, cf. detecterAvertissements).
-function construireGrilleTables(affectations, matchsTableau, nombreTables) {
-  const grille = Array.from({ length: nombreTables || NB_TABLES_PAR_DEFAUT }, (_, i) => ({ numero: i + 1, poules: [], matchs: [], partagePoulesDe3: false }));
+// signaler visuellement, cf. detecterAvertissements). `indisponibilites`
+// (optionnel, cf. tablesIndisponiblesDb.listerIndisponibilitesParPhase) :
+// une table indisponible reste indiquee meme si elle porte par ailleurs des
+// occupants (ex. rendue indisponible en cours de match) — l'organisateur
+// gere lui-meme la suite, l'application ne libere rien automatiquement.
+function construireGrilleTables(affectations, matchsTableau, nombreTables, indisponibilites) {
+  const grille = Array.from({ length: nombreTables || NB_TABLES_PAR_DEFAUT }, (_, i) => ({ numero: i + 1, poules: [], matchs: [], partagePoulesDe3: false, indisponible: null }));
   affectations.forEach((a) => {
     const table = grille[a.numero_table - 1];
     if (table) table.poules.push(a);
@@ -80,21 +101,20 @@ function construireGrilleTables(affectations, matchsTableau, nombreTables) {
     const table = grille[m.numero_table - 1];
     if (table) table.matchs.push(m);
   });
+  (indisponibilites || []).forEach((i) => {
+    const table = grille[i.numero_table - 1];
+    if (table) table.indisponible = { motif: i.motif || '', depuisSecondes: secondesDepuis(i.depuis) };
+  });
   grille.forEach((table) => {
     table.partagePoulesDe3 = table.poules.length >= 2 && table.poules.every((p) => p.taille_poule === 3);
     // Chrono du Plan de salle (cf. case_table_plan.ejs) : secondes ecoulees
     // depuis l'attribution la PLUS ANCIENNE parmi les poules/matchs de cette
     // table (rare mais possible que 2 poules de 3 partagent une table a des
     // instants differents) — representatif de depuis quand la table est
-    // reellement occupee en continu. Calcule ici (secondes, pas une chaine de
-    // date) pour que le client n'ait jamais a parser/interpreter un fuseau
-    // horaire : datetime('now') de SQLite est en UTC, mais le format
-    // "AAAA-MM-JJ HH:MM:SS" (sans 'T' ni 'Z') est interprete comme une heure
-    // LOCALE par new Date(...) dans la plupart des moteurs JS — d'ou le 'T'
-    // et le 'Z' ajoutes explicitement avant de parser.
+    // reellement occupee en continu.
     const horodatages = [...table.poules, ...table.matchs].map((occupant) => occupant.assigne_le).filter(Boolean);
     const plusAncien = horodatages.length ? horodatages.sort()[0] : null;
-    table.chronoDepuisSecondes = plusAncien ? Math.max(0, Math.round((Date.now() - Date.parse(`${plusAncien.replace(' ', 'T')}Z`)) / 1000)) : null;
+    table.chronoDepuisSecondes = secondesDepuis(plusAncien);
   });
   return grille;
 }
@@ -192,7 +212,11 @@ function choisirTablePourPoule(tablesOccupees, tailleNouvellePoule, affectations
 // (l'organisateur peut vouloir 1 table par poule de 3 s'il en a assez) : elle
 // borne seulement ce qui reste physiquement/reglementairement possible sur
 // UNE table, l'organisateur choisissant librement lesquelles partager.
-function verifierAffectationValide(numeroTable, tailleNouvellePoule, affectations, matchsTableau) {
+function verifierAffectationValide(numeroTable, tailleNouvellePoule, affectations, matchsTableau, phaseId) {
+  if (phaseId && tablesIndisponiblesDb.listerIndisponibilitesParPhase(phaseId).some((i) => i.numero_table === numeroTable)) {
+    return { valide: false, raison: `La table ${numeroTable} est indisponible.` };
+  }
+
   const occupePar = (matchsTableau || []).filter((m) => m.numero_table === numeroTable);
   if (occupePar.length) {
     return { valide: false, raison: `La table ${numeroTable} est déjà occupée par un match de tableau final.` };
