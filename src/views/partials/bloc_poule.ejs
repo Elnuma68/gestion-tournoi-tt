@@ -60,7 +60,7 @@ const tournoi = bloc.tournoi;
           <% } %>
           <a class="bouton secondaire" href="/documents/feuilles-poules/<%= tournoi.id %>" target="_blank">📄 Feuilles de matchs (PDF)</a>
           <a class="bouton secondaire" href="/documents/resultats-poules/<%= tournoi.id %>" target="_blank">📄 Résultats des poules (PDF)</a>
-          <%- include('bouton_sortie_poules', { tournoi, toutesPoulesTerminees: bloc.resultats.toutesPoulesTerminees, oob: false }) %>
+          <%- include('bouton_sortie_poules', { tournoi, matchsJouables: bloc.resultats.matchsJouablesEnSortie, oob: false }) %>
         </div>
       </div>
 

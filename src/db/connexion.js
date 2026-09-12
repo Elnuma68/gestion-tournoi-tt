@@ -303,6 +303,21 @@ if (!colonnesMatchsTableauForfait.includes('forfait_joueur_id')) {
   db.exec('ALTER TABLE matchs_tableau ADD COLUMN forfait_joueur_id INTEGER REFERENCES joueurs(id)');
 }
 
+// Tableaux finaux generes et completes automatiquement des la validation du
+// tirage (plus de bouton manuel "Generer les tableaux finaux", cf.
+// routes/poules.js POST /:tournoiId/valider et POST /:tournoiId/classement,
+// sortieService.completerTableauxHautBas) : ces deux colonnes distinguent
+// "en attente du resultat d'une poule" de "exempt confirme", indispensable
+// pour ne jamais declarer un adversaire vainqueur par erreur avant que sa
+// poule ne soit reellement terminee.
+const colonnesPositionsTableau = db.prepare('PRAGMA table_info(positions_tableau)').all().map((c) => c.name);
+if (!colonnesPositionsTableau.includes('en_attente')) {
+  db.exec('ALTER TABLE positions_tableau ADD COLUMN en_attente INTEGER NOT NULL DEFAULT 0');
+}
+if (!colonnesMatchsTableauForfait.includes('attente')) {
+  db.exec('ALTER TABLE matchs_tableau ADD COLUMN attente INTEGER NOT NULL DEFAULT 0');
+}
+
 // Repere "feuille de match deja imprimee" par rencontre du tableau final
 // (cf. routes/tableaux.js POST /:tournoiId/imprimer) — jamais remis a zero
 // automatiquement, juste un indicateur informatif pour l'organisateur.

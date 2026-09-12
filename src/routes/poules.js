@@ -110,10 +110,14 @@ function construireBlocPoule(tournoi) {
       tableauGenere: tableauxDb.tournoiATableauGenere(tournoiId),
       poulesSansTable: poulesResultats.filter((p) => !p.pouleComplete && (!p.tables || !p.tables.length)),
       uneSeulePouleTerminee: poulesResultats.some((p) => p.pouleComplete),
-      // Conditionne l'acces a "Sortie de poules" (cf. bloc_poule.ejs) : tant
-      // qu'un seul resultat de poule manque, le lien reste grise plutot que
-      // de renvoyer vers /tableaux pour n'y decouvrir le blocage qu'ensuite.
-      toutesPoulesTerminees: poulesResultats.length > 0 && poulesResultats.every((p) => p.pouleComplete),
+      // Conditionne l'acces a "Sortie de poules" (cf. bouton_sortie_poules.ejs) :
+      // le tableau final existe et se complete desormais automatiquement des
+      // la validation du tirage (cf. sortieService.completerTableauxHautBas),
+      // le lien reste donc grise non plus tant que TOUTES les poules ne sont
+      // pas terminees, mais tant qu'AUCUNE rencontre n'y est encore jouable
+      // (les 2 qualifies d'au moins un match connus) — sans quoi la page
+      // /tableaux n'aurait rien de plus a montrer qu'ici.
+      matchsJouablesEnSortie: matchsTableauDb.listerMatchsImprimablesTournoi(tournoiId).length,
       tablesRequises,
     };
   }
@@ -313,6 +317,14 @@ router.post('/:tournoiId/valider', (req, res) => {
   poulesDb.validerPoulesTournoi(tournoiId);
   tournoisDb.modifierStatutTournoi(tournoiId, 'poules_en_cours');
 
+  // Cree immediatement le squelette des tableaux Haut/Bas (encore
+  // entierement vide, aucune poule n'etant terminee a cet instant) — plus de
+  // bouton manuel "Generer les tableaux finaux" : /tableaux affiche ce
+  // squelette des maintenant pour cette categorie, et se complete tout seul
+  // au fil des resultats de poule (cf. POST /:tournoiId/classement,
+  // sortieService.completerTableauxHautBas).
+  sortieService.creerSqueletteTableaux(tournoiId);
+
   res.redirect(`/poules?actif=${tournoiId}`);
 });
 
@@ -380,37 +392,34 @@ router.get('/:tournoiId/resultats', (req, res) => {
 // Fixe le classement final de TOUS les joueurs presents d'une poule en une
 // seule fois (liste unique reordonnable via ▲/▼ cote client, puis "Valider",
 // cf. carte_poule_resultats.ejs — plus rapide qu'un bouton de rang par
-// joueur et par place). Bloque des qu'une elimination du tableau final a
-// deja ete jouee (cf. GET /resultats).
+// joueur et par place).
+//
+// Deux cas bien distincts, selon que cette poule etait DEJA entierement
+// classee avant cet appel (une CORRECTION) ou non (un classement pour la
+// premiere fois) :
+//   - 1ere fois : les qualifies de cette poule viennent forcement combler
+//     des positions encore "en attente" du tableau final (cf.
+//     sortieService.completerTableauxHautBas, jamais destructeur) — sans
+//     risque quel que soit l'etat du reste du tableau (un autre match, issu
+//     d'une autre poule deja terminee, peut deja etre en cours de jeu
+//     ailleurs dans ce meme tournoi). Aucun garde-fou necessaire, comme
+//     avant l'automatisation du tableau final.
+//   - Correction : reclasse une poule qui avait deja fourni des qualifies
+//     au tableau — regenere alors ENTIEREMENT les tableaux Haut/Bas (cf.
+//     sortieService.genererEtPersisterTableaux), donc bloquee des qu'une
+//     elimination du tableau final a deja ete jouee AILLEURS dans ce
+//     tournoi (casserait un resultat deja acquis), et protegee par mot de
+//     passe si le tableau est deja genere (meme garde-fou qu'avant
+//     l'automatisation).
 router.post('/:tournoiId/classement', (req, res) => {
   const tournoiId = Number(req.params.tournoiId);
-  if (tableauxDb.tournoiAUneEliminationJouee(tournoiId)) {
-    // Pas de page d'erreur ici : cette route est ciblee par un echange
-    // htmx surgical (une seule carte de poule, cf. carte_poule_resultats.ejs)
-    // qui ne trouverait rien a extraire d'une page d'erreur generique. On
-    // redirige plutot vers la page poules normale — le formulaire y est
-    // deja rendu desactive des que verrouille est vrai, donc l'etat affiche
-    // apres coup est correct sans avoir besoin d'un message dedie (cas rare :
-    // la page etait ouverte avant que le tableau final ne demarre).
-    return res.redirect(`/poules?actif=${tournoiId}`);
-  }
-  // Tableau final deja genere (mais pas encore joue, sinon deja bloque
-  // ci-dessus) : le modifier maintenant va regenerer integralement les
-  // tableaux Haut/Bas a partir du nouveau classement (cf. plus bas), d'ou la
-  // protection (mot de passe si activee, sinon simple confirmation cote
-  // client, cf. carte_poule_resultats.ejs) — verifiee ICI cote serveur, le
-  // vrai garde-fou (jamais confiance a la confirmation client seule, meme
-  // principe que protectionService.exigerMotDePasse).
-  const tableauDejaGenere = tableauxDb.tournoiATableauGenere(tournoiId);
-  if (tableauDejaGenere && !protectionService.verifierMotDePasse(req.body.motDePasseProtection)) {
-    return res.redirect(`/poules?actif=${tournoiId}`);
-  }
-
   const pouleId = Number(req.body.pouleId);
   const ordre = (req.body.ordre || '')
     .split(',')
     .map(Number)
     .filter((id) => Number.isInteger(id) && id > 0);
+
+  const joueursPoule = pouleId ? poulesDb.listerJoueursPouleAvecPresence(pouleId, tournoiId) : [];
 
   // Un joueur "potentiellement absent" doit d'abord etre confirme present ou
   // absent (cf. resolution-incertains, carte_poule_resultats.ejs) avant de
@@ -418,8 +427,36 @@ router.post('/:tournoiId/classement', (req, res) => {
   // jamais figer un classement sur une incertitude. Le bouton est deja
   // desactive cote client dans ce cas ; ce controle serveur est le
   // veritable garde-fou (jamais confiance a un attribut disabled seul).
-  const incertain = pouleId && poulesDb.listerJoueursPouleAvecPresence(pouleId, tournoiId).some((j) => j.potentiellement_absent);
+  const incertain = joueursPoule.some((j) => j.potentiellement_absent);
   if (incertain) return res.redirect(`/poules?actif=${tournoiId}`);
+
+  // "Correction" (regeneration complete requise) si soit la poule est
+  // actuellement classee, soit son classement precedent a deja ete
+  // consomme par le tableau final avant d'etre annule (cf.
+  // tableauxDb.pouleDejaResolueDansTableau : "Annuler ce classement" remet
+  // les rangs a NULL sans desynchroniser le tableau, qui garde alors
+  // l'ancien qualifie tant qu'une regeneration complete ne le corrige pas).
+  const etaitDejaComplete =
+    classementPouleService.calculerClassementPoule(joueursPoule).pouleComplete ||
+    (pouleId && tableauxDb.pouleDejaResolueDansTableau(tournoiId, pouleId));
+  const tableauDejaGenere = tableauxDb.tournoiATableauGenere(tournoiId);
+
+  if (etaitDejaComplete) {
+    // Correction : memes garde-fous qu'avant l'automatisation du tableau
+    // final (cf. commentaires ci-dessus).
+    if (tableauxDb.tournoiAUneEliminationJouee(tournoiId)) {
+      // Pas de page d'erreur ici : cette route est ciblee par un echange
+      // htmx surgical (une seule carte de poule, cf. carte_poule_resultats.ejs)
+      // qui ne trouverait rien a extraire d'une page d'erreur generique. On
+      // redirige plutot vers la page poules normale — le formulaire y est
+      // deja rendu desactive des que verrouille est vrai, donc l'etat affiche
+      // apres coup est correct sans avoir besoin d'un message dedie.
+      return res.redirect(`/poules?actif=${tournoiId}`);
+    }
+    if (tableauDejaGenere && !protectionService.verifierMotDePasse(req.body.motDePasseProtection)) {
+      return res.redirect(`/poules?actif=${tournoiId}`);
+    }
+  }
 
   if (pouleId && ordre.length) {
     poulesDb.definirClassementPoule(pouleId, ordre);
@@ -427,15 +464,32 @@ router.post('/:tournoiId/classement', (req, res) => {
     // les tables qu'elle occupait, meme principe que la liberation
     // automatique d'un match de tableau des que son score est saisi.
     affectationsTableDb.retirerAffectationsPoule(pouleId);
-    // Le tableau final existait deja AVANT cette correction : le
-    // regenere integralement a partir du nouveau classement (remplace
-    // l'ancien, cf. sortieService.genererEtPersisterTableaux) plutot que de
-    // le laisser silencieusement desynchronise — demande explicite de
-    // l'organisateur. Echec possible en theorie seulement (toutes les
-    // poules restent forcement terminees puisque le tableau existait deja) :
-    // abandonne silencieusement plutot que de casser cet echange htmx
-    // surgical, meme logique que les autres garde-fous de cette route.
-    if (tableauDejaGenere) sortieService.genererEtPersisterTableaux(tournoiId);
+
+    if (etaitDejaComplete && tableauDejaGenere) {
+      // Correction d'une poule deja utilisee par le tableau : regeneration
+      // entiere (cf. commentaire d'entete) — sans danger ici, aucune
+      // elimination n'a encore ete jouee dans ce tournoi (verifie plus
+      // haut), meme si d'autres poules restent encore en cours (elles
+      // retombent simplement en attente dans le tableau reconstruit).
+      // Echec possible en theorie seulement (categorie hors gabarit de
+      // placement) : abandonne silencieusement plutot que de casser cet
+      // echange htmx surgical, meme logique qu'avant.
+      sortieService.genererEtPersisterTableaux(tournoiId);
+    } else {
+      // 1ere fois : complete le tableau final avec ce nouveau qualifie,
+      // jamais destructeur (cf. entete de fonction).
+      sortieService.completerTableauxHautBas(tournoiId);
+    }
+
+    // Bascule automatique vers l'etape "tableau final" (ecran salle, cf.
+    // routes/affichageSalle.js determinerEtape) des que TOUTES les poules de
+    // cette categorie sont terminees — remplace l'ancien declenchement
+    // manuel (bouton "Generer les tableaux finaux", disparu) par la meme
+    // condition, verifiee automatiquement a chaque classement de poule.
+    const toutesPoulesTerminees = sortieService
+      .calculerResultatsPoules(tournoiId)
+      .every((p) => p.pouleComplete);
+    if (toutesPoulesTerminees) tournoisDb.modifierStatutTournoi(tournoiId, 'tableau_final');
   }
 
   res.redirect(`/poules?actif=${tournoiId}`);

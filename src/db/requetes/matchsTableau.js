@@ -38,23 +38,63 @@ function creerMatchsVides(tableauId, taille) {
   transaction();
 }
 
+// Un cote d'avant-tour (at.a ou at.b, cf. sortieService.trouverQualifie) est
+// toujours un objet {enAttente, joueur|null, ...} desormais (jamais null
+// directement) : "connu" = poule d'origine terminee (joueur reel ou exempt
+// confirme), "en attente" = poule pas encore terminee.
+function joueurConnuCote(cote) {
+  return cote && !cote.enAttente ? (cote.joueur ? cote.joueur.id : null) : null;
+}
+
 // Cree les matchs preliminaires ("avant-tours", tour 0) — cf. entete du
-// fichier. `avantTours` : [{ cible, a: {joueur}|null, b: {joueur}|null }].
-// Resout immediatement les exempts (un seul candidat present) : le
-// "vainqueur" est alors connu sans qu'aucun match n'ait a etre joue.
+// fichier. `avantTours` : [{ cible, a, b }] (cf. joueurConnuCote ci-dessus).
+// Resout immediatement les exempts (un seul candidat CONFIRME present, cf.
+// joueurConnuCote) : le "vainqueur" est alors connu sans qu'aucun match
+// n'ait a etre joue — mais seulement une fois les DEUX cotes connus (jamais
+// tant que l'un des deux est encore en attente de son propre resultat de
+// poule, cf. schema.sql matchs_tableau.attente).
 function creerMatchsAvantTour(tableauId, avantTours) {
   const inserer = db.prepare(
-    `INSERT INTO matchs_tableau (tableau_id, tour, position_dans_tour, slot_cible, joueur1_id, joueur2_id, vainqueur_id)
-     VALUES (?, 0, ?, ?, ?, ?, ?)`
+    `INSERT INTO matchs_tableau (tableau_id, tour, position_dans_tour, slot_cible, joueur1_id, joueur2_id, vainqueur_id, attente)
+     VALUES (?, 0, ?, ?, ?, ?, ?, ?)`
   );
   const transaction = db.transaction(() => {
     avantTours.forEach((at, index) => {
-      const joueur1Id = at.a ? at.a.joueur.id : null;
-      const joueur2Id = at.b ? at.b.joueur.id : null;
+      const enAttente = Boolean((at.a && at.a.enAttente) || (at.b && at.b.enAttente));
+      const joueur1Id = joueurConnuCote(at.a);
+      const joueur2Id = joueurConnuCote(at.b);
       let vainqueurId = null;
-      if (joueur1Id && !joueur2Id) vainqueurId = joueur1Id;
-      else if (!joueur1Id && joueur2Id) vainqueurId = joueur2Id;
-      inserer.run(tableauId, index + 1, at.cible, joueur1Id, joueur2Id, vainqueurId);
+      if (!enAttente) {
+        if (joueur1Id && !joueur2Id) vainqueurId = joueur1Id;
+        else if (!joueur1Id && joueur2Id) vainqueurId = joueur2Id;
+      }
+      inserer.run(tableauId, index + 1, at.cible, joueur1Id, joueur2Id, vainqueurId, enAttente ? 1 : 0);
+    });
+  });
+  transaction();
+}
+
+// Complete UNIQUEMENT les avant-tours dont l'issue n'est pas encore connue
+// (attente=1) et qui n'ont pas deja ete tranches par un vrai score (les deux
+// candidats etant parfois reellement opposes l'un a l'autre, cf. entete du
+// fichier) — meme garde de non-regression que tableauxDb.completerPositions.
+function completerAvantTours(tableauId, avantTours) {
+  const majAvantTour = db.prepare(
+    `UPDATE matchs_tableau
+     SET joueur1_id = ?, joueur2_id = ?, vainqueur_id = ?, attente = ?
+     WHERE tableau_id = ? AND tour = 0 AND position_dans_tour = ? AND attente = 1 AND score1 IS NULL`
+  );
+  const transaction = db.transaction(() => {
+    avantTours.forEach((at, index) => {
+      const enAttente = Boolean((at.a && at.a.enAttente) || (at.b && at.b.enAttente));
+      const joueur1Id = joueurConnuCote(at.a);
+      const joueur2Id = joueurConnuCote(at.b);
+      let vainqueurId = null;
+      if (!enAttente) {
+        if (joueur1Id && !joueur2Id) vainqueurId = joueur1Id;
+        else if (!joueur1Id && joueur2Id) vainqueurId = joueur2Id;
+      }
+      majAvantTour.run(joueur1Id, joueur2Id, vainqueurId, enAttente ? 1 : 0, tableauId, index + 1);
     });
   });
   transaction();
@@ -345,15 +385,17 @@ function recalculerTableau(tableauId, positions) {
   });
 
   const nbTours = Math.max(...[...parTour.keys()].filter((t) => t >= 1));
-  const positionsParSlot = new Map(positions.map((p) => [p.slot, p.joueur_id]));
+  const positionsParSlot = new Map(positions.map((p) => [p.slot, { joueurId: p.joueur_id, enAttente: Boolean(p.en_attente) }]));
   const tour0 = (parTour.get(0) || []).filter((m) => m.slot_cible !== null);
-  // Un avant-tour dont les DEUX candidats etaient deja absents au moment de
-  // la generation (cf. sortieService.trouverQualifie, qui exclut un absent
-  // plutot que de le placer) n'a jamais de joueur1_id/joueur2_id : personne
-  // ne viendra jamais l'y jouer, ce n'est donc pas "en attente" mais bien
-  // "vide" des le depart (meme traitement qu'un exempt reglementaire).
+  // Un avant-tour encore "en attente" (cf. matchsTableauDb.creerMatchsAvantTour/
+  // completerAvantTours, schema.sql matchs_tableau.attente) n'est jamais
+  // considere "vide" : au moins un des 2 candidats attend encore le resultat
+  // de sa propre poule, quelqu'un y arrivera forcement (connu ou pas encore).
+  // Seul un avant-tour REELLEMENT termine sans aucun des deux candidats
+  // (les deux confirmes absents) est un exempt reglementaire "vide des le
+  // depart".
   const preliminaireParSlot = new Map(
-    tour0.map((m) => [m.slot_cible, { vainqueurId: m.vainqueur_id, videDesLeDepart: !m.joueur1_id && !m.joueur2_id }])
+    tour0.map((m) => [m.slot_cible, { vainqueurId: m.vainqueur_id, videDesLeDepart: !m.attente && !m.joueur1_id && !m.joueur2_id, enAttente: Boolean(m.attente) }])
   );
 
   const majJoueurs = db.prepare(
@@ -361,18 +403,22 @@ function recalculerTableau(tableauId, positions) {
   );
 
   // Etat d'une position de depart (tour 1) : soit issue d'un avant-tour (vide
-  // uniquement si aucun des deux candidats d'origine n'existait — sinon
-  // "en attente", quelqu'un y arrivera forcement, connu ou pas encore), soit
-  // une position directe (vide si aucun qualifie n'y a ete place — exempt
-  // reglementaire).
+  // uniquement si les DEUX candidats d'origine sont confirmes absents —
+  // sinon "en attente" tant qu'il reste incertain, quelqu'un y arrivera
+  // forcement), soit une position directe (vide si aucun qualifie n'y a ete
+  // confirme — exempt reglementaire ; PAS vide si la poule d'origine n'est
+  // simplement pas encore terminee, cf. positions_tableau.en_attente).
   function etatPositionDepart(slot) {
     if (slot === null) return { joueurId: null, vide: true };
     if (preliminaireParSlot.has(slot)) {
       const prelim = preliminaireParSlot.get(slot);
+      if (prelim.enAttente) return { joueurId: null, vide: false };
       return { joueurId: prelim.vainqueurId || null, vide: prelim.videDesLeDepart };
     }
-    const joueurId = positionsParSlot.get(slot) ?? null;
-    return { joueurId, vide: joueurId === null };
+    const etat = positionsParSlot.get(slot);
+    if (!etat) return { joueurId: null, vide: true };
+    if (etat.enAttente) return { joueurId: null, vide: false };
+    return { joueurId: etat.joueurId, vide: etat.joueurId === null };
   }
 
   function resoudreMatch(m, etatA, etatB) {
@@ -411,6 +457,7 @@ function recalculerTableau(tableauId, positions) {
 module.exports = {
   creerMatchsVides,
   creerMatchsAvantTour,
+  completerAvantTours,
   listerMatchs,
   obtenirTableauIdDuMatch,
   enregistrerScoreMatch,

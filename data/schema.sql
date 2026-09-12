@@ -264,6 +264,17 @@ CREATE TABLE IF NOT EXISTS positions_tableau (
   joueur_id         INTEGER REFERENCES joueurs(id),
   origine_poule_id  INTEGER REFERENCES poules(id),
   origine_rang      INTEGER,
+  -- Vrai tant que la poule d'origine (origine_poule_id/origine_rang) n'est
+  -- pas encore entierement classee : distinct de joueur_id NULL tout court,
+  -- qui reste ambigu entre "en attente du resultat de la poule" et "exempt
+  -- reglementaire confirme" (poule classee mais ce rang absent, ou aucune
+  -- poule ne feed jamais ce slot). recalculerTableau (matchsTableau.js) s'en
+  -- sert pour ne JAMAIS declarer un adversaire vainqueur par exempt tant que
+  -- l'autre cote est simplement en attente plutot que reellement vide — cf.
+  -- sortieService.completerTableauxHautBas (tableaux finaux generes et
+  -- completes automatiquement des la validation du tirage, au fur et a
+  -- mesure des resultats de poule).
+  en_attente        INTEGER NOT NULL DEFAULT 0,
   UNIQUE (tableau_id, slot)
 );
 
@@ -295,6 +306,14 @@ CREATE TABLE IF NOT EXISTS matchs_tableau (
   -- routes/tableaux.js POST /:tournoiId/forfait) — indique qui a abandonne,
   -- pour l'afficher ("forfait") plutot qu'un simple 1-0 sans explication.
   forfait_joueur_id   INTEGER REFERENCES joueurs(id),
+  -- Pertinent UNIQUEMENT pour un avant-tour (tour=0, cf.
+  -- matchsTableauDb.creerMatchsAvantTour) : vrai tant qu'au moins un des 2
+  -- candidats attend encore le resultat de sa propre poule — meme role que
+  -- positions_tableau.en_attente pour les positions de depart normales,
+  -- necessaire ici aussi pour ne jamais declarer un exempt automatique tant
+  -- que l'autre candidat est simplement pas encore connu (plutot que
+  -- confirme absent). Sans objet pour tour>=1 (toujours 0).
+  attente             INTEGER NOT NULL DEFAULT 0,
   UNIQUE (tableau_id, tour, position_dans_tour)
 );
 

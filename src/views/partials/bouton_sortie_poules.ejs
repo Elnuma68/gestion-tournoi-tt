@@ -1,22 +1,34 @@
 <%
-// Bouton "Sortie de poules" (lien vers /tableaux), grise tant que
-// resultats.toutesPoulesTerminees est faux (cf. routes/poules.js,
-// construireBlocPoule). Factorise pour etre reutilise a deux endroits :
+// Bouton "Sortie de poules" (lien vers /tableaux), grise tant qu'AUCUNE
+// rencontre n'est encore jouable en sortie de poules (cf. routes/poules.js,
+// construireBlocPoule, matchsTableauDb.listerMatchsImprimablesTournoi) — le
+// tableau final se genere et se complete desormais automatiquement des la
+// validation du tirage (cf. sortieService.completerTableauxHautBas), plus
+// besoin d'attendre que TOUTES les poules soient terminees pour y avoir
+// acces : des qu'un 1er match y est jouable, direction /tableaux, qui se
+// complete ensuite tout seul au fil des resultats de poule restants.
+// Factorise pour etre reutilise a deux endroits :
 // - rendu normal, imbrique dans #bloc-poule-<id> (bloc_poule.ejs) ;
 // - copie hors-bande (oob=true, cf. poules/tirage.ejs, APRES la boucle des
 //   blocs, donc hors de tout #bloc-poule-<id>) : les actions de classement
 //   (valider/annuler un classement de poule) ciblent en htmx UNIQUEMENT la
 //   carte de la poule modifiee (#carte-poule-<id>, cf. carte_poule_
 //   resultats.ejs) — sans cette copie, ce bouton restait grise jusqu'a un
-//   rechargement manuel meme une fois la derniere poule terminee (l'etat a
+//   rechargement manuel meme une fois un 1er match devenu jouable (l'etat a
 //   jour existait bien dans la reponse serveur, mais hors de la zone
 //   selectionnee par cet echange chirurgical). hx-swap-oob permet a htmx de
 //   la retrouver et la resynchroniser independamment, quelle que soit la
 //   cible reelle de la requete.
-// Attend : tournoi, toutesPoulesTerminees, oob (optionnel, defaut false).
+// Attend : tournoi, matchsJouables (nombre), oob (optionnel, defaut false).
 %>
-<% if (toutesPoulesTerminees) { %>
-  <a class="bouton" href="/tableaux" id="sortie-poules-<%= tournoi.id %>" <%- oob ? 'hx-swap-oob="true"' : '' %>>Sortie de poules →</a>
+<% if (matchsJouables > 0) { %>
+  <span id="sortie-poules-<%= tournoi.id %>" <%- oob ? 'hx-swap-oob="true"' : '' %>>
+    <a class="bouton" href="/tableaux">Sortie de poules →</a>
+    <div class="sous-titre" style="font-size:0.78rem; margin-top:0.3rem"><%= matchsJouables %> rencontre<%= matchsJouables > 1 ? 's' : '' %> déjà jouable<%= matchsJouables > 1 ? 's' : '' %> en sortie de poules</div>
+  </span>
 <% } else { %>
-  <span class="bouton desactive" id="sortie-poules-<%= tournoi.id %>" <%- oob ? 'hx-swap-oob="true"' : '' %> title="Toutes les poules doivent être terminées (classement saisi) avant d'accéder à la sortie de poules">Sortie de poules →</span>
+  <span id="sortie-poules-<%= tournoi.id %>" <%- oob ? 'hx-swap-oob="true"' : '' %>>
+    <span class="bouton desactive" title="Aucune rencontre jouable pour l'instant : au moins un match doit avoir ses deux adversaires connus en sortie de poules">Sortie de poules →</span>
+    <div class="sous-titre" style="font-size:0.78rem; margin-top:0.3rem">0 rencontre jouable pour l'instant en sortie de poules</div>
+  </span>
 <% } %>

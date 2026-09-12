@@ -17,15 +17,41 @@ function creerTableau(tournoiId, typeBracket, taille) {
 }
 
 const insererPosition = db.prepare(
-  `INSERT INTO positions_tableau (tableau_id, slot, joueur_id, origine_poule_id, origine_rang)
-   VALUES (?, ?, ?, ?, ?)`
+  `INSERT INTO positions_tableau (tableau_id, slot, joueur_id, origine_poule_id, origine_rang, en_attente)
+   VALUES (?, ?, ?, ?, ?, ?)`
 );
 
 function enregistrerPositions(tableauId, positions) {
-  // positions : Array<{ slot, joueurId|null, originePouleId|null, origineRang|null }>
+  // positions : Array<{ slot, joueurId|null, originePouleId|null, origineRang|null, enAttente? }>
   const transaction = db.transaction(() => {
     positions.forEach((p) => {
-      insererPosition.run(tableauId, p.slot, p.joueurId || null, p.originePouleId || null, p.origineRang || null);
+      insererPosition.run(tableauId, p.slot, p.joueurId || null, p.originePouleId || null, p.origineRang || null, p.enAttente ? 1 : 0);
+    });
+  });
+  transaction();
+}
+
+// Complete UNIQUEMENT les positions encore en attente (cf. schema.sql) avec
+// un resultat de poule desormais connu — jamais les positions deja
+// resolues (qu'il s'agisse d'un vrai qualifie ou d'un exempt confirme),
+// meme si le calcul reproduit exactement la meme valeur : c'est cette
+// garde qui rend sortieService.completerTableauxHautBas sans risque a
+// rappeler autant de fois que necessaire (une fois par poule qui termine),
+// y compris pendant qu'un autre match du meme tableau est deja en cours de
+// jeu ailleurs.
+function completerPositions(tableauId, positions) {
+  // positions : meme format que enregistrerPositions (cf.
+  // sortieService.positionsAPersister) — Array<{ slot, joueurId|null,
+  // originePouleId|null, origineRang|null, enAttente }>.
+  const majPosition = db.prepare(
+    `UPDATE positions_tableau
+     SET joueur_id = ?, origine_poule_id = ?, origine_rang = ?, en_attente = 0
+     WHERE tableau_id = ? AND slot = ? AND en_attente = 1`
+  );
+  const transaction = db.transaction(() => {
+    positions.forEach((p) => {
+      if (p.enAttente) return; // toujours pas connu : rien a completer
+      majPosition.run(p.joueurId || null, p.originePouleId || null, p.origineRang || null, tableauId, p.slot);
     });
   });
   transaction();
@@ -72,11 +98,36 @@ function tournoiATableauGenere(tournoiId) {
   return ligne.n > 0;
 }
 
+// Cette poule a-t-elle deja fourni au moins un qualifie RESOLU (en_attente=0,
+// cf. schema.sql) a une position du tableau final de ce tournoi ? Distinct
+// de "cette poule est actuellement complete" (cf. classementPouleService) :
+// apres un "Annuler ce classement" (poule_joueurs.rang remis a NULL), la
+// poule redevient incomplete mais le tableau garde encore l'ANCIEN qualifie
+// qu'elle avait fourni — un reclassement doit alors passer par la
+// regeneration complete (cf. routes/poules.js POST /:tournoiId/classement),
+// jamais par la simple completion incrementale (qui ignorerait une position
+// deja resolue, cf. completerPositions). Ne couvre pas les avant-tours (rares,
+// et sans colonne origine_poule_id sur matchs_tableau) : limitation connue,
+// acceptee pour ce cas marginal.
+function pouleDejaResolueDansTableau(tournoiId, pouleId) {
+  const ligne = db
+    .prepare(
+      `SELECT COUNT(*) AS n
+       FROM positions_tableau pt
+       JOIN tableaux t ON t.id = pt.tableau_id
+       WHERE t.tournoi_id = ? AND pt.origine_poule_id = ? AND pt.en_attente = 0`
+    )
+    .get(tournoiId, pouleId);
+  return ligne.n > 0;
+}
+
 module.exports = {
   obtenirTableau,
   creerTableau,
   enregistrerPositions,
+  completerPositions,
   listerPositions,
+  pouleDejaResolueDansTableau,
   tournoiAUneEliminationJouee,
   tournoiATableauGenere,
 };

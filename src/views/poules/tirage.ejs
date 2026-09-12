@@ -37,7 +37,7 @@
   <% if (estHtmx) { %>
     <% blocs.forEach(function(bloc) { %>
       <% if (bloc.estValide) { %>
-        <%- include('../partials/bouton_sortie_poules', { tournoi: bloc.tournoi, toutesPoulesTerminees: bloc.resultats.toutesPoulesTerminees, oob: true }) %>
+        <%- include('../partials/bouton_sortie_poules', { tournoi: bloc.tournoi, matchsJouables: bloc.resultats.matchsJouablesEnSortie, oob: true }) %>
       <% } %>
     <% }) %>
   <% } %>

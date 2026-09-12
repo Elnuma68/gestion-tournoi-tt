@@ -13,7 +13,6 @@ const { envoyerErreur } = require('../services/erreurService');
 const tableauxDb = require('../db/requetes/tableaux');
 const matchsTableauDb = require('../db/requetes/matchsTableau');
 const presencesDb = require('../db/requetes/presences');
-const sortieService = require('../services/sortieService');
 const tableService = require('../services/tableService');
 const pdfService = require('../services/pdfService');
 const { construireTours, bracketEstTermine } = require('../services/arbreTableauService');
@@ -26,10 +25,13 @@ function construireBlocTableau(tournoi) {
   const tournoiId = tournoi.id;
   const tableauHaut = tableauxDb.obtenirTableau(tournoiId, 'haut');
 
+  // Plus de generation manuelle : le tableau existe des la validation du
+  // tirage (cf. routes/poules.js POST /:tournoiId/valider,
+  // sortieService.completerTableauxHautBas) — s'il n'existe pas encore,
+  // c'est simplement que le tirage de cette categorie n'est pas (ou plus)
+  // valide.
   if (!tableauHaut) {
-    const resultatsPoules = sortieService.calculerResultatsPoules(tournoiId);
-    const toutesPoulesTerminees = resultatsPoules.length > 0 && resultatsPoules.every((p) => p.pouleComplete);
-    return { tournoi, brackets: null, resultatsPoules, toutesPoulesTerminees };
+    return { tournoi, brackets: null };
   }
 
   const tableauBas = tableauxDb.obtenirTableau(tournoiId, 'bas');
@@ -117,16 +119,6 @@ router.post('/:tournoiId/navigation/basculer', (req, res) => {
   res.redirect('/tableaux');
 });
 
-router.post('/:tournoiId/generer', (req, res) => {
-  const tournoiId = Number(req.params.tournoiId);
-  const tournoi = tournoisDb.obtenirTournoi(tournoiId);
-  if (!tournoi) return envoyerErreur(req, res, 'Tournoi introuvable.', 404);
-
-  const resultat = sortieService.genererEtPersisterTableaux(tournoiId);
-  if (!resultat.ok) return envoyerErreur(req, res, resultat.erreur);
-
-  res.redirect('/tableaux');
-});
 
 // Declare le vainqueur d'un match du tableau final : pas de detail de score,
 // juste Gagne (1) / Perdu (0) pour chaque joueur — inutile d'aller plus loin

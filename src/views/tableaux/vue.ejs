@@ -52,36 +52,7 @@
       <div style="margin-top:0.85rem">
         <% if (!bloc.brackets) { %>
 
-          <% if (!bloc.resultatsPoules.length) { %>
-            <p><em>Aucune poule pour cette catégorie. <a href="/poules">Générer les poules d'abord</a>.</em></p>
-          <% } else { %>
-            <table>
-              <thead><tr><th>Poule</th><th>Statut</th><th>1er</th><th>2ème</th><th>3ème</th><th>4ème</th></tr></thead>
-              <tbody>
-                <% bloc.resultatsPoules.forEach(function(p) { %>
-                  <tr>
-                    <td>Poule <%= p.pouleNumero %></td>
-                    <td><span class="badge <%= p.pouleComplete ? 'succes' : 'alerte' %>"><%= p.pouleComplete ? 'Terminée' : 'En cours' %></span></td>
-                    <% for (let r = 0; r < 4; r++) { %>
-                      <td><%= p.classement[r] ? p.classement[r].joueur.nom + ' ' + p.classement[r].joueur.prenom : '—' %></td>
-                    <% } %>
-                  </tr>
-                <% }) %>
-              </tbody>
-            </table>
-
-            <p><em>Sortie de poules : les 1ers/2èmes vont dans le tableau <strong>Haut</strong>, les 3èmes/4èmes dans le tableau <strong>Bas</strong>.</em></p>
-
-            <% if (!bloc.toutesPoulesTerminees) { %>
-              <p class="message-flash alerte">Toutes les poules doivent être terminées (tous les scores saisis) avant de générer les tableaux finaux.</p>
-            <% } else { %>
-              <form method="post" action="/tableaux/<%= tournoi.id %>/generer"
-                    hx-post="/tableaux/<%= tournoi.id %>/generer" hx-target="#bloc-tableau-<%= tournoi.id %>" hx-select="#bloc-tableau-<%= tournoi.id %>" hx-swap="outerHTML"
-                    hx-confirm="Générer les tableaux Haut et Bas à partir des classements de poule actuels ?">
-                <button class="bouton succes" type="submit">🏆 Générer les tableaux finaux</button>
-              </form>
-            <% } %>
-          <% } %>
+          <p><em>Le tirage de cette catégorie n'est pas (ou plus) validé. Une fois validé sur <a href="/poules">la page Poules</a>, les tableaux Haut/Bas apparaissent ici — vides au début, puis complétés automatiquement au fur et à mesure des résultats de poule.</em></p>
 
         <% } else { %>
 

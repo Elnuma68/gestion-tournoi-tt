@@ -15,7 +15,18 @@ const estTermine = m.score1 !== null && m.score2 !== null;
 <div class="case-match">
   <% [1, 2].forEach(function(n) { %>
     <% const joueurId = n === 1 ? m.joueur1_id : m.joueur2_id; %>
-    <% const nom = joueurId ? (n === 1 ? m.joueur1_nom + ' ' + m.joueur1_prenom : m.joueur2_nom + ' ' + m.joueur2_prenom) : (m['joueur' + (3 - n) + '_id'] ? '—' : 'En attente'); %>
+    <%
+      // Cote sans joueur : "—" (exempt confirme, cf. resoudreMatch dans
+      // matchsTableauDb.recalculerTableau, qui declare TOUJOURS l'adversaire
+      // vainqueur des qu'un exempt est confirme) uniquement si ce match a
+      // deja un vainqueur — sinon "En attente" (la poule qui doit fournir ce
+      // cote n'est simplement pas encore terminee, cf.
+      // sortieService.completerTableauxHautBas), meme si l'AUTRE cote est
+      // deja connu.
+      const nom = joueurId
+        ? (n === 1 ? m.joueur1_nom + ' ' + m.joueur1_prenom : m.joueur2_nom + ' ' + m.joueur2_prenom)
+        : (m.vainqueur_id ? '—' : 'En attente');
+    %>
     <% const aGagne = m.vainqueur_id && m.vainqueur_id === joueurId; %>
     <% const aPerdu = m.vainqueur_id && joueurId && m.vainqueur_id !== joueurId; %>
     <div class="ligne-adversaire <%= aGagne ? 'vainqueur' : (aPerdu ? 'perdant' : '') %>">
