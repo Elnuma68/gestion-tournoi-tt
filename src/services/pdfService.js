@@ -148,7 +148,13 @@ function remplirListeEmargement(doc, tournoi, joueurs) {
     { titre: 'Sexe', champ: 'sexe', largeur: 45 },
     { titre: 'Présent', champ: null, largeur: 120, type: 'case' },
   ];
-  const limiteBasPage = doc.page.height - doc.page.margins.bottom;
+  // Marge de securite supplementaire par rapport a la marge bas de page
+  // configuree : garde une vraie zone blanche avant le bord physique de la
+  // feuille pour ne pas se faire tronquer par la zone non imprimable de
+  // l'imprimante (variable d'un modele a l'autre, souvent plus grande que la
+  // marge logique du PDF).
+  const MARGE_SECURITE_IMPRESSION = 8;
+  const limiteBasPage = doc.page.height - doc.page.margins.bottom - MARGE_SECURITE_IMPRESSION;
 
   // Regroupe les joueurs (deja tries club puis nom, cf.
   // presencesDb.listerPresencesTournoiParClub) par club consecutif — chaque
@@ -187,7 +193,11 @@ function remplirListeEmargement(doc, tournoi, joueurs) {
   }
 
   function dessinerCadre(yHaut, yBas) {
-    doc.rect(doc.page.margins.left - 6, yHaut - 4, largeurPage + 12, yBas - yHaut + 2)
+    // Le cadre reste a l'interieur des marges de la page (pas de debordement,
+    // meme leger) : un cadre dessine au-dela de la marge configuree se
+    // retrouvait tronque a l'impression sur certaines imprimantes dont la
+    // zone non imprimable reelle est plus grande que cette marge.
+    doc.rect(doc.page.margins.left - 2, yHaut - 4, largeurPage + 4, yBas - yHaut + 2)
       .strokeColor('#cbd5e1').lineWidth(0.75).stroke();
     doc.strokeColor('black');
   }
