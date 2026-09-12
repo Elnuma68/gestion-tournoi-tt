@@ -77,9 +77,30 @@
     <li><strong>Résultats</strong> : indiquez juste la place finale de chaque joueur (1er, 2e, 3e…) au clic — pas besoin de ressaisir chaque score, vous suivez les matchs sur la feuille de poule papier. Dès qu'une poule est entièrement classée, sa table se libère automatiquement. Trompé de poule ? Le bouton <strong>"↩️ Annuler ce classement"</strong> (à côté du badge "Terminée") efface son classement et la repasse en "En cours" — disponible tant que le tableau final n'a pas commencé. Si un joueur de la poule est encore marqué "potentiellement absent", le bouton "Valider ce classement" reste désactivé tant que vous n'avez pas confirmé s'il a finalement joué ou non. Les onglets <strong>"🔲 Cartes" / "📋 Liste"</strong> permettent de basculer entre l'affichage détaillé par poule et un tableau récapitulatif (statut + classement de chaque poule d'un coup d'œil). Le bouton <strong>"Sortie de poules →"</strong> reste grisé tant qu'il manque le classement d'au moins une poule. Une fois le tableau final généré, corriger le classement d'une poule (revalider un nouvel ordre, ou passer par "Annuler ce classement") demande une confirmation — mot de passe si la protection est activée (Paramétrage), sinon une simple confirmation — puis régénère automatiquement les tableaux Haut et Bas à partir du nouveau classement (toute table déjà attribuée sur ces tableaux est alors retirée). Dès qu'un résultat du tableau final a réellement été joué, le classement des poules est entièrement verrouillé (plus aucune correction possible, la régénération casserait un résultat déjà acquis).</li>
   </ol>
   <p class="sous-titre">L'icône 👁️ à côté de chaque onglet de catégorie (pages Poules et Tableaux) masque cette catégorie de la barre d'onglets sans jamais la retirer complètement : l'onglet reste affiché mais atténué, avec l'icône devenue 🙈, et reste cliquable pour la réafficher (ou pour y accéder même masquée). Une catégorie masquée n'est plus proposée par défaut à l'ouverture de la page (c'est la première catégorie encore visible qui s'affiche à la place), et il est impossible de masquer la toute dernière catégorie visible d'un tournoi — il en faut toujours au moins une accessible directement. Pratique pour alléger la navigation une fois qu'une catégorie n'a plus besoin d'attention — indépendant du masquage sur l'écran salle (qui concerne l'affichage public, pas votre propre navigation).</p>
-  <p>Le tirage au sort respecte les contraintes suivantes, dans cet ordre de priorité :</p>
+
+  <h3 style="margin-top:1.3rem">La technique du serpent</h3>
+  <p>Que ce soit au 1er ou au 2nd tour, les joueurs sont d'abord classés du plus fort au plus faible (rang 1 = le meilleur), puis répartis en poules par <strong>va-et-vient</strong> plutôt que dans le même sens à chaque ligne — ça équilibre le niveau entre les poules bien mieux qu'un simple "poule 1, poule 2, poule 3… puis on recommence" à chaque fois dans le même sens :</p>
+  <div class="schema-carte">
+    <p class="schema-legende">Exemple avec 4 poules et 16 joueurs — chaque ligne de rangs alterne le sens de remplissage :</p>
+    <div style="overflow-x:auto">
+    <table class="schema-serpent-grille">
+      <thead><tr><th class="schema-serpent-sens"></th><th></th><th>Poule 1</th><th>Poule 2</th><th>Poule 3</th><th>Poule 4</th></tr></thead>
+      <tbody>
+        <tr><td class="schema-serpent-sens">→</td><td>Position 1</td><td><span class="schema-rang">1</span></td><td><span class="schema-rang">2</span></td><td><span class="schema-rang">3</span></td><td><span class="schema-rang">4</span></td></tr>
+        <tr><td class="schema-serpent-sens">←</td><td>Position 2</td><td><span class="schema-rang">8</span></td><td><span class="schema-rang">7</span></td><td><span class="schema-rang">6</span></td><td><span class="schema-rang">5</span></td></tr>
+        <tr><td class="schema-serpent-sens">→</td><td>Position 3</td><td><span class="schema-rang">9</span></td><td><span class="schema-rang">10</span></td><td><span class="schema-rang">11</span></td><td><span class="schema-rang">12</span></td></tr>
+        <tr><td class="schema-serpent-sens">←</td><td>Position 4</td><td><span class="schema-rang">16</span></td><td><span class="schema-rang">15</span></td><td><span class="schema-rang">14</span></td><td><span class="schema-rang">13</span></td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p class="schema-legende" style="margin:0.6rem 0 0">Le rang 1 (meilleur joueur) va toujours en position 1 de la poule 1, le rang 4 en position 1 de la poule 4 — puis on repart de la droite pour la position 2 (rang 5 → poule 4, rang 8 → poule 1), et ainsi de suite. Un éventuel reste (nombre de joueurs pas multiple exact du nombre de poules) remplit toujours les <strong>premières</strong> poules en premier, quel que soit le sens où le serpent en était arrivé — c'est ce qui donne les poules de 4 en tête de liste et les poules de 3 en fin.</p>
+  </div>
+  <p class="sous-titre">Ce qui change entre le 1er et le 2nd tour, c'est <strong>ce qui détermine le rang de chaque joueur</strong> avant d'appliquer ce serpent — voir les deux sous-sections ci-dessous.</p>
+
+  <h3 style="margin-top:1.3rem">1er tour : tirage au sort avec toutes les priorités du club</h3>
+  <p>Au 1er tour, le rang de chaque joueur vient de son <strong>classement fédéral</strong> (à égalité de classement, l'ordre est tiré au sort). Le tirage respecte ensuite les contraintes suivantes, dans cet ordre de priorité :</p>
   <ul>
-    <li>Poules de 3 ou 4 joueurs uniquement, réparties par niveau pour équilibrer les poules entre elles : le meilleur classement va en poule 1, le 2e meilleur en poule 2, etc. jusqu'à la dernière poule, puis on repart des classements suivants pour les places 2 de chaque poule (en sens inverse), puis les places 3 (sens normal), etc. — la technique du serpent.</li>
+    <li>Le serpent ci-dessus (poules de 3 ou 4 joueurs uniquement).</li>
     <li>Jamais deux joueurs de la même famille dans la même poule.</li>
     <li>Jamais deux joueurs du même club dans la même poule — quand c'est vraiment impossible à éviter, ils sont placés pour s'affronter dès le premier match de la poule.</li>
     <li>Jamais deux femmes dans la même poule.</li>
@@ -89,7 +110,64 @@
   <p class="sous-titre"><strong>Priorité absolue, au-dessus de tout le reste :</strong> la position 1 d'une poule (son meilleur classement) reste toujours le joueur qui l'a méritée par son classement, quelle que soit la contrainte à résoudre (club, famille, isolement…) — seuls les autres joueurs de la poule (positions 2, 3 et 4) peuvent être échangés entre poules pour respecter les règles ci-dessus.</p>
   <p class="sous-titre">Si une de ces contraintes ne peut vraiment pas être respectée (ex. plus de femmes que de poules), une exception est signalée sur la page pour que vous ajustiez manuellement.</p>
   <p class="sous-titre">Le tirage essaie plusieurs répartitions en interne et retient la meilleure selon ces priorités avant de vous la proposer — inutile de regénérer plusieurs fois en espérant un meilleur résultat, le premier tirage est déjà le meilleur atteignable (une régénération peut varier légèrement quand plusieurs joueurs partagent exactement le même classement, mais ne devrait jamais être pire).</p>
-  <p class="sous-titre">Le glisser-déposer d'un joueur entre poules ne suit, lui, aucune de ces règles automatiquement — c'est vous qui décidez. S'il casse l'isolement dans le tableau final d'un groupe (femmes, club ou famille), un avertissement apparaît pour vous le signaler ; il n'empêche pas de continuer, c'est juste un point à vérifier avant validation.</p>
+
+  <h3 style="margin-top:1.3rem">2nd tour : classement du 1er tour, sans tirage au sort</h3>
+  <p>Au 2nd tour, le rang de chaque joueur n'est <strong>plus du tout</strong> son classement fédéral, mais sa <strong>place au classement général du 1er tour</strong> (toutes catégories confondues de sexe, calculé automatiquement dès que le 1er tour est entièrement joué) : le 1er du 1er tour devient tête de série n°1 du 2nd tour, le 2e devient tête de série n°2, etc. — ce n'est donc plus un tirage au sort, mais un placement entièrement déterminé.</p>
+  <p><strong>Seul le serpent (poules de 3/4) s'applique encore</strong> — <u>aucune</u> des règles club/famille/femmes/classement fédéral ci-dessus n'intervient plus au 2nd tour. Si le placement fait malgré tout atterrir deux joueurs du même club (ou de la même famille, ou deux femmes) dans la même poule, rien n'est corrigé automatiquement : un simple avertissement apparaît sur la page, comme les autres exceptions, à vous de voir si un ajustement manuel (glisser-déposer) vous semble utile.</p>
+  <p>Deux cas particuliers sont gérés automatiquement :</p>
+  <div class="schema-carte">
+    <p class="schema-legende"><strong>Un joueur du 1er tour est absent au 2nd</strong> — il est simplement retiré de la liste, tous les suivants remontent d'un rang :</p>
+    <div class="schema-flux">
+      <span class="schema-flux-etape">1. Dupont</span>
+      <span class="schema-fleche">→</span>
+      <span class="schema-flux-etape">2. Martin</span>
+      <span class="schema-fleche">→</span>
+      <span class="schema-flux-etape schema-absent">3. Petit (absent)</span>
+      <span class="schema-fleche">→</span>
+      <span class="schema-flux-etape">4. Durand</span>
+      <span class="schema-fleche">→</span>
+      <span class="schema-flux-etape">5. Robert</span>
+    </div>
+    <div class="schema-flux">
+      <span class="schema-flux-etape">1. Dupont</span>
+      <span class="schema-fleche">→</span>
+      <span class="schema-flux-etape">2. Martin</span>
+      <span class="schema-fleche">→</span>
+      <span class="schema-flux-etape">3. Durand</span>
+      <span class="schema-fleche">→</span>
+      <span class="schema-flux-etape">4. Robert</span>
+    </div>
+    <p class="schema-legende" style="margin:0.6rem 0 0">Aucune action de votre part : ce décalage se fait tout seul.</p>
+  </div>
+  <div class="schema-carte">
+    <p class="schema-legende"><strong>Un joueur présent au 2nd tour n'était pas là au 1er</strong> (nouvel inscrit, ou absent au 1er) — un formulaire vous demande où l'insérer :</p>
+    <div class="schema-flux">
+      <span class="schema-flux-etape">1. Dupont</span>
+      <span class="schema-fleche">→</span>
+      <span class="schema-flux-etape">2. Martin</span>
+      <span class="schema-fleche">→</span>
+      <span class="schema-flux-etape">3. Durand</span>
+      <span class="schema-fleche">→</span>
+      <span class="schema-flux-etape">4. Robert</span>
+    </div>
+    <p class="schema-legende" style="margin:0.5rem 0 0.3rem">→ Vous choisissez "position 3" pour Legrand (nouveau) →</p>
+    <div class="schema-flux">
+      <span class="schema-flux-etape">1. Dupont</span>
+      <span class="schema-fleche">→</span>
+      <span class="schema-flux-etape">2. Martin</span>
+      <span class="schema-fleche">→</span>
+      <span class="schema-flux-etape schema-nouveau">3. Legrand (nouveau)</span>
+      <span class="schema-fleche">→</span>
+      <span class="schema-flux-etape">4. Durand</span>
+      <span class="schema-fleche">→</span>
+      <span class="schema-flux-etape">5. Robert</span>
+    </div>
+    <p class="schema-legende" style="margin:0.6rem 0 0">S'il y a plusieurs nouveaux joueurs, un seul formulaire les liste tous ensemble — chacun son propre menu déroulant, qui exclut automatiquement les positions déjà choisies par un autre. Ce formulaire est redemandé à chaque génération/régénération du tirage : rien n'est jamais mémorisé d'une fois sur l'autre.</p>
+  </div>
+  <p class="sous-titre">Ces deux cas peuvent se combiner (des absents ET des nouveaux dans la même catégorie) : les absents sont toujours traités <strong>en premier</strong> (la liste du 1er tour est nettoyée), puis les nouveaux sont insérés dans cette liste déjà à jour.</p>
+
+  <h3 style="margin-top:1.3rem">Ajuster une poule manuellement</h3>
+  <p class="sous-titre">Le glisser-déposer d'un joueur entre poules ne suit, lui, aucune règle automatique — c'est vous qui décidez, au 1er tour comme au 2nd. S'il casse l'isolement dans le tableau final d'un groupe (femmes, club ou famille), un avertissement apparaît pour vous le signaler ; il n'empêche pas de continuer, c'est juste un point à vérifier avant validation.</p>
 </div>
 
 <div class="carte" id="tables">
@@ -172,7 +250,7 @@
 <div class="carte" id="resultats-documents">
   <h2>9. Résultats et documents à imprimer</h2>
   <p>Le menu <strong>Résultats</strong> affiche le classement final (hommes et femmes séparément, avec cumul sur les deux tours si applicable) d'une catégorie — uniquement une fois son tableau final entièrement terminé (Haut et Bas) : avant ça, un classement basé sur des matchs encore en cours serait faux et changerait sans arrêt, la page indique juste que le classement arrivera une fois le tableau fini. Le rang de chaque joueur (et donc ses points) suit exactement la même logique que le podium ci-dessous : position exacte dans le tableau Haut d'abord, puis dans le tableau Bas, sans ex-aequo une fois le tableau entièrement joué. Le <strong>podium</strong> (1er/2e/3e/4e), lui, apparaît dès que la finale du tableau Haut est jouée (cf. section 8) — le résultat du tableau Bas, purement indicatif, s'y ajoute une fois sa propre finale jouée. Le bouton "🏁 Terminer la catégorie" (pour la retirer de l'écran salle) n'est disponible que sur la page Tableaux, une fois les deux tableaux entièrement joués — la page Résultats propose seulement son inverse, "🖥️ Remettre sur l'écran salle", si besoin d'annuler.</p>
-  <p>Le menu <strong>Documents</strong> regroupe tous les PDF imprimables pour un tournoi : liste d'émargement, feuilles de match de poule, tableaux, classement. Le bouton <strong>"📦 Exporter tous les résultats"</strong> génère en un clic le classement de toutes les catégories du tour actif et les enregistre dans le dossier <code>restitution</code>, à côté de l'application — pratique pour garder une trace de chaque tournoi sans avoir à télécharger chaque PDF un par un.</p>
+  <p>Le menu <strong>Documents</strong> regroupe tous les PDF imprimables pour un tournoi : liste d'émargement, feuilles de match de poule, tableaux, classement. Le bouton <strong>"📦 Exporter tous les résultats"</strong> génère en un clic le classement de toutes les catégories du tour actif et les enregistre dans le dossier <code>data/restitution</code> — pratique pour garder une trace de chaque tournoi sans avoir à télécharger chaque PDF un par un.</p>
   <p class="sous-titre">Le bouton <strong>"Classement général"</strong> (disponible aussi dans Résultats) donne le classement d'une catégorie toutes sexes confondus — purement informatif, il ne remplace pas les classements officiels masculin et féminin (calculés séparément) qui restent la référence pour les points. Les deux boutons "Classement PDF" et "Classement général" de la page Résultats restent grisés (inutilisables) tant que la catégorie n'est pas entièrement terminée (Haut et Bas) : un classement final téléchargeable n'a de sens qu'une fois le tableau fini, un classement partiel serait trompeur.</p>
   <p class="sous-titre">Le document <strong>"Récapitulatif des présences"</strong> (une ligne par compétition) donne, sur une à deux feuilles, la liste des présents/absents par club pour le 1er ET le 2nd tour, jeunes et adultes confondus — pensé pour un suivi global plutôt que pour le détail sportif catégorie par catégorie.</p>
 </div>
@@ -186,7 +264,7 @@
 <div class="carte" id="clubs">
   <h2>11. Gérer les clubs</h2>
   <p>Le menu <strong>Clubs</strong> liste les clubs connus (renommer un club met à jour son nom partout où il apparaît, automatiquement), avec un <strong>référent</strong> optionnel (email/téléphone) et une case <strong>"Traité"</strong> pour suivre quels clubs ont déjà été saisis — propre à chaque tour (comme les engagements ci-dessous) : un club coché "Traité" au 1er tour redevient "à traiter" au 2nd. Le nombre de clubs restants apparaît sur le tableau de bord.</p>
-  <p>Chaque club peut déposer jusqu'à 4 documents d'engagement (adultes/jeunes × 1er/2nd tour) — classés automatiquement dans un dossier <code>documents_clubs/&lt;nom du club&gt;</code>, à côté de l'application. La colonne <strong>"Engagements"</strong> de cette page ne montre et ne permet de déposer que le document du <strong>groupe actif</strong> (Adultes ou Jeunes, choisi en haut de la page) — jamais les deux à la fois, pour ne jamais déposer par erreur dans la mauvaise catégorie. Changez de groupe actif pour accéder à l'engagement de l'autre. Deux vues au choix : Liste ou Cartes.</p>
+  <p>Chaque club peut déposer jusqu'à 4 documents d'engagement (adultes/jeunes × 1er/2nd tour) — classés automatiquement dans <code>data/documents_clubs/&lt;nom du club&gt;</code>. La colonne <strong>"Engagements"</strong> de cette page ne montre et ne permet de déposer que le document du <strong>groupe actif</strong> (Adultes ou Jeunes, choisi en haut de la page) — jamais les deux à la fois, pour ne jamais déposer par erreur dans la mauvaise catégorie. Changez de groupe actif pour accéder à l'engagement de l'autre. Deux vues au choix : Liste ou Cartes.</p>
 </div>
 
 <%- include('partials/pied') %>

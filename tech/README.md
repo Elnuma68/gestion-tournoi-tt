@@ -114,13 +114,18 @@ valides en même temps (son âge ET son classement adulte) et s'inscrire aux deu
 3. **Émargement** : confirmation des présences par cases à cocher (vue globale ou par catégorie), plus un tag
    **"potentiellement absent"** que l'on peut poser en amont (le joueur reste dans sa poule). Si 2 joueurs tagués se
    retrouvent dans la même poule, un avertissement le signale sur la page Poules.
-4. **Poules** : tirage au sort respectant les règles du club — meilleurs joueurs en position 1 de chaque poule puis
-   suivants (règle D), pas deux joueuses/joueurs du même club/famille dans une poule (règles A/B/C), et les joueurs
-   liés (club/famille) répartis pour se rencontrer le plus tard possible s'ils gagnent leur poule (règle E). Une
-   **redistribution manuelle** (déplacer un joueur vers une autre poule) reste possible jusqu'au dernier moment ; le
-   lancement du tournoi est **bloqué** (indicateur rouge) tant qu'une poule n'a pas 3 ou 4 joueurs. Un joueur qui
-   s'avère finalement absent après le tirage (présence retirée) reste dans sa poule mais est automatiquement classé
-   dernier, sans avoir à régénérer le tirage.
+4. **Poules** — **1er tour** : tirage au sort respectant les règles du club — meilleurs joueurs en position 1 de
+   chaque poule puis suivants (règle D, technique du serpent), pas deux joueuses/joueurs du même club/famille dans
+   une poule (règles A/B/C), et les joueurs liés (club/famille) répartis pour se rencontrer le plus tard possible
+   s'ils gagnent leur poule (règle E). **2nd tour** : ce n'est plus un tirage au sort — le placement suit
+   exclusivement la position de chaque joueur au classement général du 1er tour (même technique du serpent, sans
+   aucune des règles A/B/C/D2/E) ; un joueur absent au 2nd tour est simplement retiré (les suivants remontent), et un
+   joueur présent au 2nd tour mais pas au 1er est inséré à la position que l'organisateur choisit via un formulaire
+   dédié, redemandé à chaque régénération. Un éventuel regroupement club/famille/sexe qui en résulterait n'est jamais
+   corrigé automatiquement, seulement signalé. Une **redistribution manuelle** (déplacer un joueur vers une autre
+   poule) reste possible jusqu'au dernier moment, aux deux tours ; le lancement du tournoi est **bloqué** (indicateur
+   rouge) tant qu'une poule n'a pas 3 ou 4 joueurs. Un joueur qui s'avère finalement absent après le tirage (présence
+   retirée) reste dans sa poule mais est automatiquement classé dernier, sans avoir à régénérer le tirage.
 5. **Tables** : attribution des poules (toutes catégories confondues du même tour) aux 16 tables physiques, partagées
    entre catégories — l'organisateur réattribue lui-même une table libérée à une autre catégorie.
 6. **Tableaux** : dès la validation du tirage, deux tableaux à élimination directe sont créés — **Haut** (1ers et
