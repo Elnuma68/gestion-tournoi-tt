@@ -287,6 +287,14 @@ if (sqlClubsTraitement && sqlClubsTraitement.sql.includes('competition_id')) {
   db.pragma('foreign_keys = ON');
 }
 
+// Repere "feuille de match deja imprimee" par rencontre du tableau final
+// (cf. routes/tableaux.js POST /:tournoiId/imprimer) — jamais remis a zero
+// automatiquement, juste un indicateur informatif pour l'organisateur.
+const colonnesMatchsTableauImpression = db.prepare('PRAGMA table_info(matchs_tableau)').all().map((c) => c.name);
+if (!colonnesMatchsTableauImpression.includes('feuille_imprimee')) {
+  db.exec('ALTER TABLE matchs_tableau ADD COLUMN feuille_imprimee INTEGER NOT NULL DEFAULT 0');
+}
+
 // Amorce la reference (editable) de placement des qualifies avec les 19
 // configs officielles (2 a 20 poules) si la table est encore vide -- cf.
 // migrationPlacementsQualifies.js / placementQualifiesReference.js.

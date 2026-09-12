@@ -280,6 +280,11 @@ CREATE TABLE IF NOT EXISTS matchs_tableau (
   -- la table est liberee — meme usage que affectations_table.assigne_le
   -- (chrono du Plan de salle).
   assigne_le          TEXT,
+  -- Vrai des que la feuille de match individuelle de cette rencontre a ete
+  -- imprimee au moins une fois (cf. routes/tableaux.js POST /imprimer) —
+  -- jamais remis a zero automatiquement (juste un repere "deja imprimee",
+  -- pas un etat courant a synchroniser avec une eventuelle reimpression).
+  feuille_imprimee    INTEGER NOT NULL DEFAULT 0,
   UNIQUE (tableau_id, tour, position_dans_tour)
 );
 

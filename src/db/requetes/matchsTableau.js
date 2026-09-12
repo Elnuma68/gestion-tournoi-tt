@@ -190,7 +190,7 @@ function listerMatchsPretsSansTableParPhase(phaseId) {
 function listerMatchsImprimablesTournoi(tournoiId) {
   return db
     .prepare(
-      `SELECT m.id, m.tour, m.position_dans_tour, m.numero_table,
+      `SELECT m.id, m.tour, m.position_dans_tour, m.numero_table, m.feuille_imprimee,
               t.type_bracket, t.taille,
               j1.nom AS joueur1_nom, j1.prenom AS joueur1_prenom, j1.classement AS joueur1_classement, cl1.nom AS joueur1_club,
               j2.nom AS joueur2_nom, j2.prenom AS joueur2_prenom, j2.classement AS joueur2_classement, cl2.nom AS joueur2_club
@@ -206,6 +206,16 @@ function listerMatchsImprimablesTournoi(tournoiId) {
        ORDER BY t.type_bracket, m.tour, m.position_dans_tour`
     )
     .all(tournoiId);
+}
+
+// Marque une ou plusieurs rencontres comme ayant deja eu leur feuille de
+// match imprimee (cf. routes/tableaux.js POST /:tournoiId/imprimer) — jamais
+// remis a zero automatiquement (simple repere informatif, pas un etat a
+// resynchroniser a chaque reimpression).
+function marquerFeuillesImprimees(matchIds) {
+  if (!matchIds || !matchIds.length) return;
+  const majFeuilleImprimee = db.prepare('UPDATE matchs_tableau SET feuille_imprimee = 1 WHERE id = ?');
+  matchIds.forEach((id) => majFeuilleImprimee.run(id));
 }
 
 // Annule le score d'un match (erreur de saisie) : efface aussi, en cascade,
@@ -353,4 +363,5 @@ module.exports = {
   listerMatchsAvecTableParPhase,
   listerMatchsPretsSansTableParPhase,
   listerMatchsImprimablesTournoi,
+  marquerFeuillesImprimees,
 };

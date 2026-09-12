@@ -261,6 +261,7 @@ router.post('/:tournoiId/imprimer', (req, res) => {
     );
   }
 
+  matchsTableauDb.marquerFeuillesImprimees(matchs.map((m) => m.id));
   pdfService.genererFeuillesMatchsTableau(res, tournoiPourPdf, matchs);
 });
 
