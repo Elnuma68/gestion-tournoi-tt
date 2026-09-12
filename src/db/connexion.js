@@ -287,6 +287,22 @@ if (sqlClubsTraitement && sqlClubsTraitement.sql.includes('competition_id')) {
   db.pragma('foreign_keys = ON');
 }
 
+// Forfait en cours de tableau final (cf. routes/tableaux.js POST
+// /:tournoiId/forfait) — distinct de la colonne `absent` deja existante
+// (jamais venu du tout).
+if (!colonnesPresences.includes('forfait')) {
+  db.exec('ALTER TABLE presences ADD COLUMN forfait INTEGER NOT NULL DEFAULT 0');
+}
+
+// Repere, sur LE match precis tranche par forfait, quel joueur a abandonne
+// (affichage "forfait" sur ce match plutot qu'un simple 1-0) — distinct du
+// flag presences.forfait ci-dessus (qui vaut pour tout le reste du tournoi
+// de ce joueur, pas seulement ce match).
+const colonnesMatchsTableauForfait = db.prepare('PRAGMA table_info(matchs_tableau)').all().map((c) => c.name);
+if (!colonnesMatchsTableauForfait.includes('forfait_joueur_id')) {
+  db.exec('ALTER TABLE matchs_tableau ADD COLUMN forfait_joueur_id INTEGER REFERENCES joueurs(id)');
+}
+
 // Repere "feuille de match deja imprimee" par rencontre du tableau final
 // (cf. routes/tableaux.js POST /:tournoiId/imprimer) — jamais remis a zero
 // automatiquement, juste un indicateur informatif pour l'organisateur.

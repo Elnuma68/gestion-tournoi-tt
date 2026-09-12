@@ -170,6 +170,12 @@ CREATE TABLE IF NOT EXISTS presences (
   present                INTEGER NOT NULL DEFAULT 0,
   potentiellement_absent INTEGER NOT NULL DEFAULT 0,
   absent                 INTEGER NOT NULL DEFAULT 0,
+  -- Forfait EN COURS DE TABLEAU FINAL (cf. routes/tableaux.js POST
+  -- /:tournoiId/forfait) : distinct de `absent` (jamais venu) — un joueur
+  -- forfait a bien joue une partie du tournoi. Pousse ce joueur derriere le
+  -- dernier joueur classe du tournoi (cf. pointsService.classerParCriteres),
+  -- quel que soit le tour ou il a abandonne.
+  forfait                INTEGER NOT NULL DEFAULT 0,
   UNIQUE (tournoi_id, joueur_id)
 );
 
@@ -285,6 +291,10 @@ CREATE TABLE IF NOT EXISTS matchs_tableau (
   -- jamais remis a zero automatiquement (juste un repere "deja imprimee",
   -- pas un etat courant a synchroniser avec une eventuelle reimpression).
   feuille_imprimee    INTEGER NOT NULL DEFAULT 0,
+  -- Renseigne UNIQUEMENT si ce match precis a ete tranche par forfait (cf.
+  -- routes/tableaux.js POST /:tournoiId/forfait) — indique qui a abandonne,
+  -- pour l'afficher ("forfait") plutot qu'un simple 1-0 sans explication.
+  forfait_joueur_id   INTEGER REFERENCES joueurs(id),
   UNIQUE (tableau_id, tour, position_dans_tour)
 );
 

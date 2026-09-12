@@ -208,6 +208,65 @@ function listerMatchsImprimablesTournoi(tournoiId) {
     .all(tournoiId);
 }
 
+// Joueurs actuellement "en jeu" dans le tableau final d'un tournoi (Haut ET
+// Bas confondus) : ceux qui ont un match dont les 2 adversaires sont connus
+// mais le resultat pas encore tranche (match en attente ou en cours) — sert
+// a peupler la liste de selection du bouton "Forfait" (cf.
+// routes/tableaux.js POST /:tournoiId/forfait). Un joueur n'a jamais qu'un
+// seul match actif a la fois (il ne joue jamais Haut ET Bas en meme temps).
+function listerJoueursActifsTournoi(tournoiId) {
+  return db
+    .prepare(
+      `SELECT j.id, j.nom, j.prenom, j.classement
+       FROM matchs_tableau m
+       JOIN tableaux t ON t.id = m.tableau_id
+       JOIN joueurs j ON j.id = m.joueur1_id
+       WHERE t.tournoi_id = ? AND m.vainqueur_id IS NULL AND m.joueur2_id IS NOT NULL
+       UNION
+       SELECT j.id, j.nom, j.prenom, j.classement
+       FROM matchs_tableau m
+       JOIN tableaux t ON t.id = m.tableau_id
+       JOIN joueurs j ON j.id = m.joueur2_id
+       WHERE t.tournoi_id = ? AND m.vainqueur_id IS NULL AND m.joueur1_id IS NOT NULL
+       ORDER BY nom, prenom`
+    )
+    .all(tournoiId, tournoiId);
+}
+
+// Match en attente ou en cours (2 adversaires connus, pas encore tranche)
+// d'un joueur donne, dans le tableau final d'un tournoi — au plus un a la
+// fois. Null si ce joueur n'a actuellement aucun match a trancher (ex. pas
+// encore commence son tableau, ou deja elimine).
+function trouverMatchActifDuJoueur(tournoiId, joueurId) {
+  return db
+    .prepare(
+      `SELECT m.* FROM matchs_tableau m
+       JOIN tableaux t ON t.id = m.tableau_id
+       WHERE t.tournoi_id = ? AND m.vainqueur_id IS NULL
+         AND m.joueur1_id IS NOT NULL AND m.joueur2_id IS NOT NULL
+         AND (m.joueur1_id = ? OR m.joueur2_id = ?)`
+    )
+    .get(tournoiId, joueurId, joueurId);
+}
+
+// Tranche un match par forfait : declare l'AUTRE joueur vainqueur et
+// enregistre qui a abandonne (forfait_joueur_id, cf. schema.sql) — comme un
+// resultat normal (cf. enregistrerScoreMatch), la table est liberee et la
+// propagation vers les tours suivants reste a la charge de l'appelant (cf.
+// recalculerTableau, meme convention que le reste du fichier).
+function enregistrerForfait(matchId, joueurForfaitId) {
+  const match = db.prepare('SELECT * FROM matchs_tableau WHERE id = ?').get(matchId);
+  if (!match) return;
+  const vainqueurId = match.joueur1_id === joueurForfaitId ? match.joueur2_id : match.joueur1_id;
+  const score1 = match.joueur1_id === joueurForfaitId ? 0 : 1;
+  const score2 = match.joueur2_id === joueurForfaitId ? 0 : 1;
+  db.prepare(
+    `UPDATE matchs_tableau
+     SET score1 = ?, score2 = ?, manches = NULL, vainqueur_id = ?, forfait_joueur_id = ?, numero_table = NULL, assigne_le = NULL
+     WHERE id = ?`
+  ).run(score1, score2, vainqueurId, joueurForfaitId, matchId);
+}
+
 // Marque une ou plusieurs rencontres comme ayant deja eu leur feuille de
 // match imprimee (cf. routes/tableaux.js POST /:tournoiId/imprimer) — jamais
 // remis a zero automatiquement (simple repere informatif, pas un etat a
@@ -364,4 +423,7 @@ module.exports = {
   listerMatchsPretsSansTableParPhase,
   listerMatchsImprimablesTournoi,
   marquerFeuillesImprimees,
+  listerJoueursActifsTournoi,
+  trouverMatchActifDuJoueur,
+  enregistrerForfait,
 };

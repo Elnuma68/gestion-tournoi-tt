@@ -33,7 +33,8 @@ function listerPresencesTournoi(tournoiId, competitionId, categorieId) {
       `SELECT j.*, cl.nom AS club_nom,
               COALESCE(pr.present, 0) AS present,
               COALESCE(pr.potentiellement_absent, 0) AS potentiellement_absent,
-              COALESCE(pr.absent, 0) AS absent
+              COALESCE(pr.absent, 0) AS absent,
+              COALESCE(pr.forfait, 0) AS forfait
        FROM inscriptions i
        JOIN joueurs j ON j.id = i.joueur_id
        LEFT JOIN clubs cl ON cl.id = j.club_id
@@ -160,6 +161,22 @@ function listerJoueursPresents(tournoiId, competitionId, categorieId) {
   return listerPresencesTournoi(tournoiId, competitionId, categorieId).filter((j) => j.present);
 }
 
+// Forfait EN COURS DE TABLEAU FINAL (cf. routes/tableaux.js POST
+// /:tournoiId/forfait) — distinct de definirAbsent (jamais venu du tout) :
+// un joueur forfait reste "present" (il a bien joue une partie du tournoi),
+// juste marque pour etre pousse derriere le dernier classe (cf.
+// pointsService.classerParCriteres). N'efface jamais les autres signaux
+// (contrairement a present/absent/potentiellement_absent, qui restent
+// mutuellement exclusifs) : le forfait est un fait qui s'ajoute a un joueur
+// deja present, pas un statut de presence alternatif.
+function definirForfait(tournoiId, joueurId, valeur) {
+  db.prepare(
+    `INSERT INTO presences (tournoi_id, joueur_id, forfait)
+     VALUES (?, ?, ?)
+     ON CONFLICT (tournoi_id, joueur_id) DO UPDATE SET forfait = excluded.forfait`
+  ).run(tournoiId, joueurId, valeur ? 1 : 0);
+}
+
 module.exports = {
   listerPresencesTournoi,
   listerPresencesTournoiParClub,
@@ -168,5 +185,6 @@ module.exports = {
   definirPresenceMasse,
   definirPotentiellementAbsent,
   definirAbsent,
+  definirForfait,
   listerJoueursPresents,
 };

@@ -12,6 +12,7 @@ const protectionService = require('../services/protectionService');
 const { envoyerErreur } = require('../services/erreurService');
 const tableauxDb = require('../db/requetes/tableaux');
 const matchsTableauDb = require('../db/requetes/matchsTableau');
+const presencesDb = require('../db/requetes/presences');
 const sortieService = require('../services/sortieService');
 const tableService = require('../services/tableService');
 const pdfService = require('../services/pdfService');
@@ -45,6 +46,10 @@ function construireBlocTableau(tournoi) {
     brackets: { haut: toursHaut, bas: toursBas },
     categorieTerminee,
     masqueEcranSalle: Boolean(tournoi.masque_ecran_salle),
+    // Liste de selection du bouton "Forfait" (cf. POST /:tournoiId/forfait) —
+    // uniquement les joueurs ayant actuellement un match a trancher, jamais
+    // proposee une fois le tableau entierement joue (categorieTerminee).
+    joueursActifs: categorieTerminee ? [] : matchsTableauDb.listerJoueursActifsTournoi(tournoiId),
   };
 }
 
@@ -140,6 +145,31 @@ router.post('/:tournoiId/matchs/:matchId/gagnant', (req, res) => {
   const tableauId = matchsTableauDb.obtenirTableauIdDuMatch(req.params.matchId);
   const positions = tableauxDb.listerPositions(tableauId);
   matchsTableauDb.recalculerTableau(tableauId, positions);
+
+  res.redirect('/tableaux');
+});
+
+// Declare un joueur forfait : tranche automatiquement par forfait le match
+// qu'il avait en attente ou en cours (l'autre joueur est declare vainqueur,
+// meme propagation que n'importe quel autre resultat), et le marque forfait
+// pour le reste du tournoi (cf. presencesDb.definirForfait) — utilise
+// ensuite par pointsService pour le classer derriere le dernier du tournoi,
+// quel que soit le tour ou il a abandonne. Si le joueur n'a actuellement
+// aucun match a trancher (deja elimine, ou pas encore entre en jeu), le
+// marque tout de meme forfait sans toucher a aucun match.
+router.post('/:tournoiId/forfait', (req, res) => {
+  const tournoiId = Number(req.params.tournoiId);
+  const joueurId = Number(req.body.joueurId);
+  const tournoi = tournoisDb.obtenirTournoi(tournoiId);
+  if (!tournoi || !joueurId) return res.redirect('/tableaux');
+
+  const matchActif = matchsTableauDb.trouverMatchActifDuJoueur(tournoiId, joueurId);
+  if (matchActif) {
+    matchsTableauDb.enregistrerForfait(matchActif.id, joueurId);
+    const positions = tableauxDb.listerPositions(matchActif.tableau_id);
+    matchsTableauDb.recalculerTableau(matchActif.tableau_id, positions);
+  }
+  presencesDb.definirForfait(tournoiId, joueurId, true);
 
   res.redirect('/tableaux');
 });

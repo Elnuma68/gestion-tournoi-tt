@@ -76,6 +76,11 @@ function calculerProfondeurDepuisMatchs(matchs) {
 // Reutilise a la fois par calculerClassementTournoi (une fois par sexe, avec
 // points) et par calculerOrdreGeneralTournoi (un seul ordre mixte, sans
 // points, pour ensemencer le tirage du tour suivant — cf. seedingService).
+// Un joueur forfait EN COURS DE TABLEAU (cf. presencesDb.definirForfait,
+// joueur.forfait) est toujours classe DERRIERE tous les non-forfaits, quelle
+// que soit la profondeur qu'il avait atteinte avant d'abandonner — demande
+// explicite de l'organisateur (le forfait doit couter plus cher qu'une
+// elimination normale, meme precoce).
 function classerParCriteres(joueurs, profondeurHaut, profondeurBas, infoPouleParJoueur) {
   const classes = joueurs.map((joueur) => {
     const infoPoule = infoPouleParJoueur.get(joueur.id) || { rangEnPoule: 999 };
@@ -88,10 +93,12 @@ function classerParCriteres(joueurs, profondeurHaut, profondeurBas, infoPoulePar
       profondeurTableau: estEnHaut ? profondeurHaut.get(joueur.id) : estEnBas ? profondeurBas.get(joueur.id) : -1,
       rangEnPoule: infoPoule.rangEnPoule,
       present: true,
+      forfait: Boolean(joueur.forfait),
     };
   });
 
   classes.sort((a, b) => {
+    if (a.forfait !== b.forfait) return a.forfait ? 1 : -1;
     if (a.groupeBracket !== b.groupeBracket) return a.groupeBracket - b.groupeBracket;
     if (b.profondeurTableau !== a.profondeurTableau) return b.profondeurTableau - a.profondeurTableau;
     if (a.rangEnPoule !== b.rangEnPoule) return a.rangEnPoule - b.rangEnPoule;

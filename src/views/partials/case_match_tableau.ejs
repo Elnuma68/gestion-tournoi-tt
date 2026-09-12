@@ -23,7 +23,7 @@ const estTermine = m.score1 !== null && m.score2 !== null;
       <% if (aGagne) { %>
         <span class="badge succes">Gagné</span>
       <% } else if (aPerdu) { %>
-        <span class="badge neutre">Perdu</span>
+        <span class="badge <%= m.forfait_joueur_id === joueurId ? 'alerte' : 'neutre' %>"><%= m.forfait_joueur_id === joueurId ? '🚫 Forfait' : 'Perdu' %></span>
       <% } else if (decidable && joueurId) { %>
         <form method="post" action="/tableaux/<%= tournoiId %>/matchs/<%= m.id %>/gagnant"
               hx-post="/tableaux/<%= tournoiId %>/matchs/<%= m.id %>/gagnant" hx-target="#brackets-<%= tournoiId %>" hx-select="#brackets-<%= tournoiId %>" hx-swap="outerHTML"
