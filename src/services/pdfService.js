@@ -787,7 +787,14 @@ function genererFeuillesMatchsTableau(res, tournoi, matchs, minimumFiches = 0) {
   const xGauche = doc.page.margins.left;
   const yHaut = doc.page.margins.top;
   const largeurPage = doc.page.width - doc.page.margins.left - doc.page.margins.right;
-  const hauteurPage = doc.page.height - doc.page.margins.top - doc.page.margins.bottom;
+  // Marge de securite supplementaire en bas de grille : sans elle, le cadre
+  // des 2 fiches du bas se retrouve exactement sur la marge bas configuree
+  // (zero espace de tolerance) et se fait tronquer a l'impression sur les
+  // imprimantes dont la zone non imprimable reelle depasse cette marge. Les
+  // fiches ont largement la place necessaire (contenu bien plus compact que
+  // la hauteur disponible), cette reduction ne coupe donc rien.
+  const MARGE_SECURITE_IMPRESSION = 14;
+  const hauteurPage = doc.page.height - doc.page.margins.top - doc.page.margins.bottom - MARGE_SECURITE_IMPRESSION;
   const gouttiere = 12;
   const largeurFiche = (largeurPage - gouttiere) / 2;
   const hauteurFiche = (hauteurPage - gouttiere) / 2;
