@@ -831,9 +831,17 @@ html[data-theme="dark"] .table-tables tr.ligne-indisponible { background: rgba(1
 /* z-index explicite necessaire : sans lui, la sidebar (sticky, sans z-index
    propre) passait sous .arbre-tableau (position:relative + z-index:1, cf.
    plus bas) des que les 2 se chevauchent au defilement -- bug remonte,
-   "Non places" invisible derriere l'arborescence. */
-.pq-sidebar { min-width: 220px; max-width: 260px; flex-shrink: 0; position: sticky; top: 1rem; z-index: 2; }
-.pq-zone-sidebar { display: flex; flex-wrap: wrap; gap: 0.4rem; min-height: 2.5rem; padding: 0.5rem; border: 1px dashed var(--couleur-bordure); border-radius: 6px; }
+   "Non places" invisible derriere l'arborescence.
+   max-height + overflow-y (au lieu d'une hauteur libre) : avec beaucoup de
+   poules (jusqu'a 40 etiquettes "Non places" au depart, cf.
+   obtenirNombrePoulesMax), la zone pouvait deborder sous le bas de l'ecran
+   -- etant sticky (collee en haut du viewport), le surplus devenait
+   inaccessible, AUCUN defilement de la page ne le ramenait a l'ecran (bug
+   remonte : "je ne vois pas tous les items"). Un scroll INTERNE a la sidebar
+   garantit que chaque etiquette reste toujours atteignable, quel que soit
+   leur nombre. */
+.pq-sidebar { width: 280px; flex-shrink: 0; position: sticky; top: 1rem; z-index: 2; max-height: calc(100vh - 2rem); display: flex; flex-direction: column; }
+.pq-zone-sidebar { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 0.4rem; min-height: 2.5rem; padding: 0.5rem; border: 1px dashed var(--couleur-bordure); border-radius: 6px; overflow-y: auto; flex: 1 1 auto; }
 .pq-slot {
   border: 1px solid var(--couleur-bordure);
   border-radius: 6px;
