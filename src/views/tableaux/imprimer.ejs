@@ -49,14 +49,20 @@
       <% groupes.forEach(function(g) { %>
         <h3 style="margin-bottom:0.4rem"><%= g.tour %> — Tableau <%= g.bracket %></h3>
         <table style="margin-bottom:1rem">
-          <thead><tr><th style="width:36px"></th><th>Match</th><th style="width:80px">Table</th><th style="width:110px">Feuille</th></tr></thead>
+          <thead><tr><th style="width:36px"></th><th>Match</th><th style="width:80px">Table</th><th style="width:70px" title="Indicatif uniquement : n'empêche pas de réimprimer">Imprimée</th></tr></thead>
           <tbody>
             <% g.matchs.forEach(function(m) { %>
               <tr>
                 <td><input type="checkbox" class="case-match" name="matchIds" value="<%= m.id %>"></td>
                 <td><%= m.joueur1_nom %> <%= m.joueur1_prenom %> <strong>vs</strong> <%= m.joueur2_nom %> <%= m.joueur2_prenom %></td>
                 <td><%= m.numero_table || '—' %></td>
-                <td><%- m.feuille_imprimee ? '<span class="badge succes">🖨️ Déjà imprimée</span>' : '<span class="badge neutre">Pas encore</span>' %></td>
+                <td style="text-align:center">
+                  <% if (m.feuille_imprimee) { %>
+                    <span class="coche-impression" title="Déjà imprimée (indicatif — n'empêche pas de réimprimer)" aria-label="Déjà imprimée">✓</span>
+                  <% } else { %>
+                    <span class="sous-titre">—</span>
+                  <% } %>
+                </td>
               </tr>
             <% }) %>
           </tbody>

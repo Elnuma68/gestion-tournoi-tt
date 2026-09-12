@@ -610,6 +610,9 @@ input:focus, select:focus, textarea:focus {
 }
 .badge.info { background: #dbeafe; color: #1e3a8a; }
 .badge.succes { background: #dcfce7; color: #166534; }
+/* Coche indicative (ex. feuille de match deja imprimee, cf. tableaux/imprimer.ejs)
+   — jamais bloquant, juste un repere visuel compact, plus discret qu'un badge. */
+.coche-impression { color: var(--couleur-succes); font-weight: 800; font-size: 1.05rem; }
 .badge.alerte { background: #ffedd5; color: #9a3412; }
 .badge.danger { background: #fee2e2; color: #991b1b; }
 .badge.neutre { background: #e2e8f0; color: #334155; }
@@ -827,7 +830,20 @@ html[data-theme="dark"] .table-tables tr.ligne-indisponible { background: rgba(1
    l'arbre ci-dessus (.arbre-tableau/.colonne-tour) pour une case a une seule
    etiquette (au lieu de 2 lignes adversaire) glissable/deposable — cf.
    parametrage/placement_edition.ejs. */
-.pq-editeur { display: flex; gap: 1.5rem; align-items: flex-start; flex-wrap: wrap; }
+/* flex-wrap volontairement RETIRE : avec lui, des que la largeur cumulee
+   (sidebar + tableau, ce dernier pouvant etre tres large sur un gros
+   tirage) depassait la fenetre, la sidebar et le tableau se retrouvaient
+   sur 2 "lignes" flex distinctes au lieu de cote a cote -- la sidebar
+   (sticky) restait alors collee en haut du viewport et se retrouvait
+   visuellement PAR-DESSUS le tableau qui defilait en dessous d'elle (bug
+   remonte : la colonne avant-tour apparaissait a moitie cachee derriere
+   "Non places"). Sans wrap, la sidebar garde une largeur FIXE (flex-basis
+   ci-dessous, jamais retrecie) et le tableau (.pq-arbre-carte, min-width:0)
+   prend tout le reste en largeur, quitte a faire defiler SON PROPRE
+   contenu horizontalement (.pq-arbre-scroll, overflow-x:auto) plutot que la
+   page entiere -- les 2 zones ne se disputent alors plus jamais le meme
+   espace. */
+.pq-editeur { display: flex; gap: 1.5rem; align-items: flex-start; }
 /* z-index explicite necessaire : sans lui, la sidebar (sticky, sans z-index
    propre) passait sous .arbre-tableau (position:relative + z-index:1, cf.
    plus bas) des que les 2 se chevauchent au defilement -- bug remonte,
@@ -840,8 +856,14 @@ html[data-theme="dark"] .table-tables tr.ligne-indisponible { background: rgba(1
    remonte : "je ne vois pas tous les items"). Un scroll INTERNE a la sidebar
    garantit que chaque etiquette reste toujours atteignable, quel que soit
    leur nombre. */
-.pq-sidebar { width: 280px; flex-shrink: 0; position: sticky; top: 1rem; z-index: 2; max-height: calc(100vh - 2rem); display: flex; flex-direction: column; }
+.pq-sidebar { flex: 0 0 280px; width: 280px; position: sticky; top: 1rem; z-index: 2; max-height: calc(100vh - 2rem); display: flex; flex-direction: column; }
 .pq-zone-sidebar { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 0.4rem; min-height: 2.5rem; padding: 0.5rem; border: 1px dashed var(--couleur-bordure); border-radius: 6px; overflow-y: auto; flex: 1 1 auto; }
+/* Le tableau prend tout l'espace restant (flex:1) et ne doit JAMAIS etre
+   pousse a sa largeur de contenu naturelle (min-width:0 annule le
+   min-width:auto par defaut des flex items) -- sinon .pq-editeur entier
+   deborderait au lieu de laisser .pq-arbre-scroll gerer son propre
+   defilement horizontal interne. */
+.pq-arbre-carte { flex: 1 1 0%; min-width: 0; }
 .pq-slot {
   border: 1px solid var(--couleur-bordure);
   border-radius: 6px;
