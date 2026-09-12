@@ -619,20 +619,26 @@ function reparerIsolementGroupesLies(poules, nombrePoules) {
 // classement relatif aux autres membres de la poule. A appliquer apres tous
 // les echanges, juste avant placerConflitsClubEnPremier (seule exception
 // volontaire a cet ordre, cf. plus bas).
-// Trie chaque poule du plus fort au plus faible en position 1/2/3/4 — par
-// rang dans le tirage (rangDansTirage, position dans joueursTries : ordre de
-// tete de serie du tour precedent si actif, sinon classement federal, cf.
-// composerPoulesUneFois) plutot que par classement federal brut. Les deux
-// sont equivalents pour un tirage classique (joueursTries EST deja trie par
-// classement dans ce cas, ties comprises), mais divergent des qu'un ordre de
-// tete de serie du tour precedent est impose (2nd tour) : un joueur bien
-// classe fedaralement mais moins bien classe a l'issue du tour precedent ne
-// doit pas redevenir "position 1" ici, ce qui casserait l'ancre deja
-// preservee par reparerIsolementGroupesLies (cf. ancreDeLaPoule) — correctif
-// d'un bug ou la position 1 d'une poule au 2nd tour pouvait ne pas etre sa
-// veritable tete de serie.
+// Trie chaque poule du plus fort au plus faible en position 1/2/3/4.
+// rangDansTirage (position dans joueursTries) n'est fourni QUE si un ordre
+// de tete de serie du tour precedent est actif (2nd tour, cf.
+// composerPoulesUneFois) : dans ce cas, on trie par CE rang plutot que par
+// classement federal brut, sinon un joueur bien classe federalement mais
+// moins bien classe a l'issue du tour precedent redeviendrait a tort
+// "position 1" ici, cassant l'ancre deja preservee par
+// reparerIsolementGroupesLies (cf. ancreDeLaPoule) — correctif d'un bug ou
+// la position 1 d'une poule au 2nd tour pouvait ne pas etre sa veritable
+// tete de serie. Pour un tirage classique (1er tour, rangDansTirage absent),
+// le tri reste EXACTEMENT l'ancien comparateur par classement federal brut —
+// aucune equivalence supposee, le code est strictement identique a avant ce
+// correctif, demande explicite de l'organisateur (le 1er tour ne doit
+// dependre d'aucune des regles introduites pour le 2nd).
 function trierPoulesParClassement(poules, rangDansTirage) {
-  poules.forEach((poule) => poule.sort((a, b) => rangDansTirage.get(a.id) - rangDansTirage.get(b.id)));
+  if (rangDansTirage) {
+    poules.forEach((poule) => poule.sort((a, b) => rangDansTirage.get(a.id) - rangDansTirage.get(b.id)));
+  } else {
+    poules.forEach((poule) => poule.sort((a, b) => a.classement - b.classement));
+  }
 }
 
 // Quand deux joueurs du meme club n'ont pas pu etre separes (regle B), ils
@@ -690,14 +696,17 @@ function trierSelonOrdreForce(joueursPresents, ordreSeedForce) {
 // Isole de composerPoules pour permettre a ce dernier d'en essayer plusieurs
 // et de retenir le meilleur (cf. scoreTirage/ESSAIS_TIRAGE ci-dessous).
 function composerPoulesUneFois(joueursPresents, nombrePoules, ordreSeedForce) {
-  const joueursTries =
-    ordreSeedForce && ordreSeedForce.length
-      ? trierSelonOrdreForce(joueursPresents, ordreSeedForce)
-      : trierAvecAleaSurEgalite(joueursPresents);
+  const seedActif = Boolean(ordreSeedForce && ordreSeedForce.length);
+  const joueursTries = seedActif
+    ? trierSelonOrdreForce(joueursPresents, ordreSeedForce)
+    : trierAvecAleaSurEgalite(joueursPresents);
   // Rang de chaque joueur dans CET ordre de depart (0 = tete de serie n°1) —
   // reutilise par trierPoulesParClassement pour restaurer position 1/2/3/4
   // apres les echanges des regles A/B/C/E, cf. son entete pour le pourquoi.
-  const rangDansTirage = new Map(joueursTries.map((j, index) => [j.id, index]));
+  // UNIQUEMENT quand un ordre de tete de serie du tour precedent est actif
+  // (2nd tour) : un tirage classique (1er tour) reste sur son comparateur
+  // d'origine (classement federal brut), sans aucune exception.
+  const rangDansTirage = seedActif ? new Map(joueursTries.map((j, index) => [j.id, index])) : null;
   const poules = remplirEnSerpent(joueursTries, nombrePoules);
   reparerViolations(poules);
   reparerEquilibreClassement(poules); // regle D2 : apres A/B/C (jamais casse), avant E (qui prefere deja l'ecart de classement minimal et ne devrait donc pas gravement redefaire ce lissage)
