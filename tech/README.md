@@ -15,23 +15,26 @@ fouiller dans le code :
 AGR/
   GestionTournoi.exe   Exécutable Windows autonome (double-clic pour lancer le tournoi)
   GestionTournoi.bat   Lanceur de secours (nécessite Node.js), si l'exe ne fonctionne pas
-  data/                Toutes les VRAIES données : base SQLite, documents déposés par les clubs, sauvegardes
-  tech/                Tout le code technique (source, dépendances) — jamais touché par l'utilisateur final
+  data/                Ce que VOUS consultez : documents déposés par les clubs, sauvegardes, exports
+  tech/                Tout le code technique (source, dépendances) ET la base SQLite active (tech/base/)
+                        — jamais à ouvrir : la base y est volontairement à l'écart de data/, pour ne
+                        jamais risquer de la supprimer/déplacer par erreur en rangeant vos sauvegardes.
 ```
 
 ## Démarrage rapide (jour du tournoi)
 
 1. Double-cliquez sur **`AGR\GestionTournoi.exe`** (à la racine du dossier `AGR`).
 2. Le navigateur s'ouvre automatiquement sur [http://localhost:3001](http://localhost:3001).
-3. Toutes les données sont enregistrées dans `AGR\data\tournoi.sqlite`, créé automatiquement à côté de l'exécutable.
+3. Toutes les données sont enregistrées dans `AGR\tech\base\tournoi.sqlite`, créé automatiquement au premier
+   lancement. Vos sauvegardes et les documents déposés par les clubs, eux, restent dans `AGR\data\`.
 
 Si `GestionTournoi.exe` ne fonctionne pas sur un PC particulier (rare, cas de restrictions antivirus), utilisez
 **`AGR\GestionTournoi.bat`** — celui-ci nécessite que Node.js soit installé sur le PC.
 
 ## Consulter la base de données dans VS Code
 
-Aucune installation n'est nécessaire côté serveur : ouvrez simplement `data/tournoi.sqlite` (la vraie base, à la
-racine d'`AGR`) ou `tech/data/tournoi.sqlite` (base de développement) avec l'extension VS Code
+Aucune installation n'est nécessaire côté serveur : ouvrez simplement `tech/base/tournoi.sqlite` (la vraie base)
+ou `tech/data/tournoi.sqlite` (base de développement) avec l'extension VS Code
 **[SQLite Viewer](https://marketplace.visualstudio.com/items?itemName=qwtel.sqlite-viewer)** (ou `SQLTools` + driver SQLite).
 
 ## Développement
@@ -56,16 +59,17 @@ Génère `AGR/GestionTournoi.exe` (un niveau au-dessus de `tech/`, exécutable W
 build utilise `@yao-pkg/pkg`.
 
 > Après un `npm install` qui change les dépendances, relancez `npm run build:exe`. Si le schéma de la base a changé
-> (mise à jour majeure de l'application), la base existante dans `AGR/data/` doit être recréée : elle n'est jamais
-> migrée automatiquement, seulement créée si absente.
+> (mise à jour majeure de l'application), la base existante dans `AGR/tech/base/` doit être recréée : elle n'est
+> jamais migrée automatiquement, seulement créée si absente.
 
 ## Structure du code (tech/)
 
 ```
 tech/
   server.js                 Point d'entrée (port 3001, ouverture auto du navigateur)
+  base/tournoi.sqlite       La VRAIE base active (production) — créée au 1er lancement, cf. src/db/cheminsBase.js
   data/schema.sql           Schéma SQLite source (appliqué automatiquement au démarrage)
-  data/tournoi.sqlite       Base de DÉVELOPPEMENT (jetable) — jamais la vraie base (cf. AGR/data/)
+  data/tournoi.sqlite       Base de DÉVELOPPEMENT (jetable) — jamais la vraie base (cf. base/ ci-dessus)
   src/db/categoriesParDefaut.js  Les 8 catégories fixes, semées automatiquement au démarrage
   src/db/requetes/           Toutes les requêtes SQL, une seule couche d'accès aux données
   src/services/               Logique métier pure

@@ -16,6 +16,14 @@ const { dossierDonnees, cheminBase } = require('./cheminsBase');
 if (!fs.existsSync(dossierDonnees)) {
   fs.mkdirSync(dossierDonnees, { recursive: true });
 }
+// Dossier contenant cheminBase : distinct de dossierDonnees en mode
+// production (cf. cheminsBase.js — la base active vit sous tech/, pas dans
+// data/), identique en developpement. new Database(...) ne cree jamais son
+// dossier parent tout seul, contrairement a mkdirSync.
+const dossierBaseSqlite = path.dirname(cheminBase);
+if (!fs.existsSync(dossierBaseSqlite)) {
+  fs.mkdirSync(dossierBaseSqlite, { recursive: true });
+}
 
 const cheminSchema = path.join(__dirname, '..', '..', 'data', 'schema.sql');
 

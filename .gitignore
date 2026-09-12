@@ -4,10 +4,15 @@ tech/node_modules/
 # Executable produit par tech/npm run build:exe (jamais commite)
 /GestionTournoi.exe
 
-# Donnees utilisateur final : base reelle, documents deposes, sauvegardes,
-# logs d'execution - jamais commitees (structure separee de tech/, cf.
+# Donnees NAVIGABLES par l'utilisateur final : documents deposes,
+# sauvegardes, exports - jamais commitees (structure separee de tech/, cf.
 # tech/src/db/cheminsBase.js)
 /data/
+
+# Base active (production) - volontairement PAS dans /data/ (cf.
+# cheminsBase.js : reduit le risque de suppression accidentelle en rangeant
+# les sauvegardes) - jamais commitee non plus
+tech/base/
 
 # Base de developpement (tech/data/tournoi.sqlite) - jamais la base source
 # (tech/data/schema.sql, elle, est trackee)
