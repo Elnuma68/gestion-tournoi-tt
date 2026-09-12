@@ -192,7 +192,39 @@ router.get('/', (req, res) => {
   });
 });
 
+// Lit les positions soumises par le formulaire de placement des nouveaux
+// joueurs (cf. partials/placement_nouveaux_joueurs.ejs) — retourne null (pas
+// une Map vide) si la soumission est manquante, incomplete, hors bornes ou
+// contient un doublon : dans tous ces cas, le formulaire doit etre
+// re-affiche plutot que d'appliquer un placement invalide. Jamais confiance
+// au JS cote client seul (qui empeche deja les doublons a la saisie) — le
+// vrai garde-fou est ici.
+function lirePositionsNouveauxJoueurs(body, nouveauxJoueurs, totalPresents) {
+  const positions = new Map();
+  const valeursVues = new Set();
+  for (const j of nouveauxJoueurs) {
+    const valeur = Number(body[`position_${j.id}`]);
+    if (!Number.isInteger(valeur) || valeur < 1 || valeur > totalPresents) return null;
+    if (valeursVues.has(valeur)) return null;
+    valeursVues.add(valeur);
+    positions.set(j.id, valeur);
+  }
+  return positions;
+}
+
 // --- Génération / régénération du tirage (brouillon) -------------------------
+// Pour un tour dont le tirage se base sur le classement du tour precedent
+// (cf. seedingService.construireOrdreSeedTour2), un joueur present a CE tour
+// mais absent du tour precedent (nouvel inscrit, ou absent au tour precedent)
+// n'a pas de tete de serie connue — demande explicite de l'organisateur :
+// plutot que de le placer automatiquement en fin de liste, cette route
+// affiche d'abord un formulaire lui demandant OU le placer, pour CHACUN de
+// ces nouveaux joueurs (position 1 = tete de serie n°1), avant de composer
+// les poules. Le formulaire de placement re-soumet a cette meme route avec
+// les positions choisies ; tant qu'elles ne sont pas toutes valides, le
+// formulaire est simplement re-affiche (jamais de generation partielle) —
+// donc redemande a chaque generation/regeneration, jamais mis en cache,
+// comme demande.
 router.post('/:tournoiId/generer', (req, res) => {
   const tournoiId = Number(req.params.tournoiId);
   const tournoi = tournoisDb.obtenirTournoi(tournoiId);
@@ -205,7 +237,34 @@ router.post('/:tournoiId/generer', (req, res) => {
   const nombrePoules = Math.min(Math.max(nombrePoulesDemande, 1), Math.max(presents.length, 1));
 
   const ordreSeedForce = seedingService.construireOrdreSeedTour2(tournoi);
-  const { poules } = tirageService.composerPoules(presents, nombrePoules, ordreSeedForce);
+  const nouveauxJoueurs = seedingService.trouverNouveauxJoueurs(presents, ordreSeedForce);
+
+  let ordreSeedFinal = ordreSeedForce;
+  if (nouveauxJoueurs.length) {
+    const positions = req.body.placementNouveauxSoumis
+      ? lirePositionsNouveauxJoueurs(req.body, nouveauxJoueurs, presents.length)
+      : null;
+    if (!positions) {
+      return res.render('poules/placement_nouveaux', {
+        titre: 'Placer les nouveaux joueurs',
+        cheminActuel: req.originalUrl,
+        tournoi,
+        nombrePoules,
+        nouveauxJoueurs,
+        totalPresents: presents.length,
+        erreurPositions: Boolean(req.body.placementNouveauxSoumis),
+      });
+    }
+    // Le point d'insertion (position choisie par l'organisateur) est relatif
+    // a la liste FILTREE aux presents de ce tour, jamais a ordreSeedForce brut
+    // (qui peut encore contenir des joueurs absents a ce tour — exception 1) :
+    // sans ce filtrage prealable, la position finale de chaque nouveau joueur
+    // se decalerait du nombre d'absents rencontres avant son insertion.
+    const ordreFiltre = seedingService.filtrerOrdrePourPresents(ordreSeedForce, presents);
+    ordreSeedFinal = seedingService.fusionnerOrdreAvecNouveaux(ordreFiltre, positions);
+  }
+
+  const { poules } = tirageService.composerPoules(presents, nombrePoules, ordreSeedFinal);
 
   // Remplace le brouillon precedent (supprime aussi, par cascade, d'eventuels
   // matchs si un tirage avait deja ete valide puis qu'on revient regenerer —

@@ -1,0 +1,53 @@
+<%- include('../partials/entete', { titre, cheminActuel }) %>
+
+<h1>Placer les nouveaux joueurs — <%= tournoi.categorie_nom %></h1>
+
+<div class="carte" id="bloc-poule-<%= tournoi.id %>" data-panneau-groupe="categorie" data-panneau="<%= tournoi.id %>">
+  <p>
+    Ce tirage se base sur le classement général du 1er tour. <strong><%= nouveauxJoueurs.length %></strong>
+    joueur(s) présent(s) à ce tour n'étai(en)t pas là au 1er tour — indiquez à quelle position (1 = tête de
+    série n°1) chacun doit être inséré dans le classement des <%= totalPresents %> joueurs présents, avant de
+    composer les poules. Les joueurs du 1er tour gardent leur ordre entre eux ; chaque nouveau joueur s'insère
+    à la position choisie, décalant d'un cran tous ceux classés à partir de là.
+  </p>
+
+  <% if (erreurPositions) { %>
+    <div class="message-flash erreur">Merci de choisir une position (entre 1 et <%= totalPresents %>) différente pour chaque joueur — un formulaire incomplet ou avec un doublon a été soumis.</div>
+  <% } %>
+
+  <form method="post" action="/poules/<%= tournoi.id %>/generer"
+        hx-post="/poules/<%= tournoi.id %>/generer" hx-target="#bloc-poule-<%= tournoi.id %>" hx-select="#bloc-poule-<%= tournoi.id %>" hx-swap="outerHTML" hx-push-url="true">
+    <input type="hidden" name="placementNouveauxSoumis" value="1">
+    <input type="hidden" name="nombrePoules" value="<%= nombrePoules %>">
+
+    <table>
+      <thead><tr><th>Joueur</th><th>Club</th><th>Classement</th><th style="width:160px">Position souhaitée</th></tr></thead>
+      <tbody>
+        <% nouveauxJoueurs.forEach(function(j) { %>
+          <tr>
+            <td><%= j.nom %> <%= j.prenom %></td>
+            <td><%= j.club_nom || '—' %></td>
+            <td><%= j.classement %></td>
+            <td>
+              <select name="position_<%= j.id %>" class="select-position-nouveau" required data-joueur-id="<%= j.id %>">
+                <option value="">— choisir —</option>
+                <% for (let p = 1; p <= totalPresents; p += 1) { %>
+                  <option value="<%= p %>"><%= p %></option>
+                <% } %>
+              </select>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+
+    <div class="barre-actions" style="margin-top:1rem">
+      <button class="bouton succes" type="submit">✓ Valider ces positions et lancer le tirage</button>
+      <a class="bouton secondaire" href="/poules?actif=<%= tournoi.id %>">Annuler</a>
+    </div>
+  </form>
+</div>
+
+<script src="/js/placementNouveauxJoueurs.js" defer></script>
+
+<%- include('../partials/pied') %>

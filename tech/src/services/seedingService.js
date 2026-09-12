@@ -40,4 +40,55 @@ function construireOrdreSeedTour2(tournoiActuel) {
   return classesGeneral.map((c) => c.joueur.id);
 }
 
-module.exports = { construireOrdreSeedTour2 };
+// Joueurs presents a CE tour mais absents de l'ordre de tete de serie du
+// tour precedent (nouvel inscrit, ou absent au tour precedent) — cf.
+// routes/poules.js, formulaire de placement demande a l'organisateur pour
+// chacun d'eux (POST /:tournoiId/generer). Sans objet si ordreSeedForce est
+// null (pas de tour precedent exploitable) : dans ce cas TOUS les joueurs
+// sont "nouveaux", il n'y a rien de special a leur demander individuellement,
+// le tirage se fait normalement par classement federal.
+function trouverNouveauxJoueurs(joueursPresents, ordreSeedForce) {
+  if (!ordreSeedForce) return [];
+  const idsConnus = new Set(ordreSeedForce);
+  return joueursPresents.filter((j) => !idsConnus.has(j.id));
+}
+
+// Ordre de tete de serie du tour precedent, filtre aux SEULS joueurs
+// egalement presents a ce tour (exception 1 : un joueur du tour precedent
+// absent a ce tour est simplement retire de la liste — tous les suivants
+// remontent automatiquement d'un rang, .filter() ne laissant jamais de trou
+// dans le tableau resultant, sans rien avoir a recalculer explicitement).
+function filtrerOrdrePourPresents(ordreSeedForce, joueursPresents) {
+  const idsPresents = new Set(joueursPresents.map((j) => j.id));
+  return ordreSeedForce.filter((id) => idsPresents.has(id));
+}
+
+// Insere les nouveaux joueurs (exception 2) dans l'ordre de tete de serie du
+// tour precedent DEJA FILTRE aux joueurs presents a ce tour (cf.
+// filtrerOrdrePourPresents ci-dessus — primordial : inserer dans l'ordre
+// BRUT, non filtre, decalerait la position finale de chaque nouveau joueur
+// du nombre d'absents rencontres avant son point d'insertion), chacun a la
+// position choisie par l'organisateur (cf. routes/poules.js) — 1 = tete de
+// serie n°1 du tirage. Traite les insertions dans l'ordre CROISSANT de
+// position demandee : une fois une position "posee", les insertions
+// suivantes (plus loin dans la liste) ne la decalent jamais, ce qui garantit
+// que la position finale de chaque nouveau joueur correspond exactement a ce
+// qui a ete demande, quel que soit l'ordre de saisie dans le formulaire (cf.
+// splice, qui decale tout ce qui suit l'index d'insertion — jamais ce qui
+// precede).
+// @param {Array<number>} ordreFiltre - ids du tour precedent PRESENTS a ce tour, du plus fort au plus faible (cf. filtrerOrdrePourPresents)
+// @param {Map<number, number>} positionsParJoueurId - id du nouveau joueur -> position demandee (1-indexee)
+// @returns {Array<number>} ordre complet (ordreFiltre + nouveaux joueurs), aux positions demandees
+function fusionnerOrdreAvecNouveaux(ordreFiltre, positionsParJoueurId) {
+  const resultat = [...ordreFiltre];
+  const aInserer = [...positionsParJoueurId.entries()]
+    .map(([id, position]) => ({ id, position }))
+    .sort((a, b) => a.position - b.position);
+  aInserer.forEach(({ id, position }) => {
+    const index = Math.min(Math.max(position - 1, 0), resultat.length);
+    resultat.splice(index, 0, id);
+  });
+  return resultat;
+}
+
+module.exports = { construireOrdreSeedTour2, trouverNouveauxJoueurs, filtrerOrdrePourPresents, fusionnerOrdreAvecNouveaux };
