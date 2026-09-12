@@ -142,11 +142,12 @@ function remplirListeEmargement(doc, tournoi, joueurs) {
 
   const largeurPage = doc.page.width - doc.page.margins.left - doc.page.margins.right;
   const colonnes = [
-    { titre: 'Nom', champ: 'nom', largeur: 160 },
-    { titre: 'Prénom', champ: 'prenom', largeur: 140 },
-    { titre: 'Cl.', champ: 'classement', largeur: 50 },
-    { titre: 'Sexe', champ: 'sexe', largeur: 45 },
-    { titre: 'Présent', champ: null, largeur: 120, type: 'case' },
+    { titre: 'Nom', champ: 'nom', largeur: 155 },
+    { titre: 'Prénom', champ: 'prenom', largeur: 105 },
+    { titre: 'Cl.', champ: 'classement', largeur: 45 },
+    { titre: 'Sexe', champ: 'sexe', largeur: 40 },
+    { titre: 'Présent', champ: null, largeur: 65, type: 'case' },
+    { titre: 'Absent', champ: null, largeur: 65, type: 'case' },
   ];
   // Marge de securite supplementaire par rapport a la marge bas de page
   // configuree : garde une vraie zone blanche avant le bord physique de la
@@ -244,6 +245,8 @@ function remplirListeEmargement(doc, tournoi, joueurs) {
       x += colonnes[2].largeur;
       doc.text(j.sexe, x, y, { width: colonnes[3].largeur });
       x += colonnes[3].largeur;
+      doc.rect(x + 2, y, 10, 10).lineWidth(0.75).strokeColor('#333').stroke();
+      x += colonnes[4].largeur;
       doc.rect(x + 2, y, 10, 10).lineWidth(0.75).strokeColor('#333').stroke();
       doc.strokeColor('black');
 
