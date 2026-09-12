@@ -34,10 +34,18 @@ function supprimerCategorie(id) {
   db.prepare('DELETE FROM categories WHERE id = ?').run(id);
 }
 
+// Change uniquement l'ordre d'affichage des onglets (cf. definirOrdreCategorie
+// dans routes/parametrage.js, boutons monter/descendre) — distinct de
+// modifierCategorie qui reecrit tous les champs du formulaire d'edition.
+function definirOrdre(id, ordre) {
+  db.prepare('UPDATE categories SET ordre = ? WHERE id = ?').run(ordre, id);
+}
+
 module.exports = {
   listerCategories,
   obtenirCategorie,
   creerCategorie,
   modifierCategorie,
   supprimerCategorie,
+  definirOrdre,
 };

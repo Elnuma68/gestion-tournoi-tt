@@ -191,6 +191,31 @@ router.post('/categories/:id/supprimer', protectionService.exigerMotDePasse, (re
   res.redirect('/parametrage#categories');
 });
 
+// Reordonne les onglets de categories (Poules, Tableaux, Resultats,
+// Emargement, Clubs... toutes les pages a onglets s'appuient sur le meme
+// tri "ORDER BY c.ordre" en base, cf. tournoisDb/presencesDb/statistiquesDb)
+// — deplace la categorie d'un cran vers le haut/bas PARMI les categories de
+// meme type (adultes/jeunes), ces deux groupes ayant chacun leur propre
+// barre d'onglets independante. Simple echange d'ordre avec la voisine
+// plutot qu'une saisie manuelle de numeros, plus fiable a l'usage.
+router.post('/categories/:id/deplacer', (req, res) => {
+  const id = Number(req.params.id);
+  const categorie = categoriesDb.obtenirCategorie(id);
+  if (!categorie) return res.redirect('/parametrage#categories');
+
+  const memeType = categoriesDb.listerCategories().filter((c) => c.type === categorie.type);
+  const index = memeType.findIndex((c) => c.id === id);
+  const indexCible = req.body.direction === 'haut' ? index - 1 : index + 1;
+
+  if (indexCible >= 0 && indexCible < memeType.length) {
+    const voisine = memeType[indexCible];
+    categoriesDb.definirOrdre(categorie.id, voisine.ordre);
+    categoriesDb.definirOrdre(voisine.id, categorie.ordre);
+  }
+
+  res.redirect('/parametrage#categories');
+});
+
 // --- Compétitions -------------------------------------------------------------
 router.get('/competitions/nouvelle', (req, res) => {
   res.render('parametrage/competition_formulaire', { titre: 'Nouvelle compétition', cheminActuel: req.originalUrl, competition: null });
