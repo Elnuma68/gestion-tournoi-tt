@@ -330,15 +330,19 @@ function resoudreSaisonReference(phase) {
   return saisonsDb.listerSaisons()[0] || null;
 }
 
-// Auto-inscription d'un joueur tout juste cree/mis a jour (import OU ajout
-// manuel) dans SA categorie du groupe actif, au sein de la competition du
-// tournoi actif — l'organisateur n'a jamais a inscrire "a la main" un
-// joueur qu'il vient d'importer/ajouter (meme principe que "L'organisateur
-// ne choisit jamais la categorie a la main", cf. categorieService). Reutilise
-// exactement la meme logique que "Inscrire en masse" ci-dessous
-// (calculerCategoriesJoueurPourGroupe + inscrireJoueur). Retourne true si
-// une categorie a ete trouvee (et donc une inscription tentee/deja
-// presente), false sinon ("sans categorie", cas rare a signaler).
+// Auto-inscription d'un joueur tout juste cree/mis a jour PAR IMPORT dans SA
+// categorie du groupe actif, au sein de la competition du tournoi actif —
+// l'organisateur n'a jamais a inscrire "a la main" un joueur qu'il vient
+// d'importer (meme principe que "L'organisateur ne choisit jamais la
+// categorie a la main", cf. categorieService). Reutilise exactement la meme
+// logique que "Inscrire en masse" ci-dessous (calculerCategoriesJoueurPourGroupe
+// + inscrireJoueur). Retourne true si une categorie a ete trouvee (et donc
+// une inscription tentee/deja presente), false sinon ("sans categorie", cas
+// rare a signaler).
+// NE PLUS appeler pour un ajout manuel (POST '/' ci-dessous) : demande
+// explicite de l'organisateur — creer une fiche joueur ne doit jamais
+// l'inscrire tout seul, il doit ensuite le selectionner et cliquer
+// "Inscrire la selection" comme pour n'importe quel joueur deja en base.
 function inscrireDansGroupeActif(joueurId, phase, groupe, categories, saisonDePhase) {
   const joueur = joueursDb.obtenirJoueur(joueurId);
   if (!joueur) return false;
@@ -380,12 +384,11 @@ router.post('/', (req, res) => {
   }
   const phase = res.locals.phaseActif;
   const groupe = res.locals.groupeActif;
-  const categories = categoriesDb.listerCategories();
 
   if (!phase || !groupe) {
     return res.render('joueurs/formulaire', {
       titre: 'Nouveau joueur', cheminActuel: req.originalUrl, joueur: joueurDepuisFormulaire(req.body), clubs, classementsValides: CLASSEMENTS_VALIDES,
-      erreur: 'Choisissez un tournoi actif (en haut de la page) avant d\'ajouter un joueur : c\'est lui qui détermine dans quel groupe (et quelle catégorie) le joueur sera inscrit.',
+      erreur: 'Choisissez un tournoi actif (en haut de la page) avant d\'ajouter un joueur : c\'est lui qui détermine le groupe (Adultes/Jeunes) utilisé pour valider son année de naissance.',
     });
   }
 
@@ -424,10 +427,12 @@ router.post('/', (req, res) => {
     groupeFamilial: groupeFamilial ? Number(groupeFamilial) : null,
     anneeNaissance: anneeNaissanceFinale,
   };
-  const joueurId = existant ? existant.id : joueursDb.creerJoueur(champsJoueur);
+  // Fiche creee/mise a jour SANS inscription automatique (demande explicite
+  // de l'organisateur) : le joueur apparait dans la liste comme "non inscrit",
+  // a inscrire ensuite explicitement via "Inscrire la selection" ci-dessous.
   if (existant) joueursDb.modifierJoueur(existant.id, champsJoueur);
+  else joueursDb.creerJoueur(champsJoueur);
 
-  inscrireDansGroupeActif(joueurId, phase, groupe, categories, resoudreSaisonReference(phase));
   res.redirect('/joueurs');
 });
 
