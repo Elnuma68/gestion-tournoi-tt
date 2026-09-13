@@ -477,8 +477,7 @@ function arbitreRencontre(nombreJoueurs, indexMatch, posA, posB) {
   return '';
 }
 
-function genererFeuillesPoules(res, tournoi, poules) {
-  const doc = demarrerDocument(res, nomFichierDocument('feuilles-poules', tournoi));
+function remplirFeuillesPoules(doc, tournoi, poules) {
   const xGauche = doc.page.margins.left;
   const largeurPage = doc.page.width - doc.page.margins.left - doc.page.margins.right;
 
@@ -648,7 +647,11 @@ function genererFeuillesPoules(res, tournoi, poules) {
     cellule(doc, 'Signature', xJugeArbitre, yJugeArbitre + 40, 220, 16, { gras: true, fond: '#d9d9d9', align: 'center', taille: 8 });
     cellule(doc, '', xJugeArbitre, yJugeArbitre + 56, 220, 40);
   });
+}
 
+function genererFeuillesPoules(res, tournoi, poules) {
+  const doc = demarrerDocument(res, nomFichierDocument('feuilles-poules', tournoi));
+  remplirFeuillesPoules(doc, tournoi, poules);
   doc.end();
 }
 
@@ -833,8 +836,7 @@ function genererFeuillesMatchsTableau(res, tournoi, matchs, minimumFiches = 0) {
 // COMPACT du classement deja saisi (1er/2e/3e/4e), plusieurs poules par page
 // — pense pour etre affiche/imprime une fois les poules terminees, pas pour
 // suivre les matchs en cours.
-function genererResultatsPoulesPdf(res, tournoi, poules) {
-  const doc = demarrerDocument(res, nomFichierDocument('resultats-poules', tournoi));
+function remplirResultatsPoulesPdf(doc, tournoi, poules) {
   entete(doc, 'Résultats des poules', `${tournoi.competition_nom} — ${tournoi.phase_nom} — ${tournoi.categorie_nom}`);
 
   poules.forEach((poule) => {
@@ -863,7 +865,11 @@ function genererResultatsPoulesPdf(res, tournoi, poules) {
     );
     doc.moveDown(0.7);
   });
+}
 
+function genererResultatsPoulesPdf(res, tournoi, poules) {
+  const doc = demarrerDocument(res, nomFichierDocument('resultats-poules', tournoi));
+  remplirResultatsPoulesPdf(doc, tournoi, poules);
   doc.end();
 }
 
@@ -1020,8 +1026,7 @@ function dessinerArborescence(doc, titre, tours) {
 // (vue d'ensemble) sur sa propre page paysage. Liste avant arbre et entete
 // fusionnee dans la 1ere page (plutot qu'une page de garde separee) : 2
 // pages par tableau au lieu de 3 — moins de papier a l'impression.
-function genererTableauxPdf(res, tournoi, { haut, bas }) {
-  const doc = demarrerDocument(res, nomFichierDocument('tableaux', tournoi));
+function remplirTableauxPdf(doc, tournoi, { haut, bas }) {
   let enteteGeneraleEcrite = false;
 
   function ecrireBracket(titre, tours) {
@@ -1093,7 +1098,11 @@ function genererTableauxPdf(res, tournoi, { haut, bas }) {
 
   if (haut) ecrireTableauComplet('Tableau Haut (1ers / 2èmes)', haut);
   if (bas) ecrireTableauComplet('Tableau Bas (3èmes / 4èmes)', bas);
+}
 
+function genererTableauxPdf(res, tournoi, { haut, bas }) {
+  const doc = demarrerDocument(res, nomFichierDocument('tableaux', tournoi));
+  remplirTableauxPdf(doc, tournoi, { haut, bas });
   doc.end();
 }
 
@@ -1245,6 +1254,40 @@ function genererClassementPdfVersFichier(cheminFichier, tournoi, classementHomme
   });
 }
 
+// Meme principe que genererClassementPdfVersFichier ci-dessus, factorise ici
+// pour les 4 autres documents concernes par l'export groupe par serie/tour
+// (cf. routes/documents.js, POST /export-tour et /export-serie) : ecrit un
+// PDF neuf directement sur disque au lieu de le streamer vers une reponse
+// HTTP, en reutilisant les memes fonctions "remplirXxx" que le telechargement
+// individuel pour ne jamais dupliquer la mise en page.
+function genererDocVersFichier(cheminFichier, remplir) {
+  return new Promise((resolve, reject) => {
+    const doc = new PDFDocument({ size: 'A4', margin: 40 });
+    const flux = fs.createWriteStream(cheminFichier);
+    flux.on('finish', resolve);
+    flux.on('error', reject);
+    doc.pipe(flux);
+    remplir(doc);
+    doc.end();
+  });
+}
+
+function genererListeEmargementVersFichier(cheminFichier, tournoi, joueurs) {
+  return genererDocVersFichier(cheminFichier, (doc) => remplirListeEmargement(doc, tournoi, joueurs));
+}
+
+function genererFeuillesPoulesVersFichier(cheminFichier, tournoi, poules) {
+  return genererDocVersFichier(cheminFichier, (doc) => remplirFeuillesPoules(doc, tournoi, poules));
+}
+
+function genererResultatsPoulesPdfVersFichier(cheminFichier, tournoi, poules) {
+  return genererDocVersFichier(cheminFichier, (doc) => remplirResultatsPoulesPdf(doc, tournoi, poules));
+}
+
+function genererTableauxPdfVersFichier(cheminFichier, tournoi, { haut, bas }) {
+  return genererDocVersFichier(cheminFichier, (doc) => remplirTableauxPdf(doc, tournoi, { haut, bas }));
+}
+
 module.exports = {
   genererListeEmargement,
   genererListeEmargementGroupe,
@@ -1256,6 +1299,10 @@ module.exports = {
   genererClassementGeneralPdf,
   genererMessageCategorieNonTerminee,
   genererClassementPdfVersFichier,
+  genererListeEmargementVersFichier,
+  genererFeuillesPoulesVersFichier,
+  genererResultatsPoulesPdfVersFichier,
+  genererTableauxPdfVersFichier,
   genererFeuillesMatchsTableau,
   nomTour,
   formaterEchelon,

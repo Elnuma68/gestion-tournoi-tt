@@ -5,7 +5,7 @@
 <% if (phaseActif && groupeActif) { %>
   <div class="carte">
     <h2>Export groupé</h2>
-    <p class="sous-titre">Génère le classement de toutes les catégories du tournoi actif (<%= phaseActif.nom %> — <%= groupeActif === 'jeunes' ? 'Jeunes' : 'Adultes' %>) et l'enregistre dans le dossier <code>restitution</code>, à côté de l'application.</p>
+    <p class="sous-titre">Génère le classement de toutes les catégories du tournoi actif (<%= phaseActif.nom %> — <%= groupeActif === 'jeunes' ? 'Jeunes' : 'Adultes' %>) et l'enregistre dans le dossier <code>data/restitution</code>.</p>
     <form method="post" action="/documents/export-tout">
       <button class="bouton" type="submit">📦 Exporter tous les résultats de ce tour</button>
     </form>
@@ -31,11 +31,35 @@
   </div>
 <% } %>
 
+
+<% if (series.length) { %>
+  <div class="carte">
+    <h2>Export complet d'une série</h2>
+    <p class="sous-titre">Enregistre dans le dossier <code>data/restitution</code> tous les documents actuellement exploitables (émargement, feuilles/résultats de poules, tableaux, classement) — un tour à la fois, ou toute la série (1er + 2nd tour) en une fois.</p>
+    <table>
+      <thead><tr><th>Compétition</th><th>Catégorie</th><th></th></tr></thead>
+      <tbody>
+        <% series.forEach(function(s) { %>
+          <tr>
+            <td><%= s.competitionNom %></td>
+            <td><%= s.categorieNom %></td>
+            <td>
+              <form method="post" action="/documents/export-serie/<%= s.competitionId %>/<%= s.categorieId %>" style="display:inline">
+                <button class="bouton petit secondaire" type="submit">📦 Exporter toute la série</button>
+              </form>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+<% } %>
+
 <% if (!tournoisDisponibles.length) { %>
   <div class="carte info-en-construction">Aucun tournoi créé pour le moment. Rendez-vous dans le <a href="/parametrage">paramétrage</a>.</div>
 <% } else { %>
   <div class="carte">
-    <p>Choisissez un tournoi pour générer ses documents :</p>
+    <p>Choisissez un tournoi pour générer ses documents (seuls les documents déjà exploitables sont proposés) :</p>
     <table>
       <thead><tr><th>Compétition</th><th>Phase</th><th>Catégorie</th><th>Documents</th></tr></thead>
       <tbody>
@@ -46,13 +70,24 @@
             <td><%= t.categorie_nom %></td>
             <td>
               <a class="bouton petit secondaire" href="/documents/emargement/<%= t.id %>" target="_blank">Émargement</a>
-              <a class="bouton petit secondaire" href="/documents/feuilles-poules/<%= t.id %>" target="_blank">Feuilles de poules</a>
-              <a class="bouton petit secondaire" href="/documents/resultats-poules/<%= t.id %>" target="_blank">Résultats des poules</a>
-              <a class="bouton petit secondaire" href="/documents/tableau/<%= t.id %>" target="_blank">Tableau</a>
-              <a class="bouton petit secondaire" href="/documents/tableau/<%= t.id %>/haut" target="_blank">Tableau Haut</a>
-              <a class="bouton petit secondaire" href="/documents/tableau/<%= t.id %>/bas" target="_blank">Tableau Bas</a>
-              <a class="bouton petit secondaire" href="/documents/classement/<%= t.id %>" target="_blank">Classement</a>
-              <a class="bouton petit secondaire" href="/documents/classement-general/<%= t.id %>" target="_blank">Classement général</a>
+              <% if (t.pouleGeneree) { %>
+                <a class="bouton petit secondaire" href="/documents/feuilles-poules/<%= t.id %>" target="_blank">Feuilles de poules</a>
+                <a class="bouton petit secondaire" href="/documents/resultats-poules/<%= t.id %>" target="_blank">Résultats des poules</a>
+              <% } %>
+              <% if (t.phaseEliminatoire) { %>
+                <a class="bouton petit secondaire" href="/documents/tableau/<%= t.id %>" target="_blank">Tableau</a>
+                <a class="bouton petit secondaire" href="/documents/tableau/<%= t.id %>/haut" target="_blank">Tableau Haut</a>
+                <% if (t.aTableauBas) { %>
+                  <a class="bouton petit secondaire" href="/documents/tableau/<%= t.id %>/bas" target="_blank">Tableau Bas</a>
+                <% } %>
+              <% } %>
+              <% if (t.categorieTerminee) { %>
+                <a class="bouton petit secondaire" href="/documents/classement/<%= t.id %>" target="_blank">Classement</a>
+                <a class="bouton petit secondaire" href="/documents/classement-general/<%= t.id %>" target="_blank">Classement général</a>
+              <% } %>
+              <form method="post" action="/documents/export-tour/<%= t.id %>" style="display:inline">
+                <button class="bouton petit secondaire" type="submit">📦 Exporter ce tour</button>
+              </form>
             </td>
           </tr>
         <% }) %>

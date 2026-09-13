@@ -35,16 +35,63 @@ function chargerTournoi(req, res) {
   return tournoi;
 }
 
+// N'affiche/ne propose a l'export QUE les documents reellement exploitables
+// a l'instant T (demande explicite de l'organisateur — un lien vers un
+// tableau final vide ou un classement partiel avant l'heure preterait a
+// confusion) : mêmes conditions que celles deja appliquees cote serveur pour
+// bloquer un telechargement direct par URL (categorieEntierementTerminee,
+// cf. GET /classement ci-dessous), etendues ici aux feuilles/resultats de
+// poules et aux tableaux.
+function enrichirDocumentsTournoi(t) {
+  return {
+    ...t,
+    // Poules generees (tirage valide) : des ce moment, feuilles ET resultats
+    // de poules ont un sens (meme si les poules ne sont pas encore terminees).
+    pouleGeneree: t.statut !== 'preparation',
+    // "Phases eliminatoires" = tableau final, atteint une fois TOUTES les
+    // poules terminees (cf. routes/poules.js POST /:tournoiId/classement) —
+    // le squelette Haut/Bas existe en base des la validation du tirage, mais
+    // ne represente rien d'exploitable avant ce statut.
+    phaseEliminatoire: t.statut === 'tableau_final',
+    aTableauBas: t.statut === 'tableau_final' && Boolean(tableauxDb.obtenirTableau(t.id, 'bas')),
+    categorieTerminee: categorieEntierementTerminee(t.id),
+  };
+}
+
 router.get('/', (req, res) => {
-  const tournoisDisponibles = tournoisDb.listerTousTournois();
+  const tournoisDisponibles = tournoisDb.listerTousTournois().map(enrichirDocumentsTournoi);
   const competitionsDisponibles = competitionsDb.listerCompetitions();
-  const messageFlash = req.query.exportTout === 'ok'
-    ? `${req.query.nombre} classement(s) exporté(s) dans ${req.query.dossier}.`
-    : null;
+
+  // Regroupement par "serie" (une competition x une categorie, tous tours
+  // confondus) pour le bouton d'export complet d'une serie — reprend
+  // simplement l'ordre deja trie de listerTousTournois (competition, puis
+  // ordre de phase, puis ordre de categorie).
+  const seriesParCle = new Map();
+  tournoisDisponibles.forEach((t) => {
+    const cle = `${t.competition_id}-${t.categorie_id}`;
+    if (!seriesParCle.has(cle)) {
+      seriesParCle.set(cle, {
+        competitionId: t.competition_id,
+        categorieId: t.categorie_id,
+        competitionNom: t.competition_nom,
+        categorieNom: t.categorie_nom,
+        tournois: [],
+      });
+    }
+    seriesParCle.get(cle).tournois.push(t);
+  });
+  const series = [...seriesParCle.values()];
+
+  let messageFlash = null;
+  if (req.query.exportTout === 'ok') messageFlash = `${req.query.nombre} classement(s) exporté(s) dans ${req.query.dossier}.`;
+  else if (req.query.exportTour === 'ok') messageFlash = `${req.query.nombre} document(s) exporté(s) dans ${req.query.dossier}.`;
+  else if (req.query.exportSerie === 'ok') messageFlash = `${req.query.nombre} document(s) exporté(s) (série complète) dans ${req.query.dossier}.`;
+
   res.render('documents/vue', {
     titre: 'Documents',
     cheminActuel: req.originalUrl,
     tournoisDisponibles,
+    series,
     competitionsDisponibles,
     messageFlash,
     messageFlashType: 'succes',
@@ -293,6 +340,8 @@ router.get('/classement-general/:tournoiId', (req, res) => {
     const { classement } = classementPouleService.calculerClassementPoule(poule.joueurs);
     return { pouleId: poule.id, pouleNumero: poule.numero, classement };
   });
+  const tableauHaut = tableauxDb.obtenirTableau(tournoi.id, 'haut');
+  const tableauBas = tableauxDb.obtenirTableau(tournoi.id, 'bas');
   const matchsHaut = tableauHaut ? matchsTableauDb.listerMatchs(tableauHaut.id) : null;
   const matchsBas = tableauBas ? matchsTableauDb.listerMatchs(tableauBas.id) : null;
 
@@ -329,6 +378,104 @@ router.post('/export-tout', async (req, res) => {
   }
 
   res.redirect(`/documents?exportTout=ok&nombre=${tournoisDuGroupe.length}&dossier=${encodeURIComponent(dossierCible)}`);
+});
+
+// --- Export "tout ce qui est exploitable" d'un tournoi (un tour d'une serie) --
+// Reutilise par /export-tour (un seul tournoi) et /export-serie (tous les
+// tournois d'une meme serie, un sous-dossier par tour) — n'ecrit QUE les
+// documents actuellement exploitables, memes conditions que la liste
+// affichee sur /documents (cf. enrichirDocumentsTournoi ci-dessus) : jamais
+// un tableau ou un classement premature/vide.
+async function exporterDocumentsTournoi(tournoi, dossierCible) {
+  fs.mkdirSync(dossierCible, { recursive: true });
+  let nombre = 0;
+
+  const joueursEmargement = presencesDb.listerPresencesTournoiParClub(tournoi.id, tournoi.competition_id, tournoi.categorie_id);
+  await pdfService.genererListeEmargementVersFichier(path.join(dossierCible, 'emargement.pdf'), tournoi, joueursEmargement);
+  nombre += 1;
+
+  if (tournoi.statut !== 'preparation') {
+    const affectations = affectationsTableDb.listerAffectationsParPhase(tournoi.phase_id);
+    const poulesFeuilles = poulesDb.listerPoulesAvecJoueurs(tournoi.id).map((poule) => ({
+      ...poule,
+      matchs: matchsPouleDb.listerMatchsPoule(poule.id),
+      tables: affectations.filter((a) => a.poule_id === poule.id).map((a) => a.numero_table),
+    }));
+    const tournoiPourPdf = { ...tournoi, echelon: formaterEchelon(tournoi), categorieLabel: tournoi.categorie_type === 'classement' ? 'Adultes' : 'Jeunes' };
+    await pdfService.genererFeuillesPoulesVersFichier(path.join(dossierCible, 'feuilles-poules.pdf'), tournoiPourPdf, poulesFeuilles);
+    nombre += 1;
+
+    const affectationsParPoule = new Map();
+    affectationsTableDb.listerAffectationsParTournoi(tournoi.id).forEach((a) => {
+      const liste = affectationsParPoule.get(a.poule_id) || [];
+      liste.push(a);
+      affectationsParPoule.set(a.poule_id, liste);
+    });
+    const poulesResultats = poulesDb.listerPoulesAvecJoueursEtPresence(tournoi.id).map((poule) => {
+      const { classement } = classementPouleService.calculerClassementPoule(poule.joueurs);
+      return { ...poule, classement, tables: affectationsParPoule.get(poule.id) || [] };
+    });
+    await pdfService.genererResultatsPoulesPdfVersFichier(path.join(dossierCible, 'resultats-poules.pdf'), tournoi, poulesResultats);
+    nombre += 1;
+  }
+
+  if (tournoi.statut === 'tableau_final') {
+    const tableauHaut = tableauxDb.obtenirTableau(tournoi.id, 'haut');
+    if (tableauHaut) {
+      const tableauBas = tableauxDb.obtenirTableau(tournoi.id, 'bas');
+      await pdfService.genererTableauxPdfVersFichier(path.join(dossierCible, 'tableaux.pdf'), tournoi, {
+        haut: construireTours(tableauHaut),
+        bas: tableauBas ? construireTours(tableauBas) : null,
+      });
+      nombre += 1;
+    }
+  }
+
+  if (categorieEntierementTerminee(tournoi.id)) {
+    const { classementHommes, classementFemmes, classementCumuleHommes, classementCumuleFemmes } = construireClassementTournoi(tournoi);
+    await pdfService.genererClassementPdfVersFichier(path.join(dossierCible, 'classement.pdf'), tournoi, classementHommes, classementFemmes, classementCumuleHommes, classementCumuleFemmes);
+    nombre += 1;
+  }
+
+  return nombre;
+}
+
+// Bouton "Exporter les résultats de ce tour" (un seul tournoi = une seule
+// ligne du tableau /documents).
+router.post('/export-tour/:tournoiId', async (req, res) => {
+  const tournoi = chargerTournoi(req, res);
+  if (!tournoi) return;
+
+  const sousDossier = assainirNomFichier(`${tournoi.competition_nom} - ${tournoi.phase_nom} - ${tournoi.categorie_nom}`);
+  const dossierCible = path.join(dossierRestitution, sousDossier);
+  const nombre = await exporterDocumentsTournoi(tournoi, dossierCible);
+
+  res.redirect(`/documents?exportTour=ok&nombre=${nombre}&dossier=${encodeURIComponent(dossierCible)}`);
+});
+
+// Bouton "Exporter toute la série" (une compétition x une catégorie, TOUS
+// les tours confondus — 1er ET 2nd tour dès qu'ils existent) : un
+// sous-dossier par tour, dans un dossier commun a la serie.
+router.post('/export-serie/:competitionId/:categorieId', async (req, res) => {
+  const competitionId = Number(req.params.competitionId);
+  const categorieId = Number(req.params.categorieId);
+  const tournoisSerie = tournoisDb
+    .listerTousTournois()
+    .filter((t) => t.competition_id === competitionId && t.categorie_id === categorieId);
+  if (!tournoisSerie.length) return res.redirect('/documents');
+
+  const dossierSerie = path.join(
+    dossierRestitution,
+    assainirNomFichier(`${tournoisSerie[0].competition_nom} - ${tournoisSerie[0].categorie_nom} (série complète)`)
+  );
+
+  let nombre = 0;
+  for (const tournoi of tournoisSerie) {
+    const dossierTour = path.join(dossierSerie, assainirNomFichier(tournoi.phase_nom));
+    nombre += await exporterDocumentsTournoi(tournoi, dossierTour);
+  }
+
+  res.redirect(`/documents?exportSerie=ok&nombre=${nombre}&dossier=${encodeURIComponent(dossierSerie)}`);
 });
 
 module.exports = router;
