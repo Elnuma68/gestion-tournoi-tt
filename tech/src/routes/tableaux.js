@@ -60,7 +60,7 @@ router.get('/', (req, res) => {
   const groupe = res.locals.groupeActif;
 
   if (!phase || !groupe) {
-    return res.render('tableaux/vue', { titre: 'Tableaux finaux', cheminActuel: '/tableaux', phase: null });
+    return res.render('tableaux/vue', { titre: 'Tableaux finaux', cheminActuel: '/tableaux', phase: null, estHtmx: Boolean(req.get('HX-Request')) });
   }
 
   const typeGroupe = TYPE_PAR_GROUPE[groupe];
@@ -80,6 +80,7 @@ router.get('/', (req, res) => {
     tablesLibres: tableService.calculerTablesLibres(phase.id, typeGroupe, phase.nombre_tables),
     messageFlash: req.query.navBloque === '1' ? 'Impossible de masquer : au moins une catégorie doit rester visible dans les onglets.' : null,
     messageFlashType: 'alerte',
+    estHtmx: Boolean(req.get('HX-Request')),
   });
 });
 
