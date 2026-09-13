@@ -140,6 +140,7 @@ router.get('/presences-tresoriere/:competitionId', (req, res) => {
           club_nom: l.club_nom,
           categorie_nom: l.categorie_nom,
           categorie_ordre: l.categorie_ordre,
+          categorie_type: l.categorie_type,
           statuts: new Array(phases.length).fill(null),
         });
       }
@@ -154,11 +155,21 @@ router.get('/presences-tresoriere/:competitionId', (req, res) => {
       a.nom.localeCompare(b.nom)
   );
 
+  // totalAdultes/totalJeunes : nombre de lignes (joueur x categorie) du club
+  // par type de categorie, sur l'ensemble de la saison (les 2 tours sont deja
+  // fusionnes ci-dessus) — affiche a cote du nom du club (cf.
+  // pdfService.genererPresencesTresoriere), demande explicite de la
+  // tresoriere pour voir l'effectif total d'un coup d'oeil sans compter les
+  // lignes une par une.
   const clubs = [];
   lignes.forEach((l) => {
     const dernier = clubs[clubs.length - 1];
     if (dernier && dernier.club === l.club_nom) dernier.lignes.push(l);
     else clubs.push({ club: l.club_nom, lignes: [l] });
+  });
+  clubs.forEach((groupeClub) => {
+    groupeClub.totalAdultes = groupeClub.lignes.filter((l) => l.categorie_type === 'classement').length;
+    groupeClub.totalJeunes = groupeClub.lignes.filter((l) => l.categorie_type === 'age').length;
   });
 
   pdfService.genererPresencesTresoriere(res, competition, phases, clubs);

@@ -296,9 +296,11 @@ function genererListeEmargementGroupe(res, phase, groupe, categoriesAvecJoueurs)
 // compacte : pense pour tenir sur 1 a 2 pages meme avec un nombre important
 // de joueurs, plutot qu'une longue liste verticale a 1 seule colonne.
 //
-// clubs : [{ club, lignes: [{ nom, prenom, categorie_nom, categorie_ordre,
-// statuts: [statutTour1, statutTour2, ...] }] }] (cf. routes/documents.js,
-// deja trie club puis categorie puis nom). statut ∈ 'present'|'absent'|null
+// clubs : [{ club, totalAdultes, totalJeunes, lignes: [{ nom, prenom,
+// categorie_nom, categorie_ordre, categorie_type, statuts: [statutTour1,
+// statutTour2, ...] }] }] (cf. routes/documents.js, deja trie club puis
+// categorie puis nom ; totalAdultes/totalJeunes deja calcules, affiches a
+// cote du nom du club). statut ∈ 'present'|'absent'|null
 // (non renseigne — emargement pas encore fait pour ce tour) — pas d'etat
 // "incertain" ici (demande explicite : a ce stade la presence doit deja
 // etre tranchee, cf. routes/documents.js).
@@ -379,9 +381,11 @@ function genererPresencesTresoriere(res, competition, phases, clubs) {
     return yLigne + 2;
   }
 
-  function dessinerNomClub(x, yy, club) {
+  function dessinerNomClub(x, yy, groupeClub) {
+    const libelleEffectif = ` (${groupeClub.totalAdultes} adulte${groupeClub.totalAdultes > 1 ? 's' : ''} ; ${groupeClub.totalJeunes} jeune${groupeClub.totalJeunes > 1 ? 's' : ''})`;
     doc.font('Helvetica-Bold').fontSize(8.5).fillColor('#1d4ed8')
-      .text(club || 'Sans club', x, yy, { width: largeurColonnePage });
+      .text(groupeClub.club || 'Sans club', x, yy, { width: largeurColonnePage, continued: true });
+    doc.font('Helvetica').fillColor('#555').text(libelleEffectif);
     doc.fillColor('black');
     return doc.y + 2;
   }
@@ -390,14 +394,14 @@ function genererPresencesTresoriere(res, competition, phases, clubs) {
     if (y + HAUTEUR_ENTETE_CLUB + HAUTEUR_LIGNE > limiteBasPage) passerColonneSuivante();
 
     let x = xColonnesPage[colonnePage];
-    y = dessinerNomClub(x, y, groupeClub.club);
+    y = dessinerNomClub(x, y, groupeClub);
     y = dessinerEnteteColonnes(x, y);
 
     groupeClub.lignes.forEach((ligne) => {
       if (y + HAUTEUR_LIGNE > limiteBasPage) {
         passerColonneSuivante();
         x = xColonnesPage[colonnePage];
-        y = dessinerNomClub(x, y, groupeClub.club);
+        y = dessinerNomClub(x, y, groupeClub);
         y = dessinerEnteteColonnes(x, y);
       }
 
@@ -1078,8 +1082,8 @@ function remplirTableauxPdf(doc, tournoi, { haut, bas }) {
       tour.matchs.forEach((m) => {
         if (doc.y + doc.currentLineHeight(true) > yLimite) passerColonneSuivante();
         const estGagnant = (id) => Boolean(m.vainqueur_id && m.vainqueur_id === id);
-        const nom1 = m.joueur1_id ? `${m.joueur1_nom} ${m.joueur1_prenom}` : 'En attente';
-        const nom2 = m.joueur2_id ? `${m.joueur2_nom} ${m.joueur2_prenom}` : 'En attente';
+        const nom1 = m.joueur1_id ? `${m.joueur1_nom} ${m.joueur1_prenom} (${m.joueur1_classement})` : 'En attente';
+        const nom2 = m.joueur2_id ? `${m.joueur2_nom} ${m.joueur2_prenom} (${m.joueur2_classement})` : 'En attente';
         doc.font(estGagnant(m.joueur1_id) ? 'Helvetica-Bold' : 'Helvetica')
           .text(nom1, xColonnes[colonne], doc.y, { width: largeurColonne, continued: true });
         doc.font('Helvetica').text('  vs  ', { continued: true });
