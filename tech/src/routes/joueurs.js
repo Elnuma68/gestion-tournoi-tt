@@ -158,17 +158,18 @@ router.get('/', (req, res) => {
         categoriesInscrites: inscriptionsParJoueur.get(j.id) || [],
       };
     })
-    // Un tournoi actif est selectionne : n'affiche que les joueurs REELLEMENT
-    // INSCRITS a une categorie du groupe actif — pas seulement ceux qui y
-    // seraient theoriquement eligibles (categoriesCalculees, qui sert
-    // toujours a determiner OU inscrire automatiquement un joueur importe/
-    // ajoute, cf. inscrireDansGroupeActif, mais ne pilote plus a elle seule
-    // la visibilite). Un Minime/Cadet dont le classement correspondrait a
-    // une categorie adulte n'apparait donc plus dans la liste Adultes tant
-    // qu'il n'y a pas ete explicitement inscrit (import ou ajout manuel
-    // fait pendant que le groupe actif est Adultes). Sans tournoi actif,
-    // aucune restriction n'a de sens : tout le monde reste visible.
-    .filter((j) => !(phase && groupe) || j.categoriesInscrites.length > 0)
+    // Un tournoi actif est selectionne : n'affiche que les joueurs ELIGIBLES
+    // a une categorie du groupe actif (categoriesCalculees), inscrits ou
+    // pas — le tournoi adulte et le tournoi jeune restent completement
+    // scindes visuellement (un Poussin n'apparait jamais cote Adultes), mais
+    // un joueur juste cree/importe doit rester visible AVANT meme d'etre
+    // inscrit : plus aucune creation/import n'inscrit automatiquement (cf.
+    // "Inscrire la selection" ci-dessous), donc filtrer sur categoriesInscrites
+    // ici rendrait invisible tout joueur qui vient d'etre importe/ajoute,
+    // l'empechant d'etre selectionne pour l'inscrire (bug constate). Sans
+    // tournoi actif, aucune restriction n'a de sens : tout le monde reste
+    // visible.
+    .filter((j) => !(phase && groupe) || j.categoriesCalculees.length > 0)
     .filter((j) => {
       if (!categorieInscriteId) return true;
       if (categorieInscriteId === 'aucune') return j.categoriesInscrites.length === 0;

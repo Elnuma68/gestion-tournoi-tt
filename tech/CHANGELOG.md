@@ -4,6 +4,8 @@ Ce fichier résume les évolutions apportées à l'application, dans un langage 
 
 ## Non publié (en cours)
 
+- **Correctif urgent — Joueurs** : la liste des joueurs n'affichait plus AUCUN joueur dès qu'un tournoi actif était sélectionné, sauf s'il était déjà inscrit — régression introduite par le retrait de l'inscription automatique à la création/import (un joueur fraîchement créé/importé, jamais encore inscrit, devenait invisible, donc impossible à sélectionner pour l'inscrire). La liste affiche maintenant tous les joueurs éligibles au groupe actif, inscrits ou pas.
+
 - **Joueurs (import)** : une ligne du fichier non éligible au groupe importé (Adultes ou Jeunes) est désormais ignorée sans bloquer le reste de l'import — ex. un Poussin/Benjamin/Minime présent par erreur dans un fichier Adultes, ou un adulte dans un fichier Jeunes. Un Cadet (ou un Minime dont le classement correspond à une catégorie adulte) reste éligible aux deux groupes et peut donc apparaître normalement dans les deux fichiers. Le bouton "Importer depuis un fichier" est maintenant grisé tant qu'aucun tournoi actif n'est sélectionné.
 
 - **Joueurs (import)** : le prénom est désormais automatiquement reformaté (1ère lettre en majuscule, le reste en minuscule — ex. "WILLIAM" devient "William"), même s'il était tout en majuscules dans le fichier source ; le Nom n'est volontairement pas touché. Le champ Sexe accepte maintenant aussi "M" en plus de "H"/"F" (converti en "H", seule valeur utilisée par l'application). Comme l'ajout manuel, l'import n'inscrit plus automatiquement les joueurs dans le tournoi actif — il faut les sélectionner puis cliquer "Inscrire la sélection".
