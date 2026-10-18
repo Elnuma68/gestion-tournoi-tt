@@ -20,7 +20,7 @@ const INSTRUCTIONS = [
   ['Numero de licence', 'Oui', 'Identifiant unique du joueur (deux joueurs peuvent partager le meme nom, jamais le meme numero de licence)'],
   ['Nom', 'Oui', 'Texte libre'],
   ['Prenom', 'Oui', 'Texte libre'],
-  ['Sexe (H/F)', 'Oui', 'H ou F'],
+  ['Sexe (H/F)', 'Oui', 'H ou F ("M" egalement accepte, equivalent a "H")'],
   ['Classement', 'Non (vide = NC)', CLASSEMENTS_VALIDES.join(', ') + ' (ou "NC" pour 95)'],
   ['Club', 'Non', 'Texte libre (cree automatiquement s\'il n\'existe pas encore)'],
   ['Groupe familial', 'Non', 'Un nombre entier ; le meme numero pour deux joueurs = meme famille'],
@@ -80,6 +80,16 @@ const CHAMPS_PAR_ENTETE = {
 
 function normaliserTexte(valeur) {
   return String(valeur == null ? '' : valeur).trim();
+}
+
+// Le fichier source contient parfois le prenom tout en majuscules (export
+// federal) — on force une capitalisation standard (1ere lettre de chaque
+// "mot" en majuscule, le reste en minuscule), demande explicite de
+// l'organisateur. "Mot" = separe par espace, tiret ou apostrophe (ex. "Jean-
+// Pierre", "Marie Claire"). Le Nom n'est volontairement PAS touche (reste
+// tel quel dans le fichier, souvent en majuscules par convention du club).
+function formaterPrenom(valeur) {
+  return valeur.toLowerCase().replace(/(^|[\s\-'’])([a-zà-ÿ])/g, (_, separateur, lettre) => separateur + lettre.toUpperCase());
 }
 
 // Identifiant de rapprochement : le numero de licence, jamais le nom (deux
@@ -148,8 +158,13 @@ function parserFichierJoueurs(buffer, groupe, saison, categories) {
 
     const numeroLicence = normaliserTexte(lire('numeroLicence'));
     const nom = normaliserTexte(lire('nom'));
-    const prenom = normaliserTexte(lire('prenom'));
+    const prenom = formaterPrenom(normaliserTexte(lire('prenom')));
     const sexeBrut = normaliserTexte(lire('sexe')).toUpperCase();
+    // "M" (Masculin) accepte comme synonyme de "H" (Homme) : certains
+    // exports (federaux notamment) utilisent cette lettre a la place —
+    // demande explicite de l'organisateur. La base/le reste de l'appli
+    // n'utilisent QUE "H"/"F" (cf. schema.sql), donc on normalise ici.
+    const sexe = sexeBrut === 'M' ? 'H' : sexeBrut;
     const classementBrut = normaliserTexte(lire('classement')).toUpperCase();
     const club = normaliserTexte(lire('club'));
     const groupeFamilialBrut = normaliserTexte(lire('groupeFamilial'));
@@ -163,8 +178,8 @@ function parserFichierJoueurs(buffer, groupe, saison, categories) {
       erreurs.push(`Ligne ${numeroLigne} : Nom et Prenom sont obligatoires.`);
       continue;
     }
-    if (sexeBrut !== 'H' && sexeBrut !== 'F') {
-      erreurs.push(`Ligne ${numeroLigne} (${nom} ${prenom}) : Sexe doit valoir "H" ou "F" (valeur lue : "${sexeBrut}").`);
+    if (sexe !== 'H' && sexe !== 'F') {
+      erreurs.push(`Ligne ${numeroLigne} (${nom} ${prenom}) : Sexe doit valoir "H", "M" ou "F" (valeur lue : "${sexeBrut}").`);
       continue;
     }
 
@@ -213,7 +228,7 @@ function parserFichierJoueurs(buffer, groupe, saison, categories) {
     }
     clesVues.set(cle, numeroLigne);
 
-    lignes.push({ numeroLicence, nom, prenom, sexe: sexeBrut, classement, club: club || null, groupeFamilial, anneeNaissance });
+    lignes.push({ numeroLicence, nom, prenom, sexe, classement, club: club || null, groupeFamilial, anneeNaissance });
   }
 
   if (erreurs.length) return { lignes: null, erreurs };
