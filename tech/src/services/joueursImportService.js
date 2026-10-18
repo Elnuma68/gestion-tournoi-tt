@@ -34,6 +34,13 @@ const INSTRUCTIONS = [
   ['', '', 'licence (jamais par le nom : deux joueurs peuvent etre homonymes). Une'],
   ['', '', 'ligne sans correspondance cree un nouveau joueur ; une ligne qui'],
   ['', '', 'correspond met a jour le joueur existant.'],
+  [],
+  ['Eligibilite', '', 'Une ligne non eligible au groupe importe (Adultes ou Jeunes, choisi en'],
+  ['', '', 'haut de la page) est ignoree sans bloquer le reste de l\'import - ex. un'],
+  ['', '', 'Poussin/Benjamin/Minime present par erreur dans le fichier Adultes, ou un'],
+  ['', '', 'adulte dans le fichier Jeunes. Un Cadet (ou un Minime dont le classement'],
+  ['', '', 'correspond a une categorie adulte) reste lui eligible aux deux groupes et'],
+  ['', '', 'peut donc apparaitre normalement dans les deux fichiers.'],
 ];
 
 // Format du modele telechargeable — plusieurs organisateurs/arbitres n'ont
@@ -149,6 +156,7 @@ function parserFichierJoueurs(buffer, groupe, saison, categories) {
   const erreurs = [];
   const lignes = [];
   const clesVues = new Map();
+  let ignorees = 0;
 
   for (let i = 1; i < lignesNonVides.length; i += 1) {
     const brute = lignesNonVides[i];
@@ -221,6 +229,24 @@ function parserFichierJoueurs(buffer, groupe, saison, categories) {
       }
     }
 
+    // Un joueur dont la categorie calculee ne correspond a AUCUNE categorie
+    // de CE groupe est ignore (silencieusement, pas une erreur qui bloque
+    // tout l'import) — ex. un Poussin/Benjamin/Minime present par erreur
+    // dans le fichier Adultes, ou un adulte present dans le fichier Jeunes.
+    // Un Cadet (ou un Minime dont le classement correspond a une categorie
+    // adulte) reste lui eligible aux DEUX groupes (double eligibilite, cf.
+    // categorieService) et apparait donc normalement dans les deux fichiers.
+    const categoriesEligibles = categorieService.calculerCategoriesJoueurPourGroupe(
+      { classement, annee_naissance: anneeNaissance },
+      saison,
+      categories || [],
+      groupe
+    );
+    if (!categoriesEligibles.length) {
+      ignorees += 1;
+      continue;
+    }
+
     const cle = normaliserCleJoueur(numeroLicence);
     if (clesVues.has(cle)) {
       erreurs.push(`Ligne ${numeroLigne} : le numero de licence "${numeroLicence}" apparait plusieurs fois dans le fichier (deja en ligne ${clesVues.get(cle)}, pour ${nom} ${prenom}).`);
@@ -231,8 +257,8 @@ function parserFichierJoueurs(buffer, groupe, saison, categories) {
     lignes.push({ numeroLicence, nom, prenom, sexe, classement, club: club || null, groupeFamilial, anneeNaissance });
   }
 
-  if (erreurs.length) return { lignes: null, erreurs };
-  return { lignes, erreurs: [] };
+  if (erreurs.length) return { lignes: null, erreurs, ignorees: 0 };
+  return { lignes, erreurs: [], ignorees };
 }
 
 // Compare les lignes du fichier aux joueurs deja en base pour determiner ce

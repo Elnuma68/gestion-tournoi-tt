@@ -258,9 +258,11 @@ function construireMessageImport(query) {
   const modifies = Number(query.modifies || 0);
   const desinscrits = Number(query.desinscrits || 0);
   const conserves = Number(query.conserves || 0);
+  const ignorees = Number(query.ignorees || 0);
   let message = `Import terminé : ${crees} joueur(s) créé(s), ${modifies} modifié(s) — sélectionnez-les ci-dessous puis "Inscrire la sélection" pour les inscrire au groupe actif`;
   if (desinscrits) message += `, ${desinscrits} désinscrit(s) du groupe actif (absent(s) du fichier)`;
   if (conserves) message += `, ${conserves} conservé(s) malgré l'absence du fichier (déjà inscrit(s) à un match joué)`;
+  if (ignorees) message += `. ⚠ ${ignorees} ligne(s) du fichier ignorée(s) (joueur non éligible à ce groupe)`;
   return `${message}.`;
 }
 
@@ -518,7 +520,7 @@ router.post('/import', (req, res) => {
     const categories = categoriesDb.listerCategories();
     const saisonDePhase = resoudreSaisonReference(phase);
 
-    const { lignes, erreurs } = joueursImportService.parserFichierJoueurs(req.file.buffer, groupe, saisonDePhase, categories);
+    const { lignes, erreurs, ignorees } = joueursImportService.parserFichierJoueurs(req.file.buffer, groupe, saisonDePhase, categories);
     if (erreurs.length) {
       return res.render('joueurs/import', { titre: 'Importer des joueurs', cheminActuel: req.originalUrl, erreurs });
     }
@@ -544,12 +546,14 @@ router.post('/import', (req, res) => {
     // Rien à désinscrire : pas besoin de confirmation, on applique directement.
     if (!diff.aDesinscrire.length) {
       const resultat = appliquerDiffImport(diff, false, phase, groupe);
-      return res.redirect(`/joueurs?import=ok&crees=${resultat.crees}&modifies=${resultat.modifies}&desinscrits=0`);
+      return res.redirect(`/joueurs?import=ok&crees=${resultat.crees}&modifies=${resultat.modifies}&desinscrits=0&ignorees=${ignorees}`);
     }
 
     // Des désinscriptions sont impliquées : on ne les applique jamais sans
-    // validation explicite de l'organisateur (garde-fou demandé).
-    const jeton = importsEnAttente.stocker(diff);
+    // validation explicite de l'organisateur (garde-fou demandé). ignorees
+    // est stocke avec le diff pour survivre jusqu'au message final apres
+    // confirmation (cf. POST /import/confirmer ci-dessous).
+    const jeton = importsEnAttente.stocker({ ...diff, ignorees });
     res.render('joueurs/import_confirmation', {
       titre: "Confirmer l'import",
       cheminActuel: req.originalUrl,
@@ -557,6 +561,7 @@ router.post('/import', (req, res) => {
       aCreer: diff.aCreer,
       aModifier: diff.aModifier,
       aDesinscrire: diff.aDesinscrire,
+      ignorees,
     });
   });
 });
@@ -587,7 +592,7 @@ router.post('/import/confirmer', (req, res) => {
 
   const resultat = appliquerDiffImport(diff, desinscrire === 'oui', phase, groupe);
   res.redirect(
-    `/joueurs?import=ok&crees=${resultat.crees}&modifies=${resultat.modifies}&desinscrits=${resultat.desinscrits}&conserves=${resultat.conserves}`
+    `/joueurs?import=ok&crees=${resultat.crees}&modifies=${resultat.modifies}&desinscrits=${resultat.desinscrits}&conserves=${resultat.conserves}&ignorees=${diff.ignorees || 0}`
   );
 });
 

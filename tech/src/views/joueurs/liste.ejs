@@ -17,7 +17,11 @@
             hx-confirm="Vider ENTIÈREMENT la base des joueurs ? Tous les joueurs seront supprimés, ainsi que leurs inscriptions, présences, poules, tableaux finaux et résultats (les clubs et la structure des tournois restent). Cette action est irréversible. Continuer ?">
         <button class="bouton danger" type="submit" title="Supprimer tous les joueurs">🗑️ Vider la base des joueurs</button>
       </form>
-      <a class="bouton secondaire" href="/joueurs/import">Importer depuis un fichier</a>
+      <% if (phase && groupe) { %>
+        <a class="bouton secondaire" href="/joueurs/import">Importer depuis un fichier</a>
+      <% } else { %>
+        <span class="bouton desactive" title="Sélectionnez un tournoi actif (en haut de la page) avant d'importer : c'est lui qui détermine le groupe (Adultes/Jeunes) concerné">Importer depuis un fichier</span>
+      <% } %>
       <a class="bouton" href="/joueurs/nouveau">+ Nouveau joueur</a>
     </div>
   </div>

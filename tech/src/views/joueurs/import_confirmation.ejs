@@ -6,6 +6,9 @@
   <p>
     <strong><%= aCreer.length %></strong> joueur(s) seront créé(s), et
     <strong><%= aModifier.length %></strong> joueur(s) existant(s) seront mis à jour — aucun n'est inscrit automatiquement, sélectionnez-les ensuite dans la liste pour les inscrire via "Inscrire la sélection".
+    <% if (ignorees) { %>
+      <br>⚠ <strong><%= ignorees %></strong> ligne(s) du fichier ignorée(s) car non éligible(s) à ce groupe (ex. un Poussin/Benjamin/Minime dans un fichier Adultes, ou un adulte dans un fichier Jeunes).
+    <% } %>
   </p>
 </div>
 
