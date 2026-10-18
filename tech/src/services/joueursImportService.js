@@ -36,11 +36,14 @@ const INSTRUCTIONS = [
   ['', '', 'correspond met a jour le joueur existant.'],
   [],
   ['Eligibilite', '', 'Une ligne non eligible au groupe importe (Adultes ou Jeunes, choisi en'],
-  ['', '', 'haut de la page) est ignoree sans bloquer le reste de l\'import - ex. un'],
-  ['', '', 'Poussin/Benjamin/Minime present par erreur dans le fichier Adultes, ou un'],
-  ['', '', 'adulte dans le fichier Jeunes. Un Cadet (ou un Minime dont le classement'],
-  ['', '', 'correspond a une categorie adulte) reste lui eligible aux deux groupes et'],
-  ['', '', 'peut donc apparaitre normalement dans les deux fichiers.'],
+  ['', '', 'haut de la page) est ignoree sans bloquer le reste de l\'import, pour'],
+  ['', '', 'l\'une de ces 2 raisons : AGE (ex. un Poussin/Benjamin present par erreur'],
+  ['', '', 'dans le fichier Adultes, ou un adulte dans le fichier Jeunes - un Cadet,'],
+  ['', '', 'lui, reste eligible aux deux et peut apparaitre dans les deux fichiers),'],
+  ['', '', 'ou CLASSEMENT (le classement ne tombe dans aucune categorie Adultes'],
+  ['', '', 'definie dans le parametrage, ex. plus fort que la categorie la plus'],
+  ['', '', 'forte configuree). Le detail (nombre de lignes ignorees par raison) est'],
+  ['', '', 'indique dans le message apres l\'import.'],
 ];
 
 // Format du modele telechargeable — plusieurs organisateurs/arbitres n'ont
@@ -156,7 +159,9 @@ function parserFichierJoueurs(buffer, groupe, saison, categories) {
   const erreurs = [];
   const lignes = [];
   const clesVues = new Map();
-  let ignorees = 0;
+  let ignoreesAge = 0;
+  let ignoreesClassement = 0;
+  let ignoreesInconnu = 0;
 
   for (let i = 1; i < lignesNonVides.length; i += 1) {
     const brute = lignesNonVides[i];
@@ -231,19 +236,25 @@ function parserFichierJoueurs(buffer, groupe, saison, categories) {
 
     // Un joueur dont la categorie calculee ne correspond a AUCUNE categorie
     // de CE groupe est ignore (silencieusement, pas une erreur qui bloque
-    // tout l'import) — ex. un Poussin/Benjamin/Minime present par erreur
-    // dans le fichier Adultes, ou un adulte present dans le fichier Jeunes.
-    // Un Cadet (ou un Minime dont le classement correspond a une categorie
-    // adulte) reste lui eligible aux DEUX groupes (double eligibilite, cf.
+    // tout l'import) — ex. un Poussin/Benjamin present par erreur dans le
+    // fichier Adultes (motif "age"), un classement plus fort que la
+    // categorie adulte la plus forte configuree (motif "classement"), ou un
+    // adulte present dans le fichier Jeunes (motif "age"). Un Cadet (ou un
+    // Minime dont le classement correspond a une categorie adulte) reste
+    // lui eligible aux DEUX groupes (double eligibilite, cf.
     // categorieService) et apparait donc normalement dans les deux fichiers.
+    const joueurPourEligibilite = { classement, annee_naissance: anneeNaissance };
     const categoriesEligibles = categorieService.calculerCategoriesJoueurPourGroupe(
-      { classement, annee_naissance: anneeNaissance },
+      joueurPourEligibilite,
       saison,
       categories || [],
       groupe
     );
     if (!categoriesEligibles.length) {
-      ignorees += 1;
+      const motif = categorieService.determinerMotifInexligibilite(joueurPourEligibilite, saison, categories || [], groupe);
+      if (motif === 'age') ignoreesAge += 1;
+      else if (motif === 'classement') ignoreesClassement += 1;
+      else ignoreesInconnu += 1;
       continue;
     }
 
@@ -257,8 +268,8 @@ function parserFichierJoueurs(buffer, groupe, saison, categories) {
     lignes.push({ numeroLicence, nom, prenom, sexe, classement, club: club || null, groupeFamilial, anneeNaissance });
   }
 
-  if (erreurs.length) return { lignes: null, erreurs, ignorees: 0 };
-  return { lignes, erreurs: [], ignorees };
+  if (erreurs.length) return { lignes: null, erreurs, ignoreesAge: 0, ignoreesClassement: 0, ignoreesInconnu: 0 };
+  return { lignes, erreurs: [], ignoreesAge, ignoreesClassement, ignoreesInconnu };
 }
 
 // Compare les lignes du fichier aux joueurs deja en base pour determiner ce

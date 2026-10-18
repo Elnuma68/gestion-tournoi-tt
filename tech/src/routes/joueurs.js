@@ -259,11 +259,16 @@ function construireMessageImport(query) {
   const modifies = Number(query.modifies || 0);
   const desinscrits = Number(query.desinscrits || 0);
   const conserves = Number(query.conserves || 0);
-  const ignorees = Number(query.ignorees || 0);
+  const ignoreesAge = Number(query.ignoreesAge || 0);
+  const ignoreesClassement = Number(query.ignoreesClassement || 0);
+  const ignoreesInconnu = Number(query.ignoreesInconnu || 0);
+  const ignorees = ignoreesAge + ignoreesClassement + ignoreesInconnu;
   let message = `Import terminé : ${crees} joueur(s) créé(s), ${modifies} modifié(s) — sélectionnez-les ci-dessous puis "Inscrire la sélection" pour les inscrire au groupe actif`;
   if (desinscrits) message += `, ${desinscrits} désinscrit(s) du groupe actif (absent(s) du fichier)`;
   if (conserves) message += `, ${conserves} conservé(s) malgré l'absence du fichier (déjà inscrit(s) à un match joué)`;
-  if (ignorees) message += `. ⚠ ${ignorees} ligne(s) du fichier ignorée(s) (joueur non éligible à ce groupe)`;
+  if (ignorees) {
+    message += `. ⚠ ${ignorees} ligne(s) du fichier ignorée(s) car non éligible(s) à ce groupe : ${ignoreesAge} pour cause d'âge, ${ignoreesClassement} pour un classement trop fort (hors des catégories définies), ${ignoreesInconnu} pour une cause indéterminée`;
+  }
   return `${message}.`;
 }
 
@@ -521,7 +526,7 @@ router.post('/import', (req, res) => {
     const categories = categoriesDb.listerCategories();
     const saisonDePhase = resoudreSaisonReference(phase);
 
-    const { lignes, erreurs, ignorees } = joueursImportService.parserFichierJoueurs(req.file.buffer, groupe, saisonDePhase, categories);
+    const { lignes, erreurs, ignoreesAge, ignoreesClassement, ignoreesInconnu } = joueursImportService.parserFichierJoueurs(req.file.buffer, groupe, saisonDePhase, categories);
     if (erreurs.length) {
       return res.render('joueurs/import', { titre: 'Importer des joueurs', cheminActuel: req.originalUrl, erreurs });
     }
@@ -547,14 +552,16 @@ router.post('/import', (req, res) => {
     // Rien à désinscrire : pas besoin de confirmation, on applique directement.
     if (!diff.aDesinscrire.length) {
       const resultat = appliquerDiffImport(diff, false, phase, groupe);
-      return res.redirect(`/joueurs?import=ok&crees=${resultat.crees}&modifies=${resultat.modifies}&desinscrits=0&ignorees=${ignorees}`);
+      return res.redirect(
+        `/joueurs?import=ok&crees=${resultat.crees}&modifies=${resultat.modifies}&desinscrits=0&ignoreesAge=${ignoreesAge}&ignoreesClassement=${ignoreesClassement}&ignoreesInconnu=${ignoreesInconnu}`
+      );
     }
 
     // Des désinscriptions sont impliquées : on ne les applique jamais sans
-    // validation explicite de l'organisateur (garde-fou demandé). ignorees
-    // est stocke avec le diff pour survivre jusqu'au message final apres
-    // confirmation (cf. POST /import/confirmer ci-dessous).
-    const jeton = importsEnAttente.stocker({ ...diff, ignorees });
+    // validation explicite de l'organisateur (garde-fou demandé). Les
+    // compteurs ignorees* sont stockes avec le diff pour survivre jusqu'au
+    // message final apres confirmation (cf. POST /import/confirmer ci-dessous).
+    const jeton = importsEnAttente.stocker({ ...diff, ignoreesAge, ignoreesClassement, ignoreesInconnu });
     res.render('joueurs/import_confirmation', {
       titre: "Confirmer l'import",
       cheminActuel: req.originalUrl,
@@ -562,7 +569,9 @@ router.post('/import', (req, res) => {
       aCreer: diff.aCreer,
       aModifier: diff.aModifier,
       aDesinscrire: diff.aDesinscrire,
-      ignorees,
+      ignoreesAge,
+      ignoreesClassement,
+      ignoreesInconnu,
     });
   });
 });
@@ -593,7 +602,8 @@ router.post('/import/confirmer', (req, res) => {
 
   const resultat = appliquerDiffImport(diff, desinscrire === 'oui', phase, groupe);
   res.redirect(
-    `/joueurs?import=ok&crees=${resultat.crees}&modifies=${resultat.modifies}&desinscrits=${resultat.desinscrits}&conserves=${resultat.conserves}&ignorees=${diff.ignorees || 0}`
+    `/joueurs?import=ok&crees=${resultat.crees}&modifies=${resultat.modifies}&desinscrits=${resultat.desinscrits}&conserves=${resultat.conserves}` +
+      `&ignoreesAge=${diff.ignoreesAge || 0}&ignoreesClassement=${diff.ignoreesClassement || 0}&ignoreesInconnu=${diff.ignoreesInconnu || 0}`
   );
 });
 

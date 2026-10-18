@@ -130,10 +130,46 @@ function calculerCategoriesJoueurPourGroupe(joueur, saison, categories, groupe) 
   return type ? toutes.filter((c) => c.type === type) : toutes;
 }
 
+/**
+ * Determine POURQUOI un joueur n'est eligible a AUCUNE categorie d'un
+ * groupe donne — a appeler seulement quand calculerCategoriesJoueurPourGroupe
+ * vient de renvoyer un tableau vide (sinon la question n'a pas de sens).
+ * Utilise par l'import en masse pour detailler les lignes ignorees (cf.
+ * joueursImportService.parserFichierJoueurs), au lieu d'un simple compte
+ * global.
+ * @returns {'age'|'classement'|null} 'age' = cote Jeunes, aucune categorie
+ * d'age ne correspond (trop vieux, ou "trou" entre deux categories) ; cote
+ * Adultes, trop jeune (Poussin/Benjamin, exclus quel que soit leur
+ * classement, cf. CODES_AGE_SANS_ADULTE). 'classement' = cote Adultes
+ * uniquement, le classement ne tombe dans AUCUNE des bornes definies (ex.
+ * plus fort que la categorie la plus forte configuree). null si en fait
+ * eligible (ne devrait pas se produire dans ce contexte, retourne par
+ * securite plutot que de lever une erreur).
+ */
+function determinerMotifInexligibilite(joueur, saison, categories, groupe) {
+  const type = TYPE_PAR_GROUPE[groupe];
+  if (!type) return null;
+  if (type === 'age') return 'age';
+
+  const age = calculerAgeDansSaison(joueur.annee_naissance, saison);
+  const bornesSansAdulte = categories
+    .filter((c) => c.type === 'age' && CODES_AGE_SANS_ADULTE.includes(c.code))
+    .map((c) => c.borne_faible)
+    .filter((v) => v !== null && v !== undefined);
+  const seuilAgeSansAdulte = bornesSansAdulte.length ? Math.max(...bornesSansAdulte) : null;
+  if (age !== null && seuilAgeSansAdulte !== null && age <= seuilAgeSansAdulte) return 'age';
+
+  const classementCorrespond = categories.some((c) => c.type === 'classement' && categorieCorrespond(c, joueur, age));
+  if (!classementCorrespond) return 'classement';
+
+  return null;
+}
+
 module.exports = {
   AGE_MINIMUM,
   calculerAgeDansSaison,
   calculerCategoriesJoueur,
   calculerCategoriesJoueurPourGroupe,
+  determinerMotifInexligibilite,
   erreurAnneeNaissance,
 };

@@ -6,8 +6,12 @@
   <p>
     <strong><%= aCreer.length %></strong> joueur(s) seront créé(s), et
     <strong><%= aModifier.length %></strong> joueur(s) existant(s) seront mis à jour — aucun n'est inscrit automatiquement, sélectionnez-les ensuite dans la liste pour les inscrire via "Inscrire la sélection".
+    <% const ignorees = ignoreesAge + ignoreesClassement + ignoreesInconnu; %>
     <% if (ignorees) { %>
-      <br>⚠ <strong><%= ignorees %></strong> ligne(s) du fichier ignorée(s) car non éligible(s) à ce groupe (ex. un Poussin/Benjamin/Minime dans un fichier Adultes, ou un adulte dans un fichier Jeunes).
+      <br>⚠ <strong><%= ignorees %></strong> ligne(s) du fichier ignorée(s) car non éligible(s) à ce groupe :
+      <strong><%= ignoreesAge %></strong> pour cause d'âge (ex. un Poussin/Benjamin dans un fichier Adultes, ou un adulte dans un fichier Jeunes),
+      <strong><%= ignoreesClassement %></strong> pour un classement trop fort (hors des catégories Adultes définies dans le paramétrage)<% if (ignoreesInconnu) { %>,
+      <strong><%= ignoreesInconnu %></strong> pour une cause indéterminée<% } %>.
     <% } %>
   </p>
 </div>

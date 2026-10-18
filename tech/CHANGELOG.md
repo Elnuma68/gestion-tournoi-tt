@@ -4,6 +4,7 @@ Ce fichier résume les évolutions apportées à l'application, dans un langage 
 
 ## Non publié (en cours)
 
+- **Joueurs (import)** : le message signalant des lignes ignorées (non éligibles au groupe importé) détaille désormais la cause de chacune : nombre ignoré pour l'âge (Poussin/Benjamin dans un fichier Adultes, ou adulte dans un fichier Jeunes), nombre ignoré pour un classement trop fort (hors des catégories Adultes définies dans le paramétrage), et nombre pour une cause indéterminée.
 - **Correctif urgent — Joueurs** : la liste des joueurs n'affichait plus AUCUN joueur dès qu'un tournoi actif était sélectionné, sauf s'il était déjà inscrit — régression introduite par le retrait de l'inscription automatique à la création/import (un joueur fraîchement créé/importé, jamais encore inscrit, devenait invisible, donc impossible à sélectionner pour l'inscrire). La liste affiche maintenant tous les joueurs éligibles au groupe actif, inscrits ou pas.
 
 - **Joueurs (import)** : une ligne du fichier non éligible au groupe importé (Adultes ou Jeunes) est désormais ignorée sans bloquer le reste de l'import — ex. un Poussin/Benjamin/Minime présent par erreur dans un fichier Adultes, ou un adulte dans un fichier Jeunes. Un Cadet (ou un Minime dont le classement correspond à une catégorie adulte) reste éligible aux deux groupes et peut donc apparaître normalement dans les deux fichiers. Le bouton "Importer depuis un fichier" est maintenant grisé tant qu'aucun tournoi actif n'est sélectionné.
