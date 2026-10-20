@@ -61,17 +61,38 @@ function statsInscriptionsParTournoi(competitionId) {
 
 // Nombre de joueurs par club, TOUTE LA BASE (independamment de tout tournoi/
 // emargement) — pour le club le plus represente en base, cf. page
-// Statistiques. Tries du plus represente au moins represente.
+// Statistiques. Tries du plus represente au moins represente. club_id
+// (nullable, "Sans club") permet de recouper avec compterInscritsParClub
+// ci-dessous sans risquer une collision sur un nom de club dupliquee.
 function compterJoueursParClub() {
   return db
     .prepare(
-      `SELECT COALESCE(cl.nom, 'Sans club') AS club_nom, COUNT(*) AS total
+      `SELECT cl.id AS club_id, COALESCE(cl.nom, 'Sans club') AS club_nom, COUNT(*) AS total
        FROM joueurs j
        LEFT JOIN clubs cl ON cl.id = j.club_id
        GROUP BY cl.id
        ORDER BY total DESC, club_nom ASC`
     )
     .all();
+}
+
+// Nombre de joueurs INSCRITS (a au moins une categorie) par club, au sein
+// d'une competition donnee (tous groupes/tours confondus, l'inscription
+// etant au niveau competition+categorie) — complement de
+// compterJoueursParClub ci-dessus pour situer en un coup d'oeil, club par
+// club, combien de l'effectif total a deja ete inscrit a la competition du
+// tournoi actif (cf. routes/statistiques.js).
+function compterInscritsParClub(competitionId) {
+  return db
+    .prepare(
+      `SELECT cl.id AS club_id, COUNT(DISTINCT i.joueur_id) AS total
+       FROM inscriptions i
+       JOIN joueurs j ON j.id = i.joueur_id
+       LEFT JOIN clubs cl ON cl.id = j.club_id
+       WHERE i.competition_id = ?
+       GROUP BY cl.id`
+    )
+    .all(competitionId);
 }
 
 // Repartition hommes/femmes, TOUTE LA BASE.
@@ -90,5 +111,6 @@ module.exports = {
   moyenneJoueursParCategorie,
   statsInscriptionsParTournoi,
   compterJoueursParClub,
+  compterInscritsParClub,
   compterJoueursParSexe,
 };

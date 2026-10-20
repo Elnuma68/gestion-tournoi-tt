@@ -4,6 +4,8 @@ Ce fichier résume les évolutions apportées à l'application, dans un langage 
 
 ## Non publié (en cours)
 
+- **Statistiques** : le tableau "Joueurs par club" affiche désormais une colonne "Inscrits" (ex. "8 / 9") — le nombre de joueurs du club inscrits à la compétition du tournoi actif, rapporté à son effectif total en base. Affiche "—" si aucun tournoi actif n'est sélectionné.
+
 - **Joueurs** : les boutons "Modifier" et "Supprimer" de chaque ligne sont remplacés par des icônes (✏️ / 🗑️) pour gagner en place sur la ligne.
 
 - **Joueurs (import)** : le message signalant des lignes ignorées (non éligibles au groupe importé) détaille désormais la cause de chacune : nombre ignoré pour l'âge (Poussin/Benjamin dans un fichier Adultes, ou adulte dans un fichier Jeunes), nombre ignoré pour un classement trop fort (hors des catégories Adultes définies dans le paramétrage), et nombre pour une cause indéterminée.

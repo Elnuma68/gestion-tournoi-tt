@@ -27,20 +27,22 @@
 
 <div class="carte" style="overflow-x:auto">
   <h3 style="margin-top:0">Joueurs par club</h3>
+  <p class="sous-titre">"Inscrits" = inscrit(e)s à la compétition du tournoi actif (Adultes et Jeunes confondus) — nécessite d'avoir sélectionné un tournoi actif en haut de la page.</p>
   <table>
-    <thead><tr><th>Club</th><th>Joueurs</th><th></th></tr></thead>
+    <thead><tr><th>Club</th><th>Joueurs</th><th>Inscrits</th><th></th></tr></thead>
     <tbody>
       <% const maxClub = global.parClub.length ? global.parClub[0].total : 0; %>
       <% global.parClub.forEach(function(c) { %>
         <tr>
           <td><%= c.club_nom %></td>
           <td><%= c.total %></td>
+          <td><%= c.inscrits === null ? '—' : `${c.inscrits} / ${c.total}` %></td>
           <td style="min-width:140px">
             <div class="barre-progression"><span style="width: <%= maxClub ? Math.round((c.total / maxClub) * 100) : 0 %>%"></span></div>
           </td>
         </tr>
       <% }) %>
-      <% if (!global.parClub.length) { %><tr><td colspan="3"><em>Aucun joueur enregistré.</em></td></tr><% } %>
+      <% if (!global.parClub.length) { %><tr><td colspan="4"><em>Aucun joueur enregistré.</em></td></tr><% } %>
     </tbody>
   </table>
 </div>
