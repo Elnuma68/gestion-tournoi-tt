@@ -179,7 +179,7 @@
             <% } %>
           </td>
           <td>
-            <a class="bouton petit" href="/joueurs/<%= j.id %>/modifier">Modifier</a>
+            <a class="bouton petit" href="/joueurs/<%= j.id %>/modifier" title="Modifier" aria-label="Modifier">✏️</a>
             <form method="post" action="/joueurs/<%= j.id %>/supprimer"
                   hx-post="/joueurs/<%= j.id %>/supprimer" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML" hx-push-url="true"
                   style="display:inline"
@@ -188,7 +188,7 @@
               <input type="hidden" name="clubId" value="<%= clubId || '' %>">
               <input type="hidden" name="categorieInscriteId" value="<%= categorieInscriteId || '' %>">
               <input type="hidden" name="anneeNaissance" value="<%= anneeNaissance || '' %>">
-              <button class="bouton petit danger" type="submit">Supprimer</button>
+              <button class="bouton petit danger" type="submit" title="Supprimer" aria-label="Supprimer">🗑️</button>
             </form>
           </td>
         </tr>
