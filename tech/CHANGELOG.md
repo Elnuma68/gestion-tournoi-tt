@@ -4,6 +4,8 @@ Ce fichier résume les évolutions apportées à l'application, dans un langage 
 
 ## Non publié (en cours)
 
+- **Clubs** : nouvelle colonne "Inscrits" (liste et vue cartes) — nombre de joueurs du club inscrits à la compétition du tournoi actif, à côté du nombre total de joueurs ("Joueurs"). Affiche "—" si aucun tournoi actif n'est sélectionné.
+
 - **Statistiques** : le tableau "Joueurs par club" affiche désormais une colonne "Inscrits" (ex. "8 / 9") — le nombre de joueurs du club inscrits à la compétition du tournoi actif, rapporté à son effectif total en base. Affiche "—" si aucun tournoi actif n'est sélectionné.
 
 - **Joueurs** : les boutons "Modifier" et "Supprimer" de chaque ligne sont remplacés par des icônes (✏️ / 🗑️) pour gagner en place sur la ligne.

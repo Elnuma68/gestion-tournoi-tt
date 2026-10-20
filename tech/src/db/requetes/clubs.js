@@ -45,6 +45,22 @@ function compterJoueursDuClub(id) {
   return db.prepare('SELECT COUNT(*) AS n FROM joueurs WHERE club_id = ?').get(id).n;
 }
 
+// Nombre de joueurs du club INSCRITS a une competition donnee (tous
+// groupes/tours confondus, l'inscription etant au niveau
+// competition+categorie, pas phase) — cf. routes/clubs.js, colonne
+// "Inscrits" (tient compte du tournoi actif, contrairement a nbJoueurs
+// ci-dessus qui est toute la base).
+function compterInscritsDuClub(clubId, competitionId) {
+  return db
+    .prepare(
+      `SELECT COUNT(DISTINCT i.joueur_id) AS n
+       FROM inscriptions i
+       JOIN joueurs j ON j.id = i.joueur_id
+       WHERE j.club_id = ? AND i.competition_id = ?`
+    )
+    .get(clubId, competitionId).n;
+}
+
 // Clubs ayant au moins un joueur inscrit a cette competition (les deux
 // tours confondus, cf. inscriptions.competition_id) — definit le perimetre
 // "concerne par ce tournoi" pour le tableau de bord des engagements.
@@ -69,5 +85,6 @@ module.exports = {
   modifierClub,
   supprimerClub,
   compterJoueursDuClub,
+  compterInscritsDuClub,
   listerClubsAvecInscriptionCompetition,
 };

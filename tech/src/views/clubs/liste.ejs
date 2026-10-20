@@ -26,6 +26,7 @@
         <tr>
           <th>Nom</th>
           <th>Joueurs</th>
+          <th>Inscrits</th>
           <th>Référent</th>
           <th>Traité</th>
           <th>Engagements <% if (groupeActif) { %><span class="badge neutre" style="font-weight:normal"><%= groupeActif === 'jeunes' ? 'Jeunes' : 'Adultes' %></span><% } %></th>
@@ -36,6 +37,7 @@
         <tr>
           <td><input type="text" name="nom" form="form-club-nouveau" placeholder="ex. FSCF Nouveau Club" required style="width:100%"></td>
           <td>—</td>
+          <td>—</td>
           <td colspan="3"></td>
           <td><button class="bouton petit succes" type="submit" form="form-club-nouveau">+ Ajouter</button></td>
         </tr>
@@ -45,6 +47,7 @@
           <tr>
             <td style="min-width:200px"><input type="text" name="nom" form="<%= idf %>" value="<%= club.nom %>" required style="width:100%"></td>
             <td><%= club.nbJoueurs %></td>
+            <td title="<%= phase ? 'Inscrit(e)s à ' + phase.competition_nom + ' — ' + phase.nom : '' %>"><%= club.nbInscrits === null ? '—' : club.nbInscrits %></td>
             <td style="min-width:220px"><input type="text" name="referent" form="<%= idf %>" value="<%= club.referent || '' %>" placeholder="mail ou téléphone" style="width:100%"></td>
             <td style="text-align:center">
               <% if (phase) { %>
@@ -104,7 +107,7 @@
             <% } %>
           </div>
           <p class="carte-club-meta">
-            <%= club.nbJoueurs %> joueur(s)<% if (club.referent) { %> · <%= club.referent %><% } %>
+            <%= club.nbJoueurs %> joueur(s)<% if (club.nbInscrits !== null) { %> · <%= club.nbInscrits %> inscrit(e)s<% } %><% if (club.referent) { %> · <%= club.referent %><% } %>
           </p>
           <% if (phase && groupeActif) { %>
             <% const engagementActif = groupeActif === 'jeunes' ? club.engagementJeunes : club.engagementAdultes; %>
