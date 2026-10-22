@@ -35,6 +35,11 @@
              oninput="clearTimeout(window.__filtreTimer); window.__filtreTimer = setTimeout(function(){ document.getElementById('form-filtres').requestSubmit(); }, 400);">
     </div>
     <div class="champ">
+      <label for="numeroLicence">N° licence</label>
+      <input type="text" id="numeroLicence" name="numeroLicence" value="<%= numeroLicence %>" placeholder="ex. 0343862" style="width:140px"
+             onchange="this.form.requestSubmit()">
+    </div>
+    <div class="champ">
       <label for="clubId">Club</label>
       <select id="clubId" name="clubId" onchange="this.form.requestSubmit()">
         <option value="">Tous les clubs</option>
@@ -55,13 +60,46 @@
       </select>
     </div>
     <div class="champ">
-      <label for="anneeNaissance">Année de naissance</label>
-      <input type="number" id="anneeNaissance" name="anneeNaissance" value="<%= anneeNaissance || '' %>" placeholder="ex. 2014" style="width:100px"
-             oninput="clearTimeout(window.__filtreAnneeTimer); window.__filtreAnneeTimer = setTimeout(function(){ document.getElementById('form-filtres').requestSubmit(); }, 400);">
+      <label for="bouton-annee-naissance">Année de naissance</label>
+      <button type="button" id="bouton-annee-naissance" class="bouton secondaire" onclick="document.getElementById('dialog-annee-naissance').showModal()">
+        <%= anneeNaissance || 'Toutes années' %>
+      </button>
+      <input type="hidden" id="anneeNaissance" name="anneeNaissance" value="<%= anneeNaissance || '' %>">
     </div>
-    <% if (recherche || clubId || categorieInscriteId || anneeNaissance) { %><div><a class="bouton petit secondaire" href="/joueurs">Réinitialiser</a></div><% } %>
+    <% if (recherche || clubId || categorieInscriteId || anneeNaissance || numeroLicence) { %><div><a class="bouton petit secondaire" href="/joueurs">Réinitialiser</a></div><% } %>
     <noscript><div><button class="bouton secondaire" type="submit">Filtrer</button></div></noscript>
   </form>
+
+  <%
+    // Choix de l'annee de naissance via une grille de boutons plutot qu'une
+    // saisie libre au clavier : un champ number en filtrage "live" (soumis a
+    // chaque frappe, cf. l'ancien comportement) se faisait reecrire en plein
+    // milieu de la frappe par le rechargement htmx declenche par la frappe
+    // precedente, ce qui pouvait melanger les chiffres tapes (ex. "2013"
+    // devenait "3201") — demande explicite de l'organisateur. Les annees
+    // proposees sont uniquement celles reellement presentes en base
+    // (anneesNaissanceDisponibles), jamais une plage arbitraire.
+  %>
+  <dialog id="dialog-annee-naissance" class="dialog-table-choix">
+    <form method="dialog" class="dialog-poule-fermer"><button type="submit" class="bouton petit secondaire" aria-label="Fermer">✕ Fermer</button></form>
+    <h3 style="margin-top:0">Choisir une année de naissance</h3>
+    <button type="button" class="bouton petit <%= anneeNaissance ? 'secondaire' : '' %>" style="margin-bottom:0.75rem"
+            onclick="document.getElementById('anneeNaissance').value=''; document.getElementById('dialog-annee-naissance').close(); document.getElementById('form-filtres').requestSubmit();">
+      Toutes années
+    </button>
+    <% if (anneesNaissanceDisponibles.length) { %>
+      <div class="grille-annees">
+        <% anneesNaissanceDisponibles.forEach(function(a) { %>
+          <button type="button" class="bouton petit <%= String(a) === String(anneeNaissance) ? '' : 'secondaire' %>"
+                  onclick="document.getElementById('anneeNaissance').value='<%= a %>'; document.getElementById('dialog-annee-naissance').close(); document.getElementById('form-filtres').requestSubmit();">
+            <%= a %>
+          </button>
+        <% }) %>
+      </div>
+    <% } else { %>
+      <p><em>Aucune année de naissance enregistrée.</em></p>
+    <% } %>
+  </dialog>
 
   <% if (!phase) { %>
     <p><em>Sélectionnez un tournoi actif (en haut de la page) pour pouvoir inscrire/désinscrire les joueurs sélectionnés ci-dessous.</em></p>
@@ -98,6 +136,7 @@
     <input type="hidden" name="clubId" value="<%= clubId || '' %>">
     <input type="hidden" name="categorieInscriteId" value="<%= categorieInscriteId || '' %>">
     <input type="hidden" name="anneeNaissance" value="<%= anneeNaissance || '' %>">
+    <input type="hidden" name="numeroLicence" value="<%= numeroLicence %>">
   </form>
 
   <div class="barre-actions">
@@ -124,7 +163,7 @@
   <%
     function lienTri(champ) {
       const nouvelOrdre = (tri === champ && ordre === 'asc') ? 'desc' : 'asc';
-      const params = new URLSearchParams({ recherche, clubId: clubId || '', categorieInscriteId: categorieInscriteId || '', anneeNaissance: anneeNaissance || '', tri: champ, ordre: nouvelOrdre });
+      const params = new URLSearchParams({ recherche, clubId: clubId || '', categorieInscriteId: categorieInscriteId || '', anneeNaissance: anneeNaissance || '', numeroLicence, tri: champ, ordre: nouvelOrdre });
       return '?' + params.toString();
     }
     function flecheTri(champ) {
@@ -172,6 +211,7 @@
                     <input type="hidden" name="clubId" value="<%= clubId || '' %>">
                     <input type="hidden" name="categorieInscriteId" value="<%= categorieInscriteId || '' %>">
                     <input type="hidden" name="anneeNaissance" value="<%= anneeNaissance || '' %>">
+                    <input type="hidden" name="numeroLicence" value="<%= numeroLicence %>">
                     <button class="bouton petit danger" type="submit" style="padding:0 0.35rem; line-height:1.3" title="Retirer cette inscription">✕</button>
                   </form>
                 </span>
@@ -188,6 +228,7 @@
               <input type="hidden" name="clubId" value="<%= clubId || '' %>">
               <input type="hidden" name="categorieInscriteId" value="<%= categorieInscriteId || '' %>">
               <input type="hidden" name="anneeNaissance" value="<%= anneeNaissance || '' %>">
+              <input type="hidden" name="numeroLicence" value="<%= numeroLicence %>">
               <button class="bouton petit danger" type="submit" title="Supprimer" aria-label="Supprimer">🗑️</button>
             </form>
           </td>

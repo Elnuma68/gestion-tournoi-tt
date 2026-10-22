@@ -45,6 +45,7 @@ function construireQueryFiltre(source) {
   if (source.clubId) params.set('clubId', source.clubId);
   if (source.categorieInscriteId) params.set('categorieInscriteId', source.categorieInscriteId);
   if (source.anneeNaissance) params.set('anneeNaissance', source.anneeNaissance);
+  if (source.numeroLicence) params.set('numeroLicence', source.numeroLicence);
   return params.toString();
 }
 
@@ -65,13 +66,14 @@ router.get('/', (req, res) => {
   const saisons = saisonsDb.listerSaisons();
   const saisonReference = saisons[0] || null; // la plus recente (listerSaisons trie par annee_debut desc)
 
-  // Filtres de la base des joueurs (nom/prénom + club + année de naissance) :
-  // permettent de retrouver rapidement un groupe de joueurs (ex. tout un
-  // club, ou toute une classe d'âge) avant de les inscrire/désinscrire/
-  // supprimer en masse.
+  // Filtres de la base des joueurs (nom/prénom + club + année de naissance +
+  // n° licence) : permettent de retrouver rapidement un groupe de joueurs
+  // (ex. tout un club, ou toute une classe d'âge) avant de les inscrire/
+  // désinscrire/supprimer en masse.
   const recherche = (req.query.recherche || '').trim().toLowerCase();
   const clubId = req.query.clubId ? Number(req.query.clubId) : null;
   const anneeNaissance = req.query.anneeNaissance ? Number(req.query.anneeNaissance) : null;
+  const numeroLicence = (req.query.numeroLicence || '').trim();
   // Filtre sur le statut d'inscription (categorie precise, "aucune" = pas
   // encore inscrit du tout, ou vide = tous) : ne s'applique qu'au sein de la
   // competition du tournoi actif, puisque les inscriptions sont scopees ainsi.
@@ -80,6 +82,7 @@ router.get('/', (req, res) => {
   const joueursFiltres = joueurs.filter((j) => {
     if (clubId && j.club_id !== clubId) return false;
     if (anneeNaissance && j.annee_naissance !== anneeNaissance) return false;
+    if (numeroLicence && !j.numero_licence.includes(numeroLicence)) return false;
     if (recherche) {
       const cible = `${j.nom} ${j.prenom}`.toLowerCase();
       if (!cible.includes(recherche)) return false;
@@ -238,6 +241,8 @@ router.get('/', (req, res) => {
     clubId,
     categorieInscriteId,
     anneeNaissance,
+    anneesNaissanceDisponibles: joueursDb.listerAnneesNaissanceDistinctes(),
+    numeroLicence,
     tri,
     ordre,
     messageFlash: construireMessageFlash(req.query),

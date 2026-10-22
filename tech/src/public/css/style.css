@@ -279,6 +279,15 @@ a:hover { text-decoration: underline; }
 }
 .dialog-table-choix::backdrop { background: rgba(15, 23, 42, 0.55); }
 
+/* Grille d'annees cliquables du filtre "Annee de naissance" (cf.
+   joueurs/liste.ejs, dialog-annee-naissance) — remplace une saisie libre au
+   clavier, source de coquilles en filtrage "live". */
+.grille-annees {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(68px, 1fr));
+  gap: 0.4rem;
+}
+
 /* Pop-up de confirmation "maison" (remplace confirm() natif du navigateur,
    cf. public/js/confirmation.js) — un seul <dialog>, partage par toute
    l'application (inclus une fois dans entete.ejs), reutilise pour chaque

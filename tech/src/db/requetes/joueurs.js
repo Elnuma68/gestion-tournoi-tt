@@ -46,6 +46,19 @@ function supprimerJoueur(id) {
   db.prepare('DELETE FROM joueurs WHERE id = ?').run(id);
 }
 
+// Annees de naissance reellement presentes en base, les plus recentes
+// d'abord — alimente le selecteur "Annee de naissance" de /joueurs (grille
+// d'annees cliquables, cf. liste.ejs) : evite de proposer des annees sans
+// aucun joueur, et surtout evite la saisie libre au clavier (source de
+// coquilles, ex. "3201" au lieu de "2013" si un re-rendu de la page
+// intervient pendant la frappe).
+function listerAnneesNaissanceDistinctes() {
+  return db
+    .prepare('SELECT DISTINCT annee_naissance FROM joueurs WHERE annee_naissance IS NOT NULL ORDER BY annee_naissance DESC')
+    .all()
+    .map((r) => r.annee_naissance);
+}
+
 module.exports = {
   listerJoueurs,
   obtenirJoueur,
@@ -53,4 +66,5 @@ module.exports = {
   creerJoueur,
   modifierJoueur,
   supprimerJoueur,
+  listerAnneesNaissanceDistinctes,
 };
