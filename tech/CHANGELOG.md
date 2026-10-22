@@ -4,6 +4,8 @@ Ce fichier résume les évolutions apportées à l'application, dans un langage 
 
 ## Non publié (en cours)
 
+- **Joueurs** : le filtre "Année de naissance" accepte désormais une sélection multiple (ex. 2010 ET 2011 en même temps) via des cases à cocher dans la grille, avec un bouton "Appliquer".
+
 - **Joueurs** : le filtre "Année de naissance" est remplacé par une grille d'années cliquables (uniquement celles réellement présentes en base) — corrige un cas où la saisie au clavier pouvait se mélanger en cours de frappe (ex. "2013" devenait "3201") à cause du filtrage "live" qui recharge la page à chaque caractère. Nouveau filtre "N° licence" (recherche partielle).
 
 - **Catégories — correctif important** : les Minimes n'apparaissent plus jamais dans les tournois Adultes (comme les Poussins/Benjamins) — seuls les Cadets gardent la double éligibilité Jeunes/Adultes. Corrige un cas concret : un Minime pas encore classé fédéralement (classement "NC" par défaut) tombait systématiquement dans la catégorie adulte la plus faible, qui n'a pas de limite basse, et polluait la liste Adultes avec la quasi-totalité des Minimes du club.

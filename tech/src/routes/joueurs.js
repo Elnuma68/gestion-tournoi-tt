@@ -44,7 +44,16 @@ function construireQueryFiltre(source) {
   if (source.recherche) params.set('recherche', source.recherche);
   if (source.clubId) params.set('clubId', source.clubId);
   if (source.categorieInscriteId) params.set('categorieInscriteId', source.categorieInscriteId);
-  if (source.anneeNaissance) params.set('anneeNaissance', source.anneeNaissance);
+  // Multi-selection : source.anneesNaissance est un tableau si plusieurs
+  // cases etaient cochees, une simple chaine s'il n'y en avait qu'une seule
+  // (comportement de qs, le parseur de requete d'Express) — on reemet
+  // chaque annee comme une occurrence repetee du parametre.
+  const anneesNaissance = Array.isArray(source.anneesNaissance)
+    ? source.anneesNaissance
+    : source.anneesNaissance
+    ? [source.anneesNaissance]
+    : [];
+  anneesNaissance.forEach((a) => params.append('anneesNaissance', a));
   if (source.numeroLicence) params.set('numeroLicence', source.numeroLicence);
   return params.toString();
 }
@@ -72,7 +81,16 @@ router.get('/', (req, res) => {
   // désinscrire/supprimer en masse.
   const recherche = (req.query.recherche || '').trim().toLowerCase();
   const clubId = req.query.clubId ? Number(req.query.clubId) : null;
-  const anneeNaissance = req.query.anneeNaissance ? Number(req.query.anneeNaissance) : null;
+  // Multi-selection (cf. joueurs/liste.ejs, grille de cases a cocher) : une
+  // case cochee par annee produit un parametre "anneesNaissance" repete dans
+  // l'URL (ex. ?anneesNaissance=2010&anneesNaissance=2013) — qs (parseur de
+  // requete d'Express) le donne tel quel si plusieurs occurrences, en chaine
+  // simple s'il n'y en a qu'une seule, d'ou la normalisation en tableau
+  // ci-dessous (meme pattern que joueurIds, cf. POST /inscriptions/masse).
+  const anneesNaissanceBrutes = req.query.anneesNaissance;
+  const anneesNaissance = (Array.isArray(anneesNaissanceBrutes) ? anneesNaissanceBrutes : anneesNaissanceBrutes ? [anneesNaissanceBrutes] : [])
+    .map(Number)
+    .filter((a) => !Number.isNaN(a));
   const numeroLicence = (req.query.numeroLicence || '').trim();
   // Filtre sur le statut d'inscription (categorie precise, "aucune" = pas
   // encore inscrit du tout, ou vide = tous) : ne s'applique qu'au sein de la
@@ -81,7 +99,7 @@ router.get('/', (req, res) => {
 
   const joueursFiltres = joueurs.filter((j) => {
     if (clubId && j.club_id !== clubId) return false;
-    if (anneeNaissance && j.annee_naissance !== anneeNaissance) return false;
+    if (anneesNaissance.length && !anneesNaissance.includes(j.annee_naissance)) return false;
     if (numeroLicence && !j.numero_licence.includes(numeroLicence)) return false;
     if (recherche) {
       const cible = `${j.nom} ${j.prenom}`.toLowerCase();
@@ -240,7 +258,7 @@ router.get('/', (req, res) => {
     recherche: req.query.recherche || '',
     clubId,
     categorieInscriteId,
-    anneeNaissance,
+    anneesNaissance,
     anneesNaissanceDisponibles: joueursDb.listerAnneesNaissanceDistinctes(),
     numeroLicence,
     tri,

@@ -279,13 +279,27 @@ a:hover { text-decoration: underline; }
 }
 .dialog-table-choix::backdrop { background: rgba(15, 23, 42, 0.55); }
 
-/* Grille d'annees cliquables du filtre "Annee de naissance" (cf.
-   joueurs/liste.ejs, dialog-annee-naissance) — remplace une saisie libre au
-   clavier, source de coquilles en filtrage "live". */
+/* Grille de cases a cocher (selection MULTIPLE) du filtre "Annee de
+   naissance" (cf. joueurs/liste.ejs, dialog-annee-naissance) — remplace une
+   saisie libre au clavier, source de coquilles en filtrage "live". */
 .grille-annees {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(68px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
   gap: 0.4rem;
+}
+.case-annee {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  border: 1px solid var(--couleur-bordure);
+  border-radius: var(--rayon);
+  padding: 0.3rem 0.5rem;
+  cursor: pointer;
+  user-select: none;
+}
+.case-annee:has(input:checked) {
+  border-color: var(--couleur-primaire);
+  background: var(--couleur-primaire-douce);
 }
 
 /* Pop-up de confirmation "maison" (remplace confirm() natif du navigateur,
