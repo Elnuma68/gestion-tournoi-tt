@@ -4,6 +4,8 @@ Ce fichier résume les évolutions apportées à l'application, dans un langage 
 
 ## Non publié (en cours)
 
+- **Catégories — correctif important** : les Minimes n'apparaissent plus jamais dans les tournois Adultes (comme les Poussins/Benjamins) — seuls les Cadets gardent la double éligibilité Jeunes/Adultes. Corrige un cas concret : un Minime pas encore classé fédéralement (classement "NC" par défaut) tombait systématiquement dans la catégorie adulte la plus faible, qui n'a pas de limite basse, et polluait la liste Adultes avec la quasi-totalité des Minimes du club.
+
 - **Joueurs (import) — correctif important** : un numéro de licence purement numérique de moins de 7 chiffres est désormais recomplété par des zéros à gauche (ex. "343862" → "0343862"). Corrige un cas de doublon constaté : quand la colonne "Numéro de licence" du fichier est au format Nombre plutôt que Texte dans Excel, le 0 initial disparaît silencieusement à la lecture, et le même joueur réimporté depuis un fichier formaté différemment créait un second joueur au lieu d'être reconnu comme le même.
 
 - **Clubs** : nouvelle colonne "Inscrits" (liste et vue cartes) — nombre de joueurs du club inscrits à la compétition du tournoi actif, à côté du nombre total de joueurs ("Joueurs"). Affiche "—" si aucun tournoi actif n'est sélectionné.

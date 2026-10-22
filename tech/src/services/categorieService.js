@@ -9,16 +9,20 @@
 //
 // Un jeune peut avoir DEUX categories valides simultanement : sa categorie
 // d'age ET sa categorie de classement adulte (double inscription possible
-// pour un meme tour) — SAUF Poussins et Benjamins, qui ne peuvent JAMAIS
-// participer aux tournois adultes, meme si leur classement correspondrait a
-// une categorie adulte (les tournois adultes et jeunes sont completement
-// scindes). Minimes et Cadets, eux, gardent la double eligibilite. Un adulte
-// n'a qu'une seule categorie (de classement).
+// pour un meme tour) — SAUF Poussins, Benjamins et Minimes, qui ne peuvent
+// JAMAIS participer aux tournois adultes, meme si leur classement
+// correspondrait a une categorie adulte (les tournois adultes et jeunes sont
+// completement scindes pour ces 3 categories). Seuls les Cadets gardent la
+// double eligibilite (demande explicite : un Minime non encore classe
+// federalement — classement NC par defaut — tombait systematiquement dans
+// la categorie adulte la plus faible, sans limite basse, et polluait la
+// liste Adultes de la quasi-totalite des Minimes). Un adulte n'a qu'une
+// seule categorie (de classement).
 // ============================================================================
 
 // Categories d'age dont les joueurs ne sont jamais eligibles a une categorie
 // de classement adulte, quel que soit leur classement.
-const CODES_AGE_SANS_ADULTE = ['POUSSINS', 'BENJAMINS'];
+const CODES_AGE_SANS_ADULTE = ['POUSSINS', 'BENJAMINS', 'MINIMES'];
 
 // Age "sportif" atteint pendant la saison : on utilise l'annee de debut de
 // saison (convention FFTT courante en septembre) moins l'annee de naissance.
@@ -52,14 +56,14 @@ function calculerCategoriesJoueur(joueur, saison, categories) {
   const correspondantes = categories.filter((c) => categorieCorrespond(c, joueur, age));
 
   // Exclusion basee sur l'AGE lui-meme, pas seulement sur une correspondance
-  // effective a une categorie Poussins/Benjamins : un joueur encore plus
-  // jeune que la plus jeune categorie d'age definie (annee de naissance
+  // effective a une categorie Poussins/Benjamins/Minimes : un joueur encore
+  // plus jeune que la plus jeune categorie d'age definie (annee de naissance
   // erronee, saisie fautive...) ne correspond a AUCUNE categorie d'age et
   // passait donc ce filtre sans etre reconnu comme "trop jeune", se
   // retrouvant eligible a une categorie adulte par son seul classement (bug
   // constate : un joueur ne en 2019, trop jeune meme pour les Poussins,
   // apparaissait a tort dans le 1er tour Adultes). Seuil = borne haute de la
-  // plus agee categorie "sans adulte" (Benjamins) — tout age lui etant
+  // plus agee categorie "sans adulte" (Minimes) — tout age lui etant
   // inferieur ou egal est exclu, qu'il corresponde ou non a une categorie
   // d'age precise.
   const bornesSansAdulte = categories
