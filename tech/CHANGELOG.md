@@ -4,6 +4,8 @@ Ce fichier résume les évolutions apportées à l'application, dans un langage 
 
 ## Non publié (en cours)
 
+- **Joueurs (import) — correctif important** : un numéro de licence purement numérique de moins de 7 chiffres est désormais recomplété par des zéros à gauche (ex. "343862" → "0343862"). Corrige un cas de doublon constaté : quand la colonne "Numéro de licence" du fichier est au format Nombre plutôt que Texte dans Excel, le 0 initial disparaît silencieusement à la lecture, et le même joueur réimporté depuis un fichier formaté différemment créait un second joueur au lieu d'être reconnu comme le même.
+
 - **Clubs** : nouvelle colonne "Inscrits" (liste et vue cartes) — nombre de joueurs du club inscrits à la compétition du tournoi actif, à côté du nombre total de joueurs ("Joueurs"). Affiche "—" si aucun tournoi actif n'est sélectionné.
 
 - **Statistiques** : le tableau "Joueurs par club" affiche désormais une colonne "Inscrits" (ex. "8 / 9") — le nombre de joueurs du club inscrits à la compétition du tournoi actif, rapporté à son effectif total en base. Affiche "—" si aucun tournoi actif n'est sélectionné.

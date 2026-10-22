@@ -102,6 +102,22 @@ function formaterPrenom(valeur) {
   return valeur.toLowerCase().replace(/(^|[\s\-'’])([a-zà-ÿ])/g, (_, separateur, lettre) => separateur + lettre.toUpperCase());
 }
 
+// Un numero de licence FFTT fait toujours 7 chiffres (zero(s) inclus a
+// gauche, ex. "0343862"). Si la colonne du fichier source est au format
+// NOMBRE plutot que TEXTE dans Excel (frequent, notamment sur un export
+// recolle/reenregistre), XLSX.read lit la valeur comme un vrai nombre et le
+// 0 initial disparait silencieusement ("343862" au lieu de "0343862") — un
+// numero de licence purement numerique de moins de 7 chiffres est donc
+// re-complete a gauche par des zeros ici, avant tout rapprochement/creation.
+// Sans ce correctif, le meme joueur reimporte depuis un fichier au format
+// different cree un DOUBLON au lieu d'etre reconnu (bug constate : plusieurs
+// centaines de doublons "0343862"/"343862" du meme joueur dans la base).
+// Les numeros non purement numeriques (rares, autre federation ?) sont
+// laisses tels quels.
+function formaterNumeroLicence(valeur) {
+  return /^\d+$/.test(valeur) ? valeur.padStart(7, '0') : valeur;
+}
+
 // Identifiant de rapprochement : le numero de licence, jamais le nom (deux
 // joueurs peuvent parfaitement etre homonymes).
 function normaliserCleJoueur(numeroLicence) {
@@ -169,7 +185,7 @@ function parserFichierJoueurs(buffer, groupe, saison, categories) {
 
     const lire = (champ) => (indexParChamp[champ] !== undefined ? brute[indexParChamp[champ]] : '');
 
-    const numeroLicence = normaliserTexte(lire('numeroLicence'));
+    const numeroLicence = formaterNumeroLicence(normaliserTexte(lire('numeroLicence')));
     const nom = normaliserTexte(lire('nom'));
     const prenom = formaterPrenom(normaliserTexte(lire('prenom')));
     const sexeBrut = normaliserTexte(lire('sexe')).toUpperCase();
