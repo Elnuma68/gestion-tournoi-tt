@@ -99,7 +99,14 @@ function tableauSimple(doc, colonnes, lignes, options = {}) {
         doc.rect(x + 2, yDepart, cote, cote).lineWidth(0.75).strokeColor('#333').stroke();
         doc.strokeColor('black');
       } else {
-        doc.text(String(ligne[c.champ] ?? ''), x, yDepart, { width: largeurs[i] });
+        // height = une seule ligne + ellipsis : sans ca, un texte trop long
+        // pour la largeur de colonne (ex. un nom de club a rallonge) passait
+        // a la ligne au lieu d'etre tronque, chevauchant la ligne suivante
+        // du tableau (moveDown ci-dessous avance d'une hauteur fixe, sans
+        // tenir compte d'un retour a la ligne) — bug constate sur les
+        // resultats/classements, corrige ici une bonne fois pour toutes les
+        // colonnes plutot que club par club.
+        doc.text(String(ligne[c.champ] ?? ''), x, yDepart, { width: largeurs[i], height: doc.currentLineHeight(), ellipsis: true });
       }
       x += largeurs[i];
     });

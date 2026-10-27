@@ -4,6 +4,8 @@ Ce fichier résume les évolutions apportées à l'application, dans un langage 
 
 ## Non publié (en cours)
 
+- **Documents PDF** : un texte trop long pour sa colonne (ex. un nom de club à rallonge) est désormais tronqué proprement avec "…" au lieu de passer à la ligne et chevaucher la ligne suivante du tableau — corrige un défaut d'affichage sur les résultats/classements imprimés.
+
 - **Tableaux** : nouveau bouton "✓ Marquer comme traitées (sans imprimer)" sur la page de sélection des fiches — coche "Imprimée" sans générer de PDF, pratique pour une feuille vierge qu'on ne compte de toute façon jamais imprimer sur papier.
 
 - **Correctif critique — Poules** : dès qu'un seul résultat du tableau final était saisi, "Valider ce classement" se désactivait pour **toutes** les poules du tournoi, y compris celles encore "En cours" — obligeant à annuler des rencontres de tableau juste pour pouvoir saisir une poule pas encore terminée. Seules les poules déjà "Terminée" restent désormais verrouillées (pour ne pas invalider un qualifié déjà utilisé par le tableau) ; les poules "En cours" restent normalement saisissables, quel que soit l'avancement du tableau final.
