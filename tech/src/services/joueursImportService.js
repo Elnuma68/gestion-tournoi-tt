@@ -259,7 +259,10 @@ function parserFichierJoueurs(buffer, groupe, saison, categories) {
     // Minime dont le classement correspond a une categorie adulte) reste
     // lui eligible aux DEUX groupes (double eligibilite, cf.
     // categorieService) et apparait donc normalement dans les deux fichiers.
-    const joueurPourEligibilite = { classement, annee_naissance: anneeNaissance };
+    // sexe requis ici (en plus de classement/annee_naissance) : la
+    // determination de categorie applique desormais un bonus au classement
+    // feminin (cf. categorieService.calculerClassementAjuste).
+    const joueurPourEligibilite = { sexe, classement, annee_naissance: anneeNaissance };
     const categoriesEligibles = categorieService.calculerCategoriesJoueurPourGroupe(
       joueurPourEligibilite,
       saison,

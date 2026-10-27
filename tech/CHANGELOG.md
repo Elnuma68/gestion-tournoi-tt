@@ -4,6 +4,8 @@ Ce fichier résume les évolutions apportées à l'application, dans un langage 
 
 ## Non publié (en cours)
 
+- **Catégories et poules — classement féminin** : le classement d'une femme est désormais compté +15 (plafonné à 95) pour déterminer sa catégorie et la composer dans les poules — que la fiche vienne d'un import ou d'une saisie manuelle. L'affichage (feuilles de poules/matchs, classements PDF, liste des joueurs) continue de montrer le classement réel tel que saisi, jamais la valeur ajustée.
+
 - **Documents PDF** : un texte trop long pour sa colonne (ex. un nom de club à rallonge) est désormais tronqué proprement avec "…" au lieu de passer à la ligne et chevaucher la ligne suivante du tableau — corrige un défaut d'affichage sur les résultats/classements imprimés.
 
 - **Tableaux** : nouveau bouton "✓ Marquer comme traitées (sans imprimer)" sur la page de sélection des fiches — coche "Imprimée" sans générer de PDF, pratique pour une feuille vierge qu'on ne compte de toute façon jamais imprimer sur papier.

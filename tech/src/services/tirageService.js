@@ -62,6 +62,17 @@
 // ============================================================================
 
 const { obtenirNombrePoulesMax, obtenirReferencePlacement } = require('./placementQualifiesReference');
+const categorieService = require('./categorieService');
+
+// Classement utilise pour TOUTE la composition des poules du 1er tour
+// (regroupement/tri rang D, ecarts, doublons, isolement club/famille...) :
+// le classement AJUSTE d'une femme (+15, plafonne a 95 — cf.
+// categorieService.calculerClassementAjuste), jamais le classement reel tel
+// quel. Le classement reel, lui, reste strictement reserve a l'affichage
+// (feuilles de poules/matchs, classements PDF — jamais touche ici).
+function classementTirage(joueur) {
+  return categorieService.calculerClassementAjuste(joueur.sexe, joueur.classement);
+}
 
 // Melange une portion de tableau (Fisher-Yates) - utilise uniquement pour
 // departager aleatoirement les joueurs de meme classement.
@@ -80,9 +91,10 @@ function melanger(tableau) {
 function trierAvecAleaSurEgalite(joueurs) {
   const groupes = new Map();
   joueurs.forEach((j) => {
-    const liste = groupes.get(j.classement) || [];
+    const cle = classementTirage(j);
+    const liste = groupes.get(cle) || [];
     liste.push(j);
-    groupes.set(j.classement, liste);
+    groupes.set(cle, liste);
   });
 
   const classementsDuPlusFortAuPlusFaible = [...groupes.keys()].sort((a, b) => a - b);
@@ -190,7 +202,7 @@ function tenterEchangePourResoudre(poules, indexPouleSource, joueur) {
       const conflitsJoueurDansCible = listerConflitsDuJoueurDansPoule(pouleCible, joueur, candidat.id);
 
       if (conflitsCandidatDansSource.length === 0 && conflitsJoueurDansCible.length === 0) {
-        const ecart = Math.abs(candidat.classement - joueur.classement);
+        const ecart = Math.abs(classementTirage(candidat) - classementTirage(joueur));
         if (!meilleur || ecart < meilleur.ecart) {
           meilleur = { indexCible, candidat, ecart };
         }
@@ -227,7 +239,7 @@ function reparerViolations(poules) {
 
   while (violations.length > 0 && progressePendantPasse) {
     progressePendantPasse = false;
-    const violationsParFaiblesseDecroissante = [...violations].sort((a, b) => b.joueur.classement - a.joueur.classement);
+    const violationsParFaiblesseDecroissante = [...violations].sort((a, b) => classementTirage(b.joueur) - classementTirage(a.joueur));
     for (const violation of violationsParFaiblesseDecroissante) {
       const reussi = tenterEchangePourResoudre(poules, violation.indexPoule, violation.joueur);
       if (reussi) {
@@ -256,9 +268,10 @@ function reparerViolations(poules) {
 function listerDoublonsClassementDansPoule(poule) {
   const parClassement = new Map();
   poule.forEach((j) => {
-    const liste = parClassement.get(j.classement) || [];
+    const cle = classementTirage(j);
+    const liste = parClassement.get(cle) || [];
     liste.push(j);
-    parClassement.set(j.classement, liste);
+    parClassement.set(cle, liste);
   });
   const doublons = [];
   parClassement.forEach((liste) => {
@@ -293,18 +306,18 @@ function tenterEchangeEquilibrage(poules, indexPouleSource, joueur) {
     const ancreCible = ancreDeLaPoule(pouleCible);
     for (const candidat of pouleCible) {
       if (candidat.id === ancreCible.id) continue;
-      if (candidat.classement === joueur.classement) continue; // n'apporte rien
+      if (classementTirage(candidat) === classementTirage(joueur)) continue; // n'apporte rien
 
       const conflitsCandidatDansSource = listerConflitsDuJoueurDansPoule(pouleSource, candidat, joueur.id);
       const conflitsJoueurDansCible = listerConflitsDuJoueurDansPoule(pouleCible, joueur, candidat.id);
       if (conflitsCandidatDansSource.length > 0 || conflitsJoueurDansCible.length > 0) continue;
 
-      const doublonDansCible = pouleCible.some((j) => j.id !== candidat.id && j.classement === joueur.classement);
+      const doublonDansCible = pouleCible.some((j) => j.id !== candidat.id && classementTirage(j) === classementTirage(joueur));
       if (doublonDansCible) continue;
-      const doublonDansSource = pouleSource.some((j) => j.id !== joueur.id && j.classement === candidat.classement);
+      const doublonDansSource = pouleSource.some((j) => j.id !== joueur.id && classementTirage(j) === classementTirage(candidat));
       if (doublonDansSource) continue;
 
-      const ecart = Math.abs(candidat.classement - joueur.classement);
+      const ecart = Math.abs(classementTirage(candidat) - classementTirage(joueur));
       if (!meilleur || ecart < meilleur.ecart) {
         meilleur = { indexCible, candidat, ecart };
       }
@@ -487,7 +500,7 @@ function numeroPouleDuJoueur(poules, joueurId) {
 // de la poule) peuvent etre echanges entre poules pour ameliorer
 // l'isolement — cf. ancreDeLaPoule ci-dessous.
 function ancreDeLaPoule(poule) {
-  return poule.reduce((meilleur, j) => (j.classement < meilleur.classement ? j : meilleur));
+  return poule.reduce((meilleur, j) => (classementTirage(j) < classementTirage(meilleur) ? j : meilleur));
 }
 
 // Passe de reparation (regle E) : pour chaque groupe a isoler (femmes, club,
@@ -532,7 +545,7 @@ function reparerIsolementGroupesLies(poules, nombrePoules) {
   const poulesReservees = new Set();
 
   groupesAIsoler.forEach(({ joueurs: groupe }) => {
-    const groupeTrie = [...groupe].sort((a, b) => a.classement - b.classement);
+    const groupeTrie = [...groupe].sort((a, b) => classementTirage(a) - classementTirage(b));
     const poulesCibles = [];
     ordrePoules.forEach((p) => {
       if (poulesCibles.length < groupeTrie.length && !poulesReservees.has(p)) poulesCibles.push(p);
@@ -604,7 +617,7 @@ function reparerIsolementGroupesLies(poules, nombrePoules) {
         // meilleur classement d'aucune des deux poules : seul l'ecart de
         // classement depart le choix, pour perturber le moins possible
         // l'equilibre global du serpent (regle D).
-        const ecart = Math.abs(candidat.classement - joueur.classement);
+        const ecart = Math.abs(classementTirage(candidat) - classementTirage(joueur));
         if (ecart < meilleurEcart) {
           meilleurEcart = ecart;
           meilleurCandidat = candidat;
@@ -635,7 +648,7 @@ function reparerIsolementGroupesLies(poules, nombrePoules) {
 // remplirEnSerpent produit deja chaque poule triee du plus fort au plus
 // faible par construction, et n'est jamais retouchee ensuite.
 function trierPoulesParClassement(poules) {
-  poules.forEach((poule) => poule.sort((a, b) => a.classement - b.classement));
+  poules.forEach((poule) => poule.sort((a, b) => classementTirage(a) - classementTirage(b)));
 }
 
 // Quand deux joueurs du meme club n'ont pas pu etre separes (regle B), ils

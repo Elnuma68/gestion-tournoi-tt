@@ -20,9 +20,20 @@
 // seule categorie (de classement).
 // ============================================================================
 
+const { CLASSEMENT_NC } = require('../db/classementsValides');
+
 // Categories d'age dont les joueurs ne sont jamais eligibles a une categorie
 // de classement adulte, quel que soit leur classement.
 const CODES_AGE_SANS_ADULTE = ['POUSSINS', 'BENJAMINS', 'MINIMES'];
+
+// Bonus applique au classement d'une femme pour la determination de
+// categorie/poule UNIQUEMENT (jamais pour l'affichage) — demande explicite
+// du club : le classement federal feminin n'est pas directement comparable
+// au classement masculin sur la meme echelle, ce bonus les ramene sur un
+// pied d'egalite competitif au sein des categories/poules unisexes.
+// Plafonne a CLASSEMENT_NC (95, l'echelon le plus faible) : au-dela, il n'y
+// a pas d'echelon plus faible a representer.
+const BONUS_CLASSEMENT_FEMININ = 15;
 
 // Age "sportif" atteint pendant la saison : on utilise l'annee de debut de
 // saison (convention FFTT courante en septembre) moins l'annee de naissance.
@@ -33,8 +44,20 @@ function calculerAgeDansSaison(anneeNaissance, saison) {
   return saison.annee_debut - anneeNaissance;
 }
 
+// Classement "ajuste" (+15 plafonne a 95 pour une femme, inchange pour un
+// homme) utilise PARTOUT ou une decision de categorie/poule est prise —
+// jamais pour l'affichage (feuilles de poules/matchs, classements PDF...),
+// qui montrent toujours le classement reel tel que saisi/importe (cf.
+// joueur.classement, jamais touche par cette fonction). Seule fonction
+// source de cette regle : reutilisee par categorieCorrespond ci-dessous ET
+// par tirageService pour la composition des poules.
+function calculerClassementAjuste(sexe, classement) {
+  if (sexe !== 'F' || classement === null || classement === undefined) return classement;
+  return Math.min(classement + BONUS_CLASSEMENT_FEMININ, CLASSEMENT_NC);
+}
+
 function categorieCorrespond(categorie, joueur, age) {
-  const valeur = categorie.type === 'age' ? age : joueur.classement;
+  const valeur = categorie.type === 'age' ? age : calculerClassementAjuste(joueur.sexe, joueur.classement);
   if (valeur === null || valeur === undefined) return false;
 
   if (categorie.borne_forte !== null && categorie.borne_forte !== undefined && valeur < categorie.borne_forte) return false;
@@ -172,6 +195,7 @@ function determinerMotifInexligibilite(joueur, saison, categories, groupe) {
 module.exports = {
   AGE_MINIMUM,
   calculerAgeDansSaison,
+  calculerClassementAjuste,
   calculerCategoriesJoueur,
   calculerCategoriesJoueurPourGroupe,
   determinerMotifInexligibilite,
