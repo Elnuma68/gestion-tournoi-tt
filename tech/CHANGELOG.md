@@ -4,6 +4,8 @@ Ce fichier résume les évolutions apportées à l'application, dans un langage 
 
 ## Non publié (en cours)
 
+- **Tableaux** : nouveau bouton "✓ Marquer comme traitées (sans imprimer)" sur la page de sélection des fiches — coche "Imprimée" sans générer de PDF, pratique pour une feuille vierge qu'on ne compte de toute façon jamais imprimer sur papier.
+
 - **Correctif critique — Poules** : dès qu'un seul résultat du tableau final était saisi, "Valider ce classement" se désactivait pour **toutes** les poules du tournoi, y compris celles encore "En cours" — obligeant à annuler des rencontres de tableau juste pour pouvoir saisir une poule pas encore terminée. Seules les poules déjà "Terminée" restent désormais verrouillées (pour ne pas invalider un qualifié déjà utilisé par le tableau) ; les poules "En cours" restent normalement saisissables, quel que soit l'avancement du tableau final.
 
 - **Joueurs** : le filtre "Année de naissance" accepte désormais une sélection multiple (ex. 2010 ET 2011 en même temps) via des cases à cocher dans la grille, avec un bouton "Appliquer".

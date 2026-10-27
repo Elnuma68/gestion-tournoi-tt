@@ -285,6 +285,19 @@ router.post('/:tournoiId/imprimer', (req, res) => {
   }
 
   matchsTableauDb.marquerFeuillesImprimees(matchs.map((m) => m.id));
+
+  // Bouton "Marquer comme traité (sans imprimer)" (cf. tableaux/imprimer.ejs)
+  // — un 2e <button type=submit> du meme formulaire, distingue du bouton
+  // d'impression normal par son propre name/value (seul le bouton
+  // effectivement clique est inclus dans la soumission). Utile pour les
+  // feuilles vierges qu'on ne compte de toute facon jamais imprimer sur
+  // papier, mais qu'on veut quand meme retrouver cochees "Imprimée" dans la
+  // liste plutot que de rester indefiniment a "—". Pas de PDF genere : on
+  // revient simplement sur la page de selection, cases a jour.
+  if (req.body.marquerSeulement) {
+    return res.redirect(`/tableaux/${tournoi.id}/imprimer`);
+  }
+
   pdfService.genererFeuillesMatchsTableau(res, tournoiPourPdf, matchs);
 });
 
