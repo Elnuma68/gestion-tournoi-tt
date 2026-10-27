@@ -4,6 +4,8 @@ Ce fichier résume les évolutions apportées à l'application, dans un langage 
 
 ## Non publié (en cours)
 
+- **Correctif critique — Poules** : dès qu'un seul résultat du tableau final était saisi, "Valider ce classement" se désactivait pour **toutes** les poules du tournoi, y compris celles encore "En cours" — obligeant à annuler des rencontres de tableau juste pour pouvoir saisir une poule pas encore terminée. Seules les poules déjà "Terminée" restent désormais verrouillées (pour ne pas invalider un qualifié déjà utilisé par le tableau) ; les poules "En cours" restent normalement saisissables, quel que soit l'avancement du tableau final.
+
 - **Joueurs** : le filtre "Année de naissance" accepte désormais une sélection multiple (ex. 2010 ET 2011 en même temps) via des cases à cocher dans la grille, avec un bouton "Appliquer".
 
 - **Joueurs** : le filtre "Année de naissance" est remplacé par une grille d'années cliquables (uniquement celles réellement présentes en base) — corrige un cas où la saisie au clavier pouvait se mélanger en cours de frappe (ex. "2013" devenait "3201") à cause du filtrage "live" qui recharge la page à chaque caractère. Nouveau filtre "N° licence" (recherche partielle).

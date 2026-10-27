@@ -67,7 +67,7 @@ const tournoi = bloc.tournoi;
       <p class="sous-titre">Ordonnez les joueurs présents avec ▲/▼ (1er en haut) puis validez — les matchs se suivent sur la feuille de poule papier, pas besoin de ressaisir chaque score ici.</p>
       <p class="sous-titre">🔢 <strong><%= bloc.resultats.tablesRequises %></strong> table(s) nécessaire(s) pour démarrer toutes les poules de cette catégorie en même temps (<%= bloc.nombreTables %> disponible(s) pour ce tour) — à titre indicatif.</p>
       <% if (bloc.resultats.verrouille) { %>
-        <p class="message-flash alerte">🔒 Le tableau final a commencé (au moins un résultat d'élimination a été saisi) : le classement des poules est désormais verrouillé pour ne pas invalider ce qui a déjà été joué.</p>
+        <p class="message-flash alerte">🔒 Le tableau final a commencé (au moins un résultat d'élimination a été saisi) : les poules déjà classées (« Terminée ») sont verrouillées pour ne pas invalider ce qui a déjà été joué. Les poules encore « En cours » restent, elles, normalement saisissables.</p>
       <% } else if (bloc.resultats.tableauGenere) { %>
         <p class="message-flash alerte">⚠️ Le tableau final est déjà généré à partir de ces classements. Corriger le classement d'une poule régénérera entièrement les tableaux Haut/Bas (une confirmation, avec mot de passe si activé, sera demandée) — toute table déjà attribuée sur ces tableaux sera retirée.</p>
       <% } %>
