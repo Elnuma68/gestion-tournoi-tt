@@ -230,15 +230,25 @@
               <% d.grille.forEach(function(t) { %>
                 <% const occupee = t.poules.length || t.matchs.length; %>
                 <% const bracketSeul = t.matchs.length && !t.poules.length ? t.matchs[0].type_bracket : null; %>
-                <div class="es-carte-table-salle <%= !occupee ? 'libre' : '' %>">
+                <div class="es-carte-table-salle <%= t.indisponible ? 'indisponible' : (!occupee ? 'libre' : '') %>">
                   <div class="es-carte-table-salle-tete">
                     <span class="es-carte-table-salle-numero">Table <%= t.numero %></span>
-                    <% if (!occupee) { %>
+                    <% if (t.indisponible) { %>
+                      <span class="es-tag-statut indisponible">🚫 Indisponible</span>
+                    <% } else if (!occupee) { %>
                       <span class="es-tag-statut pas-demarre">Libre</span>
                     <% } else if (bracketSeul) { %>
                       <span class="es-carte-table-salle-bracket <%= bracketSeul %>"><%= bracketSeul === 'haut' ? 'HAUT' : 'BAS' %></span>
                     <% } %>
                   </div>
+                  <% if (t.indisponible && t.indisponible.motif) { %>
+                    <div class="es-carte-table-salle-corps">
+                      <div class="es-occupant-table">
+                        <div class="es-occupant-table-tete">Motif</div>
+                        <p style="margin:0"><%= t.indisponible.motif %></p>
+                      </div>
+                    </div>
+                  <% } %>
                   <% if (occupee) { %>
                     <div class="es-carte-table-salle-corps">
                       <% t.poules.forEach(function(p) { %>

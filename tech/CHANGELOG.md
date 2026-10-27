@@ -4,6 +4,9 @@ Ce fichier résume les évolutions apportées à l'application, dans un langage 
 
 ## Non publié (en cours)
 
+- **Correctif — Écran salle** : une table marquée "indisponible" s'affichait à tort comme "Libre" sur le plan de salle (l'information n'était simplement jamais transmise à cet écran). Elle affiche désormais "🚫 Indisponible" avec le motif renseigné.
+- **Tableaux** : le classement de chaque joueur s'affiche maintenant aussi dans l'arborescence des documents PDF "Tableaux" (déjà présent dans la liste par tour). Sur l'écran des tableaux (phases éliminatoires), survoler le nom d'un joueur affiche son club, son classement et son numéro de licence.
+
 - **Catégories et poules — classement féminin** : le classement d'une femme est désormais compté +15 (plafonné à 95) pour déterminer sa catégorie et la composer dans les poules — que la fiche vienne d'un import ou d'une saisie manuelle. L'affichage (feuilles de poules/matchs, classements PDF, liste des joueurs) continue de montrer le classement réel tel que saisi, jamais la valeur ajustée.
 
 - **Documents PDF** : un texte trop long pour sa colonne (ex. un nom de club à rallonge) est désormais tronqué proprement avec "…" au lieu de passer à la ligne et chevaucher la ligne suivante du tableau — corrige un défaut d'affichage sur les résultats/classements imprimés.

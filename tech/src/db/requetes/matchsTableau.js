@@ -103,8 +103,8 @@ function completerAvantTours(tableauId, avantTours) {
 function listerMatchs(tableauId) {
   return db
     .prepare(
-      `SELECT m.*, j1.nom AS joueur1_nom, j1.prenom AS joueur1_prenom, j1.classement AS joueur1_classement, cl1.nom AS joueur1_club,
-              j2.nom AS joueur2_nom, j2.prenom AS joueur2_prenom, j2.classement AS joueur2_classement, cl2.nom AS joueur2_club
+      `SELECT m.*, j1.nom AS joueur1_nom, j1.prenom AS joueur1_prenom, j1.classement AS joueur1_classement, j1.numero_licence AS joueur1_licence, cl1.nom AS joueur1_club,
+              j2.nom AS joueur2_nom, j2.prenom AS joueur2_prenom, j2.classement AS joueur2_classement, j2.numero_licence AS joueur2_licence, cl2.nom AS joueur2_club
        FROM matchs_tableau m
        LEFT JOIN joueurs j1 ON j1.id = m.joueur1_id
        LEFT JOIN joueurs j2 ON j2.id = m.joueur2_id

@@ -352,6 +352,7 @@ body {
 @keyframes es-clignoter-tag { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
 .es-tag-statut.pas-de-table { color: var(--accent); background: var(--accent-doux); border-color: rgba(255, 122, 41, 0.35); }
 .es-tag-statut.pas-demarre { color: var(--texte-att); background: transparent; border-color: var(--ligne); }
+.es-tag-statut.indisponible { color: #e05a52; background: rgba(224, 90, 82, 0.14); border-color: rgba(224, 90, 82, 0.35); }
 
 /* Colonnes Haut/Bas cote a cote (une seule diapo par categorie en mode
    liste, cf. routes/affichageSalle.js construireDiaposTableau) — chacune
@@ -402,6 +403,7 @@ body {
   overflow-y: auto;
 }
 .es-carte-table-salle.libre { border-left-color: var(--ligne); opacity: 0.5; }
+.es-carte-table-salle.indisponible { border-left-color: #e05a52; background: repeating-linear-gradient(135deg, var(--panneau), var(--panneau) 12px, rgba(224, 90, 82, 0.08) 12px, rgba(224, 90, 82, 0.08) 24px); }
 .es-carte-table-salle-tete { display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
 .es-carte-table-salle-numero { font: 700 1.5rem/1 var(--police-affiche); text-transform: uppercase; letter-spacing: 0.02em; }
 /* Grand libelle Haut/Bas dans l'espace autrement vide a droite de l'entete

@@ -913,8 +913,9 @@ function dessinerCaseMatch(doc, x, yCentre, largeur, hauteur, m) {
   [1, 2].forEach((n) => {
     const joueurId = n === 1 ? m.joueur1_id : m.joueur2_id;
     const autreId = n === 1 ? m.joueur2_id : m.joueur1_id;
+    const classementJoueur = n === 1 ? m.joueur1_classement : m.joueur2_classement;
     const nom = joueurId
-      ? `${n === 1 ? m.joueur1_nom : m.joueur2_nom} ${n === 1 ? m.joueur1_prenom : m.joueur2_prenom}`
+      ? `${n === 1 ? m.joueur1_nom : m.joueur2_nom} ${n === 1 ? m.joueur1_prenom : m.joueur2_prenom} (${classementJoueur})`
       : autreId
         ? '—'
         : 'En attente';

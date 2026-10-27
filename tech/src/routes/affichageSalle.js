@@ -25,6 +25,7 @@ const tournoisDb = require('../db/requetes/tournois');
 const poulesDb = require('../db/requetes/poules');
 const presencesDb = require('../db/requetes/presences');
 const affectationsTableDb = require('../db/requetes/affectationsTable');
+const tablesIndisponiblesDb = require('../db/requetes/tablesIndisponibles');
 const tableauxDb = require('../db/requetes/tableaux');
 const matchsTableauDb = require('../db/requetes/matchsTableau');
 const parametresEcranSalleDb = require('../db/requetes/parametresEcranSalle');
@@ -305,8 +306,15 @@ function construireDiapoPlanSalle(phase, typeGroupe) {
     .filter((m) => m.categorie_type === typeGroupe)
     .map((m) => ({ ...m, tourLabel: nomTour(m.tour, Math.log2(m.taille)) }));
 
-  const grille = tableService.construireGrilleTables(affectations, matchsAvecTable, phase.nombre_tables);
-  const occupee = grille.some((t) => t.poules.length || t.matchs.length);
+  // indisponibilites (cf. Tables → "Marquer indisponible") etait jusqu'ici
+  // omis ici : une table indisponible s'affichait a tort comme "Libre" sur
+  // l'ecran salle (bug constate), alors que /tables l'affiche deja
+  // correctement via ce meme 4e parametre.
+  const indisponibilites = tablesIndisponiblesDb.listerIndisponibilitesParPhase(phase.id);
+  const grille = tableService.construireGrilleTables(affectations, matchsAvecTable, phase.nombre_tables, indisponibilites);
+  // "digne d'etre montree" = au moins une table avec quelque chose a dire
+  // (match/poule en cours OU indisponible) — sinon rien a afficher.
+  const occupee = grille.some((t) => t.poules.length || t.matchs.length || t.indisponible);
   if (!occupee) return null;
 
   // Grille aussi carree que possible (4x4 pour 16 tables, 4x3 pour 12,
