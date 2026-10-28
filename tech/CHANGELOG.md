@@ -4,6 +4,7 @@ Ce fichier résume les évolutions apportées à l'application, dans un langage 
 
 ## Non publié (en cours)
 
+- **Correctif important — Inscriptions** : un joueur inscrit au 1er tour n'est désormais plus automatiquement considéré comme inscrit au 2nd tour de la même catégorie — l'inscription est propre à chaque tour, il faut le réinscrire explicitement une fois le tour actif basculé (sélection + "Inscrire la sélection"). Migration automatique au premier démarrage : toutes les inscriptions existantes sont reportées sur le 1er tour de leur compétition, rien n'est perdu.
 - **Correctif — Écran salle** : une table marquée "indisponible" s'affichait à tort comme "Libre" sur le plan de salle (l'information n'était simplement jamais transmise à cet écran). Elle affiche désormais "🚫 Indisponible" avec le motif renseigné.
 - **Tableaux** : le classement de chaque joueur s'affiche maintenant aussi dans l'arborescence des documents PDF "Tableaux" (déjà présent dans la liste par tour). Sur l'écran des tableaux (phases éliminatoires), survoler le nom d'un joueur affiche son club, son classement et son numéro de licence.
 

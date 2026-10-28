@@ -172,7 +172,7 @@ router.get('/imprimer', (req, res) => {
     .filter((t) => t.categorie_type === typeGroupe)
     .filter((t) => !categorieId || t.categorie_id === categorieId);
   const categoriesAvecJoueurs = tournoisGroupe
-    .map((t) => ({ tournoi: t, joueurs: presencesDb.listerPresencesTournoiParClub(t.id, t.competition_id, t.categorie_id) }))
+    .map((t) => ({ tournoi: t, joueurs: presencesDb.listerPresencesTournoiParClub(t.id, t.phase_id, t.categorie_id) }))
     // Categorie sans aucun inscrit : rien a emarger, on ne gaspille pas une
     // page vierge a l'impression pour autant (raison ecologique/economique
     // deja explicite ailleurs dans l'appli, cf. impression des fiches de

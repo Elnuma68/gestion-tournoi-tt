@@ -82,15 +82,14 @@ CREATE TABLE IF NOT EXISTS competitions (
   saison_id   INTEGER REFERENCES saisons(id) ON DELETE CASCADE
 );
 
--- Suivi "j'ai bien saisi les joueurs de ce club" par competition (pas par
--- tour : les inscriptions sont deja au niveau competition, cf. table
--- inscriptions plus bas) — coche manuellement par l'organisateur, sans lien
--- avec le depot d'un engagement (un club peut envoyer sa liste par mail/
--- telephone sans jamais deposer de fichier, cf. engagements_clubs).
--- Propre a chaque TOUR (phase), pas a la competition entiere : un club
--- marque "traite" au 1er tour redevient "a traiter" au 2nd (nouveau lot
--- d'engagements/joueurs a verifier a chaque tour, cf. engagements_clubs qui
--- suit deja cette meme granularite phase_id).
+-- Suivi "j'ai bien saisi les joueurs de ce club" — coche manuellement par
+-- l'organisateur, sans lien avec le depot d'un engagement (un club peut
+-- envoyer sa liste par mail/telephone sans jamais deposer de fichier, cf.
+-- engagements_clubs). Propre a chaque TOUR (phase), pas a la competition
+-- entiere : un club marque "traite" au 1er tour redevient "a traiter" au 2nd
+-- (nouveau lot d'engagements/joueurs a verifier a chaque tour, meme
+-- granularite phase_id que engagements_clubs et, desormais, inscriptions
+-- ci-dessous).
 CREATE TABLE IF NOT EXISTS clubs_traitement (
   club_id   INTEGER NOT NULL REFERENCES clubs(id) ON DELETE CASCADE,
   phase_id  INTEGER NOT NULL REFERENCES phases(id) ON DELETE CASCADE,
@@ -141,15 +140,21 @@ CREATE TABLE IF NOT EXISTS tournois (
   UNIQUE (phase_id, categorie_id)
 );
 
--- Inscription d'un joueur a une categorie d'une competition (valable pour
--- toutes les phases/tours de cette competition). Un jeune peut avoir 2
--- inscriptions simultanees (categorie d'age + categorie de classement).
+-- Inscription d'un joueur a une categorie d'un TOUR precis (phase_id) —
+-- jamais reportee automatiquement sur l'autre tour de la meme competition :
+-- l'organisateur inscrit explicitement au tour suivant quand il est pret
+-- (demande explicite, suite a un cas reel ou des joueurs du 1er tour
+-- apparaissaient a tort deja inscrits au 2nd). competition_id reste present
+-- (denormalise depuis phase_id) pour les requetes qui agregent les deux
+-- tours d'une meme competition (ex. classement cumule). Un jeune peut avoir
+-- 2 inscriptions simultanees (categorie d'age + categorie de classement).
 CREATE TABLE IF NOT EXISTS inscriptions (
   id              INTEGER PRIMARY KEY AUTOINCREMENT,
   competition_id  INTEGER NOT NULL REFERENCES competitions(id) ON DELETE CASCADE,
+  phase_id        INTEGER NOT NULL REFERENCES phases(id) ON DELETE CASCADE,
   categorie_id    INTEGER NOT NULL REFERENCES categories(id) ON DELETE CASCADE,
   joueur_id       INTEGER NOT NULL REFERENCES joueurs(id) ON DELETE CASCADE,
-  UNIQUE (competition_id, categorie_id, joueur_id)
+  UNIQUE (phase_id, categorie_id, joueur_id)
 );
 
 -- Presence le jour J, par tournoi (phase+categorie). Trois signaux distincts :

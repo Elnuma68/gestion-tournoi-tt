@@ -81,9 +81,8 @@ function rechercherJoueurs(phaseId, texteRecherche) {
       `SELECT DISTINCT j.id, j.nom, j.prenom, cl.nom AS club_nom
        FROM joueurs j
        JOIN inscriptions i ON i.joueur_id = j.id
-       JOIN phases p ON p.competition_id = i.competition_id
        LEFT JOIN clubs cl ON cl.id = j.club_id
-       WHERE p.id = ?
+       WHERE i.phase_id = ?
          AND (LOWER(j.nom) LIKE ? OR LOWER(j.prenom) LIKE ? OR LOWER(j.nom || ' ' || j.prenom) LIKE ?)
        ORDER BY j.nom, j.prenom
        LIMIT 15`
@@ -105,9 +104,9 @@ function rechercherJoueurs(phaseId, texteRecherche) {
   const tournoiParJoueurStmt = db.prepare(
     `SELECT t.id AS tournoi_id, c.nom AS categorie_nom, c.type AS categorie_type
      FROM inscriptions i
-     JOIN tournois t ON t.categorie_id = i.categorie_id AND t.phase_id = ?
+     JOIN tournois t ON t.categorie_id = i.categorie_id AND t.phase_id = i.phase_id
      JOIN categories c ON c.id = t.categorie_id
-     WHERE i.joueur_id = ? AND i.competition_id = (SELECT competition_id FROM phases WHERE id = ?)
+     WHERE i.joueur_id = ? AND i.phase_id = ?
      ORDER BY c.ordre`
   );
 

@@ -21,13 +21,12 @@ const statistiquesService = require('../services/statistiquesService');
 router.get('/', (req, res) => {
   const phase = res.locals.phaseActif;
 
-  // Inscrits par club, au sein de la competition du tournoi actif (tous
-  // groupes/tours confondus) — recoupe avec le total par club ci-dessous
-  // pour situer en un coup d'oeil l'effectif deja inscrit (ex. "12 / 20").
-  // null (pas 0) quand aucun tournoi actif n'est selectionne : la notion
-  // d'inscription n'a alors pas de sens (cf. vue.ejs, affiche "—").
+  // Inscrits par club, au TOUR actif — recoupe avec le total par club
+  // ci-dessous pour situer en un coup d'oeil l'effectif deja inscrit (ex.
+  // "12 / 20"). null (pas 0) quand aucun tournoi actif n'est selectionne :
+  // la notion d'inscription n'a alors pas de sens (cf. vue.ejs, affiche "—").
   const inscritsParClubId = phase
-    ? new Map(statsDb.compterInscritsParClub(phase.competition_id).map((l) => [String(l.club_id), l.total]))
+    ? new Map(statsDb.compterInscritsParClub(phase.id).map((l) => [String(l.club_id), l.total]))
     : null;
   const parClub = statsDb.compterJoueursParClub().map((c) => ({
     ...c,

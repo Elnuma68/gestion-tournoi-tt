@@ -179,7 +179,7 @@ router.get('/presences-tresoriere/:competitionId', (req, res) => {
 router.get('/emargement/:tournoiId', (req, res) => {
   const tournoi = chargerTournoi(req, res);
   if (!tournoi) return;
-  const joueurs = presencesDb.listerPresencesTournoiParClub(tournoi.id, tournoi.competition_id, tournoi.categorie_id);
+  const joueurs = presencesDb.listerPresencesTournoiParClub(tournoi.id, tournoi.phase_id, tournoi.categorie_id);
   pdfService.genererListeEmargement(res, tournoi, joueurs);
 });
 
@@ -276,7 +276,7 @@ router.get('/tableau/:tournoiId/bas', (req, res) => {
 // GET /classement/:tournoiId pour etre reutilisee par l'export groupe
 // (POST /export-tout) sans dupliquer cette logique par categorie.
 function construireClassementTournoi(tournoi) {
-  const inscritsAvecPresence = presencesDb.listerPresencesTournoi(tournoi.id, tournoi.competition_id, tournoi.categorie_id);
+  const inscritsAvecPresence = presencesDb.listerPresencesTournoi(tournoi.id, tournoi.phase_id, tournoi.categorie_id);
   const poulesAvecResultats = poulesDb.listerPoulesAvecJoueursEtPresence(tournoi.id).map((poule) => {
     const { classement } = classementPouleService.calculerClassementPoule(poule.joueurs);
     return { pouleId: poule.id, pouleNumero: poule.numero, classement };
@@ -346,7 +346,7 @@ router.get('/classement-general/:tournoiId', (req, res) => {
     return pdfService.genererMessageCategorieNonTerminee(res, tournoi, 'classement-general', 'Classement général');
   }
 
-  const inscritsAvecPresence = presencesDb.listerPresencesTournoi(tournoi.id, tournoi.competition_id, tournoi.categorie_id);
+  const inscritsAvecPresence = presencesDb.listerPresencesTournoi(tournoi.id, tournoi.phase_id, tournoi.categorie_id);
   const poulesAvecResultats = poulesDb.listerPoulesAvecJoueursEtPresence(tournoi.id).map((poule) => {
     const { classement } = classementPouleService.calculerClassementPoule(poule.joueurs);
     return { pouleId: poule.id, pouleNumero: poule.numero, classement };
@@ -401,7 +401,7 @@ async function exporterDocumentsTournoi(tournoi, dossierCible) {
   fs.mkdirSync(dossierCible, { recursive: true });
   let nombre = 0;
 
-  const joueursEmargement = presencesDb.listerPresencesTournoiParClub(tournoi.id, tournoi.competition_id, tournoi.categorie_id);
+  const joueursEmargement = presencesDb.listerPresencesTournoiParClub(tournoi.id, tournoi.phase_id, tournoi.categorie_id);
   await pdfService.genererListeEmargementVersFichier(path.join(dossierCible, 'emargement.pdf'), tournoi, joueursEmargement);
   nombre += 1;
 

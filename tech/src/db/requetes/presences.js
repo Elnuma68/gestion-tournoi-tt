@@ -27,7 +27,7 @@
 const db = require('../connexion');
 
 // Presences + inscrits d'UN tournoi (vue par categorie classique).
-function listerPresencesTournoi(tournoiId, competitionId, categorieId) {
+function listerPresencesTournoi(tournoiId, phaseId, categorieId) {
   return db
     .prepare(
       `SELECT j.*, cl.nom AS club_nom,
@@ -39,10 +39,10 @@ function listerPresencesTournoi(tournoiId, competitionId, categorieId) {
        JOIN joueurs j ON j.id = i.joueur_id
        LEFT JOIN clubs cl ON cl.id = j.club_id
        LEFT JOIN presences pr ON pr.tournoi_id = ? AND pr.joueur_id = i.joueur_id
-       WHERE i.competition_id = ? AND i.categorie_id = ?
+       WHERE i.phase_id = ? AND i.categorie_id = ?
        ORDER BY j.classement ASC, j.nom`
     )
-    .all(tournoiId, competitionId, categorieId);
+    .all(tournoiId, phaseId, categorieId);
 }
 
 // Variante triee par club (ordre alphabetique) puis nom de famille au sein du
@@ -50,7 +50,7 @@ function listerPresencesTournoi(tournoiId, competitionId, categorieId) {
 // tenue par club le jour J), contrairement a listerPresencesTournoi
 // (classement federal) qui reste utilisee ailleurs (ensemencement, calculs de
 // points...).
-function listerPresencesTournoiParClub(tournoiId, competitionId, categorieId) {
+function listerPresencesTournoiParClub(tournoiId, phaseId, categorieId) {
   return db
     .prepare(
       `SELECT j.*, cl.nom AS club_nom,
@@ -61,10 +61,10 @@ function listerPresencesTournoiParClub(tournoiId, competitionId, categorieId) {
        JOIN joueurs j ON j.id = i.joueur_id
        LEFT JOIN clubs cl ON cl.id = j.club_id
        LEFT JOIN presences pr ON pr.tournoi_id = ? AND pr.joueur_id = i.joueur_id
-       WHERE i.competition_id = ? AND i.categorie_id = ?
+       WHERE i.phase_id = ? AND i.categorie_id = ?
        ORDER BY CASE WHEN cl.nom IS NULL THEN 1 ELSE 0 END, cl.nom ASC, j.nom ASC, j.prenom ASC`
     )
-    .all(tournoiId, competitionId, categorieId);
+    .all(tournoiId, phaseId, categorieId);
 }
 
 // Presences de TOUTES les categories d'une meme phase (vue par groupe
@@ -82,7 +82,7 @@ function listerPresencesPhase(phaseId) {
        FROM tournois t
        JOIN categories c ON c.id = t.categorie_id
        JOIN phases p ON p.id = t.phase_id
-       JOIN inscriptions i ON i.categorie_id = t.categorie_id AND i.competition_id = p.competition_id
+       JOIN inscriptions i ON i.categorie_id = t.categorie_id AND i.phase_id = t.phase_id
        JOIN joueurs j ON j.id = i.joueur_id
        LEFT JOIN clubs cl ON cl.id = j.club_id
        LEFT JOIN presences pr ON pr.tournoi_id = t.id AND pr.joueur_id = i.joueur_id
@@ -157,8 +157,8 @@ function definirAbsent(tournoiId, joueurId, valeur) {
   ).run(tournoiId, joueurId, valeur ? 1 : 0);
 }
 
-function listerJoueursPresents(tournoiId, competitionId, categorieId) {
-  return listerPresencesTournoi(tournoiId, competitionId, categorieId).filter((j) => j.present);
+function listerJoueursPresents(tournoiId, phaseId, categorieId) {
+  return listerPresencesTournoi(tournoiId, phaseId, categorieId).filter((j) => j.present);
 }
 
 // Forfait EN COURS DE TABLEAU FINAL (cf. routes/tableaux.js POST

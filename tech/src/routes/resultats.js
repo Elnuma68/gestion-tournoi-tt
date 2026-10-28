@@ -54,7 +54,7 @@ router.get('/', (req, res) => {
 
   const tournoiId = tournoi.id;
 
-  const inscritsAvecPresence = presencesDb.listerPresencesTournoi(tournoiId, tournoi.competition_id, tournoi.categorie_id);
+  const inscritsAvecPresence = presencesDb.listerPresencesTournoi(tournoiId, tournoi.phase_id, tournoi.categorie_id);
   const poulesAvecResultats = calculerResultatsPoules(tournoiId);
   const matchsHaut = obtenirMatchsBracket(tournoiId, 'haut');
   const matchsBas = obtenirMatchsBracket(tournoiId, 'bas');

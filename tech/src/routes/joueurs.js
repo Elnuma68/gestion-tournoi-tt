@@ -93,8 +93,8 @@ router.get('/', (req, res) => {
     .filter((a) => !Number.isNaN(a));
   const numeroLicence = (req.query.numeroLicence || '').trim();
   // Filtre sur le statut d'inscription (categorie precise, "aucune" = pas
-  // encore inscrit du tout, ou vide = tous) : ne s'applique qu'au sein de la
-  // competition du tournoi actif, puisque les inscriptions sont scopees ainsi.
+  // encore inscrit du tout, ou vide = tous) : ne s'applique qu'au sein du
+  // tour actif, puisque les inscriptions sont scopees ainsi.
   const categorieInscriteId = req.query.categorieInscriteId || '';
 
   const joueursFiltres = joueurs.filter((j) => {
@@ -113,18 +113,18 @@ router.get('/', (req, res) => {
   const saisonDePhase = phase ? (phase.saison_id ? saisonsDb.obtenirSaison(phase.saison_id) : saisonReference) : null;
   const typeGroupe = groupe ? TYPE_PAR_GROUPE[groupe] : null;
 
-  // Inscriptions deja existantes dans la competition du tournoi actif, pour
-  // afficher un statut par joueur (avec bouton de retrait par categorie) et
-  // guider la selection de l'inscription en masse (INSERT OR IGNORE la rend
-  // de toute facon idempotente si on re-selectionne quelqu'un deja inscrit).
-  // Restreintes aux categories DU GROUPE ACTIF : en Adulte, on ne veut voir
-  // aucune trace d'une eventuelle inscription jeune du meme joueur (et
-  // inversement) — le tournoi adulte et le tournoi jeune sont completement
-  // scindes visuellement, meme quand un minime/cadet est inscrit aux deux.
+  // Inscriptions deja existantes au TOUR actif, pour afficher un statut par
+  // joueur (avec bouton de retrait par categorie) et guider la selection de
+  // l'inscription en masse (INSERT OR IGNORE la rend de toute facon
+  // idempotente si on re-selectionne quelqu'un deja inscrit). Restreintes
+  // aux categories DU GROUPE ACTIF : en Adulte, on ne veut voir aucune trace
+  // d'une eventuelle inscription jeune du meme joueur (et inversement) — le
+  // tournoi adulte et le tournoi jeune sont completement scindes
+  // visuellement, meme quand un minime/cadet est inscrit aux deux.
   const inscriptionsParJoueur = new Map();
   const comptesParCategorie = new Map();
   if (phase) {
-    inscriptionsDb.listerInscriptionsParCompetition(phase.competition_id).forEach((i) => {
+    inscriptionsDb.listerInscriptionsParPhase(phase.id).forEach((i) => {
       if (typeGroupe && i.categorie_type !== typeGroupe) return;
       const liste = inscriptionsParJoueur.get(i.joueur_id) || [];
       liste.push({ inscriptionId: i.inscription_id, categorieId: i.categorie_id, code: i.categorie_code });
@@ -148,8 +148,7 @@ router.get('/', (req, res) => {
   // toutes les categories d'un meme tour, puisqu'elles partagent les memes
   // tables. "danger" une fois la capacite atteinte ou depassee, "alerte"
   // (warning) au-dela de 90% de cette capacite. Sans tournoi actif, aucun
-  // compte n'a de sens (les inscriptions sont scopees a une competition
-  // precise).
+  // compte n'a de sens (les inscriptions sont scopees a un tour precis).
   const capaciteMaxCategorie = phase
     ? tirageService.capaciteMaxJoueurs(tirageService.obtenirNombrePoulesMax(), phase.nombre_tables)
     : null;
@@ -413,7 +412,7 @@ router.post('/', (req, res) => {
   const dejaInscritAuGroupeActif =
     existant &&
     inscriptionsDb
-      .listerInscriptionsParCompetition(phase.competition_id)
+      .listerInscriptionsParPhase(phase.id)
       .some((i) => i.joueur_id === existant.id && i.categorie_type === TYPE_PAR_GROUPE[groupe]);
   if (dejaInscritAuGroupeActif) {
     return res.render('joueurs/formulaire', {
@@ -482,9 +481,9 @@ function appliquerDiffImport({ aCreer, aModifier, aDesinscrire }, autoriserDesin
   let desinscrits = 0;
   let conserves = 0;
   const typeGroupe = TYPE_PAR_GROUPE[groupe];
-  const inscriptionsCompetition = inscriptionsDb.listerInscriptionsParCompetition(phase.competition_id);
+  const inscriptionsDuTour = inscriptionsDb.listerInscriptionsParPhase(phase.id);
   aDesinscrire.forEach((joueur) => {
-    const inscriptionsDuGroupe = inscriptionsCompetition.filter((i) => i.joueur_id === joueur.id && i.categorie_type === typeGroupe);
+    const inscriptionsDuGroupe = inscriptionsDuTour.filter((i) => i.joueur_id === joueur.id && i.categorie_type === typeGroupe);
     inscriptionsDuGroupe.forEach((insc) => {
       if (!autoriserDesinscription) {
         conserves += 1;
@@ -564,7 +563,7 @@ router.post('/import', (req, res) => {
     const idsCategoriesDuGroupe = new Set(categories.filter((c) => c.type === typeGroupe).map((c) => c.id));
     const inscritsGroupeIds = new Set(
       inscriptionsDb
-        .listerInscriptionsParCompetition(phase.competition_id)
+        .listerInscriptionsParPhase(phase.id)
         .filter((i) => idsCategoriesDuGroupe.has(i.categorie_id))
         .map((i) => i.joueur_id)
     );
@@ -675,7 +674,7 @@ router.post('/inscriptions/masse', (req, res) => {
 
     nbJoueursTraites += 1;
     categoriesEligibles.forEach((cat) => {
-      const { cree } = inscriptionsDb.inscrireJoueur({ competitionId: phase.competition_id, categorieId: cat.id, joueurId });
+      const { cree } = inscriptionsDb.inscrireJoueur({ competitionId: phase.competition_id, phaseId: phase.id, categorieId: cat.id, joueurId });
       if (cree) nbInscriptionsCreees += 1;
     });
   });
@@ -705,7 +704,7 @@ router.post('/desinscriptions/masse', (req, res) => {
   const idsCategoriesDuGroupe = new Set(categories.filter((c) => c.type === typeGroupe).map((c) => c.id));
 
   const inscriptionsASupprimer = inscriptionsDb
-    .listerInscriptionsParCompetition(phase.competition_id)
+    .listerInscriptionsParPhase(phase.id)
     .filter((i) => joueurIdsSelectionnes.has(i.joueur_id) && idsCategoriesDuGroupe.has(i.categorie_id));
 
   const joueursTouches = new Set();

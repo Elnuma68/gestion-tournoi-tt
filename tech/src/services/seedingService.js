@@ -26,7 +26,7 @@ function construireOrdreSeedTour2(tournoiActuel) {
   const poulesTour1 = poulesDb.listerPoulesAvecJoueursEtPresence(tournoiTour1.id);
   if (!poulesTour1.length) return null; // le 1er tour n'a pas ete tire -> rien d'exploitable
 
-  const inscritsTour1 = presencesDb.listerPresencesTournoi(tournoiTour1.id, tournoiTour1.competition_id, tournoiTour1.categorie_id);
+  const inscritsTour1 = presencesDb.listerPresencesTournoi(tournoiTour1.id, tournoiTour1.phase_id, tournoiTour1.categorie_id);
   const poulesAvecResultatsTour1 = poulesTour1.map((p) => ({
     classement: classementPouleService.calculerClassementPoule(p.joueurs).classement,
   }));

@@ -93,6 +93,49 @@ if (!colonnesPouleJoueurs.includes('rang')) {
 const { semerCategoriesParDefaut } = require('./categoriesParDefaut');
 semerCategoriesParDefaut(db);
 
+// Inscriptions passe de "par competition" (valable pour tous les tours d'un
+// coup) a "par tour" (phase_id) : un joueur inscrit au 1er tour ne doit plus
+// apparaitre automatiquement inscrit au 2nd — demande explicite de
+// l'organisateur suite a un cas reel constate en cours de saison (joueurs du
+// 1er tour vus comme deja inscrits au 2nd avant meme d'avoir ete
+// reinscrits). SQLite ne sait pas modifier une contrainte UNIQUE existante :
+// il faut recreer la table (meme pattern que clubs_traitement plus bas).
+// Les inscriptions existantes sont reportees sur le PREMIER tour (ordre le
+// plus bas) de leur competition — demande explicite, faite alors que la
+// saison est pile entre deux tours (aucune inscription du 2nd tour n'existe
+// donc encore a cette etape).
+const colonnesInscriptions = db.prepare('PRAGMA table_info(inscriptions)').all().map((c) => c.name);
+if (!colonnesInscriptions.includes('phase_id')) {
+  db.pragma('foreign_keys = OFF');
+  db.exec(`
+    BEGIN TRANSACTION;
+    ALTER TABLE inscriptions RENAME TO inscriptions_ancienne;
+    CREATE TABLE inscriptions (
+      id              INTEGER PRIMARY KEY AUTOINCREMENT,
+      competition_id  INTEGER NOT NULL REFERENCES competitions(id) ON DELETE CASCADE,
+      phase_id        INTEGER NOT NULL REFERENCES phases(id) ON DELETE CASCADE,
+      categorie_id    INTEGER NOT NULL REFERENCES categories(id) ON DELETE CASCADE,
+      joueur_id       INTEGER NOT NULL REFERENCES joueurs(id) ON DELETE CASCADE,
+      UNIQUE (phase_id, categorie_id, joueur_id)
+    );
+    INSERT OR IGNORE INTO inscriptions (id, competition_id, phase_id, categorie_id, joueur_id)
+      SELECT a.id, a.competition_id,
+        (SELECT p.id FROM phases p WHERE p.competition_id = a.competition_id ORDER BY p.ordre ASC LIMIT 1),
+        a.categorie_id, a.joueur_id
+      FROM inscriptions_ancienne a
+      WHERE EXISTS (SELECT 1 FROM phases p WHERE p.competition_id = a.competition_id);
+    DROP TABLE inscriptions_ancienne;
+    CREATE INDEX IF NOT EXISTS idx_inscriptions_categorie ON inscriptions(categorie_id, competition_id);
+    COMMIT;
+  `);
+  db.pragma('foreign_keys = ON');
+}
+// Index sur phase_id : cree ici (apres la migration eventuelle ci-dessus,
+// pas dans schema.sql) car schema.sql s'execute AVANT cette migration — sur
+// une base pas encore migree, la colonne n'existerait pas encore a ce
+// moment-la. Sans effet sur une base deja a jour (IF NOT EXISTS).
+db.exec('CREATE INDEX IF NOT EXISTS idx_inscriptions_phase ON inscriptions(phase_id)');
+
 // Corrige automatiquement les inscriptions poussin/benjamin dans une
 // categorie adulte, devenues invalides (cf. migrationInscriptions.js) —
 // idempotent, sans effet si la base est deja propre.

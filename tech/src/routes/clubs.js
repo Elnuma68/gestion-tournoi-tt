@@ -30,9 +30,9 @@ router.get('/', (req, res) => {
   const clubs = clubsDb.listerClubs().map((c) => ({
     ...c,
     nbJoueurs: clubsDb.compterJoueursDuClub(c.id),
-    // Tient compte du tournoi actif (competition en cours) — null si aucun
-    // n'est selectionne, la notion d'inscription n'ayant alors pas de sens.
-    nbInscrits: phase ? clubsDb.compterInscritsDuClub(c.id, phase.competition_id) : null,
+    // Tient compte du tournoi actif (ce TOUR precis) — null si aucun n'est
+    // selectionne, la notion d'inscription n'ayant alors pas de sens.
+    nbInscrits: phase ? clubsDb.compterInscritsDuClub(c.id, phase.id) : null,
     engagementAdultes: engagementsParClubEtGroupe ? engagementsParClubEtGroupe.get(`${c.id}-adultes`) || null : null,
     engagementJeunes: engagementsParClubEtGroupe ? engagementsParClubEtGroupe.get(`${c.id}-jeunes`) || null : null,
     traite: traitementsParClub ? traitementsParClub.get(c.id) || false : false,

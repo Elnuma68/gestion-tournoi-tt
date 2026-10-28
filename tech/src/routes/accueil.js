@@ -58,7 +58,7 @@ router.get('/', (req, res) => {
   // routes/statistiques.js.
   const phase = res.locals.phaseActif;
   const statsAujourdhui = phase ? statistiquesService.calculerStatsPresencePhase(presencesDb.listerPresencesPhase(phase.id)) : null;
-  const clubsATraiter = phase ? clubsTraitementDb.compterClubsATraiter(phase.id, phase.competition_id) : null;
+  const clubsATraiter = phase ? clubsTraitementDb.compterClubsATraiter(phase.id) : null;
 
   res.render('accueil', {
     titre: 'Accueil',

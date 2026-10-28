@@ -12,8 +12,8 @@ function compterClubs() {
   return db.prepare('SELECT COUNT(*) AS total FROM clubs').get().total;
 }
 
-// Moyenne d'inscrits par catégorie REELLEMENT utilisee (competition x
-// categorie ayant au moins une inscription) — pour le tableau de bord.
+// Moyenne d'inscrits par catégorie REELLEMENT utilisee (tour x categorie
+// ayant au moins une inscription) — pour le tableau de bord.
 // Une categorie sans aucune inscription n'entre pas dans la moyenne : sinon,
 // en debut de saison quand seules quelques categories sont deja inscrites,
 // la moyenne serait ecrasee par toutes les categories encore vides plutot
@@ -23,7 +23,7 @@ function moyenneJoueursParCategorie() {
     .prepare(
       `SELECT COUNT(*) AS total
        FROM inscriptions
-       GROUP BY competition_id, categorie_id`
+       GROUP BY phase_id, categorie_id`
     )
     .all();
   if (!lignes.length) return 0;
@@ -33,10 +33,10 @@ function moyenneJoueursParCategorie() {
 
 // Inscrits + presents par tournoi (phase x categorie) d'une competition, en
 // une seule requete groupee (evite le N+1 sur le tableau de bord). Les
-// inscriptions sont au niveau competition+categorie (pas phase) : nb_inscrits
-// est donc naturellement identique entre le 1er et le 2nd tour d'une meme
-// categorie (report automatique), alors que nb_presents varie reellement
-// selon l'emargement propre a chaque tour.
+// inscriptions sont au niveau phase+categorie : nb_inscrits varie donc
+// reellement entre le 1er et le 2nd tour d'une meme categorie (plus de
+// report automatique), tout comme nb_presents qui depend de l'emargement
+// propre a chaque tour.
 function statsInscriptionsParTournoi(competitionId) {
   return db
     .prepare(
@@ -49,7 +49,7 @@ function statsInscriptionsParTournoi(competitionId) {
        FROM tournois t
        JOIN phases p ON p.id = t.phase_id
        JOIN categories c ON c.id = t.categorie_id
-       LEFT JOIN inscriptions i ON i.competition_id = p.competition_id AND i.categorie_id = t.categorie_id
+       LEFT JOIN inscriptions i ON i.phase_id = t.phase_id AND i.categorie_id = t.categorie_id
        LEFT JOIN presences pr ON pr.tournoi_id = t.id AND pr.joueur_id = i.joueur_id
        LEFT JOIN poules po ON po.tournoi_id = t.id
        WHERE p.competition_id = ?
@@ -76,23 +76,21 @@ function compterJoueursParClub() {
     .all();
 }
 
-// Nombre de joueurs INSCRITS (a au moins une categorie) par club, au sein
-// d'une competition donnee (tous groupes/tours confondus, l'inscription
-// etant au niveau competition+categorie) — complement de
-// compterJoueursParClub ci-dessus pour situer en un coup d'oeil, club par
-// club, combien de l'effectif total a deja ete inscrit a la competition du
-// tournoi actif (cf. routes/statistiques.js).
-function compterInscritsParClub(competitionId) {
+// Nombre de joueurs INSCRITS (a au moins une categorie) par club, au TOUR
+// actif (phase_id) — complement de compterJoueursParClub ci-dessus pour
+// situer en un coup d'oeil, club par club, combien de l'effectif total a
+// deja ete inscrit au tournoi actif (cf. routes/statistiques.js).
+function compterInscritsParClub(phaseId) {
   return db
     .prepare(
       `SELECT cl.id AS club_id, COUNT(DISTINCT i.joueur_id) AS total
        FROM inscriptions i
        JOIN joueurs j ON j.id = i.joueur_id
        LEFT JOIN clubs cl ON cl.id = j.club_id
-       WHERE i.competition_id = ?
+       WHERE i.phase_id = ?
        GROUP BY cl.id`
     )
-    .all(competitionId);
+    .all(phaseId);
 }
 
 // Repartition hommes/femmes, TOUTE LA BASE.

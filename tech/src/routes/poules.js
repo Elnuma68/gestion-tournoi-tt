@@ -32,7 +32,7 @@ const TYPE_PAR_GROUPE = { adultes: 'classement', jeunes: 'age' };
 function construireBlocPoule(tournoi) {
   const tournoiId = tournoi.id;
   const estValide = poulesDb.tirageEstValide(tournoiId);
-  const presents = presencesDb.listerJoueursPresents(tournoiId, tournoi.competition_id, tournoi.categorie_id);
+  const presents = presencesDb.listerJoueursPresents(tournoiId, tournoi.phase_id, tournoi.categorie_id);
   const poulesExistantes = poulesDb.listerPoulesAvecJoueursEtPresence(tournoiId);
   const exceptions = poulesExistantes.length
     ? tirageService.detecterExceptions(poulesExistantes.map((p) => p.joueurs))
@@ -230,7 +230,7 @@ router.post('/:tournoiId/generer', (req, res) => {
   const tournoi = tournoisDb.obtenirTournoi(tournoiId);
   if (!tournoi) return envoyerErreur(req, res, 'Tournoi introuvable.', 404);
 
-  const presents = presencesDb.listerJoueursPresents(tournoiId, tournoi.competition_id, tournoi.categorie_id);
+  const presents = presencesDb.listerJoueursPresents(tournoiId, tournoi.phase_id, tournoi.categorie_id);
   // Priorite au nombre personnalise s'il est renseigne, sinon la repartition
   // choisie parmi les propositions (poules de 3/4 uniquement).
   const nombrePoulesDemande = Number(req.body.nombrePoulesPersonnalise) || Number(req.body.nombrePoules) || 1;
@@ -305,7 +305,7 @@ router.post('/:tournoiId/tirage-initial/restaurer', (req, res) => {
   }
 
   const presentsParId = new Map(
-    presencesDb.listerJoueursPresents(tournoiId, tournoi.competition_id, tournoi.categorie_id).map((j) => [j.id, j])
+    presencesDb.listerJoueursPresents(tournoiId, tournoi.phase_id, tournoi.categorie_id).map((j) => [j.id, j])
   );
 
   poulesDb.supprimerPoulesTournoi(tournoiId);

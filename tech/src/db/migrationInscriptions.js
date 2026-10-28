@@ -21,7 +21,7 @@ function migrerInscriptionsAdultesInvalides(db) {
 
   const inscriptionsAdultes = db
     .prepare(
-      `SELECT i.id AS inscription_id, i.joueur_id, i.competition_id,
+      `SELECT i.id AS inscription_id, i.joueur_id, i.competition_id, i.phase_id,
               j.classement, j.annee_naissance,
               s.annee_debut AS saison_annee_debut
        FROM inscriptions i
@@ -37,7 +37,7 @@ function migrerInscriptionsAdultesInvalides(db) {
 
   const supprimer = db.prepare('DELETE FROM inscriptions WHERE id = ?');
   const inserer = db.prepare(
-    'INSERT OR IGNORE INTO inscriptions (competition_id, categorie_id, joueur_id) VALUES (?, ?, ?)'
+    'INSERT OR IGNORE INTO inscriptions (competition_id, phase_id, categorie_id, joueur_id) VALUES (?, ?, ?, ?)'
   );
 
   let migrees = 0;
@@ -56,7 +56,7 @@ function migrerInscriptionsAdultesInvalides(db) {
       if (!categorieAge) return; // pas de categorie d'age valide non plus : cas improbable, on laisse tel quel
 
       supprimer.run(insc.inscription_id);
-      inserer.run(insc.competition_id, categorieAge.id, insc.joueur_id);
+      inserer.run(insc.competition_id, insc.phase_id, categorieAge.id, insc.joueur_id);
       migrees += 1;
     });
   });
