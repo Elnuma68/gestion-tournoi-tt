@@ -9,6 +9,7 @@
 const fs = require('fs');
 const PDFDocument = require('pdfkit');
 const categoriesDb = require('../db/requetes/categories');
+const categorieService = require('./categorieService');
 const { CLASSEMENTS_VALIDES } = require('../db/classementsValides');
 
 // "Echelon" de la feuille de match officielle : liste des classements valides
@@ -1129,11 +1130,16 @@ function genererTableauxPdf(res, tournoi, { haut, bas }) {
 function remplirClassementPdf(doc, tournoi, classementHommes, classementFemmes, classementCumuleHommes, classementCumuleFemmes) {
   entete(doc, 'Classement', `${tournoi.competition_nom} — ${tournoi.phase_nom} — ${tournoi.categorie_nom}`);
 
-  function ecrireListe(titre, liste) {
+  function ecrireListe(titre, liste, estFeminin) {
     const lignes = liste.map((c) => ({
       rang: c.rang !== null ? c.rang : '—',
       joueur: `${c.joueur.nom} ${c.joueur.prenom}${!c.present ? ' (absent)' : ''}`,
-      classement: c.joueur.classement,
+      // Classement feminin : affiche ici le classement ajuste (+15, plafonne
+      // a 95), a la demande explicite de l'utilisateur pour ce document —
+      // derogation au principe general (PDF = classement saisi, cf.
+      // categorieService.calculerClassementAjuste et son usage pour la
+      // categorie/le tirage).
+      classement: estFeminin ? categorieService.calculerClassementAjuste('F', c.joueur.classement) : c.joueur.classement,
       club: c.joueur.club_nom || '',
       points: c.points,
     }));
@@ -1153,11 +1159,11 @@ function remplirClassementPdf(doc, tournoi, classementHommes, classementFemmes, 
     doc.moveDown(0.6);
   }
 
-  ecrireListe('Classement masculin', classementHommes);
+  ecrireListe('Classement masculin', classementHommes, false);
   // Page separee pour le classement feminin (affichage/impression
   // independants l'un de l'autre, ex. sur des panneaux distincts).
   doc.addPage();
-  ecrireListe('Classement féminin', classementFemmes);
+  ecrireListe('Classement féminin', classementFemmes, true);
 
   if (classementCumuleHommes && classementCumuleFemmes) {
     // Nouvelle page seulement si la suite ne tient vraiment plus (entete +
@@ -1168,11 +1174,11 @@ function remplirClassementPdf(doc, tournoi, classementHommes, classementFemmes, 
     doc.fillColor('black');
     doc.moveDown(0.4);
 
-    function ecrireListeCumule(titre, liste) {
+    function ecrireListeCumule(titre, liste, estFeminin) {
       const lignes = liste.map((c) => ({
         rang: c.rang,
         joueur: `${c.joueur.nom} ${c.joueur.prenom}`,
-        classement: c.joueur.classement,
+        classement: estFeminin ? categorieService.calculerClassementAjuste('F', c.joueur.classement) : c.joueur.classement,
         club: c.joueur.club_nom || '',
         detail: c.details.map((d) => `${d.phaseNom}: ${d.points}`).join(' + '),
         total: c.total,
@@ -1194,8 +1200,8 @@ function remplirClassementPdf(doc, tournoi, classementHommes, classementFemmes, 
       doc.moveDown(0.6);
     }
 
-    ecrireListeCumule('Masculin', classementCumuleHommes);
-    ecrireListeCumule('Féminin', classementCumuleFemmes);
+    ecrireListeCumule('Masculin', classementCumuleHommes, false);
+    ecrireListeCumule('Féminin', classementCumuleFemmes, true);
   }
 }
 
