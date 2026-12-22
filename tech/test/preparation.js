@@ -40,6 +40,7 @@ function creerJoueursPresents(nombre) {
 }
 
 // Sert un routeur de l'application sur un port libre, le temps d'un test.
+// `prefixe` peut etre un objet { prefixe: routeur } pour en servir plusieurs.
 async function servir(prefixe, routeur, locals, action) {
   const express = require('express');
   const app = express();
@@ -50,7 +51,8 @@ async function servir(prefixe, routeur, locals, action) {
     Object.assign(res.locals, locals);
     next();
   });
-  app.use(prefixe, routeur);
+  const routeurs = typeof prefixe === 'string' ? { [prefixe]: routeur } : prefixe;
+  Object.entries(routeurs).forEach(([chemin, r]) => app.use(chemin, r));
   const serveur = await new Promise((ok) => {
     const s = app.listen(0, '127.0.0.1', () => ok(s));
   });
@@ -61,8 +63,9 @@ async function servir(prefixe, routeur, locals, action) {
       headers: { 'HX-Request': 'true' }, // erreurs en texte simple
       body: new URLSearchParams(corps),
     });
+  const lire = async (chemin) => (await fetch(`http://127.0.0.1:${serveur.address().port}${chemin}`)).text();
   try {
-    await action(envoyer);
+    await action(envoyer, lire);
   } finally {
     serveur.closeAllConnections();
     await new Promise((ok) => serveur.close(ok));

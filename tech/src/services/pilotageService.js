@@ -1,0 +1,150 @@
+// ============================================================================
+// Service - Page Pilotage : reunit pour un groupe (adultes/jeunes) d'un tour
+// l'etat des tables, ce qui peut demarrer, les poules a classer, les derniers
+// resultats et les points a surveiller. Lecture seule : les actions de la page
+// passent par les routes deja existantes (tables, poules, tableaux).
+// ============================================================================
+
+const tournoisDb = require('../db/requetes/tournois');
+const poulesDb = require('../db/requetes/poules');
+const tableauxDb = require('../db/requetes/tableaux');
+const matchsTableauDb = require('../db/requetes/matchsTableau');
+const tableService = require('./tableService');
+const classementPouleService = require('./classementPouleService');
+const { nomTour } = require('./pdfService');
+
+const NB_DERNIERS_RESULTATS = 10;
+
+// Durees d'occupation (minutes) au-dela desquelles une table est signalee.
+const DUREE_MAX_MATCH = 45;
+const DUREE_MAX_POULE_DE_3 = 90;
+const DUREE_MAX_POULE_DE_4 = 150;
+
+function dureeMaxTable(table) {
+  const dureePoules = table.poules.reduce((total, p) => total + (p.taille_poule >= 4 ? DUREE_MAX_POULE_DE_4 : DUREE_MAX_POULE_DE_3), 0);
+  return dureePoules || DUREE_MAX_MATCH;
+}
+
+function formaterDuree(minutes) {
+  return minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')}`;
+}
+
+function decrireOccupants(table) {
+  return [
+    ...table.poules.map((p) => `${p.categorie_nom}, poule ${p.poule_numero}`),
+    ...table.matchs.map((m) => `${m.categorie_nom}, ${m.tourLabel}`),
+  ].join(' et ');
+}
+
+// Poules validees d'une categorie dont le classement reste a saisir.
+function listerPoulesAClasser(tournoi) {
+  if (!poulesDb.tirageEstValide(tournoi.id)) return [];
+  const verrouille = tableauxDb.tournoiAUneEliminationJouee(tournoi.id);
+  const tableauGenere = tableauxDb.tournoiATableauGenere(tournoi.id);
+  return poulesDb
+    .listerPoulesAvecJoueursEtPresence(tournoi.id)
+    .map((poule) => ({ ...poule, ...classementPouleService.calculerClassementPoule(poule.joueurs), tables: [] }))
+    .filter((poule) => !poule.pouleComplete)
+    .map((poule) => ({
+      tournoi,
+      verrouille,
+      tableauGenere,
+      poule: { ...poule, dejaDansTableau: tableauxDb.pouleDejaResolueDansTableau(tournoi.id, poule.id) },
+    }));
+}
+
+function construireAlertes(tournois, grille, poulesAClasser) {
+  const alertes = [];
+  grille.forEach((table) => {
+    if (!table.poules.length && !table.matchs.length) return;
+    if (table.indisponible) {
+      alertes.push({ texte: `Table ${table.numero} indisponible mais encore occupée (${decrireOccupants(table)}).`, lien: `#table-${table.numero}` });
+    }
+    const minutes = Math.floor((table.chronoDepuisSecondes || 0) / 60);
+    if (minutes >= dureeMaxTable(table)) {
+      alertes.push({ texte: `Table ${table.numero} occupée depuis ${formaterDuree(minutes)} (${decrireOccupants(table)}).`, lien: `#table-${table.numero}` });
+    }
+  });
+  poulesAClasser.forEach(({ tournoi, poule }) => {
+    const nomPoule = `${tournoi.categorie_nom}, poule ${poule.numero}`;
+    const incertains = poule.joueurs.filter((j) => j.potentiellement_absent);
+    if (incertains.length) {
+      alertes.push({ texte: `${nomPoule} : présence à confirmer pour ${incertains.map((j) => `${j.nom} ${j.prenom}`).join(', ')}.`, dialogue: `dialog-classement-${poule.id}` });
+    }
+    if (poule.dejaDansTableau) {
+      alertes.push({ texte: `${nomPoule} : classement annulé, à ressaisir avant de lancer les matchs de ses qualifiés.`, dialogue: `dialog-classement-${poule.id}` });
+    }
+  });
+  tournois.forEach((tournoi) => {
+    if (poulesDb.listerPoulesTournoi(tournoi.id).length && !poulesDb.tirageEstValide(tournoi.id)) {
+      alertes.push({ texte: `${tournoi.categorie_nom} : tirage pas encore validé, ses poules ne peuvent pas démarrer.`, lien: `/poules?actif=${tournoi.id}` });
+    }
+  });
+  return alertes;
+}
+
+// "2026-12-22 14:05:09.123" (UTC, cf. SQLite) -> "15:05" a l'heure du PC.
+function heureLocale(horodatage) {
+  return new Date(`${horodatage.replace(' ', 'T')}Z`).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+}
+
+function listerDerniersResultats(phaseId, typeGroupe) {
+  const matchs = matchsTableauDb.listerDerniersResultatsParPhase(phaseId, typeGroupe, NB_DERNIERS_RESULTATS).map((m) => {
+    const noms = [`${m.joueur1_nom} ${m.joueur1_prenom}`, `${m.joueur2_nom} ${m.joueur2_prenom}`];
+    const [vainqueur, perdant] = m.vainqueur_id === m.joueur1_id ? noms : [noms[1], noms[0]];
+    return { type: 'match', ...m, vainqueur, perdant, le: m.resultat_le, tourLabel: nomTour(m.tour, Math.log2(m.taille)) };
+  });
+  const poules = poulesDb.listerDernieresPoulesClassees(phaseId, typeGroupe, NB_DERNIERS_RESULTATS).map((p) => {
+    const { classement } = classementPouleService.calculerClassementPoule(poulesDb.listerJoueursPouleAvecPresence(p.id, p.tournoi_id));
+    return {
+      type: 'poule',
+      ...p,
+      le: p.classee_le,
+      ordre: classement.filter((s) => !s.joueur.absent).map((s) => `${s.rang}. ${s.joueur.nom} ${s.joueur.prenom}`).join(' · '),
+      // Meme verrou que la route d'annulation (cf. routes/poules.js).
+      annulable: !tableauxDb.tournoiAUneEliminationJouee(p.tournoi_id),
+    };
+  });
+  return [...matchs, ...poules]
+    .sort((a, b) => (a.le < b.le ? 1 : -1))
+    .slice(0, NB_DERNIERS_RESULTATS)
+    .map((r) => ({ ...r, heure: heureLocale(r.le) }));
+}
+
+function construireDonneesPilotage(phase, typeGroupe) {
+  const { grille, poulesNonAffectees, matchsPretsSansTable, tablesLibres } = tableService.construireDonneesTables(
+    phase.id,
+    typeGroupe,
+    phase.nombre_tables
+  );
+  const tournois = tournoisDb.listerTournoisParPhase(phase.id).filter((t) => t.categorie_type === typeGroupe);
+  const poulesAClasser = tournois.flatMap(listerPoulesAClasser);
+  const joueursParPoule = new Map(poulesAClasser.map(({ poule }) => [poule.id, poule.joueurs]));
+
+  // Un tirage encore en brouillon ne peut pas demarrer (cf. alerte dediee).
+  const poulesEnAttente = poulesNonAffectees.filter((p) => p.valide).map((p) => ({ ...p, joueurs: joueursParPoule.get(p.id) || [] }));
+  // Plus aucune table libre : une poule de 3 peut encore rejoindre une autre
+  // poule de 3 (cf. tableService.choisirTablePourPoule).
+  const partagePossible = grille.some((t) => !t.indisponible && !t.matchs.length && t.poules.length === 1 && t.poules[0].taille_poule === 3);
+
+  const attenteParCategorie = tournois
+    .map((t) => ({
+      nom: t.categorie_nom,
+      poules: poulesEnAttente.filter((p) => p.tournoi_id === t.id),
+      matchs: matchsPretsSansTable.filter((m) => m.tournoi_id === t.id),
+    }))
+    .filter((c) => c.poules.length || c.matchs.length);
+
+  return {
+    grille,
+    tablesLibres,
+    partagePossible,
+    attenteParCategorie,
+    nbEnAttente: poulesEnAttente.length + matchsPretsSansTable.length,
+    poulesAClasser,
+    alertes: construireAlertes(tournois, grille, poulesAClasser),
+    derniersResultats: listerDerniersResultats(phase.id, typeGroupe),
+  };
+}
+
+module.exports = { construireDonneesPilotage };

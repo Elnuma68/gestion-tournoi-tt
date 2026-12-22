@@ -1,0 +1,15 @@
+<%
+// Un bouton par joueur : cliquer sur un nom le declare vainqueur.
+// Attend : m (un match dont les 2 joueurs sont connus).
+%>
+<div class="pilotage-vainqueur">
+  <% [1, 2].forEach(function(n) { %>
+    <form method="post" action="/tableaux/<%= m.tournoi_id %>/matchs/<%= m.id %>/gagnant" hx-post="/tableaux/<%= m.tournoi_id %>/matchs/<%= m.id %>/gagnant">
+      <input type="hidden" name="gagnant" value="joueur<%= n %>">
+      <input type="hidden" name="retour" value="/pilotage">
+      <button type="submit" class="pilotage-bouton-vainqueur" title="Déclarer vainqueur">
+        <span><%= m['joueur' + n + '_nom'] %> <%= m['joueur' + n + '_prenom'] %></span><small>✓ Gagné</small>
+      </button>
+    </form>
+  <% }) %>
+</div>

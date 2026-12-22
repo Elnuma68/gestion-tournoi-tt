@@ -19,6 +19,9 @@ const { construireTours, bracketEstTermine } = require('../services/arbreTableau
 
 const TYPE_PAR_GROUPE = { adultes: 'classement', jeunes: 'age' };
 
+// Resultat saisi ou annule depuis la page Pilotage : on y revient.
+const pageRetour = (req) => (req.body.retour === '/pilotage' ? '/pilotage' : '/tableaux');
+
 // Construit les donnees d'affichage des tableaux finaux pour UN tournoi
 // (categorie) donne — reutilise pour chaque categorie du groupe affiche.
 function construireBlocTableau(tournoi) {
@@ -130,6 +133,16 @@ router.post('/:tournoiId/matchs/:matchId/gagnant', (req, res) => {
   if (gagnant !== 'joueur1' && gagnant !== 'joueur2') {
     return envoyerErreur(req, res, 'Requete invalide : vainqueur non precise.');
   }
+  const match = matchsTableauDb.obtenirMatch(req.params.matchId);
+  if (!match || !match.joueur1_id || !match.joueur2_id) {
+    return envoyerErreur(req, res, "Ce match n'a pas encore ses deux joueurs. Rechargez la page pour voir son état actuel.");
+  }
+  // Page restee ouverte : un resultat deja saisi ne se remplace jamais sans
+  // passer par son annulation. Un double-clic sur le meme vainqueur est sans effet.
+  if (match.vainqueur_id) {
+    if (match.vainqueur_id === match[`${gagnant}_id`]) return res.redirect(pageRetour(req));
+    return envoyerErreur(req, res, "Ce match a déjà un résultat : annulez-le d'abord pour changer de vainqueur.");
+  }
   const score1 = gagnant === 'joueur1' ? 1 : 0;
   const score2 = gagnant === 'joueur2' ? 1 : 0;
 
@@ -139,7 +152,7 @@ router.post('/:tournoiId/matchs/:matchId/gagnant', (req, res) => {
   const positions = tableauxDb.listerPositions(tableauId);
   matchsTableauDb.recalculerTableau(tableauId, positions);
 
-  res.redirect('/tableaux');
+  res.redirect(pageRetour(req));
 });
 
 // Declare un joueur forfait : tranche automatiquement par forfait le match
@@ -176,7 +189,7 @@ router.post('/:tournoiId/matchs/:matchId/annuler', protectionService.exigerMotDe
   const positions = tableauxDb.listerPositions(tableauId);
   matchsTableauDb.recalculerTableau(tableauId, positions);
 
-  res.redirect('/tableaux');
+  res.redirect(pageRetour(req));
 });
 
 // Attribution de table a un match du tableau final — purement indicative et

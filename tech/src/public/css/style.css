@@ -1141,6 +1141,37 @@ html[data-theme="dark"] .message-flash.succes { background: rgba(92, 179, 125, 0
 html[data-theme="dark"] .message-flash.erreur { background: rgba(224, 100, 92, 0.18); color: #f3b3ae; }
 html[data-theme="dark"] .message-flash.alerte { background: rgba(217, 154, 92, 0.16); color: #edc198; }
 
+/* --- Page Pilotage --------------------------------------------------------- */
+.pilotage-alertes ul { margin: 0.4rem 0 0; padding-left: 1.2rem; }
+.pilotage-lien { border: none; background: none; padding: 0; font: inherit; font-size: 0.82rem; color: var(--couleur-primaire); text-decoration: underline; cursor: pointer; }
+.pilotage-alertes .pilotage-lien { color: inherit; }
+.pilotage-colonnes { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 1.25rem; align-items: start; }
+@media (max-width: 1000px) { .pilotage-colonnes { grid-template-columns: minmax(0, 1fr); } }
+.pilotage-tables { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 0.75rem; }
+.pilotage-table { display: flex; flex-direction: column; gap: 0.6rem; padding: 0.75rem; background: var(--couleur-carte); border: 1px solid var(--couleur-bordure); border-top: 4px solid var(--couleur-primaire); border-radius: var(--rayon); scroll-margin-top: 9rem; }
+.pilotage-table.libre { border-top-color: var(--couleur-succes); }
+.pilotage-table.indisponible { border-top-color: var(--couleur-accent); }
+.pilotage-table:target { outline: 2px solid var(--couleur-alerte); }
+.pilotage-table p { margin: 0; }
+#pilotage-fragment .section-titre { margin-top: 0; }
+.pilotage-table header, .pilotage-table footer { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.pilotage-table footer { margin-top: auto; }
+.pilotage-occupant { display: flex; flex-direction: column; gap: 0.4rem; }
+.pilotage-occupant-titre { display: flex; align-items: center; flex-wrap: wrap; gap: 0.35rem; font-size: 0.82rem; }
+.pilotage-occupant-titre form { margin-left: auto; }
+.pilotage-retirer { border: none; background: none; padding: 0.15rem 0.35rem; color: var(--couleur-texte-clair); cursor: pointer; }
+.pilotage-retirer:hover { color: var(--couleur-accent); }
+.pilotage-joueurs { font-size: 0.85rem; margin-top: 0.2rem; }
+.pilotage-vainqueur { display: flex; flex-direction: column; gap: 0.35rem; }
+.pilotage-bouton-vainqueur { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; width: 100%; padding: 0.5rem 0.6rem; font: inherit; font-size: 0.9rem; font-weight: 600; text-align: left; color: var(--couleur-texte); background: transparent; border: 1px solid var(--couleur-succes); border-radius: 6px; cursor: pointer; }
+.pilotage-bouton-vainqueur span { min-width: 0; overflow-wrap: anywhere; }
+.pilotage-bouton-vainqueur small { flex-shrink: 0; font-weight: 400; color: var(--couleur-succes); }
+.pilotage-bouton-vainqueur:hover, .pilotage-bouton-vainqueur:hover small { background: var(--couleur-succes); color: white; }
+.pilotage-categorie { margin: 0.8rem 0 0.4rem; }
+.pilotage-defilement { max-height: 26rem; overflow-y: auto; }
+.pilotage-defilement .ligne-attente > div:first-child, .pilotage-resultat { flex: 1; min-width: 0; font-size: 0.88rem; }
+#pilotage-fragment aside .ligne-attente { flex-wrap: nowrap; }
+
 @media print {
   .entete, .pied, .barre-actions, .nav-principale, .onglets-categories { display: none !important; }
   body { background: white; }

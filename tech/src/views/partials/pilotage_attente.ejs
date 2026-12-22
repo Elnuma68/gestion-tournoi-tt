@@ -1,0 +1,50 @@
+<%
+// Poules et matchs prets a demarrer, par categorie. Deux usages : la liste
+// "Prochains matchs" (table choisie automatiquement) et le pop-up "Démarrer
+// ici" d'une table libre (surTable : numero rempli par public/js/pilotage.js).
+// Attend : attenteParCategorie, tablesLibres, partagePossible, surTable.
+const peutDemarrer = function (taille) { return surTable || tablesLibres.length > 0 || (taille === 3 && partagePossible); };
+%>
+<% attenteParCategorie.forEach(function(c) { %>
+  <h3 class="sous-titre pilotage-categorie"><%= c.nom %></h3>
+  <ul class="liste-attente">
+    <% c.poules.forEach(function(p) { %>
+      <li class="ligne-attente">
+        <div>
+          <span class="badge badge-type-poule">Poule <%= p.numero %></span>
+          <div class="pilotage-joueurs"><%= p.joueurs.map(function(j) { return j.nom + ' ' + j.prenom; }).join(', ') %></div>
+        </div>
+        <div class="ligne-attente-actions">
+          <% if (!surTable) { %><button type="button" class="bouton petit secondaire" data-ouvrir="dialog-classement-<%= p.id %>">Classement</button><% } %>
+          <% if (peutDemarrer(p.taille_poule)) { %>
+            <form method="post" action="/tables/assigner" hx-post="/tables/assigner">
+              <input type="hidden" name="tournoiId" value="<%= p.tournoi_id %>">
+              <input type="hidden" name="pouleId" value="<%= p.id %>">
+              <input type="hidden" name="retour" value="/pilotage">
+              <% if (surTable) { %><input type="hidden" name="numeroTable" value=""><% } %>
+              <button class="bouton petit" type="submit" <%- !surTable && !tablesLibres.length ? 'title="Partagera la table d\'une autre poule de 3"' : '' %>>▶ Démarrer</button>
+            </form>
+          <% } %>
+        </div>
+      </li>
+    <% }) %>
+    <% c.matchs.forEach(function(m) { %>
+      <li class="ligne-attente">
+        <div>
+          <span class="badge <%= m.type_bracket === 'haut' ? 'badge-type-haut' : 'badge-type-bas' %>"><%= m.type_bracket === 'haut' ? 'Haut' : 'Bas' %> · <%= m.tourLabel %></span>
+          <div class="pilotage-joueurs"><%= m.joueur1_nom %> <%= m.joueur1_prenom %> – <%= m.joueur2_nom %> <%= m.joueur2_prenom %></div>
+        </div>
+        <div class="ligne-attente-actions">
+          <% if (!surTable) { %><button type="button" class="bouton petit secondaire" data-ouvrir="dialog-resultat-<%= m.id %>">Résultat</button><% } %>
+          <% if (peutDemarrer()) { %>
+            <form method="post" action="/tableaux/<%= m.tournoi_id %>/matchs/<%= m.id %>/table" hx-post="/tableaux/<%= m.tournoi_id %>/matchs/<%= m.id %>/table">
+              <input type="hidden" name="retour" value="/pilotage">
+              <% if (surTable) { %><input type="hidden" name="numeroTable" value=""><% } %>
+              <button class="bouton petit" type="submit">▶ Démarrer</button>
+            </form>
+          <% } %>
+        </div>
+      </li>
+    <% }) %>
+  </ul>
+<% }) %>

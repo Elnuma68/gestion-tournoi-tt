@@ -94,6 +94,7 @@ app.use('/parametrage', require('./src/routes/placementsQualifies'));
 app.use('/joueurs', require('./src/routes/joueurs'));
 app.use('/clubs', require('./src/routes/clubs'));
 app.use('/emargement', require('./src/routes/emargement'));
+app.use('/pilotage', require('./src/routes/pilotage'));
 app.use('/poules', require('./src/routes/poules'));
 app.use('/tables', require('./src/routes/tables'));
 app.use('/tableaux', require('./src/routes/tableaux'));

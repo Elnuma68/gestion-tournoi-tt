@@ -174,6 +174,7 @@ function definirClassementPoule(pouleId, ordreJoueurIds) {
   const transaction = db.transaction(() => {
     const maj = db.prepare('UPDATE poule_joueurs SET rang = ? WHERE poule_id = ? AND joueur_id = ?');
     ordreJoueurIds.forEach((joueurId, index) => maj.run(index + 1, pouleId, joueurId));
+    db.prepare("UPDATE poules SET classee_le = strftime('%Y-%m-%d %H:%M:%f', 'now') WHERE id = ?").run(pouleId);
   });
   transaction();
 }
@@ -187,6 +188,23 @@ function definirClassementPoule(pouleId, ordreJoueurIds) {
 // terminee.
 function annulerClassementPoule(pouleId) {
   db.prepare('UPDATE poule_joueurs SET rang = NULL WHERE poule_id = ?').run(pouleId);
+  db.prepare('UPDATE poules SET classee_le = NULL WHERE id = ?').run(pouleId);
+}
+
+// Dernieres poules classees d'un groupe, de la plus recente a la plus ancienne
+// — cf. page Pilotage.
+function listerDernieresPoulesClassees(phaseId, typeGroupe, limite) {
+  return db
+    .prepare(
+      `SELECT p.id, p.numero, p.tournoi_id, p.classee_le, c.nom AS categorie_nom
+       FROM poules p
+       JOIN tournois t ON t.id = p.tournoi_id
+       JOIN categories c ON c.id = t.categorie_id
+       WHERE t.phase_id = ? AND c.type = ? AND p.classee_le IS NOT NULL
+       ORDER BY p.classee_le DESC, p.id DESC
+       LIMIT ?`
+    )
+    .all(phaseId, typeGroupe, limite);
 }
 
 // Retrouve la poule (du tournoi donne) qui contient actuellement ce joueur —
@@ -244,6 +262,7 @@ function annulerValidationPoulesTournoi(tournoiId) {
 }
 
 module.exports = {
+  listerDernieresPoulesClassees,
   listerPoulesTournoi,
   creerPoule,
   supprimerPoulesTournoi,
