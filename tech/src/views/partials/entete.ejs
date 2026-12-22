@@ -44,6 +44,8 @@
       <button type="button" id="bouton-mode-sombre" class="bouton petit secondaire">🌙 Mode sombre</button>
     </div>
     <div class="barre-tournoi-actif">
+      <%# Toujours present (vide si tout va bien) et hx-swap-oob, comme le badge des tables libres : apparait et disparait sans recharger la page. %>
+      <span id="alerte-sauvegarde" hx-swap-oob="true"><% if (typeof alerteSauvegarde !== 'undefined' && alerteSauvegarde) { %><a class="badge alerte" href="/parametrage#sauvegardes" title="<%= alerteSauvegarde %>">⚠ Sauvegarde</a><% } %></span>
       <% if (phaseActif && groupeActif) { %>
         <% const dateActif = groupeActif === 'jeunes' ? (phaseActif.date_jeunes || phaseActif.date) : phaseActif.date; %>
         <div class="tournoi-actif-libelle-groupe">

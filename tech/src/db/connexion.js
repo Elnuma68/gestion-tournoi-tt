@@ -12,6 +12,7 @@ const path = require('path');
 const fs = require('fs');
 const Database = require('better-sqlite3');
 const { dossierDonnees, cheminBase } = require('./cheminsBase');
+const { creerInstantaneDemarrage } = require('./instantane');
 
 if (!fs.existsSync(dossierDonnees)) {
   fs.mkdirSync(dossierDonnees, { recursive: true });
@@ -27,6 +28,7 @@ if (!fs.existsSync(dossierBaseSqlite)) {
 
 const cheminSchema = path.join(__dirname, '..', '..', 'data', 'schema.sql');
 
+const baseExistante = fs.existsSync(cheminBase) && fs.statSync(cheminBase).size > 0;
 const db = new Database(cheminBase);
 // Mode DELETE (par defaut SQLite) plutot que WAL : WAL garde les ecritures
 // recentes dans un fichier -wal SEPARE du .sqlite principal, reconcilie plus
@@ -43,6 +45,9 @@ const db = new Database(cheminBase);
 // utilisateur, un seul processus) — sa fragilite ne se justifie pas.
 db.pragma('journal_mode = DELETE');
 db.pragma('foreign_keys = ON');
+
+// Avant le schema et toutes les migrations ci-dessous.
+if (baseExistante) creerInstantaneDemarrage(db);
 
 // Applique le schema (idempotent : CREATE TABLE IF NOT EXISTS) a chaque demarrage
 const schema = fs.readFileSync(cheminSchema, 'utf8');

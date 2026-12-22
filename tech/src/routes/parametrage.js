@@ -13,6 +13,7 @@ const tournoisDb = require('../db/requetes/tournois');
 const saisonsDb = require('../db/requetes/saisons');
 const saisonService = require('../services/saisonService');
 const sauvegardeService = require('../services/sauvegardeService');
+const copieSauvegardeService = require('../services/copieSauvegardeService');
 const protectionService = require('../services/protectionService');
 const reinitialisationDb = require('../db/requetes/reinitialisation');
 const parametresEcranSalleDb = require('../db/requetes/parametresEcranSalle');
@@ -68,6 +69,7 @@ router.get('/', (req, res) => {
     saisons,
     anneeSuivante,
     sauvegardes,
+    secondSupport: copieSauvegardeService.obtenirEtat(),
     placements,
     delaiRafraichissementMinutesEntieres,
     delaiRafraichissementSecondes,
@@ -354,13 +356,43 @@ router.post('/tournois/:id/reinitialiser', protectionService.exigerMotDePasse, (
 });
 
 // --- Sauvegarde / restauration de la base de données ------------------------
-router.post('/sauvegardes', (req, res) => {
-  sauvegardeService.creerSauvegarde();
+router.post('/sauvegardes', async (req, res) => {
+  try {
+    await sauvegardeService.creerSauvegarde();
+  } catch (erreur) {
+    console.error(erreur);
+    return envoyerErreur(req, res, `La sauvegarde a échoué : ${erreur.message}`, 500);
+  }
   res.redirect('/parametrage#sauvegardes');
 });
 
-router.post('/sauvegardes/:nomFichier/restaurer', protectionService.exigerMotDePasse, (req, res) => {
-  const ok = sauvegardeService.restaurerSauvegarde(req.params.nomFichier);
+// Second support : une premiere copie part aussitot, pour verifier tout de
+// suite que le dossier choisi est utilisable.
+router.post('/sauvegardes/second-support', async (req, res) => {
+  try {
+    const erreurDossier = copieSauvegardeService.definirDossier(req.body.dossier);
+    if (erreurDossier) return envoyerErreur(req, res, erreurDossier);
+    await sauvegardeService.creerSauvegarde();
+  } catch (erreur) {
+    console.error(erreur);
+    return envoyerErreur(req, res, `La sauvegarde a échoué : ${erreur.message}`, 500);
+  }
+  res.redirect('/parametrage#sauvegardes');
+});
+
+router.post('/sauvegardes/second-support/arreter', (req, res) => {
+  copieSauvegardeService.oublierDossier();
+  res.redirect('/parametrage#sauvegardes');
+});
+
+router.post('/sauvegardes/:nomFichier/restaurer', protectionService.exigerMotDePasse, async (req, res) => {
+  let ok;
+  try {
+    ok = await sauvegardeService.restaurerSauvegarde(req.params.nomFichier);
+  } catch (erreur) {
+    console.error(erreur);
+    return envoyerErreur(req, res, `La restauration a échoué : ${erreur.message}`, 500);
+  }
   if (!ok) return envoyerErreur(req, res, 'Sauvegarde introuvable.', 404);
 
   // La reponse doit etre effectivement envoyee AVANT d'arreter le processus

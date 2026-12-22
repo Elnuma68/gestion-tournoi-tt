@@ -17,6 +17,7 @@ tech/base/
 # Base de developpement (tech/data/tournoi.sqlite) - jamais la base source
 # (tech/data/schema.sql, elle, est trackee)
 tech/data/*.sqlite
+tech/data/copie-sauvegardes.json
 tech/data/*.sqlite-wal
 tech/data/*.sqlite-shm
 tech/data/backup_*/
