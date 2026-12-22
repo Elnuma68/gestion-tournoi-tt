@@ -111,7 +111,7 @@ function rechercherJoueurs(phaseId, texteRecherche) {
   );
 
   return joueurs.map((joueur) => {
-    const tournois = tournoiParJoueurStmt.all(phaseId, joueur.id, phaseId);
+    const tournois = tournoiParJoueurStmt.all(joueur.id, phaseId);
     const localisations = tournois.map((t) => {
       const groupe = LIBELLE_GROUPE[t.categorie_type] || 'adultes';
 

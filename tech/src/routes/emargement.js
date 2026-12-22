@@ -31,6 +31,9 @@ const { filtrerParNomOuLicence } = require('../services/rechercheJoueurService')
 
 const TYPE_PAR_GROUPE = { adultes: 'classement', jeunes: 'age' };
 
+// Joueurs que "Tout marquer present" peut modifier.
+const sansStatut = (j) => !j.present && !j.absent && !j.potentiellement_absent;
+
 router.get('/', (req, res) => {
   const phase = res.locals.phaseActif;
   const groupe = res.locals.groupeActif;
@@ -150,6 +153,7 @@ router.get('/', (req, res) => {
     comptesStatut,
     tri,
     ordre,
+    nbSansStatut: joueurs.filter(sansStatut).length,
     nbPresents: joueurs.filter((j) => j.present).length,
     capaciteMaxJoueurs: tirageService.capaciteMaxJoueurs(tirageService.obtenirNombrePoulesMax(), phase.nombre_tables),
   });
@@ -219,7 +223,8 @@ router.post('/statut', (req, res) => {
 // Bouton "Tout marquer present" : marque present tous les joueurs
 // actuellement affiches (donc filtres par recherche/club/categorie comme la liste
 // elle-meme) en une seule ecriture, plutot que l'ancienne boucle de clics
-// simules cote client.
+// simules cote client. Un joueur deja marque absent ou potentiellement absent
+// n'est jamais modifie : seule sa propre pastille peut changer son statut.
 router.post('/tout-present', (req, res) => {
   const phase = res.locals.phaseActif;
   const groupe = res.locals.groupeActif;
@@ -237,6 +242,8 @@ router.post('/tout-present', (req, res) => {
   if (statutFiltre === 'present') joueurs = joueurs.filter((j) => j.present);
   else if (statutFiltre === 'potentiel') joueurs = joueurs.filter((j) => j.potentiellement_absent && !j.absent);
   else if (statutFiltre === 'absent') joueurs = joueurs.filter((j) => j.absent);
+
+  joueurs = joueurs.filter(sansStatut);
 
   // Regroupe par tournoi (une categorie peut avoir un tournoi_id different
   // des autres si jamais elles ne sont pas toutes rattachees a la meme

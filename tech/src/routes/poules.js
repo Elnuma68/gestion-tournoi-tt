@@ -197,7 +197,10 @@ router.get('/', (req, res) => {
   // (cf. navigation/masque ci-dessous) — inutile d'atterrir par defaut sur
   // une categorie que l'arbitre a justement choisi de reléguer.
   const premiereVisible = blocs.find((b) => !b.tournoi.masque_navigation) || blocs[0];
-  const tournoiActifId = Number(req.query.actif) || (premiereVisible ? premiereVisible.tournoi.id : null);
+  // Un ?actif= d'un autre groupe ou tour (page rouverte via "Precedent") est ignore.
+  const demandee = blocs.find((b) => b.tournoi.id === Number(req.query.actif));
+  const blocActif = demandee || premiereVisible;
+  const tournoiActifId = blocActif ? blocActif.tournoi.id : null;
 
   res.render('poules/tirage', {
     titre: 'Poules',

@@ -466,6 +466,10 @@ a:hover { text-decoration: underline; }
 a.pastille { text-decoration: none; }
 
 .recherche-emargement { max-width: 26rem; margin-bottom: 1rem; }
+.aide-emargement { margin-top: 0.85rem; }
+.aide-emargement summary { cursor: pointer; color: var(--couleur-texte-clair); }
+/* L'en-tete fixe ne doit pas recouvrir le titre atteint par le lien. */
+#apercu-categories { scroll-margin-top: 12rem; }
 
 .filtre-statut { display: flex; align-items: center; gap: 0.8rem; height: 2.35rem; }
 .filtre-statut-groupe { display: flex; align-items: center; gap: 0.35rem; }
