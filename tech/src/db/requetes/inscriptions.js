@@ -19,6 +19,10 @@ function inscrireJoueur({ competitionId, phaseId, categorieId, joueurId }) {
   return { id: resultat.lastInsertRowid, cree: resultat.changes > 0 };
 }
 
+function obtenirInscription(id) {
+  return db.prepare('SELECT id AS inscription_id, joueur_id, phase_id, categorie_id FROM inscriptions WHERE id = ?').get(id);
+}
+
 function desinscrireJoueur(inscriptionId) {
   db.prepare('DELETE FROM inscriptions WHERE id = ?').run(inscriptionId);
 }
@@ -62,6 +66,7 @@ function listerInscriptionsParPhase(phaseId) {
 
 module.exports = {
   inscrireJoueur,
+  obtenirInscription,
   desinscrireJoueur,
   listerInscriptionsParPhase,
   joueurADejaJoueDansTournoi,

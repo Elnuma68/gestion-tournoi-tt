@@ -66,6 +66,67 @@ function migrerAnciensDossiers() {
 }
 migrerAnciensDossiers();
 
+function listerFichiersClub(clubId) {
+  return db.prepare('SELECT nom_fichier_stocke AS nom FROM engagements_clubs WHERE club_id = ?').all(clubId).map((e) => e.nom);
+}
+
+function supprimerDossierVide(dossier) {
+  if (fs.existsSync(dossier) && !fs.readdirSync(dossier).length) fs.rmdirSync(dossier);
+}
+
+// Renomme un club ET deplace ses documents vers son nouveau dossier : ils
+// restaient sinon dans l'ancien, introuvables. Fichier par fichier, car deux
+// clubs peuvent partager un dossier (noms identiques une fois nettoyes). Si un
+// fichier resiste (ex. ouvert sous Windows), tout est remis en place, l'ancien
+// nom est conserve et l'erreur est transmise a l'appelant.
+const renommerClub = db.transaction((clubId, nom, referent) => {
+  const ancien = dossierClub(clubId);
+  clubsDb.modifierClub(clubId, nom, referent);
+  const nouveau = dossierClub(clubId);
+  if (nouveau === ancien) return;
+
+  const fichiers = listerFichiersClub(clubId).filter((f) => fs.existsSync(path.join(ancien, f)));
+  if (!fichiers.length) return;
+  fs.mkdirSync(nouveau, { recursive: true });
+  const deplaces = [];
+  try {
+    fichiers.forEach((f) => {
+      fs.renameSync(path.join(ancien, f), path.join(nouveau, f));
+      deplaces.push(f);
+    });
+  } catch (erreur) {
+    deplaces.forEach((f) => fs.renameSync(path.join(nouveau, f), path.join(ancien, f)));
+    supprimerDossierVide(nouveau);
+    throw erreur;
+  }
+  supprimerDossierVide(ancien);
+});
+
+// Repare, au chargement, les documents deja perdus par un renommage anterieur
+// a renommerClub : le nom stocke commence par un horodatage, il suffit donc a
+// retrouver le fichier. Ambigu ou introuvable : laisse tel quel.
+function retrouverDocumentsPerdus() {
+  if (!fs.existsSync(dossierDocumentsClubs)) return;
+  const dossiers = fs
+    .readdirSync(dossierDocumentsClubs, { withFileTypes: true })
+    .filter((d) => d.isDirectory())
+    .map((d) => path.join(dossierDocumentsClubs, d.name));
+  db.prepare('SELECT club_id, nom_fichier_stocke AS nom FROM engagements_clubs').all().forEach(({ club_id: clubId, nom }) => {
+    const attendu = path.join(dossierClub(clubId), nom);
+    if (fs.existsSync(attendu)) return;
+    const trouves = dossiers.filter((d) => fs.existsSync(path.join(d, nom)));
+    if (trouves.length !== 1) return;
+    try {
+      fs.mkdirSync(path.dirname(attendu), { recursive: true });
+      fs.renameSync(path.join(trouves[0], nom), attendu);
+      supprimerDossierVide(trouves[0]);
+    } catch (erreur) {
+      console.error('Document de club non déplacé :', erreur.message); // reessaye au prochain demarrage
+    }
+  });
+}
+retrouverDocumentsPerdus();
+
 function cheminComplet(clubId, nomFichierStocke) {
   return path.join(dossierClub(clubId), nomFichierStocke);
 }
@@ -129,5 +190,6 @@ function supprimerFichierEngagement(clubId, nomFichierStocke) {
 module.exports = {
   uploadEngagement,
   cheminComplet,
+  renommerClub,
   supprimerFichierEngagement,
 };

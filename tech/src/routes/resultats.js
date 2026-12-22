@@ -7,28 +7,9 @@ const express = require('express');
 const router = express.Router();
 
 const tournoisDb = require('../db/requetes/tournois');
-const phasesDb = require('../db/requetes/phases');
-const poulesDb = require('../db/requetes/poules');
-const tableauxDb = require('../db/requetes/tableaux');
-const matchsTableauDb = require('../db/requetes/matchsTableau');
-const presencesDb = require('../db/requetes/presences');
-const resultatsPointsDb = require('../db/requetes/resultatsPoints');
-const classementPouleService = require('../services/classementPouleService');
-const pointsService = require('../services/pointsService');
+const classementTournoiService = require('../services/classementTournoiService');
 const { categorieEntierementTerminee } = require('../services/arbreTableauService');
 const { calculerPodiumHaut, calculerPodiumBas } = require('../services/podiumService');
-
-function calculerResultatsPoules(tournoiId) {
-  return poulesDb.listerPoulesAvecJoueursEtPresence(tournoiId).map((poule) => {
-    const { classement } = classementPouleService.calculerClassementPoule(poule.joueurs);
-    return { pouleId: poule.id, pouleNumero: poule.numero, classement };
-  });
-}
-
-function obtenirMatchsBracket(tournoiId, typeBracket) {
-  const tableau = tableauxDb.obtenirTableau(tournoiId, typeBracket);
-  return tableau ? matchsTableauDb.listerMatchs(tableau.id) : null;
-}
 
 const TYPE_PAR_GROUPE = { adultes: 'classement', jeunes: 'age' };
 
@@ -54,35 +35,8 @@ router.get('/', (req, res) => {
 
   const tournoiId = tournoi.id;
 
-  const inscritsAvecPresence = presencesDb.listerPresencesTournoi(tournoiId, tournoi.phase_id, tournoi.categorie_id);
-  const poulesAvecResultats = calculerResultatsPoules(tournoiId);
-  const matchsHaut = obtenirMatchsBracket(tournoiId, 'haut');
-  const matchsBas = obtenirMatchsBracket(tournoiId, 'bas');
-
-  const classement = pointsService.calculerClassementTournoi(tournoi, inscritsAvecPresence, poulesAvecResultats, matchsHaut, matchsBas);
-
-  // Persiste les points (recalcul complet a chaque affichage : idempotent et
-  // toujours a jour, necessaire pour le cumul inter-tours).
-  resultatsPointsDb.enregistrerPoints(
-    tournoiId,
-    classement.map((c) => ({ joueurId: c.joueur.id, rang: c.rang, points: c.points, present: c.present }))
-  );
-
-  // Classement cumulé sur les 2 tours, si l'autre tour existe déjà.
-  let classementCumule = null;
-  const phasesLiees = [tournoi.phase_id, ...phasesDb.listerChainePhasesPrecedentes(tournoi.phase_id).map((p) => p.id)];
-  const phaseSuivante = phasesDb.obtenirPhaseSuivante(tournoi.phase_id);
-  if (phaseSuivante) phasesLiees.push(phaseSuivante.id);
-
-  const tournoisAvecPoints = [...new Set(phasesLiees)]
-    .map((phaseId) => tournoisDb.obtenirTournoiParPhaseCategorie(phaseId, tournoi.categorie_id))
-    .filter(Boolean)
-    .filter((t) => resultatsPointsDb.listerParTournoi(t.id).length > 0)
-    .map((t) => ({ phaseNom: t.phase_nom, points: resultatsPointsDb.listerParTournoi(t.id) }));
-
-  if (tournoisAvecPoints.length >= 2) {
-    classementCumule = pointsService.calculerClassementCumule(tournoisAvecPoints);
-  }
+  const classement = classementTournoiService.calculerEtEnregistrerClassement(tournoi);
+  const classementCumule = classementTournoiService.calculerCumul(tournoi);
 
   // Categorie terminee (Haut ET Bas s'il existe) : meme regle partagee que
   // /tableaux et /documents (cf. arbreTableauService.categorieEntierementTerminee)

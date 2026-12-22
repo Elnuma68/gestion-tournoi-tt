@@ -116,6 +116,10 @@ function listerMatchs(tableauId) {
     .all(tableauId);
 }
 
+function obtenirMatch(matchId) {
+  return db.prepare('SELECT * FROM matchs_tableau WHERE id = ?').get(matchId);
+}
+
 function obtenirTableauIdDuMatch(matchId) {
   const match = db.prepare('SELECT tableau_id FROM matchs_tableau WHERE id = ?').get(matchId);
   return match ? match.tableau_id : null;
@@ -129,7 +133,7 @@ function enregistrerScoreMatch(matchId, score1, score2, manches) {
   // numero_table remis a NULL : le match est tranche, sa table est
   // immediatement libre pour le suivant (liberation automatique, pas besoin
   // d'un retrait manuel).
-  db.prepare('UPDATE matchs_tableau SET score1 = ?, score2 = ?, manches = ?, vainqueur_id = ?, numero_table = NULL, assigne_le = NULL WHERE id = ?').run(
+  db.prepare('UPDATE matchs_tableau SET score1 = ?, score2 = ?, manches = ?, vainqueur_id = ?, forfait_joueur_id = NULL, numero_table = NULL, assigne_le = NULL WHERE id = ?').run(
     score1,
     score2,
     manches || null,
@@ -322,16 +326,25 @@ function marquerFeuillesImprimees(matchIds) {
 // resultat n'a plus de sens puisque les joueurs qualifies pour ces tours-la
 // changent). Un avant-tour (tour 0) se propage d'abord dans le match du
 // tour 1 qui porte son slot_cible, puis remonte normalement de tour en tour.
+// Un forfait declare sur l'un de ces matchs est leve avec lui (y compris
+// presences.forfait) : sans cela, le joueur restait classe dernier.
 function annulerScoreMatch(matchId) {
   const match = db.prepare('SELECT * FROM matchs_tableau WHERE id = ?').get(matchId);
   if (!match) return;
 
-  const effacer = db.prepare(
-    'UPDATE matchs_tableau SET score1 = NULL, score2 = NULL, manches = NULL, vainqueur_id = NULL WHERE id = ?'
+  const effacerScore = db.prepare(
+    'UPDATE matchs_tableau SET score1 = NULL, score2 = NULL, manches = NULL, vainqueur_id = NULL, forfait_joueur_id = NULL WHERE id = ?'
   );
+  const leverForfait = db.prepare(
+    'UPDATE presences SET forfait = 0 WHERE joueur_id = ? AND tournoi_id = (SELECT tournoi_id FROM tableaux WHERE id = ?)'
+  );
+  const effacer = (m) => {
+    if (m.forfait_joueur_id) leverForfait.run(m.forfait_joueur_id, m.tableau_id);
+    effacerScore.run(m.id);
+  };
 
   const transaction = db.transaction(() => {
-    effacer.run(match.id);
+    effacer(match);
 
     let tour = match.tour;
     let position = match.position_dans_tour;
@@ -341,7 +354,7 @@ function annulerScoreMatch(matchId) {
         .prepare('SELECT * FROM matchs_tableau WHERE tableau_id = ? AND tour = 1 AND (slot_a = ? OR slot_b = ?)')
         .get(match.tableau_id, match.slot_cible, match.slot_cible);
       if (!matchTour1) return;
-      effacer.run(matchTour1.id);
+      effacer(matchTour1);
       tour = matchTour1.tour;
       position = matchTour1.position_dans_tour;
     }
@@ -355,7 +368,7 @@ function annulerScoreMatch(matchId) {
         .prepare('SELECT * FROM matchs_tableau WHERE tableau_id = ? AND tour = ? AND position_dans_tour = ?')
         .get(match.tableau_id, tourSuivant, positionSuivante);
       if (!matchSuivant) break;
-      effacer.run(matchSuivant.id);
+      effacer(matchSuivant);
       tour = tourSuivant;
       position = positionSuivante;
     }
@@ -459,6 +472,7 @@ module.exports = {
   creerMatchsAvantTour,
   completerAvantTours,
   listerMatchs,
+  obtenirMatch,
   obtenirTableauIdDuMatch,
   enregistrerScoreMatch,
   annulerScoreMatch,

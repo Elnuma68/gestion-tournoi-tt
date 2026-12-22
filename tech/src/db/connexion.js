@@ -377,6 +377,19 @@ if (!colonnesMatchsTableauImpression.includes('feuille_imprimee')) {
   db.exec('ALTER TABLE matchs_tableau ADD COLUMN feuille_imprimee INTEGER NOT NULL DEFAULT 0');
 }
 
+// Leve les forfaits annules avant que l'annulation ne s'en charge elle-meme
+// (cf. matchsTableauDb.annulerScoreMatch) : le match n'a plus de resultat, ou
+// a ete rejoue et gagne par ce joueur. Idempotent.
+db.exec(`
+  UPDATE presences SET forfait = 0
+   WHERE forfait = 1 AND EXISTS (
+     SELECT 1 FROM matchs_tableau m JOIN tableaux t ON t.id = m.tableau_id
+      WHERE t.tournoi_id = presences.tournoi_id AND m.forfait_joueur_id = presences.joueur_id
+        AND (m.score1 IS NULL OR m.vainqueur_id = m.forfait_joueur_id));
+  UPDATE matchs_tableau SET forfait_joueur_id = NULL
+   WHERE forfait_joueur_id IS NOT NULL AND (score1 IS NULL OR vainqueur_id = forfait_joueur_id);
+`);
+
 // Amorce la reference (editable) de placement des qualifies avec les 19
 // configs officielles (2 a 20 poules) si la table est encore vide -- cf.
 // migrationPlacementsQualifies.js / placementQualifiesReference.js.

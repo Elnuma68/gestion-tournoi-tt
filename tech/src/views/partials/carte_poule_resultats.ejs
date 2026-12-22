@@ -35,7 +35,7 @@ const cibleCarte = '#carte-poule-' + poule.id;
     <% if (poule.pouleComplete && !verrouille) { %>
       <form method="post" action="/poules/<%= tournoi.id %>/classement/<%= poule.id %>/annuler" style="display:inline" data-protege
             hx-post="/poules/<%= tournoi.id %>/classement/<%= poule.id %>/annuler" hx-target="<%= cibleCarte %>" hx-select="<%= cibleCarte %>" hx-swap="outerHTML" hx-sync="closest .carte-poule:replace"
-            hx-confirm="Annuler le classement de cette poule ? Elle repassera en « En cours », à reclasser.">
+            hx-confirm="Annuler le classement de cette poule ? Elle repassera en « En cours », à reclasser. Ses qualifiés seront retirés du tableau final et les tables déjà attribuées aux matchs de ce tableau seront libérées.">
         <button type="submit" class="bouton petit secondaire" title="Repasser cette poule en « En cours » pour corriger son classement">↩️ Annuler ce classement</button>
       </form>
     <% } %>

@@ -23,6 +23,7 @@ const importsEnAttente = require('../services/importsEnAttenteJoueurs');
 const rechercheJoueurService = require('../services/rechercheJoueurService');
 const tirageService = require('../services/tirageService');
 const tournoisDb = require('../db/requetes/tournois');
+const poulesDb = require('../db/requetes/poules');
 
 const uploadImport = multer({
   storage: multer.memoryStorage(),
@@ -306,7 +307,10 @@ function construireMessageInscriptionMasse(query) {
 function construireMessageDesinscriptionMasse(query) {
   const joueursTraites = Number(query.joueurs || 0);
   const inscriptionsSupprimees = Number(query.inscriptions || 0);
-  return `Désinscription en masse : ${inscriptionsSupprimees} inscription(s) retirée(s) pour ${joueursTraites} joueur(s) (catégories du groupe actif uniquement).`;
+  const conserves = Number(query.conserves || 0);
+  let message = `Désinscription en masse : ${inscriptionsSupprimees} inscription(s) retirée(s) pour ${joueursTraites} joueur(s) (catégories du groupe actif uniquement).`;
+  if (conserves) message += ` ⚠ ${conserves} inscription(s) conservée(s) : ces joueurs sont dans un tirage déjà validé et disparaîtraient du classement.`;
+  return message;
 }
 
 // --- Création / édition ------------------------------------------------------
@@ -329,6 +333,24 @@ function joueurDepuisFormulaire(body) {
     groupe_familial: body.groupeFamilial,
     annee_naissance: body.anneeNaissance,
   };
+}
+
+// Champs d'une fiche existante que la saisie remplacerait (cf. POST / :
+// licence deja connue). Une annee de naissance laissee vide conserve l'ancienne.
+function listerDifferences(existant, saisie, clubs) {
+  const club = clubs.find((c) => c.id === saisie.club_id);
+  const clubSaisi = saisie.club_id === '__nouveau__' ? saisie.club_nom_nouveau.trim() : club && club.nom;
+  return [
+    ['Nom', existant.nom, saisie.nom.trim()],
+    ['Prénom', existant.prenom, saisie.prenom.trim()],
+    ['Sexe', existant.sexe, saisie.sexe],
+    ['Classement', existant.classement, saisie.classement],
+    ['Année de naissance', existant.annee_naissance, saisie.annee_naissance || existant.annee_naissance],
+    ['Club', existant.club_nom, clubSaisi],
+    ['Groupe familial', existant.groupe_familial, saisie.groupe_familial],
+  ]
+    .map(([champ, avant, apres]) => ({ champ, avant: String(avant || '—'), apres: String(apres || '—') }))
+    .filter((d) => d.avant !== d.apres);
 }
 
 // Determine le club_id final a partir des champs du formulaire (select +
@@ -406,8 +428,8 @@ router.post('/', (req, res) => {
   // peut etre le meme joueur physique, deja importe/ajoute pour l'AUTRE
   // groupe (cf. import), qu'on est simplement en train de rattacher au
   // groupe actif — dans ce cas, on modifie sa fiche (jamais deux lignes
-  // pour le meme numero de licence) et on l'inscrit ci-dessous. Ce n'est
-  // une vraie erreur que s'il est deja inscrit au groupe actif lui-meme.
+  // pour le meme numero de licence), apres confirmation (cf. plus bas). Ce
+  // n'est une vraie erreur que s'il est deja inscrit au groupe actif lui-meme.
   const existant = joueursDb.obtenirJoueurParNumeroLicence(numeroLicenceNettoye);
   const dejaInscritAuGroupeActif =
     existant &&
@@ -418,6 +440,18 @@ router.post('/', (req, res) => {
     return res.render('joueurs/formulaire', {
       titre: 'Nouveau joueur', cheminActuel: req.originalUrl, joueur: joueurDepuisFormulaire(req.body), clubs, classementsValides: CLASSEMENTS_VALIDES,
       erreur: `Le numéro de licence "${numeroLicenceNettoye}" est déjà utilisé par un autre joueur (deux joueurs peuvent partager le même nom, jamais le même numéro de licence).`,
+    });
+  }
+
+  // La fiche existante (peut-etre celle d'un AUTRE joueur, en cas de faute de
+  // frappe) n'est remplacee qu'apres confirmation, differences a l'appui. Le
+  // numero confirme est compare : le changer ensuite redemande confirmation.
+  if (existant && req.body.licenceConfirmee !== numeroLicenceNettoye) {
+    return res.render('joueurs/formulaire', {
+      titre: 'Nouveau joueur', cheminActuel: req.originalUrl, joueur: joueurDepuisFormulaire(req.body), clubs, classementsValides: CLASSEMENTS_VALIDES,
+      erreur: null,
+      ficheExistante: existant,
+      differences: listerDifferences(existant, joueurDepuisFormulaire(req.body), clubs),
     });
   }
 
@@ -449,6 +483,19 @@ router.post('/', (req, res) => {
 // --- Import en masse (Excel/CSV) ----------------------------------------------
 // IMPORTANT : ces routes doivent rester déclarées AVANT '/:id' ci-dessous,
 // sinon Express matcherait '/:id' avec id="import" en premier.
+
+// Retire une inscription, sauf si le joueur figure déjà dans un tirage validé
+// de ce tournoi : il disparaîtrait de son classement. Le retire aussi d'un
+// tirage encore en préparation. Retourne false si l'inscription est conservée.
+function desinscrireSiPossible({ inscription_id: inscriptionId, joueur_id: joueurId, categorie_id: categorieId }, phaseId) {
+  const tournoi = tournoisDb.obtenirTournoiParPhaseCategorie(phaseId, categorieId);
+  if (tournoi) {
+    if (inscriptionsDb.joueurADejaJoueDansTournoi(joueurId, tournoi.id)) return false;
+    poulesDb.retirerJoueurDesPoulesNonValidees(tournoi.id, joueurId);
+  }
+  inscriptionsDb.desinscrireJoueur(inscriptionId);
+  return true;
+}
 
 // Applique un diff calculé par joueursImportService : crée/met à jour les
 // fiches joueur (identité globale, cf. joueursImportService.calculerDiffImport)
@@ -485,17 +532,8 @@ function appliquerDiffImport({ aCreer, aModifier, aDesinscrire }, autoriserDesin
   aDesinscrire.forEach((joueur) => {
     const inscriptionsDuGroupe = inscriptionsDuTour.filter((i) => i.joueur_id === joueur.id && i.categorie_type === typeGroupe);
     inscriptionsDuGroupe.forEach((insc) => {
-      if (!autoriserDesinscription) {
-        conserves += 1;
-        return;
-      }
-      const tournoi = tournoisDb.obtenirTournoiParPhaseCategorie(phase.id, insc.categorie_id);
-      if (tournoi && inscriptionsDb.joueurADejaJoueDansTournoi(joueur.id, tournoi.id)) {
-        conserves += 1;
-        return;
-      }
-      inscriptionsDb.desinscrireJoueur(insc.inscription_id);
-      desinscrits += 1;
+      if (autoriserDesinscription && desinscrireSiPossible(insc, phase.id)) desinscrits += 1;
+      else conserves += 1;
     });
   });
 
@@ -633,7 +671,14 @@ router.post('/import/confirmer', (req, res) => {
 // IMPORTANT : ces routes doivent rester déclarées AVANT '/:id' ci-dessous,
 // sinon Express matcherait '/:id' avec id="inscriptions" en premier.
 router.post('/inscriptions/:id/supprimer', (req, res) => {
-  inscriptionsDb.desinscrireJoueur(req.params.id);
+  const inscription = inscriptionsDb.obtenirInscription(req.params.id);
+  if (inscription && !desinscrireSiPossible(inscription, inscription.phase_id)) {
+    return envoyerErreur(
+      req,
+      res,
+      "Ce joueur est dans un tirage déjà validé : le désinscrire le ferait disparaître du classement. S'il n'est pas venu, marquez-le « Absent » dans Émargement."
+    );
+  }
   res.redirect(`/joueurs?${construireQueryFiltre(req.body)}`);
 });
 
@@ -707,14 +752,12 @@ router.post('/desinscriptions/masse', (req, res) => {
     .listerInscriptionsParPhase(phase.id)
     .filter((i) => joueurIdsSelectionnes.has(i.joueur_id) && idsCategoriesDuGroupe.has(i.categorie_id));
 
-  const joueursTouches = new Set();
-  inscriptionsASupprimer.forEach((i) => {
-    inscriptionsDb.desinscrireJoueur(i.inscription_id);
-    joueursTouches.add(i.joueur_id);
-  });
+  const retirees = inscriptionsASupprimer.filter((i) => desinscrireSiPossible(i, phase.id));
+  const joueursTouches = new Set(retirees.map((i) => i.joueur_id));
+  const conservees = inscriptionsASupprimer.length - retirees.length;
 
   res.redirect(
-    `/joueurs?${parametresRetour}&desinscriptionMasse=ok&joueurs=${joueursTouches.size}&inscriptions=${inscriptionsASupprimer.length}`
+    `/joueurs?${parametresRetour}&desinscriptionMasse=ok&joueurs=${joueursTouches.size}&inscriptions=${retirees.length}&conserves=${conservees}`
   );
 });
 

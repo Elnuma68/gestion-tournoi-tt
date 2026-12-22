@@ -49,7 +49,15 @@ router.post('/', (req, res) => {
 
 router.post('/:id', (req, res) => {
   const nom = (req.body.nom || '').trim();
-  if (nom) clubsDb.modifierClub(req.params.id, nom, req.body.referent);
+  if (nom && clubsDb.obtenirClub(req.params.id)) {
+    try {
+      engagementsClubsService.renommerClub(req.params.id, nom, req.body.referent);
+    } catch (erreur) {
+      if (erreur.code === 'SQLITE_CONSTRAINT_UNIQUE') return envoyerErreur(req, res, `Un autre club s'appelle déjà « ${nom} ».`);
+      if (!['EBUSY', 'EPERM', 'EACCES'].includes(erreur.code)) throw erreur;
+      return envoyerErreur(req, res, "Le club n'a pas été renommé : l'un de ses documents est ouvert dans un autre programme. Fermez-le, puis recommencez.", 500);
+    }
+  }
   res.redirect('/clubs');
 });
 

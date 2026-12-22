@@ -31,6 +31,9 @@ const TYPE_PAR_GROUPE = { adultes: 'classement', jeunes: 'age' };
 // un onglet reste ouvert sur l'etape de preparation.
 const MESSAGE_TIRAGE_DEJA_VALIDE = "Ce tirage est déjà validé : annulez d'abord sa validation avant de le modifier. Rechargez la page pour voir son état actuel.";
 
+const MESSAGE_TABLEAU_ENTAME =
+  "Un match du tableau final a déjà été joué : le classement de cette poule ne peut plus être modifié. Pour le corriger, annulez d'abord les matchs joués dans la page Tableaux (↺).";
+
 // Construit toutes les donnees d'affichage/preparation des poules pour UN
 // tournoi (categorie) donne — reutilise pour chaque categorie du groupe
 // affiche (adultes ou jeunes) sur l'ecran principal.
@@ -336,6 +339,7 @@ router.post('/:tournoiId/deplacer', (req, res) => {
   const tournoiId = Number(req.params.tournoiId);
   const joueurId = Number(req.body.joueurId);
   if (!joueurId) return res.redirect('/poules');
+  if (poulesDb.tirageEstValide(tournoiId)) return envoyerErreur(req, res, MESSAGE_TIRAGE_DEJA_VALIDE);
 
   const pouleSource = poulesDb.trouverPouleDuJoueur(tournoiId, joueurId);
   if (!pouleSource) return res.redirect('/poules');
@@ -355,6 +359,7 @@ router.post('/:tournoiId/deplacer', (req, res) => {
 // (correction manuelle de l'ordre de force propose par le tirage
 // automatique — position 1 = joueur le plus fort, cf. tirageService).
 router.post('/:tournoiId/positions/deplacer', (req, res) => {
+  if (poulesDb.tirageEstValide(Number(req.params.tournoiId))) return envoyerErreur(req, res, MESSAGE_TIRAGE_DEJA_VALIDE);
   const pouleId = Number(req.body.pouleId);
   const joueurId = Number(req.body.joueurId);
   const direction = req.body.direction === 'haut' ? 'haut' : 'bas';
@@ -367,6 +372,8 @@ router.post('/:tournoiId/positions/deplacer', (req, res) => {
 // --- Validation définitive du tirage (génère les matchs de poule) ------------
 router.post('/:tournoiId/valider', (req, res) => {
   const tournoiId = Number(req.params.tournoiId);
+  // Valider a nouveau recreerait les tableaux finaux, scores compris.
+  if (poulesDb.tirageEstValide(tournoiId)) return envoyerErreur(req, res, MESSAGE_TIRAGE_DEJA_VALIDE);
   const poules = poulesDb.listerPoulesAvecJoueursEtPresence(tournoiId);
 
   const { pret } = redistributionService.verifierPretPourValidation(poules);
@@ -513,13 +520,7 @@ router.post('/:tournoiId/classement', (req, res) => {
     // Correction : memes garde-fous qu'avant l'automatisation du tableau
     // final (cf. commentaires ci-dessus).
     if (tableauxDb.tournoiAUneEliminationJouee(tournoiId)) {
-      // Pas de page d'erreur ici : cette route est ciblee par un echange
-      // htmx surgical (une seule carte de poule, cf. carte_poule_resultats.ejs)
-      // qui ne trouverait rien a extraire d'une page d'erreur generique. On
-      // redirige plutot vers la page poules normale — le formulaire y est
-      // deja rendu desactive des que verrouille est vrai, donc l'etat affiche
-      // apres coup est correct sans avoir besoin d'un message dedie.
-      return res.redirect(`/poules?actif=${tournoiId}`);
+      return envoyerErreur(req, res, MESSAGE_TABLEAU_ENTAME);
     }
     if (tableauDejaGenere && !protectionService.verifierMotDePasse(req.body.motDePasseProtection)) {
       return res.redirect(`/poules?actif=${tournoiId}`);
@@ -571,9 +572,14 @@ router.post('/:tournoiId/classement', (req, res) => {
 router.post('/:tournoiId/classement/:pouleId/annuler', protectionService.exigerMotDePasse, (req, res) => {
   const tournoiId = Number(req.params.tournoiId);
   if (tableauxDb.tournoiAUneEliminationJouee(tournoiId)) {
-    return res.redirect(`/poules?actif=${tournoiId}`);
+    return envoyerErreur(req, res, MESSAGE_TABLEAU_ENTAME);
   }
   poulesDb.annulerClassementPoule(req.params.pouleId);
+  // Retire ses qualifies du tableau final : leurs places redeviennent "en
+  // attente". Sans cela, un match joue entre-temps ailleurs empechait de
+  // reclasser cette poule. Aucun match n'a ete joue (verifie ci-dessus).
+  sortieService.creerSqueletteTableaux(tournoiId);
+  tournoisDb.modifierStatutTournoi(tournoiId, 'poules_en_cours');
   res.redirect(`/poules?actif=${tournoiId}`);
 });
 
