@@ -1,0 +1,59 @@
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: tech
+
+jobs:
+  tests:
+    name: Tests
+    runs-on: windows-latest # meme systeme que le PC du tournoi
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: tech/package-lock.json
+      - run: npm ci
+      - run: npm test
+
+  exe:
+    name: Fabrication de l'exe
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: tech/package-lock.json
+      - run: npm ci
+      - run: npm run build:exe
+      - name: L'exe demarre et affiche son numero
+        shell: pwsh
+        run: |
+          $exe = Start-Process ..\GestionTournoi.exe -PassThru -RedirectStandardOutput sortie.txt -RedirectStandardError erreurs.txt
+          try {
+            $page = (Invoke-WebRequest http://localhost:3001 -MaximumRetryCount 15 -RetryIntervalSec 2).Content
+            if ($page -notmatch 'v\d+\.\d+\.\d+-\d{8}\.\d{6}') { throw "Numero de version absent du pied de page" }
+            Write-Output "Version affichee : $($Matches[0])"
+          } finally {
+            Stop-Process -Id $exe.Id -ErrorAction SilentlyContinue
+            Get-Content sortie.txt, erreurs.txt
+          }

@@ -96,6 +96,7 @@ Ce fichier résume les évolutions apportées à l'application, dans un langage 
 - **Joueurs** : le signalement "catégorie proche/pleine" (page Joueurs) n'utilise plus un seuil à saisir manuellement par catégorie (Paramétrage → Catégories, retiré) — calculé automatiquement à partir du nombre de tables du tour actif, avec la même formule déjà utilisée pour l'avertissement "dépasse X joueurs" de Poules/Émargement (même capacité pour toutes les catégories d'un même tour, puisqu'elles partagent les mêmes tables).
 - **Poules** : une fois le tableau final généré pour une catégorie, corriger le classement d'une poule (revalider un nouvel ordre) demande désormais une confirmation — mot de passe si la protection est activée, sinon une simple confirmation — puis régénère automatiquement les tableaux Haut et Bas à partir du nouveau classement. Correctif : le bouton "Sortie de poules →" apparaissait en double (voire triple) en bas de page pour les catégories déjà validées.
 - **Poules / Tableaux** : chaque onglet de catégorie porte désormais une icône œil (👁️/🙈) permettant de masquer une catégorie qui n'a plus besoin d'attention — l'onglet reste affiché (juste atténué) et reste cliquable pour y accéder ou le réafficher à tout moment. Indépendant du masquage sur l'écran salle (qui concerne l'affichage public, pas la navigation de l'arbitre).
+- **Version** : chaque GestionTournoi.exe porte désormais un numéro unique en bas de page (version, date et heure de fabrication), ex. `v1.6.0-20261222.171500`.
 
 ## 1.5.0 — 2026-08-26
 

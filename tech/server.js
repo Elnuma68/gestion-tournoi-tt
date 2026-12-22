@@ -9,7 +9,7 @@ const express = require('express');
 const cookieParser = require('cookie-parser');
 const { exec } = require('child_process');
 const db = require('./src/db/connexion');
-const { version: versionApp } = require('./package.json');
+const versionApp = require('./src/services/versionService').lireVersion();
 
 const PORT = 3001;
 
@@ -80,8 +80,8 @@ app.use((req, res, next) => {
   // seulement Parametrage) car les formulaires proteges vivent dans
   // plusieurs menus (Poules, Tableaux, Joueurs...), cf. public/js/protection.js.
   res.locals.protectionActive = protectionService.estActive();
-  // Pied de page (cf. partials/pied.ejs) : version toujours a jour avec
-  // package.json, sans avoir a la dupliquer dans chaque rendu.
+  // Pied de page (cf. partials/pied.ejs) : version de package.json,
+  // suivie du numero de fabrication dans l'exe (cf. versionService).
   res.locals.versionApp = versionApp;
   res.locals.anneeCopyright = new Date().getFullYear();
   next();
@@ -114,7 +114,7 @@ app.use((err, req, res, next) => {
 
 const serveur = app.listen(PORT, () => {
   const url = `http://localhost:${PORT}`;
-  console.log(`Application de gestion de tournois demarree sur ${url}`);
+  console.log(`Application de gestion de tournois (v${versionApp}) demarree sur ${url}`);
 
   const commandeOuverture =
     process.platform === 'win32' ? `start ${url}` : process.platform === 'darwin' ? `open ${url}` : `xdg-open ${url}`;

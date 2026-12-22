@@ -58,9 +58,17 @@ npm run build:exe
 Génère `AGR/GestionTournoi.exe` (un niveau au-dessus de `tech/`, exécutable Windows autonome, Node.js embarqué). Le
 build utilise `@yao-pkg/pkg`.
 
+Chaque exe reçoit un numéro unique, affiché en bas de toutes les pages : la version de `package.json`, puis la date et
+l'heure de fabrication (ex. `v1.6.0-20261222.171500` = 22/12/2026 à 17 h 15). Rien à modifier à la main avant un build.
+
 > Après un `npm install` qui change les dépendances, relancez `npm run build:exe`. Si le schéma de la base a changé
 > (mise à jour majeure de l'application), la base existante dans `AGR/tech/base/` doit être recréée : elle n'est
 > jamais migrée automatiquement, seulement créée si absente.
+
+### Tests
+
+`npm test` (depuis `tech/`). GitHub les lance aussi à chaque pull request et à chaque envoi sur `master`, et vérifie que
+l'exe se fabrique et démarre sous Windows (`.github/workflows/tests.yml`).
 
 ## Structure du code (tech/)
 

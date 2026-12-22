@@ -3,6 +3,7 @@ tech/node_modules/
 
 # Executable produit par tech/npm run build:exe (jamais commite)
 /GestionTournoi.exe
+tech/version-exe.json
 
 # Donnees NAVIGABLES par l'utilisateur final : documents deposes,
 # sauvegardes, exports - jamais commitees (structure separee de tech/, cf.
