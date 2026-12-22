@@ -21,6 +21,7 @@ const { CLASSEMENTS_VALIDES } = require('../db/classementsValides');
 const joueursImportService = require('../services/joueursImportService');
 const importsEnAttente = require('../services/importsEnAttenteJoueurs');
 const rechercheJoueurService = require('../services/rechercheJoueurService');
+const repriseInscriptionsService = require('../services/repriseInscriptionsService');
 const tirageService = require('../services/tirageService');
 const tournoisDb = require('../db/requetes/tournois');
 const poulesDb = require('../db/requetes/poules');
@@ -667,6 +668,19 @@ router.post('/import/confirmer', (req, res) => {
   );
 });
 
+// --- Reprise des inscrits du tour precedent (liste a cocher) ------------------
+// Affichage seul : l'inscription passe par POST /inscriptions/masse ci-dessous.
+router.get('/reprise', (req, res) => {
+  const phase = res.locals.phaseActif;
+  const groupe = res.locals.groupeActif;
+  const reprise =
+    phase && groupe
+      ? repriseInscriptionsService.construireReprise(phase, groupe, resoudreSaisonReference(phase), categoriesDb.listerCategories())
+      : null;
+  if (!reprise) return res.redirect('/joueurs');
+  res.render('joueurs/reprise', { titre: 'Reprendre les inscrits', cheminActuel: req.originalUrl, phase, groupe, ...reprise });
+});
+
 // --- Inscription au tournoi actif --------------------------------------------
 // IMPORTANT : ces routes doivent rester déclarées AVANT '/:id' ci-dessous,
 // sinon Express matcherait '/:id' avec id="inscriptions" en premier.
@@ -695,6 +709,11 @@ router.post('/inscriptions/masse', (req, res) => {
   const parametresRetour = construireQueryFiltre(req.body);
 
   if (!phase || !groupe) return res.redirect(`/joueurs?${parametresRetour}`);
+  // Liste de reprise restee ouverte alors que le tournoi actif a change dans un
+  // autre onglet : on n'inscrit personne au mauvais tour.
+  if (req.body.phaseId && (Number(req.body.phaseId) !== phase.id || req.body.groupe !== groupe)) {
+    return envoyerErreur(req, res, "Le tournoi actif a changé depuis l'affichage de cette liste : personne n'a été inscrit. Rouvrez la liste depuis la page Joueurs.");
+  }
 
   const idsBruts = req.body.joueurIds;
   const joueurIds = (Array.isArray(idsBruts) ? idsBruts : idsBruts ? [idsBruts] : []).map(Number);
