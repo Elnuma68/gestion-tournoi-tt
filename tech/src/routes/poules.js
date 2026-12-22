@@ -602,7 +602,14 @@ router.post('/:tournoiId/tables/assigner', (req, res) => {
     .filter((m) => m.categorie_type === typeGroupe);
   const tailleNouvellePoule = poulesDb.listerJoueursPoule(pouleId).length;
 
-  const table = tableService.choisirTablePourPoule(tablesOccupees, tailleNouvellePoule, affectations, matchsAvecTable, tournoi.phase_nombre_tables);
+  const table = tableService.choisirTablePourPoule(
+    tablesOccupees,
+    tailleNouvellePoule,
+    affectations,
+    matchsAvecTable,
+    tournoi.phase_nombre_tables,
+    tableService.listerTablesIndisponibles(tournoi.phase_id)
+  );
   if (table) affectationsTableDb.assignerTable(tournoiId, pouleId, table);
 
   res.redirect(`/poules?actif=${tournoiId}`);
@@ -635,7 +642,8 @@ router.post('/:tournoiId/tables/demarrer-tout', (req, res) => {
     tablesOccupees,
     affectations,
     matchsAvecTable,
-    tournoi.phase_nombre_tables
+    tournoi.phase_nombre_tables,
+    tableService.listerTablesIndisponibles(tournoi.phase_id)
   );
   attributions.forEach((a) => affectationsTableDb.assignerTable(a.tournoiId, a.pouleId, a.numeroTable));
 

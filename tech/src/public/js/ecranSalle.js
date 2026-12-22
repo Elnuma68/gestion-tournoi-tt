@@ -41,14 +41,59 @@
   // temps.
   setTimeout(tenterRafraichissement, DELAI_RAFRAICHISSEMENT);
 
+  // Suivi rapproche, en plus du rechargement complet ci-dessus : sans lui,
+  // une table marquee indisponible restait "Libre" a l'ecran jusqu'au
+  // rechargement suivant (1 min 30 par defaut). La page est relue en
+  // arriere-plan et seules les diapositives dont le contenu a change sont
+  // remplacees sur place : la rotation en cours n'est pas perturbee, meme si
+  // des resultats sont saisis en continu. Une coupure reseau est sans effet
+  // visible (on reessaie au passage suivant).
+  var DELAI_SUIVI = 5000;
+  // Contenu tel qu'envoye par le serveur, capture AVANT toute modification
+  // par ce script (defilement des textes, carrousels) : la comparaison se
+  // fait toujours serveur contre serveur.
+  var contenusServeur = Array.prototype.map.call(document.querySelectorAll('.es-diapo'), function (d) { return d.innerHTML; });
+  var surDiapoRemplacee = function () {}; // defini plus bas, une fois la rotation en place
+  function suivreChangements() {
+    fetch(window.location.href, { cache: 'no-store' })
+      .then(function (reponse) {
+        if (!reponse.ok) throw new Error('reponse ' + reponse.status);
+        return reponse.text();
+      })
+      .then(function (html) {
+        var recu = new DOMParser().parseFromString(html, 'text/html');
+        if (!recu.querySelector('.es-scene')) return; // page d'erreur : garder l'affichage actuel
+        var nouvelles = recu.querySelectorAll('.es-diapo');
+        // Diapositive apparue ou disparue : la rotation est a reconstruire.
+        if (nouvelles.length !== contenusServeur.length) {
+          window.location.reload();
+          return;
+        }
+        var actuelles = document.querySelectorAll('.es-diapo');
+        Array.prototype.forEach.call(nouvelles, function (nouvelle, i) {
+          if (nouvelle.innerHTML === contenusServeur[i]) return;
+          contenusServeur[i] = nouvelle.innerHTML;
+          actuelles[i].innerHTML = nouvelle.innerHTML;
+          actuelles[i].dataset.duree = nouvelle.dataset.duree;
+          surDiapoRemplacee(actuelles[i]);
+        });
+        afficherHeureActualisation();
+      })
+      .catch(function () {})
+      .then(function () { setTimeout(suivreChangements, DELAI_SUIVI); });
+  }
+  setTimeout(suivreChangements, DELAI_SUIVI);
+
   // Repere de fraicheur : rassure que l'ecran est bien vivant (pas fige/
   // plante) plutot que d'esperer que le rechargement periodique se voie tout
   // seul — avant tout le reste aussi, meme sans diapositive a montrer.
-  var actualise = document.getElementById('es-actualise');
-  if (actualise) {
+  function afficherHeureActualisation() {
+    var actualise = document.getElementById('es-actualise');
+    if (!actualise) return;
     var maintenant = new Date();
     actualise.textContent = 'Actualisé à ' + String(maintenant.getHours()).padStart(2, '0') + ':' + String(maintenant.getMinutes()).padStart(2, '0');
   }
+  afficherHeureActualisation();
 
   // Bascule mode clair/sombre (cf. ecran-salle.css, :root[data-theme="light"])
   // — memorisee dans localStorage et deja appliquee AVANT ce script (cf.
@@ -177,17 +222,19 @@
   // qu'elle le redevient. 4.5s jugees trop rapides pour lire (retour
   // explicite), remonte a 9s.
   var DUREE_PAGE_CARROUSEL = 9000;
-  document.querySelectorAll('.es-carrousel-fenetre').forEach(function (fenetre) {
+  function demarrerCarrousel(fenetre) {
     var lignes = Array.prototype.slice.call(fenetre.querySelectorAll('.es-carrousel-ligne'));
     if (!lignes.length) return;
     var nbPages = Math.max.apply(null, lignes.map(function (l) { return Number(l.dataset.page); })) + 1;
     if (nbPages <= 1) return; // tient deja en une seule page, rien a faire
     var pageActive = 0;
-    setInterval(function () {
+    var defilement = setInterval(function () {
+      if (!fenetre.isConnected) { clearInterval(defilement); return; } // diapo remplacee entre-temps
       pageActive = (pageActive + 1) % nbPages;
       lignes.forEach(function (l) { l.style.display = Number(l.dataset.page) === pageActive ? 'flex' : 'none'; });
     }, DUREE_PAGE_CARROUSEL);
-  });
+  }
+  document.querySelectorAll('.es-carrousel-fenetre').forEach(demarrerCarrousel);
 
   // Titre/pilule de la diapo active, recopies dans l'entete persistant (cf.
   // ecran-salle.css, .es-carte-tete masquee : sa hauteur revient au contenu
@@ -243,4 +290,10 @@
   var indexDepart = Number(sessionStorage.getItem(CLE_INDEX)) || 0;
   if (!(indexDepart >= 0 && indexDepart < diapos.length)) indexDepart = 0;
   afficher(indexDepart);
+
+  surDiapoRemplacee = function (diapo) {
+    diapo.querySelectorAll('.es-carrousel-fenetre').forEach(demarrerCarrousel);
+    activerDefilementTronque(SELECTEUR_TEXTE_TRONQUE);
+    if (diapo === diapos[indexActif]) synchroniserEntete(diapo);
+  };
 })();
