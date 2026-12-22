@@ -107,10 +107,10 @@ valides en même temps (son âge ET son classement adulte) et s'inscrire aux deu
 
 ### Déroulé d'une saison
 
-1. **Paramétrage → Saisons** : génère automatiquement un tournoi à 2 tours liés (le 2nd tour reporte d'office les
-   inscrits du 1er, puisque l'inscription est au niveau compétition+catégorie, pas par tour) × 8 catégories = 16
-   tournois. Un joueur peut aussi s'inscrire directement au 2nd tour sans avoir fait le 1er.
-2. **Joueurs** : inscription des joueurs éligibles (catégorie déjà filtrée) au tournoi actif.
+1. **Paramétrage → Saisons** : génère automatiquement un tournoi à 2 tours liés × 8 catégories = 16
+   tournois. L'inscription est propre à chaque tour : rien n'est reporté d'office au 2nd. Un joueur peut aussi s'inscrire directement au 2nd tour sans avoir fait le 1er.
+2. **Joueurs** : inscription des joueurs éligibles (catégorie déjà filtrée) au tournoi actif. Au 2nd tour, **« Reprendre les
+   inscrits du tour précédent »** propose la liste des inscrits du 1er, par club : seuls les joueurs cochés sont inscrits.
 3. **Émargement** : confirmation des présences par cases à cocher (vue globale ou par catégorie), plus un tag
    **"potentiellement absent"** que l'on peut poser en amont (le joueur reste dans sa poule). Si 2 joueurs tagués se
    retrouvent dans la même poule, un avertissement le signale sur la page Poules.

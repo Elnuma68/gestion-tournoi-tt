@@ -4,6 +4,7 @@ Ce fichier résume les évolutions apportées à l'application, dans un langage 
 
 ## Non publié (en cours)
 
+- **Joueurs — 2nd tour** : nouveau bouton "Reprendre les inscrits du tour précédent". La liste s'affiche par club ; seuls les joueurs que vous cochez sont inscrits.
 - **Correctif critique — Classement** : un qualifié battu en avant-tour était classé derrière tout le tableau Bas (points et tirage du 2nd tour faussés, avec 5, 9, 10 ou 17 à 20 poules). Il est désormais classé dans son tableau, juste après les perdants du 1er tour. Un classement déjà affiché se corrige tout seul en rouvrant la page Résultats ; un PDF déjà imprimé est à refaire.
 - **Correctif critique — Tableaux** : une catégorie ne pouvait jamais se terminer quand deux places vides se faisaient face (ex. 9 ou 10 joueurs, ou plusieurs absents). Ces cases affichent maintenant « — » et ne bloquent plus le classement.
 - **Correctif critique — Poules** : régénérer un tirage après avoir annulé sa validation affichait une erreur technique. Un tirage déjà validé ne peut plus être remplacé depuis un onglet resté ouvert, ni annulé si un match du tableau final a déjà été joué.

@@ -17,6 +17,9 @@
             hx-confirm="Vider ENTIÈREMENT la base des joueurs ? Tous les joueurs seront supprimés, ainsi que leurs inscriptions, présences, poules, tableaux finaux et résultats (les clubs et la structure des tournois restent). Cette action est irréversible. Continuer ?">
         <button class="bouton danger" type="submit" title="Supprimer tous les joueurs">🗑️ Vider la base des joueurs</button>
       </form>
+      <% if (phase && groupe && phase.phase_precedente_id) { %>
+        <a class="bouton secondaire" href="/joueurs/reprise">📋 Reprendre les inscrits du tour précédent</a>
+      <% } %>
       <% if (phase && groupe) { %>
         <a class="bouton secondaire" href="/joueurs/import">Importer depuis un fichier</a>
       <% } else { %>

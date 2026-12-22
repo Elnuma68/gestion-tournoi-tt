@@ -99,7 +99,7 @@ CREATE TABLE IF NOT EXISTS clubs_traitement (
 
 -- Une phase = un tour de la competition (1er tour, 2nd tour), avec sa propre
 -- date et son propre lieu. phase_precedente_id relie le 2nd tour au 1er
--- (sert au report automatique des inscriptions et au cumul des points).
+-- (sert a la liste de reprise des inscrits et au cumul des points).
 CREATE TABLE IF NOT EXISTS phases (
   id                    INTEGER PRIMARY KEY AUTOINCREMENT,
   competition_id        INTEGER NOT NULL REFERENCES competitions(id) ON DELETE CASCADE,
