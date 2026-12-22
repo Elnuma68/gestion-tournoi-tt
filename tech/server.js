@@ -18,10 +18,13 @@ const app = express();
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'src', 'views'));
 
-app.use(express.urlencoded({ extended: true }));
-app.use(express.json());
 app.use(cookieParser());
 app.use(express.static(path.join(__dirname, 'src', 'public')));
+// Avant toute lecture de formulaire : un autre appareil du reseau n'a acces
+// qu'a l'ecran salle.
+app.use(require('./src/services/accesReseauService').limiterAccesReseau);
+app.use(express.urlencoded({ extended: true }));
+app.use(express.json());
 
 // Tournoi actif = un tour (1er/2nd) x un groupe (Adultes/Jeunes), choisi en
 // une seule fois par l'organisateur (2 cookies), puis applique automatiquement

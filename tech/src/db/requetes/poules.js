@@ -15,9 +15,13 @@ function creerPoule(tournoiId, numero) {
 
 // Supprime toutes les poules (et par cascade leurs joueurs/matchs) d'un
 // tournoi : utilise pour regenerer un tirage au sort tant qu'il n'est pas valide.
-function supprimerPoulesTournoi(tournoiId) {
+// Les tableaux finaux d'une validation precedente (annulee depuis) partent en
+// premier : positions_tableau.origine_poule_id reference les poules sans
+// cascade, la suppression des poules echouerait sinon (cle etrangere).
+const supprimerPoulesTournoi = db.transaction((tournoiId) => {
+  db.prepare('DELETE FROM tableaux WHERE tournoi_id = ?').run(tournoiId);
   db.prepare('DELETE FROM poules WHERE tournoi_id = ?').run(tournoiId);
-}
+});
 
 function ajouterJoueurPoule(pouleId, joueurId, position) {
   db.prepare('INSERT INTO poule_joueurs (poule_id, joueur_id, position) VALUES (?, ?, ?)').run(
@@ -233,6 +237,7 @@ function annulerValidationPoulesTournoi(tournoiId) {
     const poules = db.prepare('SELECT id FROM poules WHERE tournoi_id = ?').all(tournoiId);
     const supprimerMatchs = db.prepare('DELETE FROM matchs_poule WHERE poule_id = ?');
     poules.forEach((p) => supprimerMatchs.run(p.id));
+    db.prepare('DELETE FROM tableaux WHERE tournoi_id = ?').run(tournoiId); // squelette cree a la validation
     db.prepare('UPDATE poules SET valide = 0 WHERE tournoi_id = ?').run(tournoiId);
   });
   transaction();

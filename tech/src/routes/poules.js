@@ -26,6 +26,11 @@ const sortieService = require('../services/sortieService');
 
 const TYPE_PAR_GROUPE = { adultes: 'classement', jeunes: 'age' };
 
+// Remplacer les poules supprime aussi les tableaux finaux (cf.
+// poulesDb.supprimerPoulesTournoi) : refuse sur un tirage valide, ex. depuis
+// un onglet reste ouvert sur l'etape de preparation.
+const MESSAGE_TIRAGE_DEJA_VALIDE = "Ce tirage est déjà validé : annulez d'abord sa validation avant de le modifier. Rechargez la page pour voir son état actuel.";
+
 // Construit toutes les donnees d'affichage/preparation des poules pour UN
 // tournoi (categorie) donne — reutilise pour chaque categorie du groupe
 // affiche (adultes ou jeunes) sur l'ecran principal.
@@ -229,6 +234,7 @@ router.post('/:tournoiId/generer', (req, res) => {
   const tournoiId = Number(req.params.tournoiId);
   const tournoi = tournoisDb.obtenirTournoi(tournoiId);
   if (!tournoi) return envoyerErreur(req, res, 'Tournoi introuvable.', 404);
+  if (poulesDb.tirageEstValide(tournoiId)) return envoyerErreur(req, res, MESSAGE_TIRAGE_DEJA_VALIDE);
 
   const presents = presencesDb.listerJoueursPresents(tournoiId, tournoi.phase_id, tournoi.categorie_id);
   // Priorite au nombre personnalise s'il est renseigne, sinon la repartition
@@ -296,6 +302,7 @@ router.post('/:tournoiId/tirage-initial/restaurer', (req, res) => {
   const tournoiId = Number(req.params.tournoiId);
   const tournoi = tournoisDb.obtenirTournoi(tournoiId);
   if (!tournoi || !tournoi.tirage_initial_json) return res.redirect('/poules');
+  if (poulesDb.tirageEstValide(tournoiId)) return envoyerErreur(req, res, MESSAGE_TIRAGE_DEJA_VALIDE);
 
   let poulesParIds;
   try {
@@ -399,7 +406,9 @@ router.post('/:tournoiId/annuler-validation', protectionService.exigerMotDePasse
   const poules = poulesDb.listerPoulesAvecJoueursEtPresence(tournoiId);
 
   const uneSeulePouleTerminee = poules.some((p) => classementPouleService.calculerClassementPoule(p.joueurs).pouleComplete);
-  if (uneSeulePouleTerminee) return res.redirect(`/poules?actif=${tournoiId}`);
+  // Un match de tableau deja joue interdit aussi l'annulation : elle supprime
+  // les tableaux, donc ce resultat.
+  if (uneSeulePouleTerminee || tableauxDb.tournoiAUneEliminationJouee(tournoiId)) return res.redirect(`/poules?actif=${tournoiId}`);
 
   poules.forEach((poule) => affectationsTableDb.retirerAffectationsPoule(poule.id));
   poulesDb.annulerValidationPoulesTournoi(tournoiId);

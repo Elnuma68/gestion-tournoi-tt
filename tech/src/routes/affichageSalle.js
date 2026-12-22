@@ -157,7 +157,7 @@ function statutMatch(m) {
 // immediatement ce cas a la creation). Sans interet a afficher : ni score,
 // ni vrai duel a montrer, contrairement a un match reellement joue.
 function estExempt(m) {
-  return Boolean(m.vainqueur_id) && (!m.joueur1_id || !m.joueur2_id);
+  return Boolean(m.sansJoueur) || (Boolean(m.vainqueur_id) && (!m.joueur1_id || !m.joueur2_id));
 }
 
 // Infos d'affichage d'UN bracket (Haut ou Bas) : soit en mode 'arbre' (assez
