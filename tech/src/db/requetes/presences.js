@@ -73,7 +73,7 @@ function listerPresencesTournoiParClub(tournoiId, phaseId, categorieId) {
 function listerPresencesPhase(phaseId) {
   return db
     .prepare(
-      `SELECT i.joueur_id, j.nom, j.prenom, j.sexe, j.classement, j.groupe_familial, cl.id AS club_id, cl.nom AS club_nom,
+      `SELECT i.joueur_id, j.numero_licence, j.nom, j.prenom, j.sexe, j.classement, j.groupe_familial, cl.id AS club_id, cl.nom AS club_nom,
               c.id AS categorie_id, c.nom AS categorie_nom, c.type AS categorie_type, c.ordre AS categorie_ordre,
               t.id AS tournoi_id,
               COALESCE(pr.present, 0) AS present,

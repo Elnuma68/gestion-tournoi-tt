@@ -59,9 +59,33 @@
   </details>
 
   <div class="carte">
+    <%
+      // Le champ reste HORS de #emargement-liste, seul fragment remplace
+      // pendant la frappe : aucun caractere saisi pendant l'echange n'est
+      // perdu. Apres un clic sur une pastille, #contenu est remplace en
+      // entier : autofocus (gere par htmx) + select() permettent de taper
+      // directement le joueur suivant.
+    %>
+    <form class="formulaire recherche-emargement" method="get" action="/emargement" role="search"
+          hx-get="/emargement" hx-trigger="input delay:200ms, submit" hx-sync="this:replace"
+          hx-target="#emargement-liste" hx-select="#emargement-liste" hx-swap="outerHTML"
+          hx-select-oob="#compteur-presents" hx-replace-url="true">
+      <input type="hidden" name="clubId" value="<%= clubId || '' %>">
+      <input type="hidden" name="categorieId" value="<%= categorieId || '' %>">
+      <input type="hidden" name="statutFiltre" value="<%= statutFiltre || '' %>">
+      <input type="hidden" name="tri" value="<%= tri %>">
+      <input type="hidden" name="ordre" value="<%= ordre %>">
+      <div class="champ">
+        <label for="recherche-emargement">Rechercher un joueur à émarger</label>
+        <input type="search" id="recherche-emargement" name="recherche" value="<%= recherche %>"
+               placeholder="Nom, prénom ou n° de licence" autocomplete="off" onfocus="this.select()" <%= recherche ? 'autofocus' : '' %>>
+      </div>
+    </form>
+
+    <div id="emargement-liste">
     <%- include('../partials/onglets_categories', {
       mode: 'lien',
-      hrefBase: '/emargement?clubId=' + (clubId || '') + '&categorieId=',
+      hrefBase: '/emargement?recherche=' + encodeURIComponent(recherche) + '&clubId=' + (clubId || '') + '&categorieId=',
       categories: [{ id: '', nom: 'Toutes catégories', actif: !categorieId }].concat(
         categoriesGroupe.map(function(c) { return { id: c.id, nom: c.nom, actif: categorieId === c.id }; })
       ),
@@ -72,13 +96,14 @@
       // l'annule (retour a "tous"), meme logique que lienTri ci-dessous.
       function lienStatut(statut) {
         const nouveauStatut = statutFiltre === statut ? '' : statut;
-        const params = new URLSearchParams({ clubId: clubId || '', categorieId: categorieId || '', statutFiltre: nouveauStatut, tri, ordre });
+        const params = new URLSearchParams({ recherche, clubId: clubId || '', categorieId: categorieId || '', statutFiltre: nouveauStatut, tri, ordre });
         return '?' + params.toString();
       }
     %>
     <form id="form-filtres" class="formulaire" method="get" action="/emargement"
           hx-get="/emargement" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML" hx-push-url="true"
           style="flex-direction:row; align-items:flex-end; flex-wrap:wrap; max-width:none">
+      <input type="hidden" name="recherche" value="<%= recherche %>">
       <input type="hidden" name="categorieId" value="<%= categorieId || '' %>">
       <input type="hidden" name="statutFiltre" value="<%= statutFiltre || '' %>">
       <div class="champ">
@@ -105,13 +130,14 @@
           <% }) %>
         </div>
       </div>
-      <% if (clubId || categorieId || statutFiltre) { %><div><a class="bouton petit secondaire" href="/emargement">Réinitialiser</a></div><% } %>
+      <% if (recherche || clubId || categorieId || statutFiltre) { %><div><a class="bouton petit secondaire" href="/emargement">Réinitialiser</a></div><% } %>
     </form>
 
     <form method="post" action="/emargement/tout-present"
           hx-post="/emargement/tout-present" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML"
           style="margin-top:0.5rem">
       <input type="hidden" name="clubId" value="<%= clubId || '' %>">
+      <input type="hidden" name="recherche" value="<%= recherche %>">
       <input type="hidden" name="categorieId" value="<%= categorieId || '' %>">
       <input type="hidden" name="statutFiltre" value="<%= statutFiltre || '' %>">
       <input type="hidden" name="retour" value="<%= urlActuelle %>">
@@ -121,7 +147,7 @@
     <%
       function lienTri(champ) {
         const nouvelOrdre = (tri === champ && ordre === 'asc') ? 'desc' : 'asc';
-        const params = new URLSearchParams({ clubId: clubId || '', categorieId: categorieId || '', statutFiltre: statutFiltre || '', tri: champ, ordre: nouvelOrdre });
+        const params = new URLSearchParams({ recherche, clubId: clubId || '', categorieId: categorieId || '', statutFiltre: statutFiltre || '', tri: champ, ordre: nouvelOrdre });
         return '?' + params.toString();
       }
       function flecheTri(champ) {
@@ -136,7 +162,7 @@
           <tr>
             <th><a href="<%= lienTri('statut') %>">Statut<%= flecheTri('statut') %></a></th>
             <th><a href="<%= lienTri('nom') %>">Nom<%= flecheTri('nom') %></a></th>
-            <th>Prénom</th><th>Classement</th><th>Sexe</th>
+            <th>Prénom</th><th>Licence</th><th>Classement</th><th>Sexe</th>
             <th><a href="<%= lienTri('club') %>">Club<%= flecheTri('club') %></a></th>
             <th><a href="<%= lienTri('categorie') %>">Catégorie<%= flecheTri('categorie') %></a></th>
           </tr>
@@ -172,6 +198,7 @@
               </td>
               <td><%= j.nom %></td>
               <td><%= j.prenom %></td>
+              <td><%= j.numero_licence %></td>
               <td><%= j.classement %></td>
               <td><%= j.sexe %></td>
               <td><%= j.club_nom || '—' %></td>
@@ -179,10 +206,16 @@
             </tr>
           <% }) %>
           <% if (!joueurs.length) { %>
-            <tr><td colspan="7"><em>Aucun joueur ne correspond à ce filtre.</em></td></tr>
+            <tr><td colspan="8">
+              <em>Aucun joueur ne correspond à <%= recherche ? 'cette recherche' : 'ce filtre' %>.</em>
+              <% if (recherche && (clubId || categorieId || statutFiltre)) { %>
+                <a href="/emargement?recherche=<%= encodeURIComponent(recherche) %>">Chercher sans les autres filtres</a>
+              <% } %>
+            </td></tr>
           <% } %>
         </tbody>
       </table>
+    </div>
     </div>
   </div>
 

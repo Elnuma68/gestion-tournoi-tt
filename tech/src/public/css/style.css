@@ -465,6 +465,8 @@ a:hover { text-decoration: underline; }
    lien par defaut. */
 a.pastille { text-decoration: none; }
 
+.recherche-emargement { max-width: 26rem; margin-bottom: 1rem; }
+
 .filtre-statut { display: flex; align-items: center; gap: 0.8rem; height: 2.35rem; }
 .filtre-statut-groupe { display: flex; align-items: center; gap: 0.35rem; }
 .filtre-statut-nombre { font-size: 0.85rem; font-weight: 600; color: var(--couleur-texte-clair); min-width: 1.2em; }
