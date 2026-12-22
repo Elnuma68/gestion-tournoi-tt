@@ -22,9 +22,45 @@ function alignerAvantToursSurTour1(avantTours, tour1) {
   return tour1.map((m) => avantTours.find((at) => at.slot_cible === m.slot_a || at.slot_cible === m.slot_b) || null);
 }
 
+// Marque (m.sansJoueur) les cases que personne n'occupera jamais : leurs deux
+// cotes sont des exempts confirmes (ex. deux 4es de poules de 3 face a face
+// dans le tableau Bas, ou des absents). Il n'y a alors rien a jouer, et rien a
+// attendre. Un cote dont la poule d'origine (ou l'avant-tour) n'est pas encore
+// terminee n'est JAMAIS considere vide — memes regles que
+// matchsTableauDb.recalculerTableau.
+function marquerMatchsSansJoueur(matchs, positions) {
+  const positionParSlot = new Map(positions.map((p) => [p.slot, p]));
+  const avantTourParSlot = new Map();
+  matchs.forEach((m) => {
+    if (m.tour !== 0) return;
+    m.sansJoueur = !m.attente && !m.joueur1_id && !m.joueur2_id;
+    avantTourParSlot.set(m.slot_cible, m);
+  });
+
+  function slotVide(slot) {
+    if (avantTourParSlot.has(slot)) return avantTourParSlot.get(slot).sansJoueur;
+    const position = positionParSlot.get(slot);
+    return !position || (!position.en_attente && !position.joueur_id);
+  }
+
+  const parCoordonnee = new Map(matchs.map((m) => [`${m.tour}:${m.position_dans_tour}`, m]));
+  matchs
+    .filter((m) => m.tour >= 1)
+    .sort((a, b) => a.tour - b.tour)
+    .forEach((m) => {
+      if (m.tour === 1) {
+        m.sansJoueur = slotVide(m.slot_a) && slotVide(m.slot_b);
+        return;
+      }
+      const precedents = [2 * m.position_dans_tour - 1, 2 * m.position_dans_tour].map((p) => parCoordonnee.get(`${m.tour - 1}:${p}`));
+      m.sansJoueur = precedents.every((p) => !p || p.sansJoueur);
+    });
+}
+
 function construireTours(tableau) {
   const positions = tableauxDb.listerPositions(tableau.id);
   const matchs = matchsTableauDb.listerMatchs(tableau.id);
+  marquerMatchsSansJoueur(matchs, positions);
   const nbTours = Math.log2(tableau.taille);
   const tours = [];
   const avantTours = matchs.filter((m) => m.tour === 0);
@@ -46,15 +82,16 @@ function construireTours(tableau) {
 // determiner qu'un bracket est termine (podium, "Terminer la categorie").
 // Ignore le tour 0 (avant-tour) : par construction, s'il reste encore des
 // avant-tours non joues, le tour 1 (donc un tour plus grand) en aura
-// forcement aussi, qui l'emportera dans le Math.min.
+// forcement aussi, qui l'emportera dans le Math.min. Ignore aussi les cases
+// sans joueur (cf. marquerMatchsSansJoueur) : elles n'auront jamais de
+// vainqueur, les attendre bloquerait la categorie indefiniment.
 function tourActifNumero(matchs) {
-  const toursNonTranches = matchs.filter((m) => m.tour >= 1 && !m.vainqueur_id).map((m) => m.tour);
+  const toursNonTranches = matchs.filter((m) => m.tour >= 1 && !m.vainqueur_id && !m.sansJoueur).map((m) => m.tour);
   return toursNonTranches.length ? Math.min(...toursNonTranches) : null;
 }
 
-// Un bracket est termine si sa finale (le tour le plus eleve) a un
-// vainqueur — implique que tous les tours precedents le sont aussi (la
-// propagation n'atteint la finale qu'une fois tout le reste tranche).
+// Un bracket est termine quand il ne reste plus aucun match a trancher (cf.
+// tourActifNumero).
 function bracketEstTermine(tours) {
   const matchs = tours.flatMap((t) => t.matchs || []);
   return tourActifNumero(matchs) === null;
@@ -77,11 +114,15 @@ function bracketEstTermine(tours) {
 // "pas de petite finale". Repose sur la regle de propagation du tableau
 // (cf. matchsTableauDb.recalculerTableau) : joueur1 d'un match (tour, pos)
 // vient TOUJOURS du match (tour-1, 2*pos-1), joueur2 du match (tour-1,
-// 2*pos). Retourne [] si la finale n'est pas encore tranchee.
+// 2*pos). Les perdants d'avant-tour (tour 0) sont classes en dernier, dans le
+// meme ordre : ce sont des qualifies de CE tableau, ils doivent donc rester
+// devant tout le tableau Bas. Retourne [] si la finale n'est pas encore tranchee.
 function classerTableauParPosition(matchs, nbTours) {
   const parCoordonnee = new Map();
+  const avantTourParSlot = new Map();
   matchs.forEach((m) => {
     if (m.tour >= 1) parCoordonnee.set(`${m.tour}:${m.position_dans_tour}`, m);
+    else avantTourParSlot.set(m.slot_cible, m);
   });
 
   const finale = parCoordonnee.get(`${nbTours}:1`);
@@ -90,7 +131,8 @@ function classerTableauParPosition(matchs, nbTours) {
   const coteVainqueur = finale.vainqueur_id === finale.joueur1_id ? 'joueur1' : 'joueur2';
   const cotePerdant = coteVainqueur === 'joueur1' ? 'joueur2' : 'joueur1';
 
-  const classement = [finale.vainqueur_id, finale[`${cotePerdant}_id`]];
+  // Finaliste absent si toute sa moitie de tableau etait vide.
+  const classement = [finale.vainqueur_id, finale[`${cotePerdant}_id`]].filter(Boolean);
   // Chaque entree de la frontiere = un joueur deja classe, repere par SA
   // PROPRE position dans l'arbre (le match qu'il a REMPORTE pour en
   // arriver la) — pour pouvoir, tour apres tour, retrouver son match
@@ -111,15 +153,26 @@ function classerTableauParPosition(matchs, nbTours) {
       const positionFeeder = entree.cote === 'joueur1' ? 2 * entree.position - 1 : 2 * entree.position;
       const feeder = parCoordonnee.get(`${tour}:${positionFeeder}`);
       if (!feeder || !feeder.vainqueur_id) return; // pas encore joue (ne devrait pas arriver une fois la finale tranchee)
-      if (!feeder.joueur1_id || !feeder.joueur2_id) return; // exempt (bye) : pas de vrai perdant a classer ici
       const coteVainqueurFeeder = feeder.vainqueur_id === feeder.joueur1_id ? 'joueur1' : 'joueur2';
       const cotePerdantFeeder = coteVainqueurFeeder === 'joueur1' ? 'joueur2' : 'joueur1';
-      classement.push(feeder[`${cotePerdantFeeder}_id`]);
       avancees.push({ tour, position: positionFeeder, cote: coteVainqueurFeeder });
+      // Exempt (bye) : pas de perdant a classer ici, mais le joueur a pu
+      // battre quelqu'un a un tour precedent — on continue donc a le suivre.
+      if (!feeder[`${cotePerdantFeeder}_id`]) return;
+      classement.push(feeder[`${cotePerdantFeeder}_id`]);
       nouveauxPerdants.push({ tour, position: positionFeeder, cote: cotePerdantFeeder });
     });
     frontiere = avancees.concat(nouveauxPerdants);
   }
+
+  // Tour 0 : perdant de l'avant-tour dont est issu chaque joueur du 1er tour.
+  frontiere.forEach((entree) => {
+    const matchTour1 = parCoordonnee.get(`1:${entree.position}`);
+    const avantTour = avantTourParSlot.get(entree.cote === 'joueur1' ? matchTour1.slot_a : matchTour1.slot_b);
+    if (!avantTour || !avantTour.vainqueur_id) return;
+    const perdantId = avantTour.vainqueur_id === avantTour.joueur1_id ? avantTour.joueur2_id : avantTour.joueur1_id;
+    if (perdantId) classement.push(perdantId);
+  });
 
   return classement;
 }

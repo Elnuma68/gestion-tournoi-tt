@@ -363,13 +363,32 @@ router.get('/classement-general/:tournoiId', (req, res) => {
 
 // --- Export groupe des classements (dossier de restitution) -----------------------
 // Enleve tout caractere non sur pour un nom de fichier/dossier Windows.
+// Express 4 ne rattrape pas l'echec d'une route async : sans cela, un seul
+// fichier impossible a ecrire (ex. PDF encore ouvert sous Windows) arreterait
+// toute l'application en plein tournoi.
+function exporterSansArreter(route) {
+  return async (req, res) => {
+    try {
+      await route(req, res);
+    } catch (erreur) {
+      console.error("Erreur pendant l'export :", erreur);
+      const fichier = erreur.path ? ` « ${path.basename(erreur.path)} »` : '';
+      const message = CODES_FICHIER_BLOQUE.includes(erreur.code)
+        ? `Export interrompu : le fichier${fichier} ne peut pas être remplacé. S'il est ouvert dans un lecteur PDF, fermez-le puis relancez l'export.`
+        : `Export interrompu : ${erreur.message}`;
+      envoyerErreur(req, res, message, 500);
+    }
+  };
+}
+const CODES_FICHIER_BLOQUE = ['EBUSY', 'EPERM', 'EACCES', 'EISDIR'];
+
 function assainirNomFichier(nom) {
   return String(nom).replace(/[\\/:*?"<>|]/g, '-').trim();
 }
 
 const TYPE_PAR_GROUPE = { adultes: 'classement', jeunes: 'age' };
 
-router.post('/export-tout', async (req, res) => {
+router.post('/export-tout', exporterSansArreter(async (req, res) => {
   const phase = res.locals.phaseActif;
   const groupe = res.locals.groupeActif;
   if (!phase || !groupe) return res.redirect('/documents');
@@ -389,7 +408,7 @@ router.post('/export-tout', async (req, res) => {
   }
 
   res.redirect(`/documents?exportTout=ok&nombre=${tournoisDuGroupe.length}&dossier=${encodeURIComponent(dossierCible)}`);
-});
+}));
 
 // --- Export "tout ce qui est exploitable" d'un tournoi (un tour d'une serie) --
 // Reutilise par /export-tour (un seul tournoi) et /export-serie (tous les
@@ -453,7 +472,7 @@ async function exporterDocumentsTournoi(tournoi, dossierCible) {
 
 // Bouton "Exporter les résultats de ce tour" (un seul tournoi = une seule
 // ligne du tableau /documents).
-router.post('/export-tour/:tournoiId', async (req, res) => {
+router.post('/export-tour/:tournoiId', exporterSansArreter(async (req, res) => {
   const tournoi = chargerTournoi(req, res);
   if (!tournoi) return;
 
@@ -462,12 +481,12 @@ router.post('/export-tour/:tournoiId', async (req, res) => {
   const nombre = await exporterDocumentsTournoi(tournoi, dossierCible);
 
   res.redirect(`/documents?exportTour=ok&nombre=${nombre}&dossier=${encodeURIComponent(dossierCible)}`);
-});
+}));
 
 // Bouton "Exporter toute la série" (une compétition x une catégorie, TOUS
 // les tours confondus — 1er ET 2nd tour dès qu'ils existent) : un
 // sous-dossier par tour, dans un dossier commun a la serie.
-router.post('/export-serie/:competitionId/:categorieId', async (req, res) => {
+router.post('/export-serie/:competitionId/:categorieId', exporterSansArreter(async (req, res) => {
   const competitionId = Number(req.params.competitionId);
   const categorieId = Number(req.params.categorieId);
   const tournoisSerie = tournoisDb
@@ -487,6 +506,6 @@ router.post('/export-serie/:competitionId/:categorieId', async (req, res) => {
   }
 
   res.redirect(`/documents?exportSerie=ok&nombre=${nombre}&dossier=${encodeURIComponent(dossierSerie)}`);
-});
+}));
 
 module.exports = router;

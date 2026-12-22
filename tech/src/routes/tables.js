@@ -104,7 +104,14 @@ router.post('/assigner', (req, res) => {
   }
 
   const tablesOccupees = tableService.calculerTablesOccupeesGroupe(tournoi.phase_id, typeGroupe);
-  const table = tableService.choisirTablePourPoule(tablesOccupees, tailleNouvellePoule, affectations, matchsAvecTable, tournoi.phase_nombre_tables);
+  const table = tableService.choisirTablePourPoule(
+    tablesOccupees,
+    tailleNouvellePoule,
+    affectations,
+    matchsAvecTable,
+    tournoi.phase_nombre_tables,
+    tableService.listerTablesIndisponibles(tournoi.phase_id)
+  );
   if (table) affectationsTableDb.assignerTable(tournoiId, pouleId, table);
 
   res.redirect('/tables');

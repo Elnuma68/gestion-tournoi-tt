@@ -917,7 +917,7 @@ function dessinerCaseMatch(doc, x, yCentre, largeur, hauteur, m) {
     const classementJoueur = n === 1 ? m.joueur1_classement : m.joueur2_classement;
     const nom = joueurId
       ? `${n === 1 ? m.joueur1_nom : m.joueur2_nom} ${n === 1 ? m.joueur1_prenom : m.joueur2_prenom} (${classementJoueur})`
-      : autreId
+      : autreId || m.sansJoueur
         ? '—'
         : 'En attente';
     const estGagnant = Boolean(m.vainqueur_id && m.vainqueur_id === joueurId);
@@ -1091,8 +1091,8 @@ function remplirTableauxPdf(doc, tournoi, { haut, bas }) {
       tour.matchs.forEach((m) => {
         if (doc.y + doc.currentLineHeight(true) > yLimite) passerColonneSuivante();
         const estGagnant = (id) => Boolean(m.vainqueur_id && m.vainqueur_id === id);
-        const nom1 = m.joueur1_id ? `${m.joueur1_nom} ${m.joueur1_prenom} (${m.joueur1_classement})` : 'En attente';
-        const nom2 = m.joueur2_id ? `${m.joueur2_nom} ${m.joueur2_prenom} (${m.joueur2_classement})` : 'En attente';
+        const nom1 = m.joueur1_id ? `${m.joueur1_nom} ${m.joueur1_prenom} (${m.joueur1_classement})` : m.sansJoueur ? '—' : 'En attente';
+        const nom2 = m.joueur2_id ? `${m.joueur2_nom} ${m.joueur2_prenom} (${m.joueur2_classement})` : m.sansJoueur ? '—' : 'En attente';
         doc.font(estGagnant(m.joueur1_id) ? 'Helvetica-Bold' : 'Helvetica')
           .text(nom1, xColonnes[colonne], doc.y, { width: largeurColonne, continued: true });
         doc.font('Helvetica').text('  vs  ', { continued: true });

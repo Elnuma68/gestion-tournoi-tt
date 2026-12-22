@@ -25,7 +25,7 @@ const estTermine = m.score1 !== null && m.score2 !== null;
       // deja connu.
       const nom = joueurId
         ? (n === 1 ? m.joueur1_nom + ' ' + m.joueur1_prenom : m.joueur2_nom + ' ' + m.joueur2_prenom)
-        : (m.vainqueur_id ? '—' : 'En attente');
+        : (m.vainqueur_id || m.sansJoueur ? '—' : 'En attente');
       // Infobulle au survol (club / classement / licence) : seulement pour
       // un joueur reellement connu a ce slot, cf. attente/colonnes dediees
       // ajoutees a matchsTableauDb.listerMatchs.

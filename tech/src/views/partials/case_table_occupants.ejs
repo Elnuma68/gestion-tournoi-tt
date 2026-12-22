@@ -43,7 +43,8 @@
   // partagee), ou par 2 poules de 3 (deja au maximum). Le proposer quand
   // meme aurait de toute facon ete rejete cote serveur — autant ne pas
   // l'afficher plutot que de laisser choisir une option vouee a echouer.
-  const peutEncorePartager = !t.matchs.length && t.poules.length === 1 && t.poules[0].taille_poule === 3;
+  // Ni sur une table indisponible : rien de nouveau ne doit y demarrer.
+  const peutEncorePartager = !t.indisponible && !t.matchs.length && t.poules.length === 1 && t.poules[0].taille_poule === 3;
 %>
 <% if (peutEncorePartager) { %>
   <form method="post" action="/tables/assigner" style="margin-top:0.3rem"
