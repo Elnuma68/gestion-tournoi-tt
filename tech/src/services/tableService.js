@@ -45,8 +45,17 @@ function calculerTablesOccupeesGroupe(phaseId, typeGroupe) {
     .listerMatchsAvecTableParPhase(phaseId)
     .filter((m) => m.categorie_type === typeGroupe)
     .forEach((m) => occupees.add(m.numero_table));
-  tablesIndisponiblesDb.listerIndisponibilitesParPhase(phaseId).forEach((i) => occupees.add(i.numero_table));
+  listerTablesIndisponibles(phaseId).forEach((n) => occupees.add(n));
   return occupees;
+}
+
+// Numeros des tables rendues indisponibles pour une phase. A transmettre a
+// choisirTablePourPoule / planifierDemarrageToutesLesPoules : une table
+// indisponible qui porte encore une poule de 3 ne doit jamais etre proposee
+// au partage (tablesOccupees seul ne permet pas de la distinguer d'une table
+// simplement occupee).
+function listerTablesIndisponibles(phaseId) {
+  return new Set(tablesIndisponiblesDb.listerIndisponibilitesParPhase(phaseId).map((i) => i.numero_table));
 }
 
 // Numeros de table (1..nombreTables) non occupes, tous statuts/categories du
@@ -180,14 +189,16 @@ function choisirMeilleureTableLibre(tablesOccupees, nombreTables) {
 // sur 1 table) quand plus aucune table n'est entierement libre.
 // `taille_poule` n'existe que sur les affectations de poule, donc une table
 // occupee par un seul match de tableau est naturellement exclue
-// (occupants[0].taille_poule est undefined, jamais 3).
-function trouverTablesPartageablesPoulesDe3(affectations, matchsTableau) {
+// (occupants[0].taille_poule est undefined, jamais 3). Une table indisponible
+// (tablesIndisponibles, Set optionnel) n'est jamais partageable.
+function trouverTablesPartageablesPoulesDe3(affectations, matchsTableau, tablesIndisponibles) {
   const parTable = new Map();
   affectations.forEach((a) => parTable.set(a.numero_table, [...(parTable.get(a.numero_table) || []), a]));
   (matchsTableau || []).forEach((m) => parTable.set(m.numero_table, [...(parTable.get(m.numero_table) || []), m]));
 
   const partageables = [];
   parTable.forEach((occupants, numero) => {
+    if (tablesIndisponibles && tablesIndisponibles.has(numero)) return;
     if (occupants.length === 1 && occupants[0].taille_poule === 3) partageables.push(numero);
   });
   return partageables;
@@ -196,11 +207,11 @@ function trouverTablesPartageablesPoulesDe3(affectations, matchsTableau) {
 // Chooser complet pour demarrer une poule : une table libre en priorite,
 // sinon (poule de 3 uniquement) le partage avec une poule de 3 deja seule
 // sur sa table. Retourne null si vraiment aucune option n'existe.
-function choisirTablePourPoule(tablesOccupees, tailleNouvellePoule, affectations, matchsTableau, nombreTables) {
+function choisirTablePourPoule(tablesOccupees, tailleNouvellePoule, affectations, matchsTableau, nombreTables, tablesIndisponibles) {
   const libre = choisirMeilleureTableLibre(tablesOccupees, nombreTables);
   if (libre) return libre;
   if (tailleNouvellePoule !== 3) return null;
-  const partageables = trouverTablesPartageablesPoulesDe3(affectations, matchsTableau);
+  const partageables = trouverTablesPartageablesPoulesDe3(affectations, matchsTableau, tablesIndisponibles);
   return partageables.length ? Math.min(...partageables) : null;
 }
 
@@ -269,7 +280,7 @@ function verifierAffectationValide(numeroTable, tailleNouvellePoule, affectation
 // Les poules qui ne peuvent toujours pas etre demarrees (deficit non
 // resorbable meme en partageant au maximum) sont simplement omises, comme le
 // ferait une attribution individuelle ratee.
-function planifierDemarrageToutesLesPoules(poulesEnAttente, tablesOccupees, affectations, matchsTableau, nombreTables) {
+function planifierDemarrageToutesLesPoules(poulesEnAttente, tablesOccupees, affectations, matchsTableau, nombreTables, tablesIndisponibles) {
   const occupees = new Set(tablesOccupees);
   let affectationsCourantes = [...affectations];
   const attributions = [];
@@ -288,7 +299,7 @@ function planifierDemarrageToutesLesPoules(poulesEnAttente, tablesOccupees, affe
   // liste) — ne consomme aucune table libre supplementaire.
   const de3EnAttente = [];
   poulesDe3.forEach((poule) => {
-    const partageables = trouverTablesPartageablesPoulesDe3(affectationsCourantes, matchsTableau);
+    const partageables = trouverTablesPartageablesPoulesDe3(affectationsCourantes, matchsTableau, tablesIndisponibles);
     if (partageables.length) attribuer(poule, Math.min(...partageables));
     else de3EnAttente.push(poule);
   });
@@ -325,6 +336,7 @@ function planifierDemarrageToutesLesPoules(poulesEnAttente, tablesOccupees, affe
 module.exports = {
   NB_TABLES_PAR_DEFAUT,
   calculerTablesOccupeesGroupe,
+  listerTablesIndisponibles,
   calculerTablesLibres,
   filtrerPoulesEnCours,
   construireGrilleTables,

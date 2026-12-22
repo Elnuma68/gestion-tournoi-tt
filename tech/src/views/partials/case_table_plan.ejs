@@ -20,6 +20,7 @@ const etatPlateau = t.indisponible ? 'indisponible' : (!occupee ? 'libre' : (t.p
     <% if (t.indisponible) { %>
       <span class="badge alerte">🚫 Indisponible</span>
       <% if (t.indisponible.motif) { %><div class="sous-titre" style="font-size:0.7rem; margin-top:0.2rem"><%= t.indisponible.motif %></div><% } %>
+      <% if (occupee) { %><%- include('case_table_occupants', { t, poulesNonAffectees }) %><% } %>
       <form method="post" action="/tables/<%= t.numero %>/disponible"
             hx-post="/tables/<%= t.numero %>/disponible" hx-target="#tables-fragment" hx-select="#tables-fragment" hx-swap="outerHTML" style="margin-top:0.3rem">
         <button class="bouton petit secondaire" type="submit">Remettre en service</button>

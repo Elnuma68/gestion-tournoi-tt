@@ -153,6 +153,11 @@
                 <td>
                   <% if (t.indisponible) { %>
                     <% if (t.indisponible.motif) { %><div class="sous-titre" style="font-size:0.8rem; margin-bottom:0.3rem"><%= t.indisponible.motif %></div><% } %>
+                    <% if (occupee) { %>
+                      <div class="liste-table-occupants" style="margin-bottom:0.3rem">
+                        <%- include('case_table_occupants', { t, poulesNonAffectees }) %>
+                      </div>
+                    <% } %>
                     <form method="post" action="/tables/<%= t.numero %>/disponible"
                           hx-post="/tables/<%= t.numero %>/disponible" hx-target="#tables-fragment" hx-select="#tables-fragment" hx-swap="outerHTML">
                       <button class="bouton petit secondaire" type="submit">Remettre en service</button>
