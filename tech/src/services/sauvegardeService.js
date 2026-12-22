@@ -17,18 +17,12 @@
 const path = require('path');
 const fs = require('fs');
 const db = require('../db/connexion');
-const { dossierDonnees, cheminBase } = require('../db/cheminsBase');
+const { cheminBase } = require('../db/cheminsBase');
+const { dossierSauvegardes, creerInstantane, creerInstantaneAvantRestauration, demarrage } = require('../db/instantane');
+const copieSauvegardeService = require('./copieSauvegardeService');
 
-// Sous dossierDonnees (data/), pas a la racine d'AGR : toute la donnee
-// utilisateur (base, documents, sauvegardes) reste regroupee au meme
-// endroit, cf. cheminsBase.js.
-const dossierSauvegardes = path.join(dossierDonnees, 'sauvegardes');
-
-function horodatage() {
-  const d = new Date();
-  const p = (n) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
-}
+// Message de la derniere sauvegarde automatique si elle a echoue, sinon null.
+let erreurSauvegarde = null;
 
 function listerSauvegardes() {
   if (!fs.existsSync(dossierSauvegardes)) return [];
@@ -42,43 +36,78 @@ function listerSauvegardes() {
     .sort((a, b) => b.dateCreation - a.dateCreation);
 }
 
-function creerSauvegardeAvecPrefixe(prefixe) {
-  fs.mkdirSync(dossierSauvegardes, { recursive: true });
-  const nomFichier = `${prefixe}_${horodatage()}.sqlite`;
-  const chemin = path.join(dossierSauvegardes, nomFichier);
+// Nombre de sauvegardes conservees pour chaque prefixe cree SANS action de
+// l'utilisateur (les manuelles, prefixees "tournoi_", ne sont jamais elaguees
+// automatiquement — seul l'utilisateur les supprime lui-meme). A 30 min
+// d'intervalle (cf. server.js), 10 "auto_" couvrent les 5 dernieres heures
+// glissantes. Celles du demarrage sont comptees a part : relancer plusieurs
+// fois l'application ne doit pas chasser les sauvegardes de la journee.
+const RETENTION_PAR_PREFIXE = { auto_: 10, demarrage_: 5, 'avant-restauration_': 5 };
+
+// L'horodatage du nom donne l'ordre chronologique, meme si la date du fichier
+// a change (copie sur un autre support).
+function sauvegardesAElaguer(noms) {
+  return Object.entries(RETENTION_PAR_PREFIXE).flatMap(([prefixe, retention]) =>
+    noms
+      .filter((nom) => nom.startsWith(prefixe) && nom.endsWith('.sqlite'))
+      .sort()
+      .reverse()
+      .slice(retention)
+  );
+}
+
+function copierSurSecondSupport(nomFichier) {
+  return copieSauvegardeService.copier(path.join(dossierSauvegardes, nomFichier), sauvegardesAElaguer);
+}
+
+// Bouton manuel : attend la copie, pour que son resultat soit a l'ecran.
+async function creerSauvegarde() {
+  const nomFichier = creerInstantane(db, 'tournoi');
+  erreurSauvegarde = null;
+  await copierSurSecondSupport(nomFichier);
+  return nomFichier;
+}
+
+function elaguer() {
+  sauvegardesAElaguer(listerSauvegardes().map((s) => s.nom)).forEach(supprimerSauvegarde);
+}
+
+// La sauvegarde du demarrage est deja prise par connexion.js, avant les
+// migrations : reste le menage et la copie (cf. server.js). Rien a faire au
+// tout premier lancement, sans base a sauvegarder.
+async function finaliserSauvegardeDemarrage() {
+  erreurSauvegarde = demarrage.erreur;
+  if (!demarrage.nomFichier) return;
   try {
-    db.prepare('VACUUM INTO ?').run(chemin);
+    elaguer();
   } catch (erreur) {
-    // Repli si le binding de parametre est refuse par le moteur pour VACUUM
-    // INTO : echappement manuel des quotes (chemin non controle par l'utilisateur,
-    // toujours genere ici, donc sans risque d'injection).
-    db.exec(`VACUUM INTO '${chemin.replace(/'/g, "''")}'`);
+    console.error('Menage des sauvegardes impossible :', erreur);
   }
-  return nomFichier;
+  await copierSurSecondSupport(demarrage.nomFichier);
 }
 
-function creerSauvegarde() {
-  return creerSauvegardeAvecPrefixe('tournoi');
+// Sauvegarde periodique (cf. server.js). Un echec n'arrete jamais l'application : il est signale
+// dans l'entete de toutes les pages (cf. obtenirAlerte).
+async function creerSauvegardeAutomatique() {
+  try {
+    const nomFichier = creerInstantane(db, 'auto');
+    erreurSauvegarde = null;
+    elaguer();
+    await copierSurSecondSupport(nomFichier);
+    return nomFichier;
+  } catch (erreur) {
+    console.error('Erreur lors de la sauvegarde automatique :', erreur);
+    erreurSauvegarde = erreur.message;
+    return null;
+  }
 }
 
-// Nombre de sauvegardes AUTOMATIQUES conservees (les manuelles, prefixees
-// "tournoi_", ne sont jamais elaguees automatiquement — seul l'utilisateur
-// les supprime lui-meme). A 30 min d'intervalle (cf. server.js), 10 couvre
-// les 5 dernieres heures glissantes, largement une journee de tournoi.
-const RETENTION_AUTOMATIQUE = 10;
-
-// Sauvegarde periodique (cf. server.js, setInterval) : meme mecanisme que le
-// bouton manuel, prefixe different pour ne jamais se confondre avec les
-// sauvegardes manuelles ni etre elaguee avec elles. Sans elagage, une
-// journee de tournoi accumulerait une sauvegarde automatique toutes les
-// 30 min sans jamais s'arreter.
-function creerSauvegardeAutomatique() {
-  const nomFichier = creerSauvegardeAvecPrefixe('auto');
-  listerSauvegardes()
-    .filter((s) => s.nom.startsWith('auto_'))
-    .slice(RETENTION_AUTOMATIQUE)
-    .forEach((s) => supprimerSauvegarde(s.nom));
-  return nomFichier;
+// Message a afficher sur toutes les pages, ou null si tout va bien.
+function obtenirAlerte() {
+  if (erreurSauvegarde) return `La dernière sauvegarde a échoué : ${erreurSauvegarde}`;
+  const { derniereCopie } = copieSauvegardeService.obtenirEtat();
+  if (derniereCopie && !derniereCopie.ok) return `Copie sur le second support impossible : ${derniereCopie.erreur}`;
+  return null;
 }
 
 // Garde anti-traversee de chemin : le nom de fichier doit rester un simple
@@ -87,10 +116,14 @@ function nomFichierValide(nomFichier) {
   return typeof nomFichier === 'string' && nomFichier.length > 0 && path.basename(nomFichier) === nomFichier;
 }
 
-function restaurerSauvegarde(nomFichier) {
+// La base actuelle est d'abord mise de cote : une restauration faite par
+// erreur se rattrape en restaurant ce fichier "avant-restauration_".
+async function restaurerSauvegarde(nomFichier) {
   if (!nomFichierValide(nomFichier)) return false;
   const chemin = path.join(dossierSauvegardes, nomFichier);
   if (!fs.existsSync(chemin)) return false;
+
+  const nomAvant = creerInstantaneAvantRestauration(db);
 
   db.pragma('wal_checkpoint(TRUNCATE)');
   db.close();
@@ -101,6 +134,7 @@ function restaurerSauvegarde(nomFichier) {
   });
 
   fs.copyFileSync(chemin, cheminBase);
+  await copierSurSecondSupport(nomAvant);
   return true;
 }
 
@@ -116,6 +150,8 @@ module.exports = {
   listerSauvegardes,
   creerSauvegarde,
   creerSauvegardeAutomatique,
+  finaliserSauvegardeDemarrage,
+  obtenirAlerte,
   restaurerSauvegarde,
   supprimerSauvegarde,
 };

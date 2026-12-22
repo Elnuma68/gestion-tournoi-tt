@@ -37,6 +37,7 @@ const { obtenirPhaseDetaillee } = require('./src/db/requetes/phases');
 const tournoiActifService = require('./src/services/tournoiActifService');
 const tableService = require('./src/services/tableService');
 const protectionService = require('./src/services/protectionService');
+const sauvegardeService = require('./src/services/sauvegardeService');
 const GROUPES_VALIDES = ['adultes', 'jeunes'];
 // Duplique le mapping deja present dans plusieurs routes (tables.js,
 // poules.js, ...) plutot que d'en faire une dependance partagee pour un seul
@@ -80,6 +81,7 @@ app.use((req, res, next) => {
   // seulement Parametrage) car les formulaires proteges vivent dans
   // plusieurs menus (Poules, Tableaux, Joueurs...), cf. public/js/protection.js.
   res.locals.protectionActive = protectionService.estActive();
+  res.locals.alerteSauvegarde = sauvegardeService.obtenirAlerte();
   // Pied de page (cf. partials/pied.ejs) : version de package.json,
   // suivie du numero de fabrication dans l'exe (cf. versionService).
   res.locals.versionApp = versionApp;
@@ -126,15 +128,10 @@ const serveur = app.listen(PORT, () => {
 // Parametrage > Sauvegardes reste disponible en plus). VACUUM INTO ne
 // bloque pas le serveur pendant l'ecriture (cf. sauvegardeService), donc
 // sans risque de coupure perceptible pendant la saisie d'un score.
-const sauvegardeService = require('./src/services/sauvegardeService');
 const INTERVALLE_SAUVEGARDE_AUTO_MS = 30 * 60 * 1000;
-setInterval(() => {
-  try {
-    sauvegardeService.creerSauvegardeAutomatique();
-  } catch (erreur) {
-    console.error('Erreur lors de la sauvegarde automatique :', erreur);
-  }
-}, INTERVALLE_SAUVEGARDE_AUTO_MS);
+// Celle du lancement est deja prise, avant les migrations (cf. connexion.js).
+sauvegardeService.finaliserSauvegardeDemarrage();
+setInterval(() => sauvegardeService.creerSauvegardeAutomatique(), INTERVALLE_SAUVEGARDE_AUTO_MS);
 
 // Fermeture propre de la base a l'arret (fenetre fermee, Ctrl+C, ou process
 // tue proprement) : meme si le mode DELETE (cf. connexion.js) rend la base
