@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title><%= typeof titre !== 'undefined' ? titre : 'Gestion de tournois' %> - Gestion de tournois</title>
+  <title><%= locals.modeDemo ? '[DÉMO] ' : '' %><%= typeof titre !== 'undefined' ? titre : 'Gestion de tournois' %> - Gestion de tournois</title>
   <link rel="stylesheet" href="/css/style.css">
   <script>
     // Applique le theme AVANT le premier rendu (script bloquant, pas defer)
@@ -24,6 +24,15 @@
   const cheminActuelSur = typeof cheminActuel !== 'undefined' ? cheminActuel : '';
 %>
 <body>
+  <% if (locals.modeDemo) { %>
+    <div class="bandeau-demo">
+      <span><strong>MODE DÉMONSTRATION</strong> : joueurs fictifs, la vraie base n'est pas touchée.</span>
+      <form method="post" action="/demo/recommencer"
+            data-confirmer="Recommencer la démonstration à zéro ? Tout ce qui a été saisi dans la démonstration sera effacé. La vraie base n'est pas concernée.">
+        <button type="submit" class="bouton petit secondaire">Recommencer à zéro</button>
+      </form>
+    </div>
+  <% } %>
   <header class="entete">
     <div class="entete-haut">
       <a href="/" class="logo">🏓 Gestion de tournois</a>

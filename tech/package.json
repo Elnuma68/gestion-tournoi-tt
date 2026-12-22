@@ -6,6 +6,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
+    "demo": "node server.js --demo",
     "test": "node --test test/*.test.js",
     "init-db": "node scripts/init-db.js",
     "build:exe": "node scripts/construire-exe.js"

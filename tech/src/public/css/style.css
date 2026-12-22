@@ -1143,8 +1143,16 @@ html[data-theme="dark"] .message-flash.succes { background: rgba(92, 179, 125, 0
 html[data-theme="dark"] .message-flash.erreur { background: rgba(224, 100, 92, 0.18); color: #f3b3ae; }
 html[data-theme="dark"] .message-flash.alerte { background: rgba(217, 154, 92, 0.16); color: #edc198; }
 
+/* Mode demonstration : couleurs fixes, identiques en theme clair et sombre. */
+.bandeau-demo {
+  display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 0.4rem 1rem;
+  padding: 0.4rem 1rem; background: #f59e0b; color: #1f1300; font-size: 0.92rem;
+}
+.bandeau-demo form { margin: 0; }
+.bandeau-demo .bouton { background: #fff; color: #1f1300; border-color: #1f1300; }
+
 @media print {
-  .entete, .pied, .barre-actions, .nav-principale, .onglets-categories { display: none !important; }
+  .bandeau-demo, .entete, .pied, .barre-actions, .nav-principale, .onglets-categories { display: none !important; }
   body { background: white; }
 }
 

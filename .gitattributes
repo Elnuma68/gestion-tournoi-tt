@@ -1,0 +1,2 @@
+# Un .bat doit avoir des fins de ligne Windows (goto peut echouer sinon)
+*.bat text eol=crlf

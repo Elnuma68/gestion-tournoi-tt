@@ -15,6 +15,7 @@ fouiller dans le code :
 AGR/
   GestionTournoi.exe   Exécutable Windows autonome (double-clic pour lancer le tournoi)
   GestionTournoi.bat   Lanceur de secours (nécessite Node.js), si l'exe ne fonctionne pas
+  GestionTournoi-Demo.bat  Mode démonstration : joueurs fictifs, pour répéter (données dans demo/)
   data/                Ce que VOUS consultez : documents déposés par les clubs, sauvegardes, exports
   tech/                Tout le code technique (source, dépendances) ET la base SQLite active (tech/base/)
                         — jamais à ouvrir : la base y est volontairement à l'écart de data/, pour ne
@@ -30,6 +31,17 @@ AGR/
 
 Si `GestionTournoi.exe` ne fonctionne pas sur un PC particulier (rare, cas de restrictions antivirus), utilisez
 **`AGR\GestionTournoi.bat`** — celui-ci nécessite que Node.js soit installé sur le PC.
+
+## Répéter avant le tournoi (mode démonstration)
+
+Double-cliquez sur **`AGR\GestionTournoi-Demo.bat`** : l'application s'ouvre sur <http://localhost:3002> avec 10 clubs et
+137 joueurs fictifs, dont 128 inscrits au 1er tour et prêts à être émargés. Un bandeau orange signale la démonstration sur chaque page.
+
+- Tout est rangé dans `AGR\demo\` (base, sauvegardes, exports). La vraie base n'est ni lue ni modifiée, même si les deux
+  applications sont ouvertes en même temps.
+- « Recommencer à zéro », dans le bandeau, recrée la démonstration d'origine.
+- Supprimer le dossier `AGR\demo\` enlève toute trace de la démonstration.
+- En développement : `npm run demo` (données dans `tech/demo/`).
 
 ## Consulter la base de données dans VS Code
 

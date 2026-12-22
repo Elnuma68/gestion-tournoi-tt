@@ -194,6 +194,7 @@ function determinerMotifInexligibilite(joueur, saison, categories, groupe) {
 
 module.exports = {
   AGE_MINIMUM,
+  BONUS_CLASSEMENT_FEMININ,
   calculerAgeDansSaison,
   calculerClassementAjuste,
   calculerCategoriesJoueur,
