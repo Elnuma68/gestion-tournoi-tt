@@ -395,6 +395,16 @@ if (!colonnesMatchsTableauImpression.includes('feuille_imprimee')) {
   db.exec('ALTER TABLE matchs_tableau ADD COLUMN feuille_imprimee INTEGER NOT NULL DEFAULT 0');
 }
 
+// Horodatage des resultats saisis (cf. page Pilotage, "Derniers résultats") :
+// les resultats anterieurs a cette colonne restent simplement sans heure.
+if (!colonnesMatchsTableauImpression.includes('resultat_le')) {
+  db.exec('ALTER TABLE matchs_tableau ADD COLUMN resultat_le TEXT');
+}
+const colonnesPoules = db.prepare('PRAGMA table_info(poules)').all().map((c) => c.name);
+if (!colonnesPoules.includes('classee_le')) {
+  db.exec('ALTER TABLE poules ADD COLUMN classee_le TEXT');
+}
+
 // Amorce la reference (editable) de placement des qualifies avec les 19
 // configs officielles (2 a 20 poules) si la table est encore vide -- cf.
 // migrationPlacementsQualifies.js / placementQualifiesReference.js.

@@ -21,6 +21,7 @@ const matchsTableauDb = require('../db/requetes/matchsTableau');
 const poulesDb = require('../db/requetes/poules');
 const tablesIndisponiblesDb = require('../db/requetes/tablesIndisponibles');
 const classementPouleService = require('./classementPouleService');
+const { nomTour } = require('./pdfService');
 
 // Repli defensif si un appelant omet le nombre de tables (ne devrait pas
 // arriver : chaque phase a desormais son propre nombre_tables, cf.
@@ -333,7 +334,34 @@ function planifierDemarrageToutesLesPoules(poulesEnAttente, tablesOccupees, affe
   return attributions;
 }
 
+// Construit toutes les donnees d'affichage de /tables et /pilotage (grille + liste
+// "prets a demarrer") pour un groupe (adultes/jeunes) d'une phase donnee.
+function construireDonneesTables(phaseId, typeGroupe, nombreTables) {
+  const affectations = affectationsTableDb
+    .listerAffectationsParPhase(phaseId)
+    .filter((a) => a.categorie_type === typeGroupe)
+    .map((a) => ({ ...a, joueurs: poulesDb.listerJoueursPoule(a.poule_id) }));
+  const matchsAvecTable = matchsTableauDb
+    .listerMatchsAvecTableParPhase(phaseId)
+    .filter((m) => m.categorie_type === typeGroupe)
+    .map((m) => ({ ...m, tourLabel: nomTour(m.tour, Math.log2(m.taille)) }));
+  const indisponibilites = tablesIndisponiblesDb.listerIndisponibilitesParPhase(phaseId);
+  const grille = construireGrilleTables(affectations, matchsAvecTable, nombreTables, indisponibilites);
+  const avertissements = detecterAvertissements(grille);
+  const poulesNonAffectees = filtrerPoulesEnCours(
+    affectationsTableDb.listerPoulesNonAffecteesPhase(phaseId).filter((p) => p.categorie_type === typeGroupe)
+  );
+  const matchsPretsSansTable = matchsTableauDb
+    .listerMatchsPretsSansTableParPhase(phaseId)
+    .filter((m) => m.categorie_type === typeGroupe)
+    .map((m) => ({ ...m, tourLabel: nomTour(m.tour, Math.log2(m.taille)) }));
+  const tablesLibres = calculerTablesLibres(phaseId, typeGroupe, nombreTables);
+
+  return { grille, avertissements, poulesNonAffectees, matchsPretsSansTable, tablesLibres };
+}
+
 module.exports = {
+  construireDonneesTables,
   NB_TABLES_PAR_DEFAUT,
   calculerTablesOccupeesGroupe,
   listerTablesIndisponibles,

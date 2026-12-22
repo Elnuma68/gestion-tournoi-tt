@@ -40,7 +40,7 @@ function listerAffectationsParTournoi(tournoiId) {
 function listerPoulesNonAffecteesPhase(phaseId) {
   return db
     .prepare(
-      `SELECT p.id, p.numero, t.id AS tournoi_id, c.nom AS categorie_nom, c.type AS categorie_type,
+      `SELECT p.id, p.numero, p.valide, t.id AS tournoi_id, c.nom AS categorie_nom, c.type AS categorie_type,
               (SELECT COUNT(*) FROM poule_joueurs pj WHERE pj.poule_id = p.id) AS taille_poule
        FROM poules p
        JOIN tournois t ON t.id = p.tournoi_id

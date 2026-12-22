@@ -1,0 +1,21 @@
+<%- include('../partials/entete', { titre, cheminActuel }) %>
+
+<h1>Pilotage</h1>
+
+<% if (!phase) { %>
+  <div class="carte info-en-construction">Choisissez un tournoi actif (en haut de la page) pour piloter ce tour.</div>
+<% } else { %>
+  <%
+    // Rafraichissement periodique (cf. public/js/pilotage.js), hors du fragment
+    // remplace. "abort" le rend interruptible : une action de l'organisateur
+    // l'annule toujours, et un double-clic n'envoie l'action qu'une fois (cf.
+    // hx-sync de #pilotage-fragment).
+  %>
+  <div id="pilotage-rafraichir" hx-get="/pilotage" hx-trigger="rafraichir" hx-target="#pilotage-fragment" hx-select="#pilotage-fragment" hx-swap="outerHTML" hx-sync="this:abort"></div>
+  <%- include('../partials/pilotage_fragment', { erreur, grille, tablesLibres, partagePossible, attenteParCategorie, nbEnAttente, poulesAClasser, alertes, derniersResultats }) %>
+<% } %>
+
+<script src="/js/classementPoule.js" defer></script>
+<script src="/js/chronoPlanSalle.js" defer></script>
+<script src="/js/pilotage.js" defer></script>
+<%- include('../partials/pied') %>

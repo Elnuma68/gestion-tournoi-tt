@@ -17,6 +17,7 @@ const MENUS = [
   { icone: '⚙️', titre: 'Paramétrage', description: 'Configurer saisons, compétitions et catégories', lien: '/parametrage' },
   { icone: '👥', titre: 'Joueurs', description: 'Inscrire, importer et gérer les joueurs', lien: '/joueurs' },
   { icone: '✅', titre: 'Émargement', description: 'Confirmer les présences avant de tirer les poules', lien: '/emargement' },
+  { icone: '🎯', titre: 'Pilotage', description: 'Suivre tables, prochains matchs et résultats sur une seule page', lien: '/pilotage' },
   { icone: '🎱', titre: 'Poules', description: 'Tirer au sort, ajuster et valider les poules', lien: '/poules' },
   { icone: '🔢', titre: 'Tables', description: 'Voir qui joue où et démarrer un match', lien: '/tables' },
   { icone: '🏆', titre: 'Tableaux', description: 'Suivre et saisir les résultats des tableaux finaux', lien: '/tableaux' },

@@ -13,10 +13,11 @@
 
 const path = require('path');
 const fs = require('fs');
-const { cheminBase, dossierDonnees } = require('../db/cheminsBase');
+const { modeDemo, cheminBase, dossierDonnees } = require('../db/cheminsBase');
 
 const cheminReglage = path.join(path.dirname(cheminBase), 'copie-sauvegardes.json');
-const NOM_SOUS_DOSSIER = 'sauvegardes_tournoi';
+// Les copies de la demonstration ne se melangent jamais aux vraies.
+const NOM_SOUS_DOSSIER = modeDemo ? 'sauvegardes_demo' : 'sauvegardes_tournoi';
 // Au-dela, le support est considere comme injoignable (partage reseau coupe).
 const DELAI_MAX_COPIE_MS = 30 * 1000;
 

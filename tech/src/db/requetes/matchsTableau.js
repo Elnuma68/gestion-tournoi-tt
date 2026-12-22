@@ -116,13 +116,35 @@ function listerMatchs(tableauId) {
     .all(tableauId);
 }
 
+function obtenirTableauIdDuMatch(matchId) {
+  const match = db.prepare('SELECT tableau_id FROM matchs_tableau WHERE id = ?').get(matchId);
+  return match ? match.tableau_id : null;
+}
+
 function obtenirMatch(matchId) {
   return db.prepare('SELECT * FROM matchs_tableau WHERE id = ?').get(matchId);
 }
 
-function obtenirTableauIdDuMatch(matchId) {
-  const match = db.prepare('SELECT tableau_id FROM matchs_tableau WHERE id = ?').get(matchId);
-  return match ? match.tableau_id : null;
+// Derniers matchs reellement joues (jamais les exempts, sans score) d'un
+// groupe, du plus recent au plus ancien — cf. page Pilotage.
+function listerDerniersResultatsParPhase(phaseId, typeGroupe, limite) {
+  return db
+    .prepare(
+      `SELECT m.id, m.tour, m.vainqueur_id, m.forfait_joueur_id, m.resultat_le, m.joueur1_id, m.joueur2_id,
+              j1.nom AS joueur1_nom, j1.prenom AS joueur1_prenom, j2.nom AS joueur2_nom, j2.prenom AS joueur2_prenom,
+              t.tournoi_id, t.taille, t.type_bracket, c.nom AS categorie_nom
+       FROM matchs_tableau m
+       JOIN tableaux t ON t.id = m.tableau_id
+       JOIN tournois tn ON tn.id = t.tournoi_id
+       JOIN categories c ON c.id = tn.categorie_id
+       JOIN joueurs j1 ON j1.id = m.joueur1_id
+       JOIN joueurs j2 ON j2.id = m.joueur2_id
+       WHERE tn.phase_id = ? AND c.type = ?
+         AND m.vainqueur_id IS NOT NULL AND m.score1 IS NOT NULL AND m.resultat_le IS NOT NULL
+       ORDER BY m.resultat_le DESC, m.id DESC
+       LIMIT ?`
+    )
+    .all(phaseId, typeGroupe, limite);
 }
 
 function enregistrerScoreMatch(matchId, score1, score2, manches) {
@@ -133,7 +155,7 @@ function enregistrerScoreMatch(matchId, score1, score2, manches) {
   // numero_table remis a NULL : le match est tranche, sa table est
   // immediatement libre pour le suivant (liberation automatique, pas besoin
   // d'un retrait manuel).
-  db.prepare('UPDATE matchs_tableau SET score1 = ?, score2 = ?, manches = ?, vainqueur_id = ?, forfait_joueur_id = NULL, numero_table = NULL, assigne_le = NULL WHERE id = ?').run(
+  db.prepare("UPDATE matchs_tableau SET score1 = ?, score2 = ?, manches = ?, vainqueur_id = ?, forfait_joueur_id = NULL, numero_table = NULL, assigne_le = NULL, resultat_le = strftime('%Y-%m-%d %H:%M:%f', 'now') WHERE id = ?").run(
     score1,
     score2,
     manches || null,
@@ -306,7 +328,8 @@ function enregistrerForfait(matchId, joueurForfaitId) {
   const score2 = match.joueur2_id === joueurForfaitId ? 0 : 1;
   db.prepare(
     `UPDATE matchs_tableau
-     SET score1 = ?, score2 = ?, manches = NULL, vainqueur_id = ?, forfait_joueur_id = ?, numero_table = NULL, assigne_le = NULL
+     SET score1 = ?, score2 = ?, manches = NULL, vainqueur_id = ?, forfait_joueur_id = ?, numero_table = NULL, assigne_le = NULL,
+         resultat_le = strftime('%Y-%m-%d %H:%M:%f', 'now')
      WHERE id = ?`
   ).run(score1, score2, vainqueurId, joueurForfaitId, matchId);
 }
@@ -332,8 +355,13 @@ function annulerScoreMatch(matchId) {
   const match = db.prepare('SELECT * FROM matchs_tableau WHERE id = ?').get(matchId);
   if (!match) return;
 
+  // Table liberee aussi : un match suivant deja demarre perd un de ses joueurs,
+  // il occuperait sinon une table sans pouvoir etre joue.
   const effacerScore = db.prepare(
-    'UPDATE matchs_tableau SET score1 = NULL, score2 = NULL, manches = NULL, vainqueur_id = NULL, forfait_joueur_id = NULL WHERE id = ?'
+    `UPDATE matchs_tableau
+     SET score1 = NULL, score2 = NULL, manches = NULL, vainqueur_id = NULL, forfait_joueur_id = NULL,
+         numero_table = NULL, assigne_le = NULL
+     WHERE id = ?`
   );
   const leverForfait = db.prepare(
     'UPDATE presences SET forfait = 0 WHERE joueur_id = ? AND tournoi_id = (SELECT tournoi_id FROM tableaux WHERE id = ?)'
@@ -472,8 +500,9 @@ module.exports = {
   creerMatchsAvantTour,
   completerAvantTours,
   listerMatchs,
-  obtenirMatch,
   obtenirTableauIdDuMatch,
+  obtenirMatch,
+  listerDerniersResultatsParPhase,
   enregistrerScoreMatch,
   annulerScoreMatch,
   recalculerTableau,

@@ -26,6 +26,13 @@ const sortieService = require('../services/sortieService');
 
 const TYPE_PAR_GROUPE = { adultes: 'classement', jeunes: 'age' };
 
+// Page a reafficher apres un classement : le formulaire sert aussi a la page
+// Pilotage (champ cache "retour"), qui explique en plus un eventuel refus.
+const depuisPilotage = (req) => req.body.retour === '/pilotage';
+const pageRetour = (req, tournoiId) => (depuisPilotage(req) ? '/pilotage' : `/poules?actif=${tournoiId}`);
+const pageRefus = (req, tournoiId, message) =>
+  depuisPilotage(req) ? `/pilotage?erreur=${encodeURIComponent(message)}` : pageRetour(req, tournoiId);
+
 // Remplacer les poules supprime aussi les tableaux finaux (cf.
 // poulesDb.supprimerPoulesTournoi) : refuse sur un tirage valide, ex. depuis
 // un onglet reste ouvert sur l'etape de preparation.
@@ -33,6 +40,10 @@ const MESSAGE_TIRAGE_DEJA_VALIDE = "Ce tirage est déjà validé : annulez d'abo
 
 const MESSAGE_TABLEAU_ENTAME =
   "Un match du tableau final a déjà été joué : le classement de cette poule ne peut plus être modifié. Pour le corriger, annulez d'abord les matchs joués dans la page Tableaux (↺).";
+function refuserTableauEntame(req, res, tournoiId) {
+  if (depuisPilotage(req)) return res.redirect(pageRefus(req, tournoiId, MESSAGE_TABLEAU_ENTAME));
+  return envoyerErreur(req, res, MESSAGE_TABLEAU_ENTAME);
+}
 
 // Construit toutes les donnees d'affichage/preparation des poules pour UN
 // tournoi (categorie) donne — reutilise pour chaque categorie du groupe
@@ -94,7 +105,13 @@ function construireBlocPoule(tournoi) {
     });
     const poulesResultats = poulesExistantes.map((poule) => {
       const { classement, pouleComplete } = classementPouleService.calculerClassementPoule(poule.joueurs);
-      return { ...poule, classement, pouleComplete, tables: affectationsParPoule.get(poule.id) || [] };
+      return {
+        ...poule,
+        classement,
+        pouleComplete,
+        dejaDansTableau: tableauxDb.pouleDejaResolueDansTableau(tournoiId, poule.id),
+        tables: affectationsParPoule.get(poule.id) || [],
+      };
     });
     // Rappel informatif du nombre de tables necessaires pour demarrer TOUTES
     // les poules en meme temps (meme formule que la preparation du tirage,
@@ -503,7 +520,7 @@ router.post('/:tournoiId/classement', (req, res) => {
   // desactive cote client dans ce cas ; ce controle serveur est le
   // veritable garde-fou (jamais confiance a un attribut disabled seul).
   const incertain = joueursPoule.some((j) => j.potentiellement_absent);
-  if (incertain) return res.redirect(`/poules?actif=${tournoiId}`);
+  if (incertain) return res.redirect(pageRefus(req, tournoiId, "Confirmez d'abord si les joueurs potentiellement absents ont joué."));
 
   // "Correction" (regeneration complete requise) si soit la poule est
   // actuellement classee, soit son classement precedent a deja ete
@@ -520,10 +537,10 @@ router.post('/:tournoiId/classement', (req, res) => {
     // Correction : memes garde-fous qu'avant l'automatisation du tableau
     // final (cf. commentaires ci-dessus).
     if (tableauxDb.tournoiAUneEliminationJouee(tournoiId)) {
-      return envoyerErreur(req, res, MESSAGE_TABLEAU_ENTAME);
+      return refuserTableauEntame(req, res, tournoiId);
     }
     if (tableauDejaGenere && !protectionService.verifierMotDePasse(req.body.motDePasseProtection)) {
-      return res.redirect(`/poules?actif=${tournoiId}`);
+      return res.redirect(pageRefus(req, tournoiId, 'Classement non modifié : mot de passe incorrect.'));
     }
   }
 
@@ -561,7 +578,7 @@ router.post('/:tournoiId/classement', (req, res) => {
     if (toutesPoulesTerminees) tournoisDb.modifierStatutTournoi(tournoiId, 'tableau_final');
   }
 
-  res.redirect(`/poules?actif=${tournoiId}`);
+  res.redirect(pageRetour(req, tournoiId));
 });
 
 // Annule le classement d'une poule marquee "Terminee" par erreur (ex.
@@ -572,7 +589,7 @@ router.post('/:tournoiId/classement', (req, res) => {
 router.post('/:tournoiId/classement/:pouleId/annuler', protectionService.exigerMotDePasse, (req, res) => {
   const tournoiId = Number(req.params.tournoiId);
   if (tableauxDb.tournoiAUneEliminationJouee(tournoiId)) {
-    return envoyerErreur(req, res, MESSAGE_TABLEAU_ENTAME);
+    return refuserTableauEntame(req, res, tournoiId);
   }
   poulesDb.annulerClassementPoule(req.params.pouleId);
   // Retire ses qualifies du tableau final : leurs places redeviennent "en
@@ -580,7 +597,7 @@ router.post('/:tournoiId/classement/:pouleId/annuler', protectionService.exigerM
   // reclasser cette poule. Aucun match n'a ete joue (verifie ci-dessus).
   sortieService.creerSqueletteTableaux(tournoiId);
   tournoisDb.modifierStatutTournoi(tournoiId, 'poules_en_cours');
-  res.redirect(`/poules?actif=${tournoiId}`);
+  res.redirect(pageRetour(req, tournoiId));
 });
 
 // Attribution de table directement depuis la page resultats de poule
