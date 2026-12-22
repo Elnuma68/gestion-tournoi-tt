@@ -15,6 +15,7 @@ fouiller dans le code :
 AGR/
   GestionTournoi.exe   Exécutable Windows autonome (double-clic pour lancer le tournoi)
   GestionTournoi.bat   Lanceur de secours (nécessite Node.js), si l'exe ne fonctionne pas
+  GestionTournoi-Demo.bat  Mode démonstration : joueurs fictifs, pour répéter (données dans demo/)
   data/                Ce que VOUS consultez : documents déposés par les clubs, sauvegardes, exports
   tech/                Tout le code technique (source, dépendances) ET la base SQLite active (tech/base/)
                         — jamais à ouvrir : la base y est volontairement à l'écart de data/, pour ne
@@ -30,6 +31,17 @@ AGR/
 
 Si `GestionTournoi.exe` ne fonctionne pas sur un PC particulier (rare, cas de restrictions antivirus), utilisez
 **`AGR\GestionTournoi.bat`** — celui-ci nécessite que Node.js soit installé sur le PC.
+
+## Répéter avant le tournoi (mode démonstration)
+
+Double-cliquez sur **`AGR\GestionTournoi-Demo.bat`** : l'application s'ouvre sur <http://localhost:3002> avec 10 clubs et
+137 joueurs fictifs, dont 128 inscrits au 1er tour et prêts à être émargés. Un bandeau orange signale la démonstration sur chaque page.
+
+- Tout est rangé dans `AGR\demo\` (base, sauvegardes, exports). La vraie base n'est ni lue ni modifiée, même si les deux
+  applications sont ouvertes en même temps.
+- « Recommencer à zéro », dans le bandeau, recrée la démonstration d'origine.
+- Supprimer le dossier `AGR\demo\` enlève toute trace de la démonstration.
+- En développement : `npm run demo` (données dans `tech/demo/`).
 
 ## Consulter la base de données dans VS Code
 
@@ -58,9 +70,17 @@ npm run build:exe
 Génère `AGR/GestionTournoi.exe` (un niveau au-dessus de `tech/`, exécutable Windows autonome, Node.js embarqué). Le
 build utilise `@yao-pkg/pkg`.
 
+Chaque exe reçoit un numéro unique, affiché en bas de toutes les pages : la version de `package.json`, puis la date et
+l'heure de fabrication (ex. `v1.6.0-20261222.171500` = 22/12/2026 à 17 h 15). Rien à modifier à la main avant un build.
+
 > Après un `npm install` qui change les dépendances, relancez `npm run build:exe`. Si le schéma de la base a changé
 > (mise à jour majeure de l'application), la base existante dans `AGR/tech/base/` doit être recréée : elle n'est
 > jamais migrée automatiquement, seulement créée si absente.
+
+### Tests
+
+`npm test` (depuis `tech/`). GitHub les lance aussi à chaque pull request et à chaque envoi sur `master`, et vérifie que
+l'exe se fabrique et démarre sous Windows (`.github/workflows/tests.yml`).
 
 ## Structure du code (tech/)
 
@@ -107,10 +127,10 @@ valides en même temps (son âge ET son classement adulte) et s'inscrire aux deu
 
 ### Déroulé d'une saison
 
-1. **Paramétrage → Saisons** : génère automatiquement un tournoi à 2 tours liés (le 2nd tour reporte d'office les
-   inscrits du 1er, puisque l'inscription est au niveau compétition+catégorie, pas par tour) × 8 catégories = 16
-   tournois. Un joueur peut aussi s'inscrire directement au 2nd tour sans avoir fait le 1er.
-2. **Joueurs** : inscription des joueurs éligibles (catégorie déjà filtrée) au tournoi actif.
+1. **Paramétrage → Saisons** : génère automatiquement un tournoi à 2 tours liés × 8 catégories = 16
+   tournois. L'inscription est propre à chaque tour : rien n'est reporté d'office au 2nd. Un joueur peut aussi s'inscrire directement au 2nd tour sans avoir fait le 1er.
+2. **Joueurs** : inscription des joueurs éligibles (catégorie déjà filtrée) au tournoi actif. Au 2nd tour, **« Reprendre les
+   inscrits du tour précédent »** propose la liste des inscrits du 1er, par club : seuls les joueurs cochés sont inscrits.
 3. **Émargement** : confirmation des présences par cases à cocher (vue globale ou par catégorie), plus un tag
    **"potentiellement absent"** que l'on peut poser en amont (le joueur reste dans sa poule). Si 2 joueurs tagués se
    retrouvent dans la même poule, un avertissement le signale sur la page Poules.

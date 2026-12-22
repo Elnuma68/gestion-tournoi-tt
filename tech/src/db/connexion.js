@@ -12,6 +12,7 @@ const path = require('path');
 const fs = require('fs');
 const Database = require('better-sqlite3');
 const { dossierDonnees, cheminBase } = require('./cheminsBase');
+const { creerInstantaneDemarrage } = require('./instantane');
 
 if (!fs.existsSync(dossierDonnees)) {
   fs.mkdirSync(dossierDonnees, { recursive: true });
@@ -27,6 +28,7 @@ if (!fs.existsSync(dossierBaseSqlite)) {
 
 const cheminSchema = path.join(__dirname, '..', '..', 'data', 'schema.sql');
 
+const baseExistante = fs.existsSync(cheminBase) && fs.statSync(cheminBase).size > 0;
 const db = new Database(cheminBase);
 // Mode DELETE (par defaut SQLite) plutot que WAL : WAL garde les ecritures
 // recentes dans un fichier -wal SEPARE du .sqlite principal, reconcilie plus
@@ -43,6 +45,9 @@ const db = new Database(cheminBase);
 // utilisateur, un seul processus) — sa fragilite ne se justifie pas.
 db.pragma('journal_mode = DELETE');
 db.pragma('foreign_keys = ON');
+
+// Avant le schema et toutes les migrations ci-dessous.
+if (baseExistante) creerInstantaneDemarrage(db);
 
 // Applique le schema (idempotent : CREATE TABLE IF NOT EXISTS) a chaque demarrage
 const schema = fs.readFileSync(cheminSchema, 'utf8');
@@ -354,6 +359,19 @@ if (!colonnesMatchsTableauForfait.includes('forfait_joueur_id')) {
   db.exec('ALTER TABLE matchs_tableau ADD COLUMN forfait_joueur_id INTEGER REFERENCES joueurs(id)');
 }
 
+// Leve les forfaits annules avant que l'annulation ne s'en charge elle-meme
+// (cf. matchsTableauDb.annulerScoreMatch) : le match n'a plus de resultat, ou
+// a ete rejoue et gagne par ce joueur. Idempotent.
+db.exec(`
+  UPDATE presences SET forfait = 0
+   WHERE forfait = 1 AND EXISTS (
+     SELECT 1 FROM matchs_tableau m JOIN tableaux t ON t.id = m.tableau_id
+      WHERE t.tournoi_id = presences.tournoi_id AND m.forfait_joueur_id = presences.joueur_id
+        AND (m.score1 IS NULL OR m.vainqueur_id = m.forfait_joueur_id));
+  UPDATE matchs_tableau SET forfait_joueur_id = NULL
+   WHERE forfait_joueur_id IS NOT NULL AND (score1 IS NULL OR vainqueur_id = forfait_joueur_id);
+`);
+
 // Tableaux finaux generes et completes automatiquement des la validation du
 // tirage (plus de bouton manuel "Generer les tableaux finaux", cf.
 // routes/poules.js POST /:tournoiId/valider et POST /:tournoiId/classement,
@@ -375,6 +393,16 @@ if (!colonnesMatchsTableauForfait.includes('attente')) {
 const colonnesMatchsTableauImpression = db.prepare('PRAGMA table_info(matchs_tableau)').all().map((c) => c.name);
 if (!colonnesMatchsTableauImpression.includes('feuille_imprimee')) {
   db.exec('ALTER TABLE matchs_tableau ADD COLUMN feuille_imprimee INTEGER NOT NULL DEFAULT 0');
+}
+
+// Horodatage des resultats saisis (cf. page Pilotage, "Derniers résultats") :
+// les resultats anterieurs a cette colonne restent simplement sans heure.
+if (!colonnesMatchsTableauImpression.includes('resultat_le')) {
+  db.exec('ALTER TABLE matchs_tableau ADD COLUMN resultat_le TEXT');
+}
+const colonnesPoules = db.prepare('PRAGMA table_info(poules)').all().map((c) => c.name);
+if (!colonnesPoules.includes('classee_le')) {
+  db.exec('ALTER TABLE poules ADD COLUMN classee_le TEXT');
 }
 
 // Amorce la reference (editable) de placement des qualifies avec les 19

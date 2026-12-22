@@ -4,7 +4,7 @@
 
 <div class="carte">
   <p><strong>La base de données a été restaurée avec succès.</strong></p>
-  <p>L'application va maintenant s'arrêter. Fermez cette fenêtre et relancez <strong>GestionTournoi.exe</strong> pour reprendre avec la base restaurée.</p>
+  <p>L'application va maintenant s'arrêter. Fermez cette fenêtre et relancez <strong><%= locals.modeDemo ? 'GestionTournoi-Demo.bat' : 'GestionTournoi.exe' %></strong> pour reprendre avec la base restaurée.</p>
 </div>
 
 <%- include('../partials/pied') %>

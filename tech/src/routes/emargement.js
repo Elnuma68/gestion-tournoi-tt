@@ -27,6 +27,7 @@ const tournoisDb = require('../db/requetes/tournois');
 const tirageService = require('../services/tirageService');
 const indicateursCategorieService = require('../services/indicateursCategorieService');
 const pdfService = require('../services/pdfService');
+const { filtrerParNomOuLicence } = require('../services/rechercheJoueurService');
 
 const TYPE_PAR_GROUPE = { adultes: 'classement', jeunes: 'age' };
 
@@ -81,7 +82,9 @@ router.get('/', (req, res) => {
   const categorieId = req.query.categorieId ? Number(req.query.categorieId) : null;
   const statutFiltre = ['present', 'potentiel', 'absent'].includes(req.query.statutFiltre) ? req.query.statutFiltre : null;
 
-  let joueurs = joueursGroupe;
+  const recherche = String(req.query.recherche || '').trim();
+
+  let joueurs = filtrerParNomOuLicence(joueursGroupe, recherche);
   const clubs = clubsDb.listerClubs();
   const categoriesGroupe = categoriesDb.listerCategories().filter((c) => c.type === typeGroupe);
 
@@ -89,7 +92,7 @@ router.get('/', (req, res) => {
   if (categorieId) joueurs = joueurs.filter((j) => j.categorie_id === categorieId);
 
   // Comptes par statut CALCULES AVANT le filtre de statut lui-meme (mais
-  // apres club/categorie) : affiches a cote de chaque pastille de filtre,
+  // apres recherche/club/categorie) : affiches a cote de chaque pastille de filtre,
   // ils doivent refleter "combien si je clique ce filtre", pas le resultat
   // deja filtre. Un joueur "potentiellement absent" ne compte pas aussi
   // comme absent s'il a ensuite ete confirme absent pour de bon (meme regle
@@ -143,6 +146,7 @@ router.get('/', (req, res) => {
     clubId,
     categorieId,
     statutFiltre,
+    recherche,
     comptesStatut,
     tri,
     ordre,
@@ -213,7 +217,7 @@ router.post('/statut', (req, res) => {
 });
 
 // Bouton "Tout marquer present" : marque present tous les joueurs
-// actuellement affiches (donc filtres par club/categorie comme la liste
+// actuellement affiches (donc filtres par recherche/club/categorie comme la liste
 // elle-meme) en une seule ecriture, plutot que l'ancienne boucle de clics
 // simules cote client.
 router.post('/tout-present', (req, res) => {
@@ -227,6 +231,7 @@ router.post('/tout-present', (req, res) => {
   const statutFiltre = ['present', 'potentiel', 'absent'].includes(req.body.statutFiltre) ? req.body.statutFiltre : null;
 
   let joueurs = presencesDb.listerPresencesPhase(phase.id).filter((j) => j.categorie_type === typeGroupe);
+  joueurs = filtrerParNomOuLicence(joueurs, req.body.recherche);
   if (clubId) joueurs = joueurs.filter((j) => j.club_id === clubId);
   if (categorieId) joueurs = joueurs.filter((j) => j.categorie_id === categorieId);
   if (statutFiltre === 'present') joueurs = joueurs.filter((j) => j.present);

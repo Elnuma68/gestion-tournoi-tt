@@ -99,7 +99,7 @@ CREATE TABLE IF NOT EXISTS clubs_traitement (
 
 -- Une phase = un tour de la competition (1er tour, 2nd tour), avec sa propre
 -- date et son propre lieu. phase_precedente_id relie le 2nd tour au 1er
--- (sert au report automatique des inscriptions et au cumul des points).
+-- (sert a la liste de reprise des inscrits et au cumul des points).
 CREATE TABLE IF NOT EXISTS phases (
   id                    INTEGER PRIMARY KEY AUTOINCREMENT,
   competition_id        INTEGER NOT NULL REFERENCES competitions(id) ON DELETE CASCADE,
@@ -193,6 +193,9 @@ CREATE TABLE IF NOT EXISTS poules (
   tournoi_id  INTEGER NOT NULL REFERENCES tournois(id) ON DELETE CASCADE,
   numero      INTEGER NOT NULL,
   valide      INTEGER NOT NULL DEFAULT 0,
+  -- Horodatage (UTC) de la saisie du classement, NULL si annule (cf. page
+  -- Pilotage, derniers resultats).
+  classee_le  TEXT,
   UNIQUE (tournoi_id, numero)
 );
 
@@ -302,6 +305,9 @@ CREATE TABLE IF NOT EXISTS matchs_tableau (
   -- la table est liberee — meme usage que affectations_table.assigne_le
   -- (chrono du Plan de salle).
   assigne_le          TEXT,
+  -- Horodatage (UTC) de la saisie du resultat (cf. page Pilotage, derniers
+  -- resultats).
+  resultat_le         TEXT,
   -- Vrai des que la feuille de match individuelle de cette rencontre a ete
   -- imprimee au moins une fois (cf. routes/tableaux.js POST /imprimer) —
   -- jamais remis a zero automatiquement (juste un repere "deja imprimee",

@@ -17,6 +17,7 @@
     <li><a href="#resultats-documents">9. Résultats et documents à imprimer</a></li>
     <li><a href="#sauvegardes">10. Sauvegarder / restaurer la base</a></li>
     <li><a href="#clubs">11. Gérer les clubs</a></li>
+    <li><a href="#demonstration">12. Répéter avec la démonstration</a></li>
   </ul>
 </div>
 
@@ -44,7 +45,7 @@
     <li><strong>Adultes et Jeunes sont deux listes indépendantes</strong> : la page Joueurs, filtrée sur le groupe actif, n'affiche que les joueurs éligibles à ce groupe — jamais un jeune simplement parce que son classement correspondrait, sur le papier, à une catégorie adulte. Ajouter (ou importer) un joueur crée/met à jour sa fiche <strong>sans l'inscrire</strong> : il faut ensuite le sélectionner puis cliquer "Inscrire la sélection". S'il existe déjà (même numéro de licence, importé pour l'autre groupe), sa fiche est simplement mise à jour — jamais dupliquée, et retirer son inscription d'un groupe ne touche jamais à l'autre. Un Minime ou un Cadet peut ainsi être inscrit à la fois en Jeunes et en Adultes, mais seulement si vous l'avez explicitement inscrit dans les deux.</li>
     <li>Dès qu'une année de naissance est saisie (individuellement ou dans le fichier importé), elle est vérifiée : refusée si elle correspond à un âge inférieur à 6 ans, ou si elle tombe dans un "trou" entre deux catégories jeunes existantes (probable erreur de saisie). Les catégories jeunes (Poussins, Benjamins, Minimes, Cadets) sont définies par âge atteint pendant la saison, donc les années de naissance correspondantes se décalent automatiquement chaque saison — pas besoin de les recalculer à la main.</li>
     <li><strong>Inscrire</strong> un ou plusieurs joueurs à une catégorie du <strong>tour actif</strong> (inscription en masse possible depuis la liste, en cochant plusieurs joueurs).</li>
-    <li>L'inscription est propre à chaque tour : un joueur inscrit au 1er tour n'est <strong>pas</strong> automatiquement inscrit au 2nd — il faut le réinscrire explicitement une fois le tour actif basculé sur le 2nd tour (même mécanisme : le sélectionner puis "Inscrire la sélection").</li>
+    <li>L'inscription est propre à chaque tour : un joueur inscrit au 1er tour n'est <strong>pas</strong> automatiquement inscrit au 2nd — une fois le tour actif basculé sur le 2nd tour, cliquez sur <strong>"Reprendre les inscrits du tour précédent"</strong> : la liste des inscrits du 1er tour s'affiche par club, vous cochez ceux qui participent, et seuls ceux-là sont inscrits. La catégorie est recalculée d'après la fiche actuelle du joueur ; un changement de catégorie est signalé.</li>
     <li>Le nombre d'inscrits par catégorie du tournoi actif s'affiche en haut de la liste, à gauche des boutons d'action en masse : en orange si une catégorie approche la capacité maximale du tour (calculée automatiquement à partir du nombre de tables disponibles), en rouge si elle est atteinte ou dépassée — cette capacité est la même pour toutes les catégories d'un même tour, puisqu'elles partagent les mêmes tables.</li>
   </ul>
 </div>
@@ -59,6 +60,8 @@
   <h2>4. Émargement le jour J</h2>
   <p>Le menu <strong>Émargement</strong> liste tous les inscrits du groupe actif, toutes catégories confondues. Cochez chaque joueur présent au fur et à mesure de son arrivée.</p>
   <ul>
+    <li>Le champ "Rechercher un joueur à émarger" réduit la liste pendant la frappe : quelques lettres du nom ou du prénom (accents facultatifs), ou une partie du numéro de licence. Une fois le joueur coché, tapez directement le suivant.</li>
+    <li>"Tout marquer présent" ne concerne que les joueurs affichés, recherche et filtres compris.</li>
     <li>Un joueur non coché n'est pas tiré au sort dans les poules.</li>
     <li>"Potentiellement absent" sert à signaler un doute (ex. deux joueurs en retard dans la même poule) sans le retirer — un avertissement apparaîtra sur la page Poules tant que ce n'est pas confirmé.</li>
     <li>Les 3 statuts (Présent / Potentiellement absent / Absent) sont exclusifs : en cliquer un efface les 2 autres pour ce joueur.</li>
@@ -178,6 +181,10 @@
   <p class="sous-titre">Retirer une table (bouton ✕) la rend immédiatement disponible pour un autre match. Le bouton <strong>"🧹 Libérer toutes les tables"</strong> (en haut de la grille) retire d'un coup toutes les attributions de table du groupe actif (poules et matchs de tableau confondus) — les scores et classements déjà saisis ne sont jamais touchés, seules les tables sont libérées pour être réattribuées.</p>
   <p class="sous-titre">Dans la vue <strong>Plan de salle</strong>, chaque table occupée affiche un petit chrono qui tourne depuis son attribution — une idée d'un coup d'œil des poules/matchs qui traînent en longueur.</p>
 
+  <h3 style="margin-top:1.2rem">Tout suivre depuis une seule page : Pilotage</h3>
+  <p>Pendant le tournoi, le menu <strong>Pilotage</strong> réunit les tables, les prochains matchs, la saisie des résultats et les points à surveiller, toutes catégories du tournoi actif confondues. Cliquez sur le nom du vainqueur pour enregistrer un match, ou sur <strong>« Saisir le classement »</strong> pour une poule : la table se libère aussitôt. Une erreur se corrige avec <strong>« Annuler »</strong> dans les derniers résultats.</p>
+  <p class="sous-titre">Une table est signalée quand elle est occupée depuis plus de 45 min par un match, 1 h 30 par une poule de 3, 2 h 30 par une poule de 4 ou 3 h par deux poules de 3. Les pages Poules, Tables et Tableaux restent disponibles pour le reste (tirage, forfait, partage volontaire d'une table…).</p>
+
   <h3 style="margin-top:1.2rem">Retrouver un joueur</h3>
   <p>La barre <strong>"🔍 Chercher un joueur"</strong>, en haut de chaque page, indique en direct où en est un joueur du tour actif : sa poule ou son match en cours et sa table (ou "aucune table attribuée" si ce n'en est pas encore une), un match terminé en attente du suivant, ou son élimination (tour + tableau Haut/Bas précisés).</p>
 
@@ -258,13 +265,21 @@
 <div class="carte" id="sauvegardes">
   <h2>10. Sauvegarder / restaurer la base</h2>
   <p>Dans <strong>Paramétrage → Sauvegardes</strong>, vous pouvez créer une copie complète de la base de données à tout moment (avant une opération risquée, ou simplement en fin de journée). En cas de besoin, une sauvegarde peut être restaurée — l'application redémarre automatiquement après la restauration.</p>
-  <p>Une sauvegarde automatique (badge <strong>"Auto"</strong>) est aussi créée toutes les 30 minutes, avec les 10 plus récentes conservées — un filet de sécurité en plus des sauvegardes manuelles, pas besoin d'y penser.</p>
+  <p>Une sauvegarde automatique est aussi créée au lancement de l'application (badge <strong>"Démarrage"</strong>, 5 conservées), puis toutes les 30 minutes (badge <strong>"Auto"</strong>, 10 conservées) — un filet de sécurité en plus des sauvegardes manuelles, pas besoin d'y penser.</p>
+  <p><strong>Copie sur un second support</strong> : dans la même section, indiquez le dossier d'une clé USB ou d'un disque externe (ex. <code>E:\</code>). Chaque sauvegarde y est aussi copiée, dans <code>sauvegardes_tournoi</code>. Si le support est débranché ou plein, une alerte <strong>"⚠ Sauvegarde"</strong> s'affiche en haut de toutes les pages.</p>
+  <p><strong>Si le PC tombe en panne</strong> : installez l'application sur un autre PC et lancez-la une fois, copiez la sauvegarde la plus récente de la clé dans <code>data/sauvegardes</code>, puis cliquez sur "Restaurer" dans Paramétrage → Sauvegardes.</p>
 </div>
 
 <div class="carte" id="clubs">
   <h2>11. Gérer les clubs</h2>
   <p>Le menu <strong>Clubs</strong> liste les clubs connus (renommer un club met à jour son nom partout où il apparaît, automatiquement), avec un <strong>référent</strong> optionnel (email/téléphone) et une case <strong>"Traité"</strong> pour suivre quels clubs ont déjà été saisis — propre à chaque tour (comme les engagements ci-dessous) : un club coché "Traité" au 1er tour redevient "à traiter" au 2nd. Le nombre de clubs restants apparaît sur le tableau de bord.</p>
   <p>Chaque club peut déposer jusqu'à 4 documents d'engagement (adultes/jeunes × 1er/2nd tour) — classés automatiquement dans <code>data/documents_clubs/&lt;nom du club&gt;</code>. La colonne <strong>"Engagements"</strong> de cette page ne montre et ne permet de déposer que le document du <strong>groupe actif</strong> (Adultes ou Jeunes, choisi en haut de la page) — jamais les deux à la fois, pour ne jamais déposer par erreur dans la mauvaise catégorie. Changez de groupe actif pour accéder à l'engagement de l'autre. Deux vues au choix : Liste ou Cartes.</p>
+</div>
+
+<div class="carte" id="demonstration">
+  <h2>12. Répéter avec la démonstration</h2>
+  <p>Double-cliquez sur <strong>GestionTournoi-Demo.bat</strong>, à côté de GestionTournoi.exe. L'application s'ouvre avec des joueurs fictifs déjà inscrits au 1er tour : choisissez le tournoi actif, puis déroulez l'émargement, les poules, les tables et les tableaux comme le jour J.</p>
+  <p>Un bandeau orange signale la démonstration sur chaque page. Ses données sont rangées à part, dans le dossier <code>demo</code> : la vraie base n'est jamais modifiée. Le bouton <strong>"Recommencer à zéro"</strong> du bandeau efface la répétition et recrée les données de départ.</p>
 </div>
 
 <%- include('partials/pied') %>

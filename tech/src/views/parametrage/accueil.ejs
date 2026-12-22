@@ -107,8 +107,8 @@
       <button class="bouton succes" type="submit">💾 Créer une sauvegarde maintenant</button>
     </form>
   </div>
-  <p class="sous-titre">La restauration remplace entièrement la base actuelle par une sauvegarde choisie — toute modification faite depuis cette sauvegarde sera perdue, et l'application s'arrêtera pour que vous la relanciez.</p>
-  <p class="sous-titre">Une sauvegarde automatique est aussi créée toutes les 30 minutes pendant que l'application tourne (badge "Auto") — les 10 dernières sont conservées, les plus anciennes sont supprimées automatiquement. Vos sauvegardes manuelles ne sont, elles, jamais supprimées toutes seules.</p>
+  <p class="sous-titre">La restauration remplace entièrement la base actuelle par une sauvegarde choisie — l'état actuel est d'abord mis de côté (badge "Avant restauration") pour pouvoir revenir en arrière, puis l'application s'arrête pour que vous la relanciez.</p>
+  <p class="sous-titre">Une sauvegarde automatique est aussi créée au lancement de l'application (badge "Démarrage", 5 dernières conservées), puis toutes les 30 minutes (badge "Auto", 10 dernières conservées) — les plus anciennes sont supprimées automatiquement. Vos sauvegardes manuelles ne sont, elles, jamais supprimées toutes seules.</p>
 
   <%
     // Formatage manuel plutot que toLocaleString('fr-FR') : le Node embarque
@@ -122,6 +122,33 @@
       return `${deux(d.getDate())}/${deux(d.getMonth() + 1)}/${d.getFullYear()} ${deux(d.getHours())}:${deux(d.getMinutes())}:${deux(d.getSeconds())}`;
     }
   %>
+  <div style="margin:1rem 0; padding:1rem 0; border-top:1px solid var(--couleur-bordure); border-bottom:1px solid var(--couleur-bordure)">
+    <h3 style="margin-top:0">Copie sur un second support</h3>
+    <p class="sous-titre">Chaque sauvegarde est aussi copiée sur une clé USB ou un disque externe, pour ne rien perdre si ce PC tombe en panne. Branchez le support, puis indiquez son dossier (visible dans la barre d'adresse de l'Explorateur Windows).</p>
+    <% if (secondSupport.dossier) { %>
+      <p>Copies dans <strong><%= secondSupport.dossierCopies %></strong></p>
+      <% if (secondSupport.derniereCopie && secondSupport.derniereCopie.ok) { %>
+        <p><span class="badge succes">Dernière copie réussie</span> <%= formaterDate(secondSupport.derniereCopie.date) %></p>
+      <% } else if (secondSupport.derniereCopie) { %>
+        <p class="message-flash erreur">Copie impossible le <%= formaterDate(secondSupport.derniereCopie.date) %> : <%= secondSupport.derniereCopie.erreur %>. Rebranchez le support puis cliquez sur « Créer une sauvegarde maintenant ».</p>
+      <% } %>
+      <% if (secondSupport.memeDisque) { %>
+        <p class="message-flash alerte">Ce dossier est sur le même disque que l'application : il ne protège pas d'une panne de ce disque. Choisissez plutôt une clé USB ou un disque externe.</p>
+      <% } %>
+    <% } %>
+    <form class="barre-actions" method="post" action="/parametrage/sauvegardes/second-support"
+          hx-post="/parametrage/sauvegardes/second-support" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML show:#sauvegardes:top" hx-push-url="true">
+      <input type="text" name="dossier" value="<%= secondSupport.dossier || '' %>" placeholder="E:\" aria-label="Dossier du second support" required style="flex:1; min-width:14rem">
+      <button class="bouton" type="submit"><%= secondSupport.dossier ? 'Changer de dossier' : 'Activer la copie' %></button>
+    </form>
+    <% if (secondSupport.dossier) { %>
+      <form method="post" action="/parametrage/sauvegardes/second-support/arreter"
+            hx-post="/parametrage/sauvegardes/second-support/arreter" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML show:#sauvegardes:top" hx-push-url="true"
+            hx-confirm="Ne plus copier les sauvegardes sur ce support ? Les copies déjà faites y restent.">
+        <button class="bouton petit secondaire" type="submit">Arrêter la copie</button>
+      </form>
+    <% } %>
+  </div>
   <% if (!sauvegardes.length) { %>
     <p><em>Aucune sauvegarde pour l'instant.</em></p>
   <% } else { %>
@@ -131,14 +158,14 @@
       <tbody>
         <% sauvegardes.forEach(function(s) { %>
           <tr>
-            <td><%= s.nom %> <% if (s.nom.startsWith('auto_')) { %><span class="badge neutre">Auto</span><% } %></td>
+            <td><%= s.nom %> <% if (s.nom.startsWith('auto_')) { %><span class="badge neutre">Auto</span><% } else if (s.nom.startsWith('demarrage_')) { %><span class="badge neutre">Démarrage</span><% } else if (s.nom.startsWith('avant-restauration_')) { %><span class="badge neutre">Avant restauration</span><% } %></td>
             <td><%= formaterDate(s.dateCreation) %></td>
             <td><%= (s.tailleOctets / 1024).toFixed(0) %> Ko</td>
             <td style="white-space:nowrap">
               <%# Volontairement SANS attributs htmx : le processus s'arrete (process.exit) apres reponse, incompatible avec un echange en page.
                   data-confirmer (au lieu de hx-confirm) : ce formulaire n'etant pas htmx, c'est public/js/confirmation.js qui l'intercepte via l'evenement natif "submit". %>
               <form method="post" action="/parametrage/sauvegardes/<%= encodeURIComponent(s.nom) %>/restaurer" style="display:inline" data-protege
-                    data-confirmer="Restaurer cette sauvegarde ? Toute modification faite depuis le <%= formaterDate(s.dateCreation) %> sera définitivement perdue, et l'application va s'arrêter (à relancer manuellement ensuite). Continuer ?">
+                    data-confirmer="Restaurer cette sauvegarde ? La base reviendra à son état du <%= formaterDate(s.dateCreation) %>. L'état actuel sera gardé dans la liste des sauvegardes, et l'application va s'arrêter (à relancer manuellement ensuite). Continuer ?">
                 <button class="bouton petit danger" type="submit">Restaurer</button>
               </form>
               <form method="post" action="/parametrage/sauvegardes/<%= encodeURIComponent(s.nom) %>/supprimer"

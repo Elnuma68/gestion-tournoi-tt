@@ -542,3 +542,9 @@ body {
     transition: none !important;
   }
 }
+
+/* Mode demonstration : pastille fixe, hors du flux pour ne pas decaler les diapos. */
+.es-bandeau-demo {
+  position: fixed; left: 50%; bottom: 0; transform: translateX(-50%); z-index: 100;
+  padding: 0.25rem 1rem; border-radius: 8px 8px 0 0; background: #f59e0b; color: #1f1300; font-weight: 700;
+}

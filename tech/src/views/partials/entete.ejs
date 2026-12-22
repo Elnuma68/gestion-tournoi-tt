@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title><%= typeof titre !== 'undefined' ? titre : 'Gestion de tournois' %> - Gestion de tournois</title>
+  <title><%= locals.modeDemo ? '[DÉMO] ' : '' %><%= typeof titre !== 'undefined' ? titre : 'Gestion de tournois' %> - Gestion de tournois</title>
   <link rel="stylesheet" href="/css/style.css">
   <script>
     // Applique le theme AVANT le premier rendu (script bloquant, pas defer)
@@ -24,6 +24,15 @@
   const cheminActuelSur = typeof cheminActuel !== 'undefined' ? cheminActuel : '';
 %>
 <body>
+  <% if (locals.modeDemo) { %>
+    <div class="bandeau-demo">
+      <span><strong>MODE DÉMONSTRATION</strong> : joueurs fictifs, la vraie base n'est pas touchée.</span>
+      <form method="post" action="/demo/recommencer"
+            data-confirmer="Recommencer la démonstration à zéro ? Tout ce qui a été saisi dans la démonstration sera effacé. La vraie base n'est pas concernée.">
+        <button type="submit" class="bouton petit secondaire">Recommencer à zéro</button>
+      </form>
+    </div>
+  <% } %>
   <header class="entete">
     <div class="entete-haut">
       <a href="/" class="logo">🏓 Gestion de tournois</a>
@@ -32,6 +41,7 @@
         <a href="/joueurs" class="<%= cheminActuelSur.startsWith('/joueurs') ? 'actif' : '' %>">👥 Joueurs</a>
         <a href="/clubs" class="<%= cheminActuelSur.startsWith('/clubs') ? 'actif' : '' %>">🏟️ Clubs</a>
         <a href="/emargement" class="<%= cheminActuelSur.startsWith('/emargement') ? 'actif' : '' %>">✅ Émargement</a>
+        <a href="/pilotage" class="<%= cheminActuelSur.startsWith('/pilotage') ? 'actif' : '' %>">🎯 Pilotage</a>
         <a href="/poules" class="<%= cheminActuelSur.startsWith('/poules') ? 'actif' : '' %>">🎱 Poules</a>
         <a href="/tables" class="<%= cheminActuelSur.startsWith('/tables') ? 'actif' : '' %>">🔢 Tables</a>
         <a href="/tableaux" class="<%= cheminActuelSur.startsWith('/tableaux') ? 'actif' : '' %>">🏆 Tableaux</a>
@@ -44,6 +54,8 @@
       <button type="button" id="bouton-mode-sombre" class="bouton petit secondaire">🌙 Mode sombre</button>
     </div>
     <div class="barre-tournoi-actif">
+      <%# Toujours present (vide si tout va bien) et hx-swap-oob, comme le badge des tables libres : apparait et disparait sans recharger la page. %>
+      <span id="alerte-sauvegarde" hx-swap-oob="true"><% if (typeof alerteSauvegarde !== 'undefined' && alerteSauvegarde) { %><a class="badge alerte" href="/parametrage#sauvegardes" title="<%= alerteSauvegarde %>">⚠ Sauvegarde</a><% } %></span>
       <% if (phaseActif && groupeActif) { %>
         <% const dateActif = groupeActif === 'jeunes' ? (phaseActif.date_jeunes || phaseActif.date) : phaseActif.date; %>
         <div class="tournoi-actif-libelle-groupe">

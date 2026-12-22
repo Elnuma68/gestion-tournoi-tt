@@ -1,0 +1,132 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { db, tournoi, TOURNOI_ID, creerJoueursPresents, servir } = require('./preparation');
+const { construireDonneesPilotage } = require('../src/services/pilotageService');
+const protectionService = require('../src/services/protectionService');
+
+const phase = db.prepare('SELECT * FROM phases WHERE id = ?').get(tournoi.phase_id);
+const locals = { phaseActif: { ...phase, competition_nom: 'Test' }, groupeActif: 'adultes', versionApp: 'test', anneeCopyright: 2026 };
+const routeurs = Object.fromEntries(['pilotage', 'poules', 'tables', 'tableaux', 'emargement'].map((r) => [`/${r}`, require(`../src/routes/${r}`)]));
+const RETOUR = { retour: '/pilotage' };
+
+const donnees = () => construireDonneesPilotage(phase, 'classement');
+const enAttente = (type) => donnees().attenteParCategorie.flatMap((c) => c[type]);
+const joueursPoule = (id) => db.prepare('SELECT joueur_id FROM poule_joueurs WHERE poule_id = ? ORDER BY position').all(id).map((l) => l.joueur_id);
+
+async function avecTournoi(nombre, nombrePoules, action) {
+  creerJoueursPresents(nombre);
+  await servir(routeurs, null, locals, async (envoyer, lire) => {
+    const agir = async (chemin, corps) => {
+      const reponse = await envoyer(chemin, { ...RETOUR, ...corps });
+      assert.equal(reponse.status, 302);
+      return decodeURIComponent(reponse.headers.get('location'));
+    };
+    const classer = (id, ordre = joueursPoule(id)) => agir(`/poules/${TOURNOI_ID}/classement`, { pouleId: id, ordre: ordre.join(',') });
+    await envoyer(`/poules/${TOURNOI_ID}/generer`, { nombrePoules });
+    await action({ envoyer, lire, agir, classer });
+  });
+}
+const valider = (envoyer) => envoyer(`/poules/${TOURNOI_ID}/valider`);
+
+test('un tournoi se joue entierement depuis la page Pilotage', async () => {
+  await avecTournoi(16, 4, async ({ envoyer, lire, agir, classer }) => {
+    // Tirage en brouillon : rien a demarrer, mais une alerte.
+    assert.equal(donnees().nbEnAttente, 0);
+    assert.match(donnees().alertes[0].texte, /tirage pas encore validé/);
+    await valider(envoyer);
+    assert.equal(donnees().alertes.length, 0);
+
+    for (const poule of enAttente('poules')) {
+      assert.equal(await agir('/tables/assigner', { tournoiId: TOURNOI_ID, pouleId: poule.id }), '/pilotage');
+      assert.ok((await lire('/pilotage')).includes(`dialog-classement-${poule.id}`));
+      assert.equal(donnees().tablesLibres.length, 15);
+      assert.equal(await classer(poule.id), '/pilotage');
+      assert.equal(donnees().tablesLibres.length, 16, 'la table est liberee');
+    }
+
+    let joues = 0;
+    for (let matchs = enAttente('matchs'); matchs.length; matchs = enAttente('matchs')) {
+      const chemin = `/tableaux/${TOURNOI_ID}/matchs/${matchs[0].id}`;
+      assert.equal(await agir(`${chemin}/table`, { numeroTable: 7 }), '/pilotage');
+      assert.equal(donnees().grille[6].matchs[0].id, matchs[0].id);
+      assert.ok((await lire('/pilotage')).includes(`action="${chemin}/gagnant"`));
+      assert.equal(await agir(`${chemin}/gagnant`, { gagnant: 'joueur1' }), '/pilotage');
+      assert.equal(donnees().derniersResultats[0].id, matchs[0].id);
+      joues += 1;
+    }
+    assert.equal(joues, 14, '7 matchs dans chaque tableau de 8');
+    assert.equal(donnees().tablesLibres.length, 16);
+    assert.equal(donnees().derniersResultats.length, 10);
+  });
+});
+
+test('un resultat ne se remplace pas, et son annulation libere le match suivant', async () => {
+  await avecTournoi(8, 2, async ({ envoyer, agir, classer }) => {
+    await valider(envoyer);
+    for (const poule of enAttente('poules')) await classer(poule.id);
+    const demies = enAttente('matchs').filter((m) => m.type_bracket === 'haut');
+    const url = (m) => `/tableaux/${TOURNOI_ID}/matchs/${m.id}`;
+    for (const m of demies) await agir(`${url(m)}/gagnant`, { gagnant: 'joueur1' });
+    const finale = enAttente('matchs').find((m) => m.type_bracket === 'haut');
+    await agir(`${url(finale)}/table`, { numeroTable: 3 });
+
+    assert.equal(await agir(`${url(demies[0])}/gagnant`, { gagnant: 'joueur1' }), '/pilotage', 'double-clic sans effet');
+    assert.equal((await envoyer(`${url(demies[0])}/gagnant`, { gagnant: 'joueur2' })).status, 400);
+    assert.equal(donnees().grille[2].matchs.length, 1);
+
+    assert.equal(await agir(`${url(demies[0])}/annuler`), '/pilotage');
+    assert.equal(donnees().tablesLibres.length, 16);
+    assert.ok(enAttente('matchs').some((m) => m.id === demies[0].id));
+  });
+});
+
+test('un classement annule se ressaisit, mot de passe compris, et les refus sont expliques', async () => {
+  await avecTournoi(8, 2, async ({ envoyer, lire, agir, classer }) => {
+    await valider(envoyer);
+    const [poule, autre] = enAttente('poules');
+    await classer(poule.id);
+    assert.equal(donnees().derniersResultats[0].annulable, true);
+    await agir(`/poules/${TOURNOI_ID}/classement/${poule.id}/annuler`);
+    assert.equal(donnees().derniersResultats.length, 0);
+    // Ses qualifies ont quitte le tableau : la poule redevient a classer.
+    assert.deepEqual(donnees().alertes, []);
+    assert.ok(enAttente('poules').some((p) => p.id === poule.id));
+
+    protectionService.activer('secret');
+    try {
+      assert.doesNotMatch(await lire('/pilotage'), /data-protege hx-confirm="Cette poule a deja/);
+      assert.equal(await classer(poule.id), '/pilotage');
+      // Corriger une poule deja classee regenere le tableau : mot de passe.
+      assert.match(await classer(poule.id), /^\/pilotage\?erreur=.*mot de passe/);
+      const ordre = joueursPoule(poule.id).reverse();
+      await agir(`/poules/${TOURNOI_ID}/classement`, { pouleId: poule.id, ordre: ordre.join(','), motDePasseProtection: 'secret' });
+      assert.equal(donnees().alertes.length, 0);
+    } finally {
+      protectionService.desactiver();
+    }
+
+    const incertain = joueursPoule(autre.id)[0];
+    await agir('/emargement/statut', { tournoiId: TOURNOI_ID, joueurId: incertain, champ: 'potentiel', valeur: 1 });
+    assert.match(donnees().alertes[0].texte, /présence à confirmer/);
+    assert.match(await classer(autre.id), /^\/pilotage\?erreur=/);
+  });
+});
+
+test('les tables qui durent et les tables indisponibles occupees sont signalees', async () => {
+  await avecTournoi(7, 2, async ({ envoyer, agir }) => {
+    await valider(envoyer);
+    const [a, b] = enAttente('poules').sort((x, y) => x.taille_poule - y.taille_poule);
+    await agir('/tables/assigner', { tournoiId: TOURNOI_ID, pouleId: a.id, numeroTable: 1 });
+    assert.match(await agir('/tables/assigner', { tournoiId: TOURNOI_ID, pouleId: b.id, numeroTable: 1 }), /^\/pilotage\?erreur=La table 1/);
+    await agir('/tables/assigner', { tournoiId: TOURNOI_ID, pouleId: b.id, numeroTable: 2 });
+    db.prepare("UPDATE affectations_table SET assigne_le = datetime('now', '-100 minutes')").run();
+    // 100 min : trop long pour la poule de 3, normal pour celle de 4.
+    assert.deepEqual(donnees().alertes.map((x) => x.lien), ['#table-1']);
+    assert.match(donnees().alertes[0].texte, /1 h 40/);
+
+    await agir('/tables/2/indisponible', { motif: 'soleil' });
+    assert.ok(donnees().alertes.some((x) => /Table 2 indisponible/.test(x.texte)));
+    await agir('/tables/2/disponible');
+    assert.equal(donnees().alertes.length, 1);
+  });
+});

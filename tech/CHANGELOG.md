@@ -4,14 +4,28 @@ Ce fichier résume les évolutions apportées à l'application, dans un langage 
 
 ## Non publié (en cours)
 
+- **Émargement** : recherche d'un joueur par nom, prénom ou numéro de licence, et nouvelle colonne "Licence".
+- **Joueurs — 2nd tour** : nouveau bouton "Reprendre les inscrits du tour précédent". La liste s'affiche par club ; seuls les joueurs que vous cochez sont inscrits.
+- **Sauvegardes** : une sauvegarde est créée dès le lancement (au lieu d'attendre 30 minutes), et chacune peut être copiée sur une clé USB ou un disque externe (Paramétrage → Sauvegardes). Une alerte s'affiche en haut des pages si la copie échoue. L'état actuel est aussi gardé avant chaque restauration, et avant toute mise à niveau de la base.
+- **Démonstration** : `GestionTournoi-Demo.bat` ouvre l'application avec des joueurs fictifs, dans un dossier `demo` et à une adresse à part, pour répéter sans toucher à la vraie base.
 - **Correctif critique — Classement** : un qualifié battu en avant-tour était classé derrière tout le tableau Bas (points et tirage du 2nd tour faussés, avec 5, 9, 10 ou 17 à 20 poules). Il est désormais classé dans son tableau, juste après les perdants du 1er tour. Un classement déjà affiché se corrige tout seul en rouvrant la page Résultats ; un PDF déjà imprimé est à refaire.
 - **Correctif critique — Tableaux** : une catégorie ne pouvait jamais se terminer quand deux places vides se faisaient face (ex. 9 ou 10 joueurs, ou plusieurs absents). Ces cases affichent maintenant « — » et ne bloquent plus le classement.
 - **Correctif critique — Poules** : régénérer un tirage après avoir annulé sa validation affichait une erreur technique. Un tirage déjà validé ne peut plus être remplacé depuis un onglet resté ouvert, ni annulé si un match du tableau final a déjà été joué.
 - **Correctif critique — Documents** : un PDF impossible à remplacer pendant un export groupé (ex. encore ouvert dans un lecteur) n'arrête plus l'application ; un message indique le fichier à fermer.
 - **Sécurité — accès depuis le réseau** : depuis un autre appareil, seuls l'écran salle et le choix du tournoi à y afficher sont accessibles. Toute la gestion se fait sur le PC qui lance l'application.
 - **Correctif — Écran salle** : un changement fait par l'organisateur (table marquée "indisponible" ou remise en service, match démarré, résultat saisi…) apparaît désormais sur l'écran salle en quelques secondes, au lieu d'attendre le prochain rafraîchissement complet (1 min 30 par défaut). La diapositive en cours n'est pas interrompue.
+- **Nouvelle page Pilotage** : tables, prochains matchs, saisie des résultats et alertes réunis sur un seul écran, sans aller-retour entre Poules, Tables et Tableaux (qui restent inchangées).
+- **Correctif — Tableaux** : annuler un résultat libère aussi la table du match suivant s'il avait déjà démarré, et un résultat déjà saisi ne peut plus être remplacé depuis une page restée ouverte.
 - **Correctif — Tables de jeu** : quand toutes les tables étaient prises, "Démarrer" et "Démarrer toutes les poules" pouvaient placer une poule de 3 sur une table indisponible où se trouvait déjà une autre poule de 3. Ce n'est plus possible.
 - **Correctif — Tables de jeu** : une table rendue indisponible alors qu'une poule ou un match s'y trouve affiche de nouveau ses occupants dans le menu Tables, avec le bouton pour les retirer (ils n'étaient visibles que sur l'écran salle).
+- **Correctif — Tableaux** : annuler un forfait rend sa place au joueur dans le classement (il restait classé dernier).
+- **Correctif — Tableaux** : un vainqueur déjà saisi ne peut plus être changé depuis une page restée ouverte, il faut d'abord annuler le résultat.
+- **Correctif — Poules** : valider deux fois un tirage n'efface plus les scores du tableau final.
+- **Correctif — Poules** : annuler le classement d'une poule retire ses qualifiés du tableau final. Elle reste ainsi reclassable même si un match est joué ailleurs, et un message explique les refus.
+- **Correctif — Résultats** : le classement cumulé recalcule toujours les points des deux tours, et n'apparaît qu'une fois les deux tirages validés.
+- **Correctif — Joueurs** : saisir une licence déjà connue affiche les différences et demande confirmation avant de remplacer la fiche.
+- **Correctif — Joueurs** : un joueur présent dans un tirage validé ne peut plus être désinscrit (il disparaissait du classement).
+- **Correctif — Clubs** : les documents d'un club le suivent quand il est renommé. Ceux déjà perdus sont retrouvés au démarrage.
 - **Correctif important — Inscriptions** : un joueur inscrit au 1er tour n'est désormais plus automatiquement considéré comme inscrit au 2nd tour de la même catégorie — l'inscription est propre à chaque tour, il faut le réinscrire explicitement une fois le tour actif basculé (sélection + "Inscrire la sélection"). Migration automatique au premier démarrage : toutes les inscriptions existantes sont reportées sur le 1er tour de leur compétition, rien n'est perdu.
 - **Correctif — Écran salle** : une table marquée "indisponible" s'affichait à tort comme "Libre" sur le plan de salle (l'information n'était simplement jamais transmise à cet écran). Elle affiche désormais "🚫 Indisponible" avec le motif renseigné.
 - **Tableaux** : le classement de chaque joueur s'affiche maintenant aussi dans l'arborescence des documents PDF "Tableaux" (déjà présent dans la liste par tour). Sur l'écran des tableaux (phases éliminatoires), survoler le nom d'un joueur affiche son club, son classement et son numéro de licence.
@@ -96,6 +110,7 @@ Ce fichier résume les évolutions apportées à l'application, dans un langage 
 - **Joueurs** : le signalement "catégorie proche/pleine" (page Joueurs) n'utilise plus un seuil à saisir manuellement par catégorie (Paramétrage → Catégories, retiré) — calculé automatiquement à partir du nombre de tables du tour actif, avec la même formule déjà utilisée pour l'avertissement "dépasse X joueurs" de Poules/Émargement (même capacité pour toutes les catégories d'un même tour, puisqu'elles partagent les mêmes tables).
 - **Poules** : une fois le tableau final généré pour une catégorie, corriger le classement d'une poule (revalider un nouvel ordre) demande désormais une confirmation — mot de passe si la protection est activée, sinon une simple confirmation — puis régénère automatiquement les tableaux Haut et Bas à partir du nouveau classement. Correctif : le bouton "Sortie de poules →" apparaissait en double (voire triple) en bas de page pour les catégories déjà validées.
 - **Poules / Tableaux** : chaque onglet de catégorie porte désormais une icône œil (👁️/🙈) permettant de masquer une catégorie qui n'a plus besoin d'attention — l'onglet reste affiché (juste atténué) et reste cliquable pour y accéder ou le réafficher à tout moment. Indépendant du masquage sur l'écran salle (qui concerne l'affichage public, pas la navigation de l'arbitre).
+- **Version** : chaque GestionTournoi.exe porte désormais un numéro unique en bas de page (version, date et heure de fabrication), ex. `v1.6.0-20261222.171500`. Un exe fabriqué sur un PC équipé d'une autre version de Node.js que la 18 ne s'arrête plus dès le démarrage.
 
 ## 1.5.0 — 2026-08-26
 

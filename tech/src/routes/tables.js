@@ -13,35 +13,14 @@ const poulesDb = require('../db/requetes/poules');
 const tournoisDb = require('../db/requetes/tournois');
 const tablesIndisponiblesDb = require('../db/requetes/tablesIndisponibles');
 const tableService = require('../services/tableService');
-const { nomTour } = require('../services/pdfService');
 
 const TYPE_PAR_GROUPE = { adultes: 'classement', jeunes: 'age' };
 
-// Construit toutes les donnees d'affichage de /tables (grille + liste
-// "prets a demarrer") pour un groupe (adultes/jeunes) d'une phase donnee.
-function construireDonneesTables(phaseId, typeGroupe, nombreTables) {
-  const affectations = affectationsTableDb
-    .listerAffectationsParPhase(phaseId)
-    .filter((a) => a.categorie_type === typeGroupe)
-    .map((a) => ({ ...a, joueurs: poulesDb.listerJoueursPoule(a.poule_id) }));
-  const matchsAvecTable = matchsTableauDb
-    .listerMatchsAvecTableParPhase(phaseId)
-    .filter((m) => m.categorie_type === typeGroupe)
-    .map((m) => ({ ...m, tourLabel: nomTour(m.tour, Math.log2(m.taille)) }));
-  const indisponibilites = tablesIndisponiblesDb.listerIndisponibilitesParPhase(phaseId);
-  const grille = tableService.construireGrilleTables(affectations, matchsAvecTable, nombreTables, indisponibilites);
-  const avertissements = tableService.detecterAvertissements(grille);
-  const poulesNonAffectees = tableService.filtrerPoulesEnCours(
-    affectationsTableDb.listerPoulesNonAffecteesPhase(phaseId).filter((p) => p.categorie_type === typeGroupe)
-  );
-  const matchsPretsSansTable = matchsTableauDb
-    .listerMatchsPretsSansTableParPhase(phaseId)
-    .filter((m) => m.categorie_type === typeGroupe)
-    .map((m) => ({ ...m, tourLabel: nomTour(m.tour, Math.log2(m.taille)) }));
-  const tablesLibres = tableService.calculerTablesLibres(phaseId, typeGroupe, nombreTables);
-
-  return { grille, avertissements, poulesNonAffectees, matchsPretsSansTable, tablesLibres };
-}
+// Page a reafficher apres une action : ces formulaires servent aussi a la page
+// Pilotage (champ cache "retour").
+const pageRetour = (req) => (req.body.retour === '/pilotage' ? '/pilotage' : '/tables');
+const pageErreur = (req, message) =>
+  `${pageRetour(req)}?${pageRetour(req) === '/pilotage' ? 'erreur' : 'erreurTable'}=${encodeURIComponent(message)}`;
 
 router.get('/', (req, res) => {
   const phase = res.locals.phaseActif;
@@ -51,7 +30,7 @@ router.get('/', (req, res) => {
     return res.render('tables/vue', { titre: 'Tables', cheminActuel: '/tables', phase: null });
   }
 
-  const donnees = construireDonneesTables(phase.id, TYPE_PAR_GROUPE[groupe], phase.nombre_tables);
+  const donnees = tableService.construireDonneesTables(phase.id, TYPE_PAR_GROUPE[groupe], phase.nombre_tables);
 
   res.render('tables/vue', {
     titre: 'Tables',
@@ -81,10 +60,10 @@ router.post('/assigner', (req, res) => {
   const tournoiId = Number(req.body.tournoiId);
   const pouleId = Number(req.body.pouleId);
 
-  if (!tournoiId || !pouleId) return res.redirect('/tables');
+  if (!tournoiId || !pouleId) return res.redirect(pageRetour(req));
 
   const tournoi = tournoisDb.obtenirTournoi(tournoiId);
-  if (!tournoi) return res.redirect('/tables');
+  if (!tournoi) return res.redirect(pageRetour(req));
 
   const typeGroupe = tournoi.categorie_type;
   const affectations = affectationsTableDb
@@ -98,9 +77,9 @@ router.post('/assigner', (req, res) => {
   if (req.body.numeroTable) {
     const numeroTable = Number(req.body.numeroTable);
     const { valide, raison } = tableService.verifierAffectationValide(numeroTable, tailleNouvellePoule, affectations, matchsAvecTable, tournoi.phase_id);
-    if (!valide) return res.redirect(`/tables?erreurTable=${encodeURIComponent(raison)}`);
+    if (!valide) return res.redirect(pageErreur(req, raison));
     affectationsTableDb.assignerTable(tournoiId, pouleId, numeroTable);
-    return res.redirect('/tables');
+    return res.redirect(pageRetour(req));
   }
 
   const tablesOccupees = tableService.calculerTablesOccupeesGroupe(tournoi.phase_id, typeGroupe);
@@ -114,12 +93,12 @@ router.post('/assigner', (req, res) => {
   );
   if (table) affectationsTableDb.assignerTable(tournoiId, pouleId, table);
 
-  res.redirect('/tables');
+  res.redirect(pageRetour(req));
 });
 
 router.post('/:id/retirer', (req, res) => {
   affectationsTableDb.retirerAffectation(req.params.id);
-  res.redirect('/tables');
+  res.redirect(pageRetour(req));
 });
 
 // Rend une table indisponible (soleil, filet hors normes...) : reste
@@ -134,7 +113,7 @@ router.post('/:numero/indisponible', (req, res) => {
   if (phase && numero >= 1) {
     tablesIndisponiblesDb.marquerIndisponible(phase.id, numero, (req.body.motif || '').trim());
   }
-  res.redirect('/tables');
+  res.redirect(pageRetour(req));
 });
 
 router.post('/:numero/disponible', (req, res) => {
@@ -143,7 +122,7 @@ router.post('/:numero/disponible', (req, res) => {
   if (phase && numero >= 1) {
     tablesIndisponiblesDb.remettreEnService(phase.id, numero);
   }
-  res.redirect('/tables');
+  res.redirect(pageRetour(req));
 });
 
 // Libere d'un coup TOUTES les tables du groupe actif (poules ET matchs de
@@ -155,13 +134,13 @@ router.post('/:numero/disponible', (req, res) => {
 router.post('/liberer-tout', (req, res) => {
   const phase = res.locals.phaseActif;
   const groupe = res.locals.groupeActif;
-  if (!phase || !groupe) return res.redirect('/tables');
+  if (!phase || !groupe) return res.redirect(pageRetour(req));
 
   const typeGroupe = TYPE_PAR_GROUPE[groupe];
   affectationsTableDb.retirerAffectationsParPhaseEtGroupe(phase.id, typeGroupe);
   matchsTableauDb.retirerTablesParPhaseEtGroupe(phase.id, typeGroupe);
 
-  res.redirect('/tables');
+  res.redirect(pageRetour(req));
 });
 
 module.exports = router;

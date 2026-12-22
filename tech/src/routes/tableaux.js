@@ -19,6 +19,9 @@ const { construireTours, bracketEstTermine } = require('../services/arbreTableau
 
 const TYPE_PAR_GROUPE = { adultes: 'classement', jeunes: 'age' };
 
+// Resultat saisi ou annule depuis la page Pilotage : on y revient.
+const pageRetour = (req) => (req.body.retour === '/pilotage' ? '/pilotage' : '/tableaux');
+
 // Construit les donnees d'affichage des tableaux finaux pour UN tournoi
 // (categorie) donne — reutilise pour chaque categorie du groupe affiche.
 function construireBlocTableau(tournoi) {
@@ -130,6 +133,17 @@ router.post('/:tournoiId/matchs/:matchId/gagnant', (req, res) => {
   if (gagnant !== 'joueur1' && gagnant !== 'joueur2') {
     return envoyerErreur(req, res, 'Requete invalide : vainqueur non precise.');
   }
+  // Page restee ouverte sur un etat ancien : changer un resultat deja saisi
+  // modifierait aussi les tours suivants sans qu'ils soient rejoues. Il faut
+  // passer par "Annuler ce resultat", qui les efface.
+  const match = matchsTableauDb.obtenirMatch(req.params.matchId);
+  if (!match || !match.joueur1_id || !match.joueur2_id) {
+    return envoyerErreur(req, res, "Ce match n'est plus jouable : ses deux joueurs ne sont pas connus. Rechargez la page.");
+  }
+  if (match.vainqueur_id) {
+    if (match.vainqueur_id === match[`${gagnant}_id`]) return res.redirect(pageRetour(req)); // double clic
+    return envoyerErreur(req, res, "Ce match a déjà un vainqueur. Rechargez la page, puis annulez ce résultat (↺) avant d'en saisir un autre.");
+  }
   const score1 = gagnant === 'joueur1' ? 1 : 0;
   const score2 = gagnant === 'joueur2' ? 1 : 0;
 
@@ -139,7 +153,7 @@ router.post('/:tournoiId/matchs/:matchId/gagnant', (req, res) => {
   const positions = tableauxDb.listerPositions(tableauId);
   matchsTableauDb.recalculerTableau(tableauId, positions);
 
-  res.redirect('/tableaux');
+  res.redirect(pageRetour(req));
 });
 
 // Declare un joueur forfait : tranche automatiquement par forfait le match
@@ -176,7 +190,7 @@ router.post('/:tournoiId/matchs/:matchId/annuler', protectionService.exigerMotDe
   const positions = tableauxDb.listerPositions(tableauId);
   matchsTableauDb.recalculerTableau(tableauId, positions);
 
-  res.redirect('/tableaux');
+  res.redirect(pageRetour(req));
 });
 
 // Attribution de table a un match du tableau final — purement indicative et

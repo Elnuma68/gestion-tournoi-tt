@@ -1,0 +1,72 @@
+<%- include('../partials/entete', { titre, cheminActuel }) %>
+
+<%
+  const tous = clubs.flatMap(function(c) { return c.joueurs; });
+  const aReprendre = tous.filter(function(j) { return j.selectionnable; }).length;
+  const dejaInscrits = tous.filter(function(j) { return j.dejaInscrit; }).length;
+%>
+<h1>Reprendre les inscrits du <%= phasePrecedente.nom %></h1>
+
+<div class="carte">
+  <p>Cochez les joueurs qui participent au <strong><%= phase.nom %></strong>
+    (<%= groupe === 'jeunes' ? 'Jeunes' : 'Adultes' %>, <%= phase.competition_nom %>), puis inscrivez-les.
+    <strong>Seuls les joueurs cochés sont inscrits.</strong></p>
+
+  <% if (!tous.length) { %>
+    <p><em>Aucun joueur <%= groupe === 'jeunes' ? 'jeune' : 'adulte' %> n'était inscrit au <%= phasePrecedente.nom %>.</em></p>
+  <% } else { %>
+    <p><span class="badge neutre"><%= aReprendre %> à reprendre</span>
+      <span class="badge succes"><%= dejaInscrits %> déjà inscrit(s) au <%= phase.nom %></span></p>
+
+    <form id="form-reprise" method="post" action="/joueurs/inscriptions/masse"
+          hx-post="/joueurs/inscriptions/masse" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML" hx-push-url="true">
+      <input type="hidden" name="phaseId" value="<%= phase.id %>">
+      <input type="hidden" name="groupe" value="<%= groupe %>">
+
+      <div class="barre-actions">
+        <div>
+          <button class="bouton petit secondaire" type="button" onclick="document.querySelectorAll('.case-reprise').forEach(function(x){x.checked=true})">Tout cocher</button>
+          <button class="bouton petit secondaire" type="button" onclick="document.querySelectorAll('.case-reprise').forEach(function(x){x.checked=x.hasAttribute('data-present')})">Cocher les présents du <%= phasePrecedente.nom %></button>
+          <button class="bouton petit secondaire" type="button" onclick="document.querySelectorAll('#form-reprise input[type=checkbox]').forEach(function(x){x.checked=false})">Tout décocher</button>
+        </div>
+        <button class="bouton succes" type="submit" <%= aReprendre ? '' : 'disabled' %>>✅ Inscrire la sélection au <%= phase.nom %></button>
+      </div>
+
+      <table>
+        <thead>
+          <tr><th></th><th>N° licence</th><th>Nom</th><th>Prénom</th><th>Classement</th><th>Au <%= phasePrecedente.nom %></th><th>Catégorie au <%= phase.nom %></th></tr>
+        </thead>
+        <% clubs.forEach(function(club) { %>
+          <tbody>
+            <tr>
+              <th><% if (club.joueurs.some(function(j) { return j.selectionnable; })) { %><input type="checkbox" aria-label="Cocher tout le club <%= club.nom %>"
+                onclick="var c=this.checked; this.closest('tbody').querySelectorAll('.case-reprise').forEach(function(x){x.checked=c})"><% } %></th>
+              <th colspan="6"><%= club.nom %> (<%= club.joueurs.length %>)</th>
+            </tr>
+            <% club.joueurs.forEach(function(j) { %>
+              <tr>
+                <td><% if (j.selectionnable) { %><input type="checkbox" class="case-reprise" name="joueurIds" value="<%= j.id %>" <%= j.present ? 'data-present' : '' %> aria-label="<%= j.nom %> <%= j.prenom %>"><% } %></td>
+                <td><%= j.numero_licence %></td>
+                <td><%= j.nom %></td>
+                <td><%= j.prenom %></td>
+                <td><%= j.classement %></td>
+                <td><%= j.present ? 'Présent' : j.absent ? 'Absent' : 'Non émargé' %></td>
+                <td>
+                  <% if (j.dejaInscrit) { %><span class="badge succes">Déjà inscrit</span>
+                  <% } else if (!j.categories.length) { %><span class="badge danger">⚠ Aucune catégorie : vérifiez sa fiche</span>
+                  <% } else { %><%= j.categories.join(' + ') %>
+                    <% if (j.changeCategorie) { %><span class="badge alerte">était en <%= j.categoriesPrecedentes.join(' + ') %></span><% } %>
+                  <% } %>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        <% }) %>
+      </table>
+    </form>
+  <% } %>
+</div>
+
+<p><a href="/joueurs">← Retour à la liste des joueurs</a></p>
+
+<%- include('../partials/pied') %>

@@ -41,18 +41,26 @@ const path = require('path');
 // cheminBase plus bas).
 const modeProduction = Boolean(process.env.GESTION_TOURNOI_DOSSIER_BASE) || Boolean(process.pkg);
 
+// Mode demonstration (GestionTournoi-Demo.bat, "npm run demo") : joueurs
+// fictifs pour repeter avant le tournoi. Tout vit dans un dossier demo/ a part
+// (base, sauvegardes, documents, exports) et le fichier porte un autre nom :
+// meme avec un dossier mal regle, la vraie base n'est jamais ouverte.
+const modeDemo = process.argv.includes('--demo');
+
 const dossierBase = process.env.GESTION_TOURNOI_DOSSIER_BASE
   ? path.resolve(process.env.GESTION_TOURNOI_DOSSIER_BASE)
   : process.pkg
-  ? path.dirname(process.execPath)
-  : path.join(__dirname, '..', '..');
+  ? path.join(path.dirname(process.execPath), ...(modeDemo ? ['demo'] : []))
+  : path.join(__dirname, '..', '..', ...(modeDemo ? ['demo'] : []));
 
 // Donnees VISIBLES/navigables par l'utilisateur final (sauvegardes,
 // documents de club, exports) : AGR/data/ en production, tech/data/ en
 // developpement.
 const dossierDonnees = path.join(dossierBase, 'data');
 
-const cheminBase = modeProduction
+const cheminBase = modeDemo
+  ? path.join(dossierBase, 'base', 'tournoi_demo.sqlite')
+  : modeProduction
   ? path.join(dossierBase, 'tech', 'base', 'tournoi.sqlite')
   : path.join(dossierDonnees, 'tournoi.sqlite');
 
@@ -62,4 +70,4 @@ const cheminBase = modeProduction
 // regroupee au meme endroit.
 const dossierRestitution = path.join(dossierDonnees, 'restitution');
 
-module.exports = { dossierBase, dossierDonnees, cheminBase, dossierRestitution };
+module.exports = { modeDemo, dossierBase, dossierDonnees, cheminBase, dossierRestitution };

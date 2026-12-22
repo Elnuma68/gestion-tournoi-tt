@@ -18,9 +18,9 @@ const tableauxDb = require('../db/requetes/tableaux');
 const matchsTableauDb = require('../db/requetes/matchsTableau');
 const affectationsTableDb = require('../db/requetes/affectationsTable');
 const phasesDb = require('../db/requetes/phases');
-const resultatsPointsDb = require('../db/requetes/resultatsPoints');
 const classementPouleService = require('../services/classementPouleService');
 const pointsService = require('../services/pointsService');
+const classementTournoiService = require('../services/classementTournoiService');
 const { categorieEntierementTerminee } = require('../services/arbreTableauService');
 const pdfService = require('../services/pdfService');
 const { envoyerErreur } = require('../services/erreurService');
@@ -271,42 +271,11 @@ router.get('/tableau/:tournoiId/bas', (req, res) => {
 
 // --- Classement -------------------------------------------------------------------
 
-// Calcule (et persiste, cf. resultatsPointsDb) le classement complet d'un
-// tournoi (hommes/femmes + cumul inter-tours) — extrait de la route
-// GET /classement/:tournoiId pour etre reutilisee par l'export groupe
-// (POST /export-tout) sans dupliquer cette logique par categorie.
+// Classement complet d'un tournoi (hommes/femmes + cumul inter-tours), partage
+// par la route ci-dessous et les exports groupes.
 function construireClassementTournoi(tournoi) {
-  const inscritsAvecPresence = presencesDb.listerPresencesTournoi(tournoi.id, tournoi.phase_id, tournoi.categorie_id);
-  const poulesAvecResultats = poulesDb.listerPoulesAvecJoueursEtPresence(tournoi.id).map((poule) => {
-    const { classement } = classementPouleService.calculerClassementPoule(poule.joueurs);
-    return { pouleId: poule.id, pouleNumero: poule.numero, classement };
-  });
-  const tableauHaut = tableauxDb.obtenirTableau(tournoi.id, 'haut');
-  const tableauBas = tableauxDb.obtenirTableau(tournoi.id, 'bas');
-  const matchsHaut = tableauHaut ? matchsTableauDb.listerMatchs(tableauHaut.id) : null;
-  const matchsBas = tableauBas ? matchsTableauDb.listerMatchs(tableauBas.id) : null;
-
-  const classement = pointsService.calculerClassementTournoi(tournoi, inscritsAvecPresence, poulesAvecResultats, matchsHaut, matchsBas);
-
-  resultatsPointsDb.enregistrerPoints(
-    tournoi.id,
-    classement.map((c) => ({ joueurId: c.joueur.id, rang: c.rang, points: c.points, present: c.present }))
-  );
-
-  let classementCumule = null;
-  const phasesLiees = [tournoi.phase_id, ...phasesDb.listerChainePhasesPrecedentes(tournoi.phase_id).map((p) => p.id)];
-  const phaseSuivante = phasesDb.obtenirPhaseSuivante(tournoi.phase_id);
-  if (phaseSuivante) phasesLiees.push(phaseSuivante.id);
-
-  const tournoisAvecPoints = [...new Set(phasesLiees)]
-    .map((phaseId) => tournoisDb.obtenirTournoiParPhaseCategorie(phaseId, tournoi.categorie_id))
-    .filter(Boolean)
-    .filter((t) => resultatsPointsDb.listerParTournoi(t.id).length > 0)
-    .map((t) => ({ phaseNom: t.phase_nom, points: resultatsPointsDb.listerParTournoi(t.id) }));
-
-  if (tournoisAvecPoints.length >= 2) {
-    classementCumule = pointsService.calculerClassementCumule(tournoisAvecPoints);
-  }
+  const classement = classementTournoiService.calculerEtEnregistrerClassement(tournoi);
+  const classementCumule = classementTournoiService.calculerCumul(tournoi);
 
   return {
     classementHommes: classement.filter((c) => c.joueur.sexe === 'H'),

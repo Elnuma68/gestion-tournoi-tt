@@ -1,6 +1,7 @@
 <%- include('../partials/entete', { titre, cheminActuel }) %>
 
-<h1><%= joueur ? 'Modifier' : 'Nouveau' %> joueur</h1>
+<% const confirmation = typeof ficheExistante !== 'undefined' && ficheExistante; %>
+<h1><%= joueur && !confirmation ? 'Modifier' : 'Nouveau' %> joueur</h1>
 
 <% if (erreur) { %>
   <div class="message-flash erreur"><%= erreur %></div>
@@ -9,6 +10,21 @@
 <% const actionFormulaireJoueur = joueur && joueur.id ? '/joueurs/' + joueur.id : '/joueurs'; %>
 <form class="carte formulaire" method="post" action="<%= actionFormulaireJoueur %>"
       hx-post="<%= actionFormulaireJoueur %>" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML" hx-push-url="true">
+  <% if (confirmation) { %>
+    <input type="hidden" name="licenceConfirmee" value="<%= ficheExistante.numero_licence %>">
+    <div class="message-flash alerte">
+      <strong>⚠ La licence <%= ficheExistante.numero_licence %> appartient déjà à <%= ficheExistante.nom %> <%= ficheExistante.prenom %>.</strong>
+      <% if (differences.length) { %>
+        Enregistrer remplacera sa fiche :
+        <ul>
+          <% differences.forEach(function(d) { %><li><%= d.champ %> : <%= d.avant %> → <%= d.apres %></li><% }) %>
+        </ul>
+      <% } else { %>
+        Les informations saisies sont identiques à sa fiche.
+      <% } %>
+      S'il s'agit d'un autre joueur, corrigez le numéro de licence.
+    </div>
+  <% } %>
   <div class="champ">
     <label for="numeroLicence">Numéro de licence</label>
     <input type="text" id="numeroLicence" name="numeroLicence" value="<%= joueur ? (joueur.numero_licence || '') : '' %>"
@@ -62,7 +78,7 @@
            placeholder="Même numéro pour les membres d'une même famille">
   </div>
   <div>
-    <button class="bouton" type="submit">Enregistrer</button>
+    <button class="bouton" type="submit"><%= confirmation ? 'Mettre à jour la fiche existante' : 'Enregistrer' %></button>
     <a class="bouton secondaire" href="/joueurs">Annuler</a>
   </div>
 </form>

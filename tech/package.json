@@ -1,14 +1,15 @@
 {
   "name": "gestion-tournoi-tt",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "description": "Application locale de gestion de tournois de tennis de table (FFTT) - poules, tableaux, resultats, PDF",
   "private": true,
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
+    "demo": "node server.js --demo",
     "test": "node --test test/*.test.js",
     "init-db": "node scripts/init-db.js",
-    "build:exe": "pkg . --output ../GestionTournoi.exe"
+    "build:exe": "node scripts/construire-exe.js"
   },
   "dependencies": {
     "better-sqlite3": "^11.3.0",
@@ -25,6 +26,7 @@
       "src/views/**/*",
       "src/public/**/*",
       "data/schema.sql",
+      "version-exe.json",
       "node_modules/better-sqlite3/build/Release/*.node",
       "node_modules/es-get-iterator/**/*",
       "node_modules/pdfkit/js/data/*.afm"

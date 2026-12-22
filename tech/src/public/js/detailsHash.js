@@ -15,6 +15,18 @@
     var details = cible.tagName === 'DETAILS' ? cible : cible.closest('details');
     if (details) details.open = true;
   }
+  // Une section ouverte a la main (sans ancre dans l'URL) le reste apres une
+  // action : l'ancre d'une redirection est perdue par htmx.
+  var idsOuverts = [];
+  document.body.addEventListener('htmx:beforeSwap', function () {
+    idsOuverts = Array.prototype.map.call(document.querySelectorAll('details[id][open]'), function (d) { return d.id; });
+  });
+  document.body.addEventListener('htmx:afterSwap', function () {
+    idsOuverts.forEach(function (id) {
+      var details = document.getElementById(id);
+      if (details) details.open = true;
+    });
+  });
   document.addEventListener('DOMContentLoaded', ouvrirDepuisHash);
   document.body.addEventListener('htmx:afterSwap', ouvrirDepuisHash);
 })();

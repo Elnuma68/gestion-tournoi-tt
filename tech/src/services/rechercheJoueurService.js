@@ -151,4 +151,27 @@ function rechercherJoueurs(phaseId, texteRecherche) {
   });
 }
 
-module.exports = { rechercherJoueurs };
+// Sans accents, majuscules, ni difference entre espace, tiret et apostrophe :
+// "helene le goff" doit trouver "LE-GOFF Hélène".
+function normaliser(texte) {
+  return String(texte || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[\s'’-]+/g, ' ')
+    .trim();
+}
+
+// Filtre d'une liste deja chargee (page Emargement) : chaque mot saisi doit se
+// trouver dans le nom, le prenom ou le numero de licence, dans n'importe quel
+// ordre. Une saisie vide garde toute la liste.
+function filtrerParNomOuLicence(joueurs, texteRecherche) {
+  const mots = normaliser(texteRecherche).split(' ').filter(Boolean);
+  if (!mots.length) return joueurs;
+  return joueurs.filter((j) => {
+    const cible = normaliser(`${j.nom} ${j.prenom} ${j.numero_licence}`);
+    return mots.every((mot) => cible.includes(mot));
+  });
+}
+
+module.exports = { rechercherJoueurs, filtrerParNomOuLicence };

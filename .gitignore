@@ -3,6 +3,7 @@ tech/node_modules/
 
 # Executable produit par tech/npm run build:exe (jamais commite)
 /GestionTournoi.exe
+tech/version-exe.json
 
 # Donnees NAVIGABLES par l'utilisateur final : documents deposes,
 # sauvegardes, exports - jamais commitees (structure separee de tech/, cf.
@@ -14,9 +15,14 @@ tech/node_modules/
 # les sauvegardes) - jamais commitee non plus
 tech/base/
 
+# Mode demonstration (joueurs fictifs, cf. GestionTournoi-Demo.bat)
+/demo/
+tech/demo/
+
 # Base de developpement (tech/data/tournoi.sqlite) - jamais la base source
 # (tech/data/schema.sql, elle, est trackee)
 tech/data/*.sqlite
+tech/data/copie-sauvegardes.json
 tech/data/*.sqlite-wal
 tech/data/*.sqlite-shm
 tech/data/backup_*/

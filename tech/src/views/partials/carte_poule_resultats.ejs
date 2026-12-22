@@ -5,7 +5,9 @@
 // carte, pas toute la page (hx-sync="closest .carte-poule:replace" remplace
 // une requete encore en vol par la plus recente en cas de clics rapproches).
 // Attend : tournoi, poule (avec joueurs/classement/pouleComplete/tables),
-// verrouille, tableauGenere.
+// verrouille, tableauGenere. Optionnel : pilotage (vrai quand la carte est
+// ouverte depuis /pilotage : ses formulaires rafraichissent alors cette page).
+const depuisPilotage = typeof pilotage !== 'undefined' && pilotage;
 const absentsPoule = poule.joueurs.filter(function (j) { return j.absent; });
 const joueursIncertains = poule.joueurs.filter(function (j) { return j.potentiellement_absent; });
 // verrouille (parametre recu) est un verrou GLOBAL au tournoi (vrai des
@@ -26,7 +28,12 @@ const verrouillePourCettePoule = verrouille && poule.pouleComplete;
 // existe, sinon l'ordre du tirage (force decroissante) — cf.
 // classementPouleService.calculerClassementPoule, deja calcule par la route.
 const presentsOrdonnes = poule.classement.filter(function (s) { return !s.joueur.absent; }).map(function (s) { return s.joueur; });
-const cibleCarte = '#carte-poule-' + poule.id;
+const cibleCarte = depuisPilotage ? '#pilotage-fragment' : '#carte-poule-' + poule.id;
+const syncCarte = depuisPilotage ? '#pilotage-rafraichir:drop' : 'closest .carte-poule:replace';
+const pageRetour = depuisPilotage ? '/pilotage' : '/poules?actif=' + tournoi.id;
+// Reclasser une poule deja utilisee par le tableau (meme apres "Annuler ce
+// classement") le regenere : confirmation et mot de passe exiges par la route.
+const regenereTableau = tableauGenere && (poule.pouleComplete || poule.dejaDansTableau);
 %>
 <div class="carte carte-poule" data-poule-id="<%= poule.id %>" id="carte-poule-<%= poule.id %>">
   <h3>
@@ -34,8 +41,8 @@ const cibleCarte = '#carte-poule-' + poule.id;
     <span class="badge badge-statut-poule <%= poule.pouleComplete ? 'succes' : 'alerte' %>"><%= poule.pouleComplete ? 'Terminée' : 'En cours' %></span>
     <% if (poule.pouleComplete && !verrouille) { %>
       <form method="post" action="/poules/<%= tournoi.id %>/classement/<%= poule.id %>/annuler" style="display:inline" data-protege
-            hx-post="/poules/<%= tournoi.id %>/classement/<%= poule.id %>/annuler" hx-target="<%= cibleCarte %>" hx-select="<%= cibleCarte %>" hx-swap="outerHTML" hx-sync="closest .carte-poule:replace"
-            hx-confirm="Annuler le classement de cette poule ? Elle repassera en « En cours », à reclasser.">
+            hx-post="/poules/<%= tournoi.id %>/classement/<%= poule.id %>/annuler" hx-target="<%= cibleCarte %>" hx-select="<%= cibleCarte %>" hx-swap="outerHTML" hx-sync="<%= syncCarte %>"
+            hx-confirm="Annuler le classement de cette poule ? Elle repassera en « En cours », à reclasser. Ses qualifiés seront retirés du tableau final et les tables déjà attribuées aux matchs de ce tableau seront libérées.">
         <button type="submit" class="bouton petit secondaire" title="Repasser cette poule en « En cours » pour corriger son classement">↩️ Annuler ce classement</button>
       </form>
     <% } %>
@@ -48,23 +55,23 @@ const cibleCarte = '#carte-poule-' + poule.id;
         <div class="ligne-resolution">
           <span><%= j.nom %> <%= j.prenom %> était marqué potentiellement absent.</span>
           <form method="post" action="/emargement/statut"
-                hx-post="/emargement/statut" hx-target="<%= cibleCarte %>" hx-select="<%= cibleCarte %>" hx-swap="outerHTML" hx-sync="closest .carte-poule:replace"
+                hx-post="/emargement/statut" hx-target="<%= cibleCarte %>" hx-select="<%= cibleCarte %>" hx-swap="outerHTML" hx-sync="<%= syncCarte %>"
                 style="display:inline">
             <input type="hidden" name="tournoiId" value="<%= tournoi.id %>">
             <input type="hidden" name="joueurId" value="<%= j.id %>">
             <input type="hidden" name="champ" value="potentiel">
             <input type="hidden" name="valeur" value="0">
-            <input type="hidden" name="retour" value="/poules?actif=<%= tournoi.id %>">
+            <input type="hidden" name="retour" value="<%= pageRetour %>">
             <button type="submit" class="bouton petit succes">✓ A joué, marquer présent</button>
           </form>
           <form method="post" action="/emargement/statut"
-                hx-post="/emargement/statut" hx-target="<%= cibleCarte %>" hx-select="<%= cibleCarte %>" hx-swap="outerHTML" hx-sync="closest .carte-poule:replace"
+                hx-post="/emargement/statut" hx-target="<%= cibleCarte %>" hx-select="<%= cibleCarte %>" hx-swap="outerHTML" hx-sync="<%= syncCarte %>"
                 style="display:inline">
             <input type="hidden" name="tournoiId" value="<%= tournoi.id %>">
             <input type="hidden" name="joueurId" value="<%= j.id %>">
             <input type="hidden" name="champ" value="absent">
             <input type="hidden" name="valeur" value="1">
-            <input type="hidden" name="retour" value="/poules?actif=<%= tournoi.id %>">
+            <input type="hidden" name="retour" value="<%= pageRetour %>">
             <button type="submit" class="bouton petit danger">✗ Finalement absent</button>
           </form>
         </div>
@@ -74,10 +81,11 @@ const cibleCarte = '#carte-poule-' + poule.id;
 
   <% if (presentsOrdonnes.length) { %>
     <form method="post" action="/poules/<%= tournoi.id %>/classement" class="form-valider-classement"
-          hx-post="/poules/<%= tournoi.id %>/classement" hx-target="<%= cibleCarte %>" hx-select="<%= cibleCarte %>" hx-swap="outerHTML" hx-sync="closest .carte-poule:replace"
-          <%- (poule.pouleComplete && tableauGenere) ? 'data-protege hx-confirm="Cette poule a deja ete utilisee pour completer le tableau final. La reclasser va regenerer entierement les tableaux Haut et Bas (toute table deja attribuee sur ces tableaux sera retiree) — continuer ?"' : '' %>>
+          hx-post="/poules/<%= tournoi.id %>/classement" hx-target="<%= cibleCarte %>" hx-select="<%= cibleCarte %>" hx-swap="outerHTML" hx-sync="<%= syncCarte %>"
+          <%- regenereTableau ? 'data-protege hx-confirm="Cette poule a deja ete utilisee pour completer le tableau final. La reclasser va regenerer entierement les tableaux Haut et Bas (toute table deja attribuee sur ces tableaux sera retiree) — continuer ?"' : '' %>>
       <input type="hidden" name="pouleId" value="<%= poule.id %>">
       <input type="hidden" name="ordre" value="">
+      <% if (depuisPilotage) { %><input type="hidden" name="retour" value="/pilotage"><% } %>
       <ol class="liste-classement-poule">
         <% presentsOrdonnes.forEach(function(j, index) { %>
           <li class="ligne-classement ligne-classement-mobile" data-joueur-id="<%= j.id %>">
@@ -110,22 +118,24 @@ const cibleCarte = '#carte-poule-' + poule.id;
   <% } %>
   <% if (!poule.pouleComplete) { %><p class="sous-titre">Classement provisoire (ordre du tirage) — réordonnez avec ▲/▼ puis validez.</p><% } %>
 
+  <% if (!depuisPilotage) { %>
   <div class="table-poule-attribution">
     <% poule.tables.forEach(function(a) { %>
       <span class="badge badge-type-poule">🔢 Table <%= a.numero_table %></span>
       <form method="post" action="/poules/<%= tournoi.id %>/tables/<%= a.id %>/retirer"
-            hx-post="/poules/<%= tournoi.id %>/tables/<%= a.id %>/retirer" hx-target="<%= cibleCarte %>" hx-select="<%= cibleCarte %>" hx-swap="outerHTML" hx-sync="closest .carte-poule:replace"
+            hx-post="/poules/<%= tournoi.id %>/tables/<%= a.id %>/retirer" hx-target="<%= cibleCarte %>" hx-select="<%= cibleCarte %>" hx-swap="outerHTML" hx-sync="<%= syncCarte %>"
             style="display:inline">
         <button class="bouton petit secondaire" type="submit" title="Retirer cette table">✕</button>
       </form>
     <% }) %>
     <% if (!poule.tables.length && !poule.pouleComplete) { %>
       <form method="post" action="/poules/<%= tournoi.id %>/tables/assigner"
-            hx-post="/poules/<%= tournoi.id %>/tables/assigner" hx-target="<%= cibleCarte %>" hx-select="<%= cibleCarte %>" hx-swap="outerHTML" hx-sync="closest .carte-poule:replace"
+            hx-post="/poules/<%= tournoi.id %>/tables/assigner" hx-target="<%= cibleCarte %>" hx-select="<%= cibleCarte %>" hx-swap="outerHTML" hx-sync="<%= syncCarte %>"
             style="display:inline">
         <input type="hidden" name="pouleId" value="<%= poule.id %>">
         <button class="bouton petit secondaire" type="submit">▶ Démarrer</button>
       </form>
     <% } %>
   </div>
+  <% } %>
 </div>

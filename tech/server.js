@@ -9,9 +9,15 @@ const express = require('express');
 const cookieParser = require('cookie-parser');
 const { exec } = require('child_process');
 const db = require('./src/db/connexion');
-const { version: versionApp } = require('./package.json');
+const versionApp = require('./src/services/versionService').lireVersion();
 
-const PORT = 3001;
+const { modeDemo } = require('./src/db/cheminsBase');
+const demoService = require('./src/services/demoService');
+
+// Port distinct en demonstration : les deux applications peuvent etre
+// ouvertes en meme temps sans se confondre.
+const PORT = modeDemo ? 3002 : 3001;
+demoService.preparerBaseDemo(); // sans effet hors mode demonstration
 
 const app = express();
 
@@ -19,6 +25,7 @@ app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'src', 'views'));
 
 app.use(cookieParser());
+if (modeDemo) app.use(demoService.isolerCookies);
 app.use(express.static(path.join(__dirname, 'src', 'public')));
 // Avant toute lecture de formulaire : un autre appareil du reseau n'a acces
 // qu'a l'ecran salle.
@@ -37,6 +44,7 @@ const { obtenirPhaseDetaillee } = require('./src/db/requetes/phases');
 const tournoiActifService = require('./src/services/tournoiActifService');
 const tableService = require('./src/services/tableService');
 const protectionService = require('./src/services/protectionService');
+const sauvegardeService = require('./src/services/sauvegardeService');
 const GROUPES_VALIDES = ['adultes', 'jeunes'];
 // Duplique le mapping deja present dans plusieurs routes (tables.js,
 // poules.js, ...) plutot que d'en faire une dependance partagee pour un seul
@@ -80,9 +88,11 @@ app.use((req, res, next) => {
   // seulement Parametrage) car les formulaires proteges vivent dans
   // plusieurs menus (Poules, Tableaux, Joueurs...), cf. public/js/protection.js.
   res.locals.protectionActive = protectionService.estActive();
-  // Pied de page (cf. partials/pied.ejs) : version toujours a jour avec
-  // package.json, sans avoir a la dupliquer dans chaque rendu.
+  res.locals.alerteSauvegarde = sauvegardeService.obtenirAlerte();
+  // Pied de page (cf. partials/pied.ejs) : version de package.json,
+  // suivie du numero de fabrication dans l'exe (cf. versionService).
   res.locals.versionApp = versionApp;
+  res.locals.modeDemo = modeDemo; // bandeau "MODE DEMONSTRATION"
   res.locals.anneeCopyright = new Date().getFullYear();
   next();
 });
@@ -94,6 +104,7 @@ app.use('/parametrage', require('./src/routes/placementsQualifies'));
 app.use('/joueurs', require('./src/routes/joueurs'));
 app.use('/clubs', require('./src/routes/clubs'));
 app.use('/emargement', require('./src/routes/emargement'));
+app.use('/pilotage', require('./src/routes/pilotage'));
 app.use('/poules', require('./src/routes/poules'));
 app.use('/tables', require('./src/routes/tables'));
 app.use('/tableaux', require('./src/routes/tableaux'));
@@ -102,6 +113,7 @@ app.use('/documents', require('./src/routes/documents'));
 app.use('/statistiques', require('./src/routes/statistiques'));
 app.use('/aide', require('./src/routes/aide'));
 app.use('/affichage', require('./src/routes/affichageSalle'));
+if (modeDemo) app.use('/demo', require('./src/routes/demo'));
 
 // Page d'erreur generique (FR). Pas de code HTTP d'erreur volontairement :
 // htmx n'echange le contenu que sur une reponse 2xx/3xx par defaut, un code
@@ -114,7 +126,7 @@ app.use((err, req, res, next) => {
 
 const serveur = app.listen(PORT, () => {
   const url = `http://localhost:${PORT}`;
-  console.log(`Application de gestion de tournois demarree sur ${url}`);
+  console.log(`Application de gestion de tournois (v${versionApp}) demarree sur ${url}`);
 
   const commandeOuverture =
     process.platform === 'win32' ? `start ${url}` : process.platform === 'darwin' ? `open ${url}` : `xdg-open ${url}`;
@@ -126,15 +138,10 @@ const serveur = app.listen(PORT, () => {
 // Parametrage > Sauvegardes reste disponible en plus). VACUUM INTO ne
 // bloque pas le serveur pendant l'ecriture (cf. sauvegardeService), donc
 // sans risque de coupure perceptible pendant la saisie d'un score.
-const sauvegardeService = require('./src/services/sauvegardeService');
 const INTERVALLE_SAUVEGARDE_AUTO_MS = 30 * 60 * 1000;
-setInterval(() => {
-  try {
-    sauvegardeService.creerSauvegardeAutomatique();
-  } catch (erreur) {
-    console.error('Erreur lors de la sauvegarde automatique :', erreur);
-  }
-}, INTERVALLE_SAUVEGARDE_AUTO_MS);
+// Celle du lancement est deja prise, avant les migrations (cf. connexion.js).
+sauvegardeService.finaliserSauvegardeDemarrage();
+setInterval(() => sauvegardeService.creerSauvegardeAutomatique(), INTERVALLE_SAUVEGARDE_AUTO_MS);
 
 // Fermeture propre de la base a l'arret (fenetre fermee, Ctrl+C, ou process
 // tue proprement) : meme si le mode DELETE (cf. connexion.js) rend la base
