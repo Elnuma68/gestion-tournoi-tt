@@ -11,7 +11,13 @@ const { exec } = require('child_process');
 const db = require('./src/db/connexion');
 const { version: versionApp } = require('./package.json');
 
-const PORT = 3001;
+const { modeDemo } = require('./src/db/cheminsBase');
+const demoService = require('./src/services/demoService');
+
+// Port distinct en demonstration : les deux applications peuvent etre
+// ouvertes en meme temps sans se confondre.
+const PORT = modeDemo ? 3002 : 3001;
+demoService.preparerBaseDemo(); // sans effet hors mode demonstration
 
 const app = express();
 
@@ -19,6 +25,7 @@ app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'src', 'views'));
 
 app.use(cookieParser());
+if (modeDemo) app.use(demoService.isolerCookies);
 app.use(express.static(path.join(__dirname, 'src', 'public')));
 // Avant toute lecture de formulaire : un autre appareil du reseau n'a acces
 // qu'a l'ecran salle.
@@ -83,6 +90,7 @@ app.use((req, res, next) => {
   // Pied de page (cf. partials/pied.ejs) : version toujours a jour avec
   // package.json, sans avoir a la dupliquer dans chaque rendu.
   res.locals.versionApp = versionApp;
+  res.locals.modeDemo = modeDemo; // bandeau "MODE DEMONSTRATION"
   res.locals.anneeCopyright = new Date().getFullYear();
   next();
 });
@@ -102,6 +110,7 @@ app.use('/documents', require('./src/routes/documents'));
 app.use('/statistiques', require('./src/routes/statistiques'));
 app.use('/aide', require('./src/routes/aide'));
 app.use('/affichage', require('./src/routes/affichageSalle'));
+if (modeDemo) app.use('/demo', require('./src/routes/demo'));
 
 // Page d'erreur generique (FR). Pas de code HTTP d'erreur volontairement :
 // htmx n'echange le contenu que sur une reponse 2xx/3xx par defaut, un code

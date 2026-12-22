@@ -17,6 +17,7 @@
     <li><a href="#resultats-documents">9. Résultats et documents à imprimer</a></li>
     <li><a href="#sauvegardes">10. Sauvegarder / restaurer la base</a></li>
     <li><a href="#clubs">11. Gérer les clubs</a></li>
+    <li><a href="#demonstration">12. Répéter avec la démonstration</a></li>
   </ul>
 </div>
 
@@ -265,6 +266,12 @@
   <h2>11. Gérer les clubs</h2>
   <p>Le menu <strong>Clubs</strong> liste les clubs connus (renommer un club met à jour son nom partout où il apparaît, automatiquement), avec un <strong>référent</strong> optionnel (email/téléphone) et une case <strong>"Traité"</strong> pour suivre quels clubs ont déjà été saisis — propre à chaque tour (comme les engagements ci-dessous) : un club coché "Traité" au 1er tour redevient "à traiter" au 2nd. Le nombre de clubs restants apparaît sur le tableau de bord.</p>
   <p>Chaque club peut déposer jusqu'à 4 documents d'engagement (adultes/jeunes × 1er/2nd tour) — classés automatiquement dans <code>data/documents_clubs/&lt;nom du club&gt;</code>. La colonne <strong>"Engagements"</strong> de cette page ne montre et ne permet de déposer que le document du <strong>groupe actif</strong> (Adultes ou Jeunes, choisi en haut de la page) — jamais les deux à la fois, pour ne jamais déposer par erreur dans la mauvaise catégorie. Changez de groupe actif pour accéder à l'engagement de l'autre. Deux vues au choix : Liste ou Cartes.</p>
+</div>
+
+<div class="carte" id="demonstration">
+  <h2>12. Répéter avec la démonstration</h2>
+  <p>Double-cliquez sur <strong>GestionTournoi-Demo.bat</strong>, à côté de GestionTournoi.exe. L'application s'ouvre avec des joueurs fictifs déjà inscrits au 1er tour : choisissez le tournoi actif, puis déroulez l'émargement, les poules, les tables et les tableaux comme le jour J.</p>
+  <p>Un bandeau orange signale la démonstration sur chaque page. Ses données sont rangées à part, dans le dossier <code>demo</code> : la vraie base n'est jamais modifiée. Le bouton <strong>"Recommencer à zéro"</strong> du bandeau efface la répétition et recrée les données de départ.</p>
 </div>
 
 <%- include('partials/pied') %>

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Écran salle - Gestion de tournois</title>
+  <title><%= locals.modeDemo ? '[DÉMO] ' : '' %>Écran salle - Gestion de tournois</title>
   <%
     // Page volontairement AUTONOME (pas d'include entete/pied) : ce n'est pas
     // une page de travail avec navigation/menu, mais un affichage public
@@ -42,6 +42,7 @@
   </script>
 </head>
 <body>
+  <% if (locals.modeDemo) { %><div class="es-bandeau-demo">DÉMONSTRATION : joueurs fictifs</div><% } %>
   <header class="es-entete">
     <span class="nom">🏓 Écran salle</span>
     <div class="es-entete-diapo" id="es-entete-diapo">
