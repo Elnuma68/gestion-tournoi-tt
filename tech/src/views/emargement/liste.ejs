@@ -10,55 +10,6 @@
       <h2 style="margin:0"><%= phase.competition_nom %> — <%= phase.nom %> — <%= groupe === 'jeunes' ? 'Jeunes' : 'Adultes' %></h2>
       <span class="badge info" id="compteur-presents"><%= nbPresents %> / <%= joueurs.length %> présents</span>
     </div>
-    <p class="sous-titre">
-      Chaque case se sauvegarde immédiatement au clic, pas besoin de bouton "Enregistrer".
-      <strong>✓ Présent</strong> = confirmation du jour J.
-      <strong>⚠ Incertain</strong> = tag posé en amont, le joueur reste compté et tiré dans sa poule (juste distingué par une couleur sur l'écran Poules).
-      <strong>✗ Absent</strong> = confirmation définitive, le joueur est retiré de sa poule si elle n'est pas encore validée.
-      Toutes les catégories <%= groupe === 'jeunes' ? 'jeunes' : 'adultes' %> sont affichées ensemble ici (tournoi complètement distinct des <%= groupe === 'jeunes' ? 'adultes' : 'jeunes' %>).
-    </p>
-  </div>
-
-  <details class="carte" open>
-    <summary><span class="resume-titre">Aperçu par catégorie (avant émargement)</span></summary>
-    <p class="sous-titre" style="margin-top:0.85rem">En supposant que tous les inscrits viennent — la génération réelle des poules se fera avec les présents effectivement confirmés.</p>
-    <div style="overflow-x:auto">
-      <table>
-        <thead>
-          <tr><th>Catégorie</th><th>Inscrits</th><th>Hommes</th><th>Femmes</th><th>Max. même club</th><th>Max. même famille</th><th>Poules proposées (scénario idéal)</th><th></th></tr>
-        </thead>
-        <tbody>
-          <% categoriesApercu.forEach(function(a) { %>
-            <tr>
-              <td><%= a.categorieNom %></td>
-              <td><%= a.indicateurs.total %></td>
-              <td><%= a.indicateurs.nbHommes %></td>
-              <td><%= a.indicateurs.nbFemmes %></td>
-              <td><%= a.indicateurs.clubMax || '—' %></td>
-              <td><%= a.indicateurs.familleMax || '—' %></td>
-              <td>
-                <% if (a.depassePlafondPoules) { %>
-                  <span class="badge alerte" title="Maximum <%= capaciteMaxJoueurs %> joueurs compte tenu du plafond de 20 poules et des tables disponibles pour ce tour">🚫 dépasse <%= capaciteMaxJoueurs %> joueurs</span>
-                <% } else if (!a.decompositionIdeale) { %>
-                  <em><%= a.indicateurs.total ? 'aucune répartition standard' : '—' %></em>
-                <% } else { %>
-                  <%= a.decompositionIdeale.totalPoules %> (<%= a.decompositionIdeale.nbPoulesDe4 %> de 4<% if (a.decompositionIdeale.nbPoulesDe3) { %> + <%= a.decompositionIdeale.nbPoulesDe3 %> de 3<% } %>) · <%= a.decompositionIdeale.tablesMinRequises %> table(s)
-                <% } %>
-              </td>
-              <td>
-                <% if (a.indicateurs.total) { %>
-                  <a class="bouton petit secondaire" href="/emargement/imprimer?categorieId=<%= a.categorieId %>" target="_blank" title="Imprimer uniquement <%= a.categorieNom %>">🖨️</a>
-                <% } %>
-              </td>
-            </tr>
-          <% }) %>
-          <% if (!categoriesApercu.length) { %><tr><td colspan="8"><em>Aucune catégorie <%= groupe === 'jeunes' ? 'jeune' : 'adulte' %> pour ce tour.</em></td></tr><% } %>
-        </tbody>
-      </table>
-    </div>
-  </details>
-
-  <div class="carte">
     <%
       // Le champ reste HORS de #emargement-liste, seul fragment remplace
       // pendant la frappe : aucun caractere saisi pendant l'echange n'est
@@ -141,7 +92,9 @@
       <input type="hidden" name="categorieId" value="<%= categorieId || '' %>">
       <input type="hidden" name="statutFiltre" value="<%= statutFiltre || '' %>">
       <input type="hidden" name="retour" value="<%= urlActuelle %>">
-      <button type="submit" class="bouton petit">✓ Tout marquer présent</button>
+      <button type="submit" class="bouton petit" <%= nbSansStatut ? '' : 'disabled' %>
+              title="Les joueurs déjà marqués absents ou potentiellement absents ne sont pas modifiés">✓ Tout marquer présent</button>
+      <span class="sous-titre">sauf les absents et potentiellement absents · <a href="#apercu-categories">Aperçu et impression par catégorie ↓</a></span>
     </form>
 
     <%
@@ -217,7 +170,56 @@
       </table>
     </div>
     </div>
+    <details class="aide-emargement">
+      <summary>Que signifient ✓, ⚠ et ✗ ?</summary>
+      <p class="sous-titre">
+        Chaque case se sauvegarde immédiatement au clic, pas besoin de bouton "Enregistrer".
+        <strong>✓ Présent</strong> = confirmation du jour J.
+        <strong>⚠ Incertain</strong> = tag posé en amont, le joueur reste compté et tiré dans sa poule (juste distingué par une couleur sur l'écran Poules).
+        <strong>✗ Absent</strong> = confirmation définitive, le joueur est retiré de sa poule si elle n'est pas encore validée.
+        Toutes les catégories <%= groupe === 'jeunes' ? 'jeunes' : 'adultes' %> sont affichées ensemble ici (tournoi complètement distinct des <%= groupe === 'jeunes' ? 'adultes' : 'jeunes' %>).
+      </p>
+    </details>
   </div>
+
+  <details class="carte" id="apercu-categories" open>
+    <summary><span class="resume-titre">Aperçu par catégorie (avant émargement)</span></summary>
+    <p class="sous-titre" style="margin-top:0.85rem">En supposant que tous les inscrits viennent — la génération réelle des poules se fera avec les présents effectivement confirmés.</p>
+    <div style="overflow-x:auto">
+      <table>
+        <thead>
+          <tr><th>Catégorie</th><th>Inscrits</th><th>Hommes</th><th>Femmes</th><th>Max. même club</th><th>Max. même famille</th><th>Poules proposées (scénario idéal)</th><th></th></tr>
+        </thead>
+        <tbody>
+          <% categoriesApercu.forEach(function(a) { %>
+            <tr>
+              <td><%= a.categorieNom %></td>
+              <td><%= a.indicateurs.total %></td>
+              <td><%= a.indicateurs.nbHommes %></td>
+              <td><%= a.indicateurs.nbFemmes %></td>
+              <td><%= a.indicateurs.clubMax || '—' %></td>
+              <td><%= a.indicateurs.familleMax || '—' %></td>
+              <td>
+                <% if (a.depassePlafondPoules) { %>
+                  <span class="badge alerte" title="Maximum <%= capaciteMaxJoueurs %> joueurs compte tenu du plafond de 20 poules et des tables disponibles pour ce tour">🚫 dépasse <%= capaciteMaxJoueurs %> joueurs</span>
+                <% } else if (!a.decompositionIdeale) { %>
+                  <em><%= a.indicateurs.total ? 'aucune répartition standard' : '—' %></em>
+                <% } else { %>
+                  <%= a.decompositionIdeale.totalPoules %> (<%= a.decompositionIdeale.nbPoulesDe4 %> de 4<% if (a.decompositionIdeale.nbPoulesDe3) { %> + <%= a.decompositionIdeale.nbPoulesDe3 %> de 3<% } %>) · <%= a.decompositionIdeale.tablesMinRequises %> table(s)
+                <% } %>
+              </td>
+              <td>
+                <% if (a.indicateurs.total) { %>
+                  <a class="bouton petit secondaire" href="/emargement/imprimer?categorieId=<%= a.categorieId %>" target="_blank" title="Imprimer uniquement <%= a.categorieNom %>">🖨️</a>
+                <% } %>
+              </td>
+            </tr>
+          <% }) %>
+          <% if (!categoriesApercu.length) { %><tr><td colspan="8"><em>Aucune catégorie <%= groupe === 'jeunes' ? 'jeune' : 'adulte' %> pour ce tour.</em></td></tr><% } %>
+        </tbody>
+      </table>
+    </div>
+  </details>
 
 <% } %>
 
