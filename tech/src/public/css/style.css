@@ -1074,6 +1074,31 @@ html[data-theme="dark"] .table-tables tr.ligne-indisponible { background: rgba(1
 
 table tr { transition: background-color var(--transition); }
 
+/* Serpent du 2nd tour (cf. poules/placement_nouveaux.ejs). */
+.serpent ol { list-style: none; margin: 0; padding: 0; }
+.serpent-attente { margin-bottom: 1rem; }
+.serpent-attente[hidden] { display: none; }
+.serpent-colonnes { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.5rem; align-items: start; }
+/* L'apercu reste visible, sous l'en-tete fixe, quand on descend dans la liste. */
+.serpent-colonnes > div:last-child { position: sticky; top: 13.5rem; max-height: calc(100vh - 18.5rem); overflow-y: auto; }
+.serpent-ligne { scroll-margin: 14rem 0 6rem; display: flex; align-items: center; gap: 0.6rem; padding: 0.3rem 0.5rem; border-bottom: 1px solid var(--couleur-bordure); }
+.serpent-ligne.serpent-nouveau { border-left: 4px solid var(--couleur-primaire); background: var(--couleur-primaire-douce); cursor: grab; }
+.serpent-ligne.en-glissement { opacity: 0.35; }
+.serpent-rang { width: 4rem; flex-shrink: 0; text-align: center; font-weight: 700; }
+.serpent-joueur { flex: 1; min-width: 0; }
+.serpent-joueur small { display: block; color: var(--couleur-texte-clair); }
+.serpent-poule { white-space: nowrap; }
+.serpent-a-placer .serpent-poule, .serpent-a-placer .bouton-positionner { display: none; }
+.serpent-placer-fin { margin-top: 0.6rem; }
+.serpent-apercu { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 0.6rem; }
+.serpent-apercu > div { border: 1px solid var(--couleur-bordure); border-radius: var(--rayon); padding: 0.5rem 0.7rem; }
+.serpent-apercu li.serpent-nouveau { font-weight: 700; color: var(--couleur-primaire); }
+.serpent-actions { position: sticky; bottom: 0; margin: 1rem 0 0; padding: 0.7rem 0; background: var(--couleur-carte); }
+@media (max-width: 800px) {
+  .serpent-colonnes { grid-template-columns: minmax(0, 1fr); }
+  .serpent-colonnes > div:last-child { position: static; max-height: none; }
+}
+
 /* Mode sombre (suite) : ajustements complementaires pour les couleurs ecrites
    en dur dans les regles ci-dessus (pas via var(--couleur-...)) — fonds
    "doux" (#f8fafc et proches), fonds "blanc" litteraux, et les paires

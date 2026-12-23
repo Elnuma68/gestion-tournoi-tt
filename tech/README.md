@@ -140,8 +140,8 @@ valides en même temps (son âge ET son classement adulte) et s'inscrire aux deu
    s'ils gagnent leur poule (règle E). **2nd tour** : ce n'est plus un tirage au sort — le placement suit
    exclusivement la position de chaque joueur au classement général du 1er tour (même technique du serpent, sans
    aucune des règles A/B/C/D2/E) ; un joueur absent au 2nd tour est simplement retiré (les suivants remontent), et un
-   joueur présent au 2nd tour mais pas au 1er est inséré à la position que l'organisateur choisit via un formulaire
-   dédié, redemandé à chaque régénération. Un éventuel regroupement club/famille/sexe qui en résulterait n'est jamais
+   joueur présent au 2nd tour mais pas au 1er est inséré par le juge-arbitre dans le serpent affiché en entier, avec
+   l'aperçu des poules (places reprises à la régénération). Un éventuel regroupement club/famille/sexe qui en résulterait n'est jamais
    corrigé automatiquement, seulement signalé. Une **redistribution manuelle** (déplacer un joueur vers une autre
    poule) reste possible jusqu'au dernier moment, aux deux tours ; le lancement du tournoi est **bloqué** (indicateur
    rouge) tant qu'une poule n'a pas 3 ou 4 joueurs. Un joueur qui s'avère finalement absent après le tirage (présence
