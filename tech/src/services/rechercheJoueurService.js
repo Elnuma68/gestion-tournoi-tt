@@ -40,7 +40,7 @@ function determinerStatutTableau(tournoiId, joueurId) {
 
     if (dernierMatch.vainqueur_id === joueurId) {
       if (dernierMatch.tour === nbTours) {
-        return { libelle: `🏆 Vainqueur du tableau ${libelleBracket}`, numeroTable: null, tableAttendue: false };
+        return { libelle: `🏆 Vainqueur du tableau ${libelleBracket}`, numeroTable: null, tableAttendue: false, matchId: dernierMatch.id };
       }
       // Son match precedent est termine et le prochain (tour+1) n'a pas
       // encore ses 2 adversaires connus (sinon il apparaitrait deja dans CE
@@ -51,10 +51,11 @@ function determinerStatutTableau(tournoiId, joueurId) {
         libelle: `Match terminé — qualifié pour ${nomTour(dernierMatch.tour + 1, nbTours)} (${libelleBracket}), en attente de son prochain match`,
         numeroTable: null,
         tableAttendue: false,
+        matchId: dernierMatch.id,
       };
     }
     if (dernierMatch.vainqueur_id && dernierMatch.vainqueur_id !== joueurId) {
-      return { libelle: `❌ Éliminé en ${nomTour(dernierMatch.tour, nbTours)} (tableau ${libelleBracket})`, numeroTable: null, tableAttendue: false };
+      return { libelle: `❌ Éliminé en ${nomTour(dernierMatch.tour, nbTours)} (tableau ${libelleBracket})`, numeroTable: null, tableAttendue: false, matchId: dernierMatch.id };
     }
 
     const decidable = dernierMatch.joueur1_id && dernierMatch.joueur2_id;
@@ -66,6 +67,7 @@ function determinerStatutTableau(tournoiId, joueurId) {
       // table ne peut de toute facon etre attribuee, ce n'est pas une
       // omission a signaler.
       tableAttendue: Boolean(decidable),
+      matchId: dernierMatch.id,
     };
   }
   return null;
@@ -128,6 +130,7 @@ function rechercherJoueurs(phaseId, texteRecherche) {
             statut: statutTableau.libelle,
             tables: statutTableau.numeroTable ? [statutTableau.numeroTable] : [],
             tableAttendue: statutTableau.tableAttendue,
+            lien: `/tableaux?actif=${t.tournoi_id}#match-${statutTableau.matchId}`,
           };
         }
         // Tableaux generes mais joueur absent des deux (elimine avant le
@@ -145,6 +148,9 @@ function rechercherJoueurs(phaseId, texteRecherche) {
         statut: poule ? `Poule ${poule.numero}${poule.rang_joueur ? ' (terminée)' : ''}` : 'pas encore de poule',
         tables: tablesPoule,
         tableAttendue: Boolean(poule) && !poule.rang_joueur,
+        lien: poule
+          ? `/poules?actif=${t.tournoi_id}#resume-poule-${poule.id}`
+          : `/emargement?recherche=${encodeURIComponent(`${joueur.nom} ${joueur.prenom}`)}`,
       };
     });
     return { id: joueur.id, nom: joueur.nom, prenom: joueur.prenom, clubNom: joueur.club_nom, localisations };

@@ -69,9 +69,11 @@ router.get('/', (req, res) => {
   const typeGroupe = TYPE_PAR_GROUPE[groupe];
   const tournoisDuGroupe = tournoisDb.listerTournoisParPhase(phase.id).filter((t) => t.categorie_type === typeGroupe);
   const blocs = tournoisDuGroupe.map(construireBlocTableau);
-  // Onglet actif par defaut : la premiere categorie NON masquee (cf.
-  // navigation/basculer ci-dessous) — meme regle que /poules.
-  const premiereVisible = blocs.find((b) => !b.tournoi.masque_navigation) || blocs[0];
+  // Onglet actif : la categorie demandee (?actif=, ex. depuis la recherche de
+  // joueur), sinon la premiere NON masquee (cf. navigation/basculer
+  // ci-dessous) — meme regle que /poules.
+  const blocActif =
+    blocs.find((b) => b.tournoi.id === Number(req.query.actif)) || blocs.find((b) => !b.tournoi.masque_navigation) || blocs[0];
 
   res.render('tableaux/vue', {
     titre: 'Tableaux finaux',
@@ -79,7 +81,7 @@ router.get('/', (req, res) => {
     phase,
     groupe,
     blocs,
-    tournoiActifId: premiereVisible ? premiereVisible.tournoi.id : null,
+    tournoiActifId: blocActif ? blocActif.tournoi.id : null,
     tablesLibres: tableService.calculerTablesLibres(phase.id, typeGroupe, phase.nombre_tables),
     messageFlash: req.query.navBloque === '1' ? 'Impossible de masquer : au moins une catégorie doit rester visible dans les onglets.' : null,
     messageFlashType: 'alerte',

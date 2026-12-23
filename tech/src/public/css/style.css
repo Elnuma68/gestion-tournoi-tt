@@ -77,30 +77,82 @@ a:hover { text-decoration: underline; }
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0.7rem 1.5rem;
+  padding: 0.45rem 1.5rem;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: 0.4rem 0.75rem;
 }
 
 .logo { color: var(--couleur-primaire-fonce); font-weight: 700; font-size: 1.2rem; transition: opacity var(--transition); }
 .logo:hover { text-decoration: none; opacity: 0.75; }
 
-.nav-principale { display: flex; gap: 0.2rem; flex-wrap: wrap; }
+.nav-principale { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
 .nav-principale a {
   color: var(--couleur-texte-clair);
-  padding: 0.4rem 0.75rem;
+  padding: 0.4rem 0.7rem;
   border-radius: 999px;
   font-size: 0.9rem;
+  white-space: nowrap;
   transition: background-color var(--transition), color var(--transition);
 }
 .nav-principale a:hover { color: var(--couleur-primaire-fonce); text-decoration: none; background: var(--couleur-primaire-douce); }
 .nav-principale a.actif { color: var(--couleur-primaire-fonce); font-weight: 600; background: var(--couleur-primaire-douce); }
 
+/* Rubriques du jour J toujours visibles, encadrees par les menus deroulants
+   "Préparer" et "Après" (cf. entete.ejs, menu.js). */
+.nav-jour-j {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  border: 1px solid var(--couleur-bordure);
+  border-radius: 1.2rem;
+  padding: 0.1rem 0.25rem 0.1rem 0.8rem;
+}
+.nav-titre { font-size: 0.78rem; font-weight: 700; color: var(--couleur-primaire-fonce); margin-right: 0.25rem; white-space: nowrap; }
+html[data-theme="dark"] .nav-titre { color: var(--couleur-primaire-claire); }
+.nav-groupe { position: relative; }
+.nav-groupe summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 0.4rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--couleur-texte-clair);
+  white-space: nowrap;
+}
+.nav-groupe summary::-webkit-details-marker { display: none; }
+.nav-groupe summary::after { content: " ▾"; }
+.nav-groupe summary:hover, .nav-groupe summary.actif, .nav-groupe[open] summary { color: var(--couleur-primaire-fonce); background: var(--couleur-primaire-douce); }
+.nav-deroulant {
+  position: absolute;
+  top: calc(100% + 0.4rem);
+  left: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  min-width: 12rem;
+  padding: 0.4rem;
+  background: var(--couleur-carte);
+  border: 1px solid var(--couleur-bordure);
+  border-radius: var(--rayon);
+  box-shadow: var(--ombre-hover);
+}
+.nav-deroulant a { border-radius: 8px; padding: 0.6rem 0.75rem; }
+.nav-outils { display: flex; align-items: center; gap: 0.3rem; white-space: nowrap; }
+.nav-icone { border: 0; background: none; font-size: 1rem; line-height: 1; cursor: pointer; padding: 0.4rem; border-radius: 999px; }
+.nav-icone:hover, .nav-icone.actif { background: var(--couleur-primaire-douce); text-decoration: none; }
+@media (max-width: 1340px) {
+  .entete-haut, .barre-tournoi-actif { padding-left: 1rem; padding-right: 1rem; }
+  .nav-principale { gap: 0.2rem; }
+  .nav-principale a, .nav-groupe summary { padding-left: 0.45rem; padding-right: 0.45rem; font-size: 0.85rem; }
+  .tournoi-actif-date { display: none; }
+}
+
 /* Bandeau tournoi actif fusionne avec la nav (meme fond clair, juste separe
    par une ligne fine) au lieu d'un 2e bandeau a fond sombre superpose. */
 .barre-tournoi-actif {
   background: #fbfbf9;
-  padding: 0.5rem 1.5rem;
+  padding: 0.35rem 1.5rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -162,7 +214,9 @@ a:hover { text-decoration: underline; }
 .recherche-joueur-item + .recherche-joueur-item { border-top: 1px solid var(--couleur-bordure); }
 .recherche-joueur-nom { font-weight: 600; font-size: 0.88rem; }
 .recherche-joueur-club { font-weight: 400; color: var(--couleur-texte-clair); }
-.recherche-joueur-loc { font-size: 0.8rem; color: var(--couleur-texte-clair); padding-left: 0.1rem; }
+.recherche-joueur-loc { display: block; width: 100%; font: inherit; font-size: 0.8rem; color: var(--couleur-texte-clair); padding: 0.25rem 0.1rem; text-align: left; border: 0; background: none; }
+a.recherche-joueur-loc, button.recherche-joueur-loc { color: var(--couleur-primaire); cursor: pointer; }
+a.recherche-joueur-loc:hover, button.recherche-joueur-loc:hover { text-decoration: underline; }
 .recherche-joueur-vide { padding: 0.6rem; font-size: 0.85rem; color: var(--couleur-texte-clair); text-align: center; }
 
 .contenu {
@@ -853,6 +907,7 @@ html[data-theme="dark"] .table-tables tr.ligne-indisponible { background: rgba(1
 /* Case vide dans la colonne "Avant-tour" : comble l'absence d'avant-tour pour
    un match du 1er tour donne, afin que les cases restantes de la colonne
    restent en face du match qu'elles alimentent (cf. alignerAvantToursSurTour1). */
+.case-match.match-cherche { outline: 3px solid var(--couleur-alerte); outline-offset: -3px; }
 .case-match-vide { min-height: 3.7rem; }
 
 /* Editeur de placement des qualifies (Parametrage) : reprend le look de

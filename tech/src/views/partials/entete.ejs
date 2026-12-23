@@ -35,23 +35,34 @@
   <% } %>
   <header class="entete">
     <div class="entete-haut">
-      <a href="/" class="logo">🏓 Gestion de tournois</a>
-      <nav class="nav-principale">
-        <a href="/parametrage" class="<%= cheminActuelSur.startsWith('/parametrage') ? 'actif' : '' %>">⚙️ Paramétrage</a>
-        <a href="/joueurs" class="<%= cheminActuelSur.startsWith('/joueurs') ? 'actif' : '' %>">👥 Joueurs</a>
-        <a href="/clubs" class="<%= cheminActuelSur.startsWith('/clubs') ? 'actif' : '' %>">🏟️ Clubs</a>
-        <a href="/emargement" class="<%= cheminActuelSur.startsWith('/emargement') ? 'actif' : '' %>">✅ Émargement</a>
-        <a href="/pilotage" class="<%= cheminActuelSur.startsWith('/pilotage') ? 'actif' : '' %>">🎯 Pilotage</a>
-        <a href="/poules" class="<%= cheminActuelSur.startsWith('/poules') ? 'actif' : '' %>">🎱 Poules</a>
-        <a href="/tables" class="<%= cheminActuelSur.startsWith('/tables') ? 'actif' : '' %>">🔢 Tables</a>
-        <a href="/tableaux" class="<%= cheminActuelSur.startsWith('/tableaux') ? 'actif' : '' %>">🏆 Tableaux</a>
-        <a href="/resultats" class="<%= cheminActuelSur.startsWith('/resultats') ? 'actif' : '' %>">📊 Résultats</a>
-        <a href="/documents" class="<%= cheminActuelSur.startsWith('/documents') ? 'actif' : '' %>">📄 Documents</a>
-        <a href="/statistiques" class="<%= cheminActuelSur.startsWith('/statistiques') ? 'actif' : '' %>">📈 Statistiques</a>
-        <a href="/aide" class="<%= cheminActuelSur.startsWith('/aide') ? 'actif' : '' %>">❓ Aide</a>
+      <a href="/" class="logo">🏓 Tournois</a>
+      <%
+        // Les rubriques du jour J restent toujours visibles (un seul clic) ;
+        // les autres sont rangees dans deux menus (cf. public/js/menu.js).
+        const lienNav = (chemin, texte) =>
+          `<a href="${chemin}" class="${cheminActuelSur.startsWith(chemin) ? 'actif' : ''}">${texte}</a>`;
+        const menuNav = (nom, liens) => {
+          const actif = liens.some(([chemin]) => cheminActuelSur.startsWith(chemin));
+          return `<details class="nav-groupe"><summary class="${actif ? 'actif' : ''}">${nom}</summary>
+            <div class="nav-deroulant">${liens.map((l) => lienNav(...l)).join('')}</div></details>`;
+        };
+      %>
+      <nav class="nav-principale" aria-label="Menu principal">
+        <%- menuNav('Préparer', [['/parametrage', '⚙️ Paramétrage'], ['/clubs', '🏟️ Clubs'], ['/joueurs', '👥 Joueurs']]) %>
+        <div class="nav-jour-j">
+          <span class="nav-titre">Jour J</span>
+          <%- [
+            ['/emargement', '✅ Émargement'], ['/pilotage', '🎯 Pilotage'], ['/poules', '🎱 Poules'],
+            ['/tables', '🔢 Tables'], ['/tableaux', '🏆 Tableaux'], ['/documents', '📄 Documents'],
+          ].map((l) => lienNav(...l)).join('') %>
+        </div>
+        <%- menuNav('Après', [['/resultats', '📊 Résultats'], ['/statistiques', '📈 Statistiques']]) %>
       </nav>
-      <a href="/affichage" target="_blank" rel="noopener" class="bouton petit secondaire" title="Ouvre l'écran salle dans un nouvel onglet, à déplacer sur un second écran/vidéoprojecteur">🖥️ Écran salle</a>
-      <button type="button" id="bouton-mode-sombre" class="bouton petit secondaire">🌙 Mode sombre</button>
+      <div class="nav-outils">
+        <a href="/affichage" target="_blank" rel="noopener" class="bouton petit secondaire" title="Ouvre l'écran salle dans un nouvel onglet, à déplacer sur un second écran/vidéoprojecteur">🖥️ Écran salle</a>
+        <a href="/aide" class="nav-icone <%= cheminActuelSur.startsWith('/aide') ? 'actif' : '' %>" title="Aide" aria-label="Aide">❓</a>
+        <button type="button" id="bouton-mode-sombre" class="nav-icone" title="Mode sombre" aria-label="Mode sombre">🌙</button>
+      </div>
     </div>
     <div class="barre-tournoi-actif">
       <%# Toujours present (vide si tout va bien) et hx-swap-oob, comme le badge des tables libres : apparait et disparait sans recharger la page. %>
@@ -62,7 +73,7 @@
           <span class="tournoi-actif-libelle">
             🏓 <strong><%= phaseActif.competition_nom %></strong> — <%= phaseActif.nom %> — <%= groupeActif === 'jeunes' ? 'Jeunes' : 'Adultes' %>
             <% if (dateActif || phaseActif.lieu) { %>
-              (<%= dateActif || 'date ?' %><% if (phaseActif.lieu) { %> — <%= phaseActif.lieu %><% } %>)
+              <span class="tournoi-actif-date">(<%= dateActif || 'date ?' %><% if (phaseActif.lieu) { %> — <%= phaseActif.lieu %><% } %>)</span>
             <% } %>
           </span>
           <% if (typeof tablesLibresNav !== 'undefined' && tablesLibresNav) { %>
@@ -91,7 +102,8 @@
       <% } %>
       <% if (phaseActif && groupeActif) { %>
         <div class="recherche-joueur">
-          <input type="search" id="recherche-joueur-champ" class="recherche-joueur-champ" placeholder="🔍 Chercher un joueur (où est-il ?)" autocomplete="off" aria-label="Chercher un joueur">
+          <input type="search" id="recherche-joueur-champ" class="recherche-joueur-champ" placeholder="🔍 Où est ce joueur ?" autocomplete="off" aria-label="Chercher un joueur"
+                 data-phase-id="<%= phaseActif.id %>" data-groupe="<%= groupeActif %>">
           <div id="recherche-joueur-resultats" class="recherche-joueur-resultats" hidden></div>
         </div>
       <% } %>
@@ -128,6 +140,7 @@
   <script src="/js/htmx.min.js"></script>
   <script src="/js/rechercheJoueur.js" defer></script>
   <script src="/js/emargement.js" defer></script>
+  <script src="/js/menu.js" defer></script>
   <script src="/js/modeSombre.js" defer></script>
   <script src="/js/dialogs.js" defer></script>
   <script src="/js/confirmation.js" defer></script>

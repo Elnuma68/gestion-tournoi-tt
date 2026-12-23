@@ -24,6 +24,8 @@ Ce fichier résume les évolutions apportées à l'application, dans un langage 
 - **Correctif — Poules** : valider deux fois un tirage n'efface plus les scores du tableau final.
 - **Correctif — Poules** : annuler le classement d'une poule retire ses qualifiés du tableau final. Elle reste ainsi reclassable même si un match est joué ailleurs, et un message explique les refus.
 - **Correctif — Recherche « Chercher un joueur »** : elle n'affichait plus aucun résultat depuis la séparation des inscriptions par tour.
+- **Menu** : les pages du jour J (dont Documents) restent visibles ; les autres sont rangées dans "Préparer" et "Après". Le bandeau du haut passe de trois lignes à deux et laisse plus de place aux pages.
+- **Recherche « Où est ce joueur ? »** : cliquer sur un résultat ouvre la poule du joueur, ou montre son match dans le tableau. Un joueur sans poule s'ouvre dans l'Émargement.
 - **Émargement** : "Tout marquer présent" ne modifie plus les joueurs déjà marqués absents ou potentiellement absents. La recherche et la liste passent en haut de la page (l'aperçu par catégorie est dessous), et la liste garde sa position quand on coche un joueur.
 - **Poules et Tableaux** : la catégorie ouverte est conservée en changeant de page, et d'une page à l'autre.
 - **Correctif — Résultats** : le classement cumulé recalcule toujours les points des deux tours, et n'apparaît qu'une fois les deux tirages validés.
