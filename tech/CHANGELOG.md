@@ -26,6 +26,7 @@ Ce fichier résume les évolutions apportées à l'application, dans un langage 
 - **Émargement** : "Tout marquer présent" ne modifie plus les joueurs déjà marqués absents ou potentiellement absents. La recherche et la liste passent en haut de la page (l'aperçu par catégorie est dessous), et la liste garde sa position quand on coche un joueur.
 - **Poules et Tableaux** : la catégorie ouverte est conservée en changeant de page, et d'une page à l'autre.
 - **Correctif — Résultats** : le classement cumulé recalcule toujours les points des deux tours, et n'apparaît qu'une fois les deux tirages validés.
+- **Résultats — classement cumulé** : les joueurs à égalité de points ont désormais le même rang (ex. trois 5es, puis un 8e), à l'écran comme sur le PDF. L'application ne les départage pas : c'est au juge-arbitre de trancher.
 - **Correctif — Joueurs** : saisir une licence déjà connue affiche les différences et demande confirmation avant de remplacer la fiche.
 - **Correctif — Joueurs** : un joueur présent dans un tirage validé ne peut plus être désinscrit (il disparaissait du classement).
 - **Correctif — Clubs** : les documents d'un club le suivent quand il est renommé. Ceux déjà perdus sont retrouvés au démarrage.

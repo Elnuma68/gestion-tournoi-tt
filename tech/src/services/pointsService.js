@@ -219,7 +219,9 @@ function calculerOrdreGeneralTournoi(inscritsAvecPresence, poulesAvecResultats, 
  * Calcule le classement cumulé (somme des points) sur plusieurs tours (ex.
  * 1er tour + 2nd tour), séparé hommes/femmes dès le départ (pas de
  * classement général). Pas de seuil de qualification (pas de finale) :
- * c'est un classement d'affichage.
+ * c'est un classement d'affichage. À total égal, les joueurs partagent le même
+ * rang (5e, 5e, 5e, puis 8e) et sont listés par ordre alphabétique : c'est au
+ * juge-arbitre de les départager.
  * @param {Array} tournoisAvecPoints - [{ phaseNom, points: [{joueur_id, nom, prenom, sexe, classement, points}] }]
  * @returns {Array} classement cumulé (hommes puis femmes), trié par total décroissant au sein de chaque sexe
  */
@@ -242,8 +244,11 @@ function calculerClassementCumule(tournoisAvecPoints) {
   function classerParSexe(sexe) {
     const classement = [...totalParJoueur.values()]
       .filter((c) => (sexe === 'H' ? c.joueur.sexe === 'H' : c.joueur.sexe !== 'H'))
-      .sort((a, b) => b.total - a.total);
-    classement.forEach((c, index) => { c.rang = index + 1; });
+      .sort((a, b) => b.total - a.total || a.joueur.nom.localeCompare(b.joueur.nom, 'fr') || a.joueur.prenom.localeCompare(b.joueur.prenom, 'fr'));
+    classement.forEach((c, index) => {
+      const precedent = classement[index - 1];
+      c.rang = precedent && precedent.total === c.total ? precedent.rang : index + 1;
+    });
     return classement;
   }
 
