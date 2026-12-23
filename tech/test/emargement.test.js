@@ -56,4 +56,5 @@ test('la recherche globale situe un joueur inscrit au tour actif', () => {
   assert.ok(trouve);
   assert.equal(trouve.localisations.length, 1);
   assert.equal(trouve.localisations[0].statut, 'pas encore de poule');
+  assert.equal(trouve.localisations[0].lien, `/emargement?recherche=${encodeURIComponent(`${trouve.nom} ${trouve.prenom}`)}`);
 });

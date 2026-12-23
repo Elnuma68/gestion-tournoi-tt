@@ -5,21 +5,27 @@
 // un echange htmx, pas besoin de reecouter sur htmx:load.
 (function () {
   function libelle(theme) {
-    return theme === 'dark' ? '☀️ Mode clair' : '🌙 Mode sombre';
+    return theme === 'dark' ? 'Mode clair' : 'Mode sombre';
+  }
+
+  function afficher(bouton, theme) {
+    bouton.textContent = theme === 'dark' ? '☀️' : '🌙';
+    bouton.title = libelle(theme);
+    bouton.setAttribute('aria-label', libelle(theme));
   }
 
   document.addEventListener('DOMContentLoaded', function () {
     var bouton = document.getElementById('bouton-mode-sombre');
     if (!bouton) return;
 
-    bouton.textContent = libelle(document.documentElement.dataset.theme);
+    afficher(bouton, document.documentElement.dataset.theme);
 
     bouton.addEventListener('click', function () {
       var actuel = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
       var nouveau = actuel === 'dark' ? 'light' : 'dark';
       document.documentElement.dataset.theme = nouveau;
       localStorage.setItem('theme', nouveau);
-      bouton.textContent = libelle(nouveau);
+      afficher(bouton, nouveau);
     });
   });
 })();

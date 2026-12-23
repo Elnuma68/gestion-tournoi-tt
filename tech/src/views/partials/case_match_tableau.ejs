@@ -12,7 +12,7 @@ const decidable = m.joueur1_id && m.joueur2_id;
 const listeTablesLibres = typeof tablesLibres !== 'undefined' && tablesLibres ? tablesLibres : [];
 const estTermine = m.score1 !== null && m.score2 !== null;
 %>
-<div class="case-match">
+<div class="case-match" id="match-<%= m.id %>">
   <% [1, 2].forEach(function(n) { %>
     <% const joueurId = n === 1 ? m.joueur1_id : m.joueur2_id; %>
     <%
