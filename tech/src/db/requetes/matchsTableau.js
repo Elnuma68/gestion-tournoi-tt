@@ -103,8 +103,8 @@ function completerAvantTours(tableauId, avantTours) {
 function listerMatchs(tableauId) {
   return db
     .prepare(
-      `SELECT m.*, j1.nom AS joueur1_nom, j1.prenom AS joueur1_prenom, j1.classement AS joueur1_classement, j1.numero_licence AS joueur1_licence, cl1.nom AS joueur1_club,
-              j2.nom AS joueur2_nom, j2.prenom AS joueur2_prenom, j2.classement AS joueur2_classement, j2.numero_licence AS joueur2_licence, cl2.nom AS joueur2_club
+      `SELECT m.*, j1.nom AS joueur1_nom, j1.prenom AS joueur1_prenom, j1.sexe AS joueur1_sexe, j1.classement AS joueur1_classement, j1.numero_licence AS joueur1_licence, cl1.nom AS joueur1_club,
+              j2.nom AS joueur2_nom, j2.prenom AS joueur2_prenom, j2.sexe AS joueur2_sexe, j2.classement AS joueur2_classement, j2.numero_licence AS joueur2_licence, cl2.nom AS joueur2_club
        FROM matchs_tableau m
        LEFT JOIN joueurs j1 ON j1.id = m.joueur1_id
        LEFT JOIN joueurs j2 ON j2.id = m.joueur2_id
@@ -131,8 +131,8 @@ function listerDerniersResultatsParPhase(phaseId, typeGroupe, limite) {
   return db
     .prepare(
       `SELECT m.id, m.tour, m.vainqueur_id, m.forfait_joueur_id, m.resultat_le, m.joueur1_id, m.joueur2_id,
-              j1.nom AS joueur1_nom, j1.prenom AS joueur1_prenom, j1.classement AS joueur1_classement, cl1.nom AS joueur1_club,
-              j2.nom AS joueur2_nom, j2.prenom AS joueur2_prenom, j2.classement AS joueur2_classement, cl2.nom AS joueur2_club,
+              j1.nom AS joueur1_nom, j1.prenom AS joueur1_prenom, j1.sexe AS joueur1_sexe, j1.classement AS joueur1_classement, cl1.nom AS joueur1_club,
+              j2.nom AS joueur2_nom, j2.prenom AS joueur2_prenom, j2.sexe AS joueur2_sexe, j2.classement AS joueur2_classement, cl2.nom AS joueur2_club,
               t.tournoi_id, t.taille, t.type_bracket, c.nom AS categorie_nom
        FROM matchs_tableau m
        JOIN tableaux t ON t.id = m.tableau_id
@@ -203,8 +203,8 @@ function listerMatchsAvecTableParPhase(phaseId) {
   return db
     .prepare(
       `SELECT m.id, m.tour, m.numero_table, m.assigne_le, m.joueur1_id, m.joueur2_id,
-              j1.nom AS joueur1_nom, j1.prenom AS joueur1_prenom, j1.classement AS joueur1_classement, cl1.nom AS joueur1_club,
-              j2.nom AS joueur2_nom, j2.prenom AS joueur2_prenom, j2.classement AS joueur2_classement, cl2.nom AS joueur2_club,
+              j1.nom AS joueur1_nom, j1.prenom AS joueur1_prenom, j1.sexe AS joueur1_sexe, j1.classement AS joueur1_classement, cl1.nom AS joueur1_club,
+              j2.nom AS joueur2_nom, j2.prenom AS joueur2_prenom, j2.sexe AS joueur2_sexe, j2.classement AS joueur2_classement, cl2.nom AS joueur2_club,
               t.id AS tableau_id, t.tournoi_id, t.taille, t.type_bracket,
               c.nom AS categorie_nom, c.type AS categorie_type
        FROM matchs_tableau m
@@ -228,8 +228,8 @@ function listerMatchsPretsSansTableParPhase(phaseId) {
   return db
     .prepare(
       `SELECT m.id, m.tour, m.joueur1_id, m.joueur2_id,
-              j1.nom AS joueur1_nom, j1.prenom AS joueur1_prenom, j1.classement AS joueur1_classement,
-              j2.nom AS joueur2_nom, j2.prenom AS joueur2_prenom, j2.classement AS joueur2_classement,
+              j1.nom AS joueur1_nom, j1.prenom AS joueur1_prenom, j1.sexe AS joueur1_sexe, j1.classement AS joueur1_classement,
+              j2.nom AS joueur2_nom, j2.prenom AS joueur2_prenom, j2.sexe AS joueur2_sexe, j2.classement AS joueur2_classement,
               cl1.nom AS joueur1_club, cl2.nom AS joueur2_club,
               t.id AS tableau_id, t.tournoi_id, t.taille, t.type_bracket,
               c.nom AS categorie_nom, c.type AS categorie_type
@@ -261,8 +261,8 @@ function listerMatchsImprimablesTournoi(tournoiId) {
     .prepare(
       `SELECT m.id, m.tour, m.position_dans_tour, m.numero_table, m.feuille_imprimee,
               t.type_bracket, t.taille,
-              j1.nom AS joueur1_nom, j1.prenom AS joueur1_prenom, j1.classement AS joueur1_classement, cl1.nom AS joueur1_club,
-              j2.nom AS joueur2_nom, j2.prenom AS joueur2_prenom, j2.classement AS joueur2_classement, cl2.nom AS joueur2_club
+              j1.nom AS joueur1_nom, j1.prenom AS joueur1_prenom, j1.sexe AS joueur1_sexe, j1.classement AS joueur1_classement, cl1.nom AS joueur1_club,
+              j2.nom AS joueur2_nom, j2.prenom AS joueur2_prenom, j2.sexe AS joueur2_sexe, j2.classement AS joueur2_classement, cl2.nom AS joueur2_club
        FROM matchs_tableau m
        JOIN tableaux t ON t.id = m.tableau_id
        JOIN joueurs j1 ON j1.id = m.joueur1_id
@@ -286,14 +286,14 @@ function listerMatchsImprimablesTournoi(tournoiId) {
 function listerJoueursActifsTournoi(tournoiId) {
   return db
     .prepare(
-      `SELECT j.id, j.nom AS nom, j.prenom AS prenom, j.classement, cl.nom AS club_nom
+      `SELECT j.id, j.nom AS nom, j.prenom AS prenom, j.sexe, j.classement, cl.nom AS club_nom
        FROM matchs_tableau m
        JOIN tableaux t ON t.id = m.tableau_id
        JOIN joueurs j ON j.id = m.joueur1_id
        LEFT JOIN clubs cl ON cl.id = j.club_id
        WHERE t.tournoi_id = ? AND m.vainqueur_id IS NULL AND m.joueur2_id IS NOT NULL
        UNION
-       SELECT j.id, j.nom AS nom, j.prenom AS prenom, j.classement, cl.nom AS club_nom
+       SELECT j.id, j.nom AS nom, j.prenom AS prenom, j.sexe, j.classement, cl.nom AS club_nom
        FROM matchs_tableau m
        JOIN tableaux t ON t.id = m.tableau_id
        JOIN joueurs j ON j.id = m.joueur2_id

@@ -17,11 +17,11 @@ const categoriesDb = require('../db/requetes/categories');
 const saisonsDb = require('../db/requetes/saisons');
 const inscriptionsDb = require('../db/requetes/inscriptions');
 const categorieService = require('../services/categorieService');
-const { CLASSEMENTS_VALIDES } = require('../db/classementsValides');
+const { CLASSEMENTS_VALIDES, CLASSEMENT_FEMININ_MIN, estClassementValide } = require('../db/classementsValides');
 const joueursImportService = require('../services/joueursImportService');
 const importsEnAttente = require('../services/importsEnAttenteJoueurs');
 const rechercheJoueurService = require('../services/rechercheJoueurService');
-const { contientTousLesMots, formaterNumeroLicence } = require('../services/texteService');
+const { contientTousLesMots, formaterNumeroLicence, formaterClassement } = require('../services/texteService');
 const repriseInscriptionsService = require('../services/repriseInscriptionsService');
 const tirageService = require('../services/tirageService');
 const tournoisDb = require('../db/requetes/tournois');
@@ -355,6 +355,7 @@ function afficherFormulaire(req, res, { joueur, erreur = null, ficheExistante = 
     joueur,
     clubs: clubsDb.listerClubs(),
     classementsValides: CLASSEMENTS_VALIDES,
+    classementFemininMin: CLASSEMENT_FEMININ_MIN,
     famille: groupeFamilial ? tous.filter((j) => j.groupe_familial === groupeFamilial) : [],
     libellesParents: tous.map(libelleParent),
     retour: filtresRetour(req.body.retour || req.query.retour),
@@ -403,7 +404,7 @@ function listerDifferences(existant, saisie, clubs) {
     ['Nom', existant.nom, saisie.nom.trim()],
     ['Prénom', existant.prenom, saisie.prenom.trim()],
     ['Sexe', existant.sexe, saisie.sexe],
-    ['Classement', existant.classement, saisie.classement],
+    ['Classement', formaterClassement(existant.sexe, existant.classement), formaterClassement(saisie.sexe, saisie.classement)],
     ['Année de naissance', existant.annee_naissance, saisie.annee_naissance || existant.annee_naissance],
     ['Club', existant.club_nom, clubSaisi],
   ]
@@ -507,9 +508,14 @@ function resoudreSaisonReference(phase) {
 // Controles communs a la creation et a la modification. Retourne le message
 // d'erreur a afficher, ou null si la saisie est valide.
 function erreurSaisie(req, res, numeroLicence) {
-  const { nom, prenom, anneeNaissance } = req.body;
+  const { nom, prenom, sexe, classement, anneeNaissance } = req.body;
   if (!numeroLicence) return 'Le numéro de licence est obligatoire.';
   if (!(nom || '').trim() || !(prenom || '').trim()) return 'Le nom et le prénom sont obligatoires.';
+  if (classement && !estClassementValide(sexe, Number(classement))) {
+    return sexe === 'F'
+      ? `Le classement d'une joueuse va de 95-D à ${CLASSEMENT_FEMININ_MIN}-D.`
+      : 'Le classement choisi est invalide.';
+  }
   if (anneeNaissanceManquante(res.locals.groupeActif, anneeNaissance)) {
     return "L'année de naissance est obligatoire pour un joueur en catégorie jeunes.";
   }

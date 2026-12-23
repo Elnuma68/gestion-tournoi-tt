@@ -30,7 +30,7 @@ const estTermine = m.score1 !== null && m.score2 !== null;
       // un joueur reellement connu a ce slot, cf. attente/colonnes dediees
       // ajoutees a matchsTableauDb.listerMatchs.
       const club = n === 1 ? m.joueur1_club : m.joueur2_club;
-      const classementJoueur = n === 1 ? m.joueur1_classement : m.joueur2_classement;
+      const classementJoueur = n === 1 ? formaterClassement(m.joueur1_sexe, m.joueur1_classement) : formaterClassement(m.joueur2_sexe, m.joueur2_classement);
       const licence = n === 1 ? m.joueur1_licence : m.joueur2_licence;
       const infobulle = joueurId ? `${club || 'Sans club'} — Classement ${classementJoueur} — Licence ${licence}` : '';
     %>

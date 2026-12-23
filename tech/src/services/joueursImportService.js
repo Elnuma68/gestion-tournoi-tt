@@ -8,7 +8,7 @@
 // ============================================================================
 
 const XLSX = require('xlsx');
-const { CLASSEMENTS_VALIDES, CLASSEMENT_NC } = require('../db/classementsValides');
+const { CLASSEMENTS_VALIDES, CLASSEMENT_NC, CLASSEMENT_FEMININ_MIN, estClassementValide } = require('../db/classementsValides');
 const categorieService = require('./categorieService');
 const { formaterNumeroLicence } = require('./texteService');
 
@@ -22,7 +22,7 @@ const INSTRUCTIONS = [
   ['Nom', 'Oui', 'Texte libre'],
   ['Prenom', 'Oui', 'Texte libre'],
   ['Sexe (H/F)', 'Oui', 'H ou F ("M" egalement accepte, equivalent a "H")'],
-  ['Classement', 'Non (vide = NC)', CLASSEMENTS_VALIDES.join(', ') + ' (ou "NC" pour 95)'],
+  ['Classement', 'Non (vide = NC)', CLASSEMENTS_VALIDES.join(', ') + ' (ou "NC" pour 95). Joueuses : de 95-D a 35-D, avec ou sans le "-D"'],
   ['Club', 'Non', 'Texte libre (cree automatiquement s\'il n\'existe pas encore)'],
   ['Groupe familial', 'Non', 'Un nombre entier ; le meme numero pour deux joueurs = meme famille'],
   ['Annee de naissance', 'Oui en jeunes, non en adultes', 'Une annee (ex. 2010) ou une date de naissance complete ; indispensable au calcul d\'une categorie jeunes (par age)'],
@@ -244,11 +244,14 @@ function parserFichierJoueurs(buffer, groupe, saison, categories) {
     }
 
     let classement = CLASSEMENT_NC;
-    if (classementBrut && classementBrut !== 'NC') {
-      classement = Number(classementBrut);
-      if (!CLASSEMENTS_VALIDES.includes(classement)) {
+    // "95-D" (ecriture du classement feminin) equivaut a "95" pour une joueuse.
+    const sansSuffixe = sexe === 'F' ? classementBrut.replace(/\s*-?\s*D$/, '') : classementBrut;
+    if (sansSuffixe && sansSuffixe !== 'NC') {
+      classement = Number(sansSuffixe);
+      if (!estClassementValide(sexe, classement)) {
+        const acceptees = sexe === 'F' ? `de 95-D à ${CLASSEMENT_FEMININ_MIN}-D pour une joueuse` : CLASSEMENTS_VALIDES.join(', ');
         erreurs.push(
-          `Ligne ${numeroLigne} (${nom} ${prenom}) : classement invalide "${classementBrut}" (valeurs acceptées : ${CLASSEMENTS_VALIDES.join(', ')} ou NC).`
+          `Ligne ${numeroLigne} (${nom} ${prenom}) : classement invalide "${classementBrut}" (valeurs acceptées : ${acceptees} ou NC).`
         );
         continue;
       }

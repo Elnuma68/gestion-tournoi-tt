@@ -13,9 +13,13 @@
 // finaux (sortieService).
 // ============================================================================
 
+const { calculerClassementAjuste } = require('./categorieService');
+
+const parClassement = (a, b) => calculerClassementAjuste(a.sexe, a.classement) - calculerClassementAjuste(b.sexe, b.classement);
+
 /**
  * Calcule le classement d'une poule a partir des rangs saisis manuellement.
- * @param {Array} joueurs - joueurs de la poule, chacun avec { rang, absent, classement }
+ * @param {Array} joueurs - joueurs de la poule, chacun avec { rang, absent, sexe, classement }
  * @returns {{ classement: Array<{joueur, rang}>, pouleComplete: boolean }}
  */
 function calculerClassementPoule(joueurs) {
@@ -25,8 +29,8 @@ function calculerClassementPoule(joueurs) {
   const classes = presents.filter((j) => j.rang !== null && j.rang !== undefined).sort((a, b) => a.rang - b.rang);
   const nonClasses = presents
     .filter((j) => j.rang === null || j.rang === undefined)
-    .sort((a, b) => a.classement - b.classement);
-  const absentsTries = [...absents].sort((a, b) => a.classement - b.classement);
+    .sort(parClassement);
+  const absentsTries = [...absents].sort(parClassement);
 
   const classement = [...classes, ...nonClasses, ...absentsTries].map((joueur) => ({ joueur }));
   classement.forEach((s, index) => { s.rang = index + 1; });

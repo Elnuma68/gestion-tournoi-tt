@@ -46,7 +46,7 @@
           <td><%= j.numero_licence %></td>
           <td><%= j.nom %></td>
           <td><%= j.prenom %></td>
-          <td><%= j.classement %></td>
+          <td><%= formaterClassement(j.sexe, j.classement) %></td>
           <td><%= j.club_nom || '—' %></td>
         </tr>
       <% }) %>

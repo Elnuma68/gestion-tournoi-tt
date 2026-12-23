@@ -9,7 +9,7 @@
 const fs = require('fs');
 const PDFDocument = require('pdfkit');
 const categoriesDb = require('../db/requetes/categories');
-const categorieService = require('./categorieService');
+const { formaterClassement } = require('./texteService');
 const { CLASSEMENTS_VALIDES } = require('../db/classementsValides');
 
 // "Echelon" de la feuille de match officielle : liste des classements valides
@@ -213,7 +213,7 @@ function remplirListeEmargement(doc, tournoi, joueurs) {
     { titre: 'Absent', largeur: 48, type: 'case' },
     { titre: 'Nom', valeur: (j) => j.nom, largeur: 160, gras: true },
     { titre: 'Prénom', valeur: (j) => j.prenom, largeur: 118 },
-    { titre: 'Classement', valeur: (j) => j.classement, largeur: 58 },
+    { titre: 'Classement', valeur: (j) => formaterClassement(j.sexe, j.classement), largeur: 58 },
     { titre: 'Sexe', valeur: (j) => j.sexe, largeur: 33 },
     { titre: 'Licence', valeur: (j) => j.numero_licence, largeur: 50 },
   ];
@@ -371,7 +371,7 @@ function genererPresencesTresoriere(res, competition, { toursJoues, clubs }) {
   const gauche = doc.page.margins.left;
   const largeurColonne = (doc.page.width - gauche - doc.page.margins.right - GOUTTIERE) / 2;
   const largeurTour = 49;
-  const largeurClassement = 18;
+  const largeurClassement = 26;
   const largeurNom = largeurColonne - largeurClassement - largeurTour * toursJoues.length;
   const xTour = (i) => xColonne() + largeurNom + largeurClassement + i * largeurTour;
   const limiteBas = doc.page.height - doc.page.margins.bottom;
@@ -417,7 +417,7 @@ function genererPresencesTresoriere(res, competition, { toursJoues, clubs }) {
       }
       doc.font('Helvetica');
       ecrireSurUneLigne(doc, `${j.nom} ${j.prenom}`, xColonne(), y, largeurNom - 4, HAUTEUR_LIGNE, TAILLE);
-      ecrireSurUneLigne(doc, String(j.classement), xColonne() + largeurNom, y, largeurClassement - 4, HAUTEUR_LIGNE, TAILLE);
+      ecrireSurUneLigne(doc, String(formaterClassement(j.sexe, j.classement)), xColonne() + largeurNom, y, largeurClassement - 4, HAUTEUR_LIGNE, TAILLE);
       j.categories.forEach((texte, i) =>
         ecrireSurUneLigne(doc, texte, xTour(i), y, largeurTour - 4, HAUTEUR_LIGNE, 7.5)
       );
@@ -441,7 +441,7 @@ function genererInscritsParClub(res, phase, clubs) {
   const colonnes = [
     { titre: 'Nom', champ: 'nom', largeur: 135 },
     { titre: 'Prénom', champ: 'prenom', largeur: 100 },
-    { titre: 'Classement', champ: 'classement', largeur: 62 },
+    { titre: 'Classement', champ: 'classementAffiche', largeur: 62 },
     { titre: 'Catégorie', champ: 'categorie_nom' },
     { titre: 'Licence', champ: 'numero_licence', largeur: 60 },
     { titre: 'Sexe', champ: 'sexe', largeur: 32 },
@@ -463,7 +463,7 @@ function genererInscritsParClub(res, phase, clubs) {
       if (doc.y > doc.page.height - doc.page.margins.bottom - 100) doc.addPage();
       doc.font('Helvetica-Bold').fontSize(12).text([`${titre} (${liste.length})`, dateFr(date)].filter(Boolean).join(' — '));
       doc.moveDown(0.3);
-      tableauSimple(doc, colonnes, liste);
+      tableauSimple(doc, colonnes, liste.map((j) => ({ ...j, classementAffiche: formaterClassement(j.sexe, j.classement) })));
       doc.moveDown(0.8);
     });
 
@@ -522,7 +522,7 @@ function ecrireAjuste(doc, texte, x, y, largeur, hauteur, taille, align = 'left'
 // Descripteur complet d'un joueur tel qu'affiche sur la feuille officielle :
 // "NOM Prenom Club Classement".
 function descripteurJoueur(j) {
-  return `${j.nom} ${j.prenom} ${j.club_nom || ''} ${j.classement}`.replace(/\s+/g, ' ').trim();
+  return `${j.nom} ${j.prenom} ${j.club_nom || ''} ${formaterClassement(j.sexe, j.classement)}`.replace(/\s+/g, ' ').trim();
 }
 
 function dateFr(iso) {
@@ -757,7 +757,7 @@ function celluleJoueurTableau(doc, m, n, x, y, largeur, hauteur) {
   doc.font('Helvetica-Bold');
   ecrireAjuste(doc, `${m[`joueur${n}_nom`]} ${m[`joueur${n}_prenom`]}`, x + 4, y + 2, largeur - 8, hauteurNom, 12);
   doc.font('Helvetica');
-  const details = [m[`joueur${n}_club`], `Cl. ${m[`joueur${n}_classement`]}`].filter(Boolean).join(' — ');
+  const details = [m[`joueur${n}_club`], `Cl. ${formaterClassement(m[`joueur${n}_sexe`], m[`joueur${n}_classement`])}`].filter(Boolean).join(' — ');
   ecrireAjuste(doc, details, x + 4, y + hauteurNom, largeur - 8, hauteur - hauteurNom, 8.5);
 }
 
@@ -938,7 +938,7 @@ function remplirResultatsPoulesPdf(doc, tournoi, poules) {
       ecrireSurUneLigne(doc, classe ? String(c.rang) : '—', x + 4, yLigne, 22, HAUTEUR_JOUEUR, 15, 'center');
       ecrireSurUneLigne(doc, `${c.joueur.nom} ${c.joueur.prenom}${c.joueur.absent ? ' (absent)' : ''}`, x + 32, yLigne + 2, largeur - 38, 14, 11);
       doc.font('Helvetica').fillColor('#333');
-      ecrireSurUneLigne(doc, `${c.joueur.classement} — ${c.joueur.club_nom || 'Sans club'}`, x + 32, yLigne + 15, largeur - 38, 11, 9);
+      ecrireSurUneLigne(doc, `${formaterClassement(c.joueur.sexe, c.joueur.classement)} — ${c.joueur.club_nom || 'Sans club'}`, x + 32, yLigne + 15, largeur - 38, 11, 9);
       doc.fillColor('black');
     });
   }
@@ -1020,7 +1020,7 @@ function dessinerCaseMatch(doc, x, yCentre, largeur, hauteur, m) {
       ecrireSurUneLigne(doc, nom, x + 4, yJoueur, largeur - 8, hauteur / 2, taille);
       return;
     }
-    const details = `${m[`joueur${n}_classement`]} · ${m[`joueur${n}_club`] || 'Sans club'}`;
+    const details = `${formaterClassement(m[`joueur${n}_sexe`], m[`joueur${n}_classement`])} · ${m[`joueur${n}_club`] || 'Sans club'}`;
     if (surDeuxLignes) {
       ecrireSurUneLigne(doc, nom, x + 4, yJoueur + 1, largeur - 8, hauteur * 0.29, taille);
       doc.font('Helvetica').fillColor('#444');
@@ -1028,7 +1028,7 @@ function dessinerCaseMatch(doc, x, yCentre, largeur, hauteur, m) {
       return;
     }
     // Le nom est prioritaire : il prend jusqu'a 72 % de la largeur.
-    const texteDetails = ` (${m[`joueur${n}_classement`]}) ${m[`joueur${n}_club`] || 'Sans club'}`;
+    const texteDetails = ` (${formaterClassement(m[`joueur${n}_sexe`], m[`joueur${n}_classement`])}) ${m[`joueur${n}_club`] || 'Sans club'}`;
     doc.fontSize(taille);
     const largeurNom = Math.min(doc.widthOfString(nom) + 1, (largeur - 8) * 0.72);
     ecrireSurUneLigne(doc, nom, x + 4, yJoueur, largeurNom, hauteur / 2, taille);
@@ -1158,7 +1158,7 @@ function dessinerArborescence(doc, tournoi, titre, tours) {
     doc.font('Helvetica-Bold');
     ecrireSurUneLigne(doc, `${finale[`joueur${n}_nom`]} ${finale[`joueur${n}_prenom`]}`, x + 5, y + 17, largeurCase - 10, 18, 13, 'center');
     doc.font('Helvetica');
-    ecrireSurUneLigne(doc, `${finale[`joueur${n}_classement`]} · ${finale[`joueur${n}_club`] || 'Sans club'}`, x + 5, y + 35, largeurCase - 10, 12, 9, 'center');
+    ecrireSurUneLigne(doc, `${formaterClassement(finale[`joueur${n}_sexe`], finale[`joueur${n}_classement`])} · ${finale[`joueur${n}_club`] || 'Sans club'}`, x + 5, y + 35, largeurCase - 10, 12, 9, 'center');
     doc.fillColor('black');
   }
 
@@ -1216,16 +1216,11 @@ function remplirClassementPdf(doc, tournoi, classementHommes, classementFemmes, 
     if (doc.y > doc.page.height - doc.page.margins.bottom - 130) doc.addPage();
   }
 
-  function ecrireListe(titre, liste, estFeminin) {
+  function ecrireListe(titre, liste) {
     const lignes = liste.map((c) => ({
       rang: c.rang !== null ? c.rang : '—',
       joueur: `${c.joueur.nom} ${c.joueur.prenom}${!c.present ? ' (absent)' : ''}`,
-      // Classement feminin : affiche ici le classement ajuste (+15, plafonne
-      // a 95), a la demande explicite de l'utilisateur pour ce document —
-      // derogation au principe general (PDF = classement saisi, cf.
-      // categorieService.calculerClassementAjuste et son usage pour la
-      // categorie/le tirage).
-      classement: estFeminin ? categorieService.calculerClassementAjuste('F', c.joueur.classement) : c.joueur.classement,
+      classement: formaterClassement(c.joueur.sexe, c.joueur.classement),
       club: c.joueur.club_nom || '',
       points: c.points,
       ...miseEnAvantPodium(c.rang),
@@ -1246,7 +1241,7 @@ function remplirClassementPdf(doc, tournoi, classementHommes, classementFemmes, 
     doc.moveDown(0.6);
   }
 
-  if (classementHommes.length) ecrireListe('Classement masculin', classementHommes, false);
+  if (classementHommes.length) ecrireListe('Classement masculin', classementHommes);
   if (classementFemmes.length) {
     // A la suite si toute la liste tient sur la page, sinon page a part.
     const HAUTEUR_TITRES = 48;
@@ -1254,7 +1249,7 @@ function remplirClassementPdf(doc, tournoi, classementHommes, classementFemmes, 
       doc.addPage();
       entete(doc, titreDocument, libelleTour(tournoi));
     }
-    ecrireListe('Classement féminin', classementFemmes, true);
+    ecrireListe('Classement féminin', classementFemmes);
   }
 
   if (classementCumuleHommes && classementCumuleFemmes) {
@@ -1271,11 +1266,11 @@ function remplirClassementPdf(doc, tournoi, classementHommes, classementFemmes, 
       ...new Set([...classementCumuleHommes, ...classementCumuleFemmes].flatMap((c) => c.details.map((d) => d.phaseNom))),
     ].sort();
 
-    function ecrireListeCumule(titre, liste, estFeminin) {
+    function ecrireListeCumule(titre, liste) {
       const lignes = liste.map((c) => ({
         rang: c.rang,
         joueur: `${c.joueur.nom} ${c.joueur.prenom}`,
-        classement: estFeminin ? categorieService.calculerClassementAjuste('F', c.joueur.classement) : c.joueur.classement,
+        classement: formaterClassement(c.joueur.sexe, c.joueur.classement),
         club: c.joueur.club_nom || '',
         ...Object.fromEntries(c.details.map((d) => [`points_${d.phaseNom}`, d.points])),
         total: c.total,
@@ -1299,8 +1294,8 @@ function remplirClassementPdf(doc, tournoi, classementHommes, classementFemmes, 
       doc.moveDown(0.6);
     }
 
-    if (classementCumuleHommes.length) ecrireListeCumule('Masculin', classementCumuleHommes, false);
-    if (classementCumuleFemmes.length) ecrireListeCumule('Féminin', classementCumuleFemmes, true);
+    if (classementCumuleHommes.length) ecrireListeCumule('Masculin', classementCumuleHommes);
+    if (classementCumuleFemmes.length) ecrireListeCumule('Féminin', classementCumuleFemmes);
   }
 }
 
@@ -1336,7 +1331,7 @@ function genererClassementGeneralPdf(res, tournoi, classementGeneral) {
     rang: c.rang !== null ? c.rang : '—',
     joueur: `${c.joueur.nom} ${c.joueur.prenom}${!c.present ? ' (absent)' : ''}`,
     sexe: c.joueur.sexe === 'F' ? 'F' : 'H',
-    classement: c.joueur.classement,
+    classement: formaterClassement(c.joueur.sexe, c.joueur.classement),
     club: c.joueur.club_nom || '',
     points: c.points,
     ...miseEnAvantPodium(c.rang),

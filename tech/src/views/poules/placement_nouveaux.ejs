@@ -6,7 +6,7 @@
 // Une ligne sert dans les deux listes (a placer / serpent) : serpent.js la
 // deplace de l'une a l'autre et remplit rang et poule.
 function ligne(j) { %>
-  <li class="serpent-ligne <%= j.nouveau ? 'serpent-nouveau' : '' %>" data-joueur-id="<%= j.id %>" data-details="<%= j.classement %> · <%= j.club_nom || 'Sans club' %>" <%- j.nouveau ? 'draggable="true"' : '' %>>
+  <li class="serpent-ligne <%= j.nouveau ? 'serpent-nouveau' : '' %>" data-joueur-id="<%= j.id %>" data-details="<%= formaterClassement(j.sexe, j.classement) %> · <%= j.club_nom || 'Sans club' %>" <%- j.nouveau ? 'draggable="true"' : '' %>>
     <% if (j.nouveau) { %>
       <input class="serpent-rang" type="number" min="1" aria-label="Place de <%= j.nom %> <%= j.prenom %>" placeholder="n°">
     <% } else { %>
@@ -14,7 +14,7 @@ function ligne(j) { %>
     <% } %>
     <span class="serpent-joueur">
       <strong class="serpent-nom"><%= j.nom %> <%= j.prenom %></strong>
-      <small><%= j.classement %> · <%= j.club_nom || 'sans club' %> · <%= j.nouveau ? 'pas au 1er tour' : (j.rangTour1 === 1 ? '1er' : j.rangTour1 + 'e') + ' du 1er tour' %></small>
+      <small><%= formaterClassement(j.sexe, j.classement) %> · <%= j.club_nom || 'sans club' %> · <%= j.nouveau ? 'pas au 1er tour' : (j.rangTour1 === 1 ? '1er' : j.rangTour1 + 'e') + ' du 1er tour' %></small>
     </span>
     <% if (j.nouveau) { %>
       <button class="bouton-positionner" type="button" data-sens="-1" title="Monter d'une place">▲</button>

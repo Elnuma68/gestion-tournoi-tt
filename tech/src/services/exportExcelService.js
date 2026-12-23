@@ -7,6 +7,7 @@ const XLSX = require('xlsx');
 const phasesDb = require('../db/requetes/phases');
 const tournoisDb = require('../db/requetes/tournois');
 const presencesClubsService = require('./presencesClubsService');
+const { formaterClassement } = require('./texteService');
 const classementTournoiService = require('./classementTournoiService');
 const { categorieEntierementTerminee } = require('./arbreTableauService');
 
@@ -27,7 +28,7 @@ function feuilleInscrits(phases, lignes) {
   return creerFeuille([
     ['N° licence', 'Nom', 'Prénom', 'Sexe', 'Classement', 'Club', 'Groupe', 'Catégorie', ...phases.map((p) => p.nom)],
     ...lignes.map((l) => [
-      l.numero_licence, l.nom, l.prenom, l.sexe, l.classement, l.club_nom, libelleGroupe(l.categorie_type), l.categorie_nom,
+      l.numero_licence, l.nom, l.prenom, l.sexe, formaterClassement(l.sexe, l.classement), l.club_nom, libelleGroupe(l.categorie_type), l.categorie_nom,
       ...phases.map((_, i) => (l.inscrit[i] ? LIBELLES_STATUT[l.statuts[i]] || 'Inscrit' : '')),
     ]),
   ]);
@@ -55,7 +56,7 @@ function feuilleClassements(phases) {
       ['H', 'F'].forEach((sexe) => {
         classement
           .filter((c) => c.joueur.sexe === sexe)
-          .forEach((c) => lignes.push([phase.nom, t.categorie_nom, sexe, c.rang, c.joueur.nom, c.joueur.prenom, c.joueur.classement, c.joueur.club_nom || '', c.points]));
+          .forEach((c) => lignes.push([phase.nom, t.categorie_nom, sexe, c.rang, c.joueur.nom, c.joueur.prenom, formaterClassement(c.joueur.sexe, c.joueur.classement), c.joueur.club_nom || '', c.points]));
       });
     });
   });
@@ -73,7 +74,7 @@ function feuilleCumul(phases) {
         .filter((c) => c.joueur.sexe === sexe)
         .forEach((c) => {
           const points = new Map(c.details.map((d) => [d.phaseNom, d.points]));
-          lignes.push([t.categorie_nom, sexe, c.rang, c.joueur.nom, c.joueur.prenom, c.joueur.classement, c.joueur.club_nom || '', ...phases.map((p) => points.get(p.nom) ?? ''), c.total]);
+          lignes.push([t.categorie_nom, sexe, c.rang, c.joueur.nom, c.joueur.prenom, formaterClassement(c.joueur.sexe, c.joueur.classement), c.joueur.club_nom || '', ...phases.map((p) => points.get(p.nom) ?? ''), c.total]);
         });
     });
   });

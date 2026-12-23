@@ -52,7 +52,7 @@
             <select id="forfait-joueur-<%= tournoi.id %>" name="joueurId" required>
               <option value="">— choisir —</option>
               <% bloc.joueursActifs.forEach(function(j) { %>
-                <option value="<%= j.id %>"><%= j.nom %> <%= j.prenom %> (<%= j.classement %> · <%= j.club_nom || 'Sans club' %>)</option>
+                <option value="<%= j.id %>"><%= j.nom %> <%= j.prenom %> (<%= formaterClassement(j.sexe, j.classement) %> · <%= j.club_nom || 'Sans club' %>)</option>
               <% }) %>
             </select>
           </div>

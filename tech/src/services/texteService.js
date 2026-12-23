@@ -36,10 +36,16 @@ function formaterNumeroLicence(valeur) {
   return /^\d+$/.test(nettoye) ? nettoye.padStart(7, '0') : nettoye;
 }
 
+// Le classement d'une joueuse s'ecrit toujours avec "-D" (ex. "95-D"), a l'ecran
+// comme sur les documents. Disponible dans toutes les vues (app.locals).
+function formaterClassement(sexe, classement) {
+  return sexe === 'F' ? `${classement}-D` : classement;
+}
+
 // Un joueur est toujours nomme avec son classement et son club, y compris dans
 // un message (cf. partials/joueur.ejs pour les ecrans).
 function nomComplet(joueur) {
-  return `${joueur.nom} ${joueur.prenom} (${joueur.classement} · ${joueur.club_nom || 'Sans club'})`;
+  return `${joueur.nom} ${joueur.prenom} (${formaterClassement(joueur.sexe, joueur.classement)} · ${joueur.club_nom || 'Sans club'})`;
 }
 
-module.exports = { normaliser, contientTousLesMots, formaterNumeroLicence, nomComplet };
+module.exports = { normaliser, contientTousLesMots, formaterNumeroLicence, formaterClassement, nomComplet };
