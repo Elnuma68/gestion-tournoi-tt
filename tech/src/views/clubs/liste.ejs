@@ -91,7 +91,7 @@
           <tr>
             <td style="min-width:200px"><input type="text" name="nom" form="<%= idf %>" value="<%= club.nom %>" required style="width:100%"></td>
             <td><%= club.nbJoueurs %></td>
-            <td title="<%= phase ? 'Inscrit(e)s à ' + phase.competition_nom + ' — ' + phase.nom : '' %>"><%= club.nbInscrits === null ? '—' : club.nbInscrits %></td>
+            <td title="<%= phase ? 'Inscrit(e)s à ' + phase.competition_nom + ' — ' + phase.nom : '' %>"><% if (club.nbInscrits) { %><a href="/documents/inscrits/<%= phase.id %>?clubId=<%= club.id %>" target="_blank" title="Imprimer la liste à faire vérifier par le club">🖨 <%= club.nbInscrits %></a><% } else { %><%= club.nbInscrits === null ? '—' : 0 %><% } %></td>
             <td style="min-width:220px"><input type="text" name="referent" form="<%= idf %>" value="<%= club.referent || '' %>" placeholder="mail ou téléphone" style="width:100%"></td>
             <td style="text-align:center">
               <% if (phase) { %>
@@ -151,7 +151,7 @@
             <% } %>
           </div>
           <p class="carte-club-meta">
-            <%= club.nbJoueurs %> joueur(s)<% if (club.nbInscrits !== null) { %> · <%= club.nbInscrits %> inscrit(e)s<% } %><% if (club.referent) { %> · <%= club.referent %><% } %>
+            <%= club.nbJoueurs %> joueur(s)<% if (club.nbInscrits !== null) { %> · <% if (club.nbInscrits) { %><a href="/documents/inscrits/<%= phase.id %>?clubId=<%= club.id %>" target="_blank" title="Imprimer la liste à faire vérifier par le club">🖨 <%= club.nbInscrits %> inscrit(e)s</a><% } else { %>0 inscrit(e)<% } %><% } %><% if (club.referent) { %> · <%= club.referent %><% } %>
           </p>
           <% if (phase && groupeActif) { %>
             <% const engagementActif = groupeActif === 'jeunes' ? club.engagementJeunes : club.engagementAdultes; %>

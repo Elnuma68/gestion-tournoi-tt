@@ -98,7 +98,8 @@ router.get('/', (req, res) => {
     // Competition du tournoi actif en premier.
     competitions: competitionsDb
       .listerCompetitions()
-      .sort((a, b) => Number(phase && b.id === phase.competition_id) - Number(phase && a.id === phase.competition_id)),
+      .sort((a, b) => Number(phase && b.id === phase.competition_id) - Number(phase && a.id === phase.competition_id))
+      .map((c) => ({ ...c, phases: phasesDb.listerPhasesParCompetition(c.id) })),
     messageFlash,
     messageFlashType: req.query.enCours ? 'alerte' : 'succes',
   });
@@ -114,12 +115,10 @@ router.post('/ouvrir-dossier', (req, res) => {
   res.status(204).end(); // la page reste telle quelle
 });
 
-// --- Récapitulatif des présences par club, pour la trésorière ---------------
+// --- Liste des présents par club, pour la trésorière ------------------------
 // Contrairement a tout le reste de /documents (scope = UN tournoi = une
 // phase x une categorie), ce document est a l'echelle de la COMPETITION
-// entiere : les 2 tours (1er/2nd) ET les 2 groupes (jeunes/adultes) y
-// apparaissent ensemble, cote a cote par joueur — la tresoriere a besoin
-// d'une vue d'ensemble par club, pas categorie par categorie.
+// entiere : les 2 tours (1er/2nd) ET les 2 groupes (jeunes/adultes) ensemble.
 router.get('/presences-tresoriere/:competitionId', (req, res) => {
   const competition = competitionsDb.obtenirCompetition(req.params.competitionId);
   if (!competition) return envoyerErreur(req, res, 'Compétition introuvable.', 404);
@@ -129,10 +128,16 @@ router.get('/presences-tresoriere/:competitionId', (req, res) => {
     return envoyerErreur(req, res, 'Aucun tour créé pour cette compétition.', 404);
   }
 
-  const lignes = presencesClubsService.listerLignes(phases);
-  pdfService.genererPresencesTresoriere(
-    res, competition, phases, presencesClubsService.grouperParClub(lignes), presencesClubsService.compterPresents(phases, lignes)
-  );
+  pdfService.genererPresencesTresoriere(res, competition, presencesClubsService.listerPresentsParClub(phases, presencesClubsService.listerLignes(phases)));
+});
+
+// --- Joueurs inscrits a un tour : une page par club, ou un seul club -----------
+router.get('/inscrits/:phaseId', (req, res) => {
+  const phase = phasesDb.obtenirPhaseDetaillee(req.params.phaseId);
+  if (!phase) return envoyerErreur(req, res, 'Tour introuvable.', 404);
+  const clubs = presencesClubsService.grouperInscritsParClub(phase, Number(req.query.clubId) || null);
+  if (!clubs.length) return envoyerErreur(req, res, 'Aucun joueur inscrit pour ce tour.', 404);
+  pdfService.genererInscritsParClub(res, phase, clubs);
 });
 
 // --- Classeur Excel de toute la competition ------------------------------------
@@ -184,8 +189,8 @@ router.get('/resultats-poules/:tournoiId', (req, res) => {
   });
 
   const poules = poulesDb.listerPoulesAvecJoueursEtPresence(tournoi.id).map((poule) => {
-    const { classement } = classementPouleService.calculerClassementPoule(poule.joueurs);
-    return { ...poule, classement, tables: affectationsParPoule.get(poule.id) || [] };
+    const { classement, pouleComplete } = classementPouleService.calculerClassementPoule(poule.joueurs);
+    return { ...poule, classement, pouleComplete, tables: affectationsParPoule.get(poule.id) || [] };
   });
 
   pdfService.genererResultatsPoulesPdf(res, tournoi, poules);
@@ -388,8 +393,8 @@ async function exporterDocumentsTournoi(tournoi, dossierCible) {
       affectationsParPoule.set(a.poule_id, liste);
     });
     const poulesResultats = poulesDb.listerPoulesAvecJoueursEtPresence(tournoi.id).map((poule) => {
-      const { classement } = classementPouleService.calculerClassementPoule(poule.joueurs);
-      return { ...poule, classement, tables: affectationsParPoule.get(poule.id) || [] };
+      const { classement, pouleComplete } = classementPouleService.calculerClassementPoule(poule.joueurs);
+      return { ...poule, classement, pouleComplete, tables: affectationsParPoule.get(poule.id) || [] };
     });
     await pdfService.genererResultatsPoulesPdfVersFichier(chemin('Résultats des poules'), tournoi, poulesResultats);
     nombre += 1;

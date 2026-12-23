@@ -32,7 +32,11 @@
       titre.textContent = 'Poule ' + numero;
       noms[numero].forEach(function (ligne) {
         var joueur = document.createElement('li');
-        joueur.textContent = ligne.querySelector('.serpent-nom').textContent;
+        joueur.textContent = ligne.querySelector('.serpent-nom').textContent + ' ';
+        var details = document.createElement('span');
+        details.className = 'joueur-details';
+        details.textContent = ligne.dataset.details;
+        joueur.appendChild(details);
         if (ligne.classList.contains('serpent-nouveau')) joueur.className = 'serpent-nouveau';
         liste.appendChild(joueur);
       });

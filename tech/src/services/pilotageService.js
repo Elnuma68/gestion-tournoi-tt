@@ -14,6 +14,7 @@ const affectationsTableDb = require('../db/requetes/affectationsTable');
 const tableService = require('./tableService');
 const classementPouleService = require('./classementPouleService');
 const { nomTour } = require('./pdfService');
+const { nomComplet } = require('./texteService');
 
 const NB_DERNIERS_RESULTATS = 10;
 
@@ -71,7 +72,7 @@ function construireAlertes(tournois, grille, poulesAClasser) {
     const nomPoule = `${tournoi.categorie_nom}, poule ${poule.numero}`;
     const incertains = poule.joueurs.filter((j) => j.potentiellement_absent);
     if (incertains.length) {
-      alertes.push({ texte: `${nomPoule} : présence à confirmer pour ${incertains.map((j) => `${j.nom} ${j.prenom}`).join(', ')}.`, dialogue: `dialog-classement-${poule.id}` });
+      alertes.push({ texte: `${nomPoule} : présence à confirmer pour ${incertains.map(nomComplet).join(', ')}.`, dialogue: `dialog-classement-${poule.id}` });
     }
     if (poule.dejaDansTableau) {
       alertes.push({ texte: `${nomPoule} : classement annulé, à ressaisir avant de lancer les matchs de ses qualifiés.`, dialogue: `dialog-classement-${poule.id}` });
@@ -94,9 +95,8 @@ function heureLocale(horodatage) {
 
 function listerDerniersResultats(phaseId, typeGroupe) {
   const matchs = matchsTableauDb.listerDerniersResultatsParPhase(phaseId, typeGroupe, NB_DERNIERS_RESULTATS).map((m) => {
-    const noms = [`${m.joueur1_nom} ${m.joueur1_prenom}`, `${m.joueur2_nom} ${m.joueur2_prenom}`];
-    const [vainqueur, perdant] = m.vainqueur_id === m.joueur1_id ? noms : [noms[1], noms[0]];
-    return { type: 'match', ...m, vainqueur, perdant, le: m.resultat_le, tourLabel: nomTour(m.tour, Math.log2(m.taille)) };
+    const coteVainqueur = m.vainqueur_id === m.joueur1_id ? 1 : 2;
+    return { type: 'match', ...m, coteVainqueur, le: m.resultat_le, tourLabel: nomTour(m.tour, Math.log2(m.taille)) };
   });
   const poules = poulesDb.listerDernieresPoulesClassees(phaseId, typeGroupe, NB_DERNIERS_RESULTATS).map((p) => {
     const { classement } = classementPouleService.calculerClassementPoule(poulesDb.listerJoueursPouleAvecPresence(p.id, p.tournoi_id));
@@ -104,7 +104,7 @@ function listerDerniersResultats(phaseId, typeGroupe) {
       type: 'poule',
       ...p,
       le: p.classee_le,
-      ordre: classement.filter((s) => !s.joueur.absent).map((s) => `${s.rang}. ${s.joueur.nom} ${s.joueur.prenom}`).join(' · '),
+      ordre: classement.filter((s) => !s.joueur.absent),
       // Meme verrou que la route d'annulation (cf. routes/poules.js).
       annulable: !tableauxDb.tournoiAUneEliminationJouee(p.tournoi_id),
     };

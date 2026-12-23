@@ -9,7 +9,7 @@
       <input type="hidden" name="gagnant" value="joueur<%= n %>">
       <input type="hidden" name="retour" value="/pilotage">
       <button type="submit" class="pilotage-bouton-vainqueur" title="Déclarer vainqueur">
-        <span><%= m['joueur' + n + '_nom'] %> <%= m['joueur' + n + '_prenom'] %></span><small>✓ Gagné</small>
+        <span><%- include('joueur', { match: m, cote: n }) %></span><small>✓ Gagné</small>
       </button>
     </form>
   <% }) %>

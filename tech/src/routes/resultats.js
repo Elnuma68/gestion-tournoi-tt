@@ -9,6 +9,7 @@ const router = express.Router();
 const tournoisDb = require('../db/requetes/tournois');
 const classementTournoiService = require('../services/classementTournoiService');
 const { categorieEntierementTerminee } = require('../services/arbreTableauService');
+const { calculerClassementAjuste } = require('../services/categorieService');
 const { calculerPodiumHaut, calculerPodiumBas } = require('../services/podiumService');
 
 const TYPE_PAR_GROUPE = { adultes: 'classement', jeunes: 'age' };
@@ -64,6 +65,8 @@ router.get('/', (req, res) => {
     classementCumuleHommes: classementCumule ? classementCumule.filter((c) => c.joueur.sexe === 'H') : null,
     classementCumuleFemmes: classementCumule ? classementCumule.filter((c) => c.joueur.sexe === 'F') : null,
     categorieTerminee,
+    // Classement +15 (plafonne), comme sur le PDF du classement feminin.
+    classementFeminin: (joueur) => calculerClassementAjuste('F', joueur.classement),
     masqueEcranSalle: Boolean(tournoi.masque_ecran_salle),
     podiumHaut,
     podiumBas,

@@ -83,6 +83,10 @@ function nomFichierDocument(titre, tournoi) {
 
 const libelleTournoi = (tournoi) => `${tournoi.competition_nom} — ${tournoi.phase_nom} — ${tournoi.categorie_nom}`;
 
+// Sous-titre des documents dont le titre donne deja la categorie.
+const libelleTour = (tournoi) =>
+  [tournoi.competition_nom, tournoi.phase_nom, dateFr(tournoi.phase_date), tournoi.phase_lieu].filter(Boolean).join(' — ');
+
 function entete(doc, titre, sousTitre) {
   doc.fontSize(16).font('Helvetica-Bold').text(titre, { align: 'center' });
   if (sousTitre) {
@@ -101,6 +105,8 @@ function entete(doc, titre, sousTitre) {
 // un seul en-tete de colonnes deja affiche plus haut, cf. emargement par
 // club) — l'en-tete reapparait quand meme automatiquement a chaque saut de
 // page, pour que les colonnes restent lisibles en cours de liste.
+const TAILLE_DEUX_LIGNES = 8;
+
 function tableauSimple(doc, colonnes, lignes, options = {}) {
   const { afficherEntete = true } = options;
   const largeurPage = doc.page.width - doc.page.margins.left - doc.page.margins.right;
@@ -136,22 +142,42 @@ function tableauSimple(doc, colonnes, lignes, options = {}) {
     }
     let x = doc.page.margins.left;
     const yDepart = doc.y;
-    if (ligne.gras) doc.font('Helvetica-Bold');
+    // `fond` : ligne mise en avant (podium), plus haute et ecrite plus gros.
+    const texteCellule = (c) => String(ligne[c.champ] ?? '');
+    // Un texte trop long (club, nom compose) passe sur deux lignes plutot que
+    // de devenir illisible.
+    doc.font(ligne.gras ? 'Helvetica-Bold' : 'Helvetica').fontSize(TAILLE_DEUX_LIGNES);
+    const surDeuxLignes = colonnes.map((c, i) => c.type !== 'case' && doc.widthOfString(texteCellule(c)) > largeurs[i] - 4);
+    const hauteurDeuxLignes = doc.currentLineHeight(true) * 2;
+    const hauteurTexte = Math.max(ligne.fond ? hauteurLigne * 1.5 : hauteurLigne, surDeuxLignes.includes(true) ? hauteurDeuxLignes : 0);
+    if (ligne.fond) {
+      doc.rect(x - 4, yDepart - 3, largeurPage + 8, hauteurTexte + 4).fill(ligne.fond);
+      doc.fillColor('black');
+    }
     colonnes.forEach((c, i) => {
       if (c.type === 'case') {
         const cote = 10;
         doc.rect(x + 2, yDepart, cote, cote).lineWidth(0.75).strokeColor('#333').stroke();
         doc.strokeColor('black');
+      } else if (surDeuxLignes[i]) {
+        const largeur = largeurs[i] - 4;
+        let taille = TAILLE_DEUX_LIGNES;
+        doc.fontSize(taille);
+        while (taille > 6 && doc.heightOfString(texteCellule(c), { width: largeur }) > doc.currentLineHeight(true) * 2 + 1) {
+          taille -= 0.25;
+          doc.fontSize(taille);
+        }
+        const hauteur = Math.min(doc.heightOfString(texteCellule(c), { width: largeur }), doc.currentLineHeight(true) * 2);
+        // +1 : pdfkit ne garde la 2e ligne que si elle tient largement.
+        doc.text(texteCellule(c), x, yDepart + (hauteurTexte - hauteur) / 2, { width: largeur, height: hauteur + 1, ellipsis: true, align: c.align });
       } else {
-        // Toujours sur une seule ligne (la hauteur de ligne est fixe) : un
-        // texte trop long est d'abord reduit, puis coupe par "…".
-        ecrireSurUneLigne(doc, String(ligne[c.champ] ?? ''), x, yDepart, largeurs[i] - 4, hauteurLigne, 9.5, c.align);
+        ecrireSurUneLigne(doc, texteCellule(c), x, yDepart, largeurs[i] - 4, hauteurTexte, ligne.fond ? 11 : 9.5, c.align);
       }
       x += largeurs[i];
     });
     if (ligne.gras) doc.font('Helvetica');
     doc.fontSize(9.5);
-    doc.y = yDepart + hauteurLigne * 1.6;
+    doc.y = yDepart + hauteurTexte + hauteurLigne * 0.6;
   });
 
   // Chaque cellule ci-dessus positionne doc.x explicitement (derniere valeur
@@ -177,136 +203,119 @@ function tableauSimple(doc, colonnes, lignes, options = {}) {
 // Dessine "a la main" (pas via tableauSimple, generique et partagee avec le
 // classement) : ce format a besoin d'un comportement propre au saut de page
 // (rappeler le nom du club en cours) que tableauSimple n'a pas a connaitre.
-// Police et interlignage volontairement compacts (police reduite, hauteur de
-// ligne fixe plutot qu'un moveDown proportionnel a la police) — demande
-// explicite de l'organisateur : la personne qui emarge le jour J n'est pas a
-// l'aise avec beaucoup de pages, mais la liste doit rester lisible (pas de
-// reduction de police excessive pour autant).
-const EMARGEMENT_TAILLE_POLICE = 8.5;
-const EMARGEMENT_HAUTEUR_LIGNE = 14;
-
 function remplirListeEmargement(doc, tournoi, joueurs) {
-  entete(doc, 'Liste d\'émargement', libelleTournoi(tournoi));
+  entete(doc, `Émargement — ${tournoi.categorie_nom}`, libelleTour(tournoi));
 
-  const largeurPage = doc.page.width - doc.page.margins.left - doc.page.margins.right;
+  const gauche = doc.page.margins.left;
+  const largeurPage = doc.page.width - gauche - doc.page.margins.right;
   const colonnes = [
-    { titre: 'Nom', champ: 'nom', largeur: 155 },
-    { titre: 'Prénom', champ: 'prenom', largeur: 105 },
-    { titre: 'Cl.', champ: 'classement', largeur: 45 },
-    { titre: 'Sexe', champ: 'sexe', largeur: 40 },
-    { titre: 'Présent', champ: null, largeur: 65, type: 'case' },
-    { titre: 'Absent', champ: null, largeur: 65, type: 'case' },
+    { titre: 'Présent', largeur: 48, type: 'case' },
+    { titre: 'Absent', largeur: 48, type: 'case' },
+    { titre: 'Nom', valeur: (j) => j.nom, largeur: 160, gras: true },
+    { titre: 'Prénom', valeur: (j) => j.prenom, largeur: 118 },
+    { titre: 'Classement', valeur: (j) => j.classement, largeur: 58 },
+    { titre: 'Sexe', valeur: (j) => j.sexe, largeur: 33 },
+    { titre: 'Licence', valeur: (j) => j.numero_licence, largeur: 50 },
   ];
-  // Marge de securite supplementaire par rapport a la marge bas de page
-  // configuree : garde une vraie zone blanche avant le bord physique de la
-  // feuille pour ne pas se faire tronquer par la zone non imprimable de
-  // l'imprimante (variable d'un modele a l'autre, souvent plus grande que la
-  // marge logique du PDF).
+  // Vraie zone blanche avant le bord de la feuille : certaines imprimantes
+  // tronquent plus que la marge du PDF.
   const MARGE_SECURITE_IMPRESSION = 8;
   const limiteBasPage = doc.page.height - doc.page.margins.bottom - MARGE_SECURITE_IMPRESSION;
+  let y = doc.y;
 
-  // Regroupe les joueurs (deja tries club puis nom, cf.
-  // presencesDb.listerPresencesTournoiParClub) par club consecutif — chaque
-  // groupe est precede du nom du club en grand et centre, pour le reperer
-  // d'un coup d'oeil en tournant les pages.
+  // Joueurs deja tries club puis nom (cf.
+  // presencesDb.listerPresencesTournoiParClub).
   const groupes = [];
   joueurs.forEach((j) => {
+    const club = j.club_nom || 'Sans club';
     const dernier = groupes[groupes.length - 1];
-    if (dernier && dernier.club === j.club_nom) dernier.joueurs.push(j);
-    else groupes.push({ club: j.club_nom, joueurs: [j] });
+    if (dernier && dernier.club === club) dernier.joueurs.push(j);
+    else groupes.push({ club, joueurs: [j] });
   });
 
-  // Nom du club en tete de groupe — extrait en fonction plutot qu'inline
-  // pour pouvoir le rappeler identique en cas de saut de page en plein
-  // milieu d'un club nombreux (sinon la page suivante reprend sans rappel de
-  // club, illisible pour quelqu'un qui emarge poste par poste).
-  function dessinerNomClub(club) {
-    doc.font('Helvetica-Bold').fontSize(12).fillColor('#1d4ed8')
-      .text(club || 'Sans club', doc.page.margins.left, doc.y, { align: 'center', width: largeurPage });
-    doc.fillColor('black');
-    return doc.y + 3;
-  }
+  // Lignes aerees, sauf si les resserrer evite une page : la personne qui
+  // emarge ne doit pas jongler avec les feuilles.
+  const AERE = { ligne: 16, club: 20, ecart: 5 };
+  const SERRE = { ligne: 13, club: 16, ecart: 3 };
+  const nombrePages = (d) => {
+    const hauteur = joueurs.length * d.ligne + groupes.length * (d.club + d.ecart);
+    const premierePage = limiteBasPage - y - 18;
+    return hauteur <= premierePage ? 1 : 1 + Math.ceil((hauteur - premierePage) / (limiteBasPage - doc.page.margins.top - 18 - d.club));
+  };
+  const dimensions = nombrePages(SERRE) < nombrePages(AERE) ? SERRE : AERE;
 
-  function dessinerEnteteColonnes(y) {
-    doc.font('Helvetica-Bold').fontSize(EMARGEMENT_TAILLE_POLICE);
-    let x = doc.page.margins.left;
-    let yLigne = y;
+  // Un seul en-tete de colonnes par page, au lieu d'un par club.
+  function dessinerEnteteColonnes() {
+    doc.rect(gauche, y, largeurPage, 16).fill('#e5e7eb');
+    doc.fillColor('black').font('Helvetica-Bold');
+    let x = gauche;
     colonnes.forEach((c) => {
-      doc.text(c.titre, x, y, { width: c.largeur });
-      yLigne = doc.y; // hauteur reellement rendue par pdfkit a cette police, pas une estimation
+      ecrireSurUneLigne(doc, c.titre, x + 4, y, c.largeur - 6, 16, 8.5);
       x += c.largeur;
     });
-    doc.moveTo(doc.page.margins.left, yLigne).lineTo(doc.page.margins.left + largeurPage, yLigne).strokeColor('#ccc').lineWidth(0.75).stroke();
-    doc.strokeColor('black');
-    return yLigne + 4;
+    y += 18;
   }
 
-  function dessinerCadre(yHaut, yBas) {
-    // Le cadre reste a l'interieur des marges de la page (pas de debordement,
-    // meme leger) : un cadre dessine au-dela de la marge configuree se
-    // retrouvait tronque a l'impression sur certaines imprimantes dont la
-    // zone non imprimable reelle est plus grande que cette marge.
-    doc.rect(doc.page.margins.left - 2, yHaut - 4, largeurPage + 4, yBas - yHaut + 2)
-      .strokeColor('#cbd5e1').lineWidth(0.75).stroke();
-    doc.strokeColor('black');
+  function nouvellePage() {
+    doc.addPage();
+    y = doc.page.margins.top;
+    dessinerEnteteColonnes();
   }
 
-  // Hauteur necessaire pour le nom du club + l'entete de colonnes + au
-  // moins 1 ligne, utilisee pour decider d'un saut de page AVANT de
-  // commencer un nouveau club (evite un nom de club/entete orphelin en tout
-  // bas d'une page, suivi d'un rappel sur la page suivante sans aucune ligne
-  // en dessous sur la 1ere page). Interroge les vraies metriques de police
-  // pdfkit (currentLineHeight) plutot que des hauteurs devinees a la main,
-  // qui sous-estimaient legerement la hauteur reelle et laissaient passer
-  // exactement ce cas orphelin lors des tests.
-  doc.font('Helvetica-Bold').fontSize(12);
-  const hauteurNomClub = doc.currentLineHeight();
-  doc.font('Helvetica-Bold').fontSize(EMARGEMENT_TAILLE_POLICE);
-  const hauteurEnteteColonnes = doc.currentLineHeight();
-  const HAUTEUR_ENTETE_GROUPE = hauteurNomClub + 3 + hauteurEnteteColonnes + 4;
+  // Rappele en haut de page si un club nombreux est coupe : sans lui, la page
+  // suivante serait illisible pour quelqu'un qui emarge club par club.
+  function dessinerClub(groupe, suite) {
+    const n = groupe.joueurs.length;
+    doc.font('Helvetica-Bold').fillColor('#1d4ed8');
+    ecrireSurUneLigne(doc, `${groupe.club}${suite ? ' (suite)' : ''}`, gauche, y, largeurPage - 80, dimensions.club, 12);
+    doc.font('Helvetica').fillColor('#555');
+    ecrireSurUneLigne(doc, `${n} inscrit${n > 1 ? 's' : ''}`, gauche + largeurPage - 80, y, 76, dimensions.club, 9, 'right');
+    doc.fillColor('black');
+    y += dimensions.club;
+    doc.moveTo(gauche, y).lineTo(gauche + largeurPage, y).strokeColor('#1d4ed8').lineWidth(0.75).stroke();
+  }
 
-  groupes.forEach((groupe, index) => {
-    if (doc.y + HAUTEUR_ENTETE_GROUPE + EMARGEMENT_HAUTEUR_LIGNE > limiteBasPage) doc.addPage();
-    else if (index > 0) doc.moveDown(0.6);
-
-    doc.x = doc.page.margins.left;
-    let y = dessinerNomClub(groupe.club);
-    let yHautCadre = y;
-    y = dessinerEnteteColonnes(y);
-
-    groupe.joueurs.forEach((j) => {
-      if (y + EMARGEMENT_HAUTEUR_LIGNE > limiteBasPage) {
-        dessinerCadre(yHautCadre, y);
-        doc.addPage();
-        y = dessinerNomClub(groupe.club); // rappel du club sur la page suivante
-        yHautCadre = y;
-        y = dessinerEnteteColonnes(y);
+  function dessinerLigne(j) {
+    let x = gauche;
+    colonnes.forEach((c) => {
+      if (c.type === 'case') doc.rect(x + 14, y + (dimensions.ligne - 10) / 2, 10, 10).lineWidth(0.75).strokeColor('#333').stroke();
+      else if (j) {
+        doc.font(c.gras ? 'Helvetica-Bold' : 'Helvetica');
+        ecrireSurUneLigne(doc, String(c.valeur(j) ?? ''), x + 4, y, c.largeur - 8, dimensions.ligne, 9.5);
       }
-
-      let x = doc.page.margins.left;
-      doc.font('Helvetica').fontSize(EMARGEMENT_TAILLE_POLICE);
-      // Reduit plutot que renvoye a la ligne : la hauteur de ligne est fixe.
-      ecrireSurUneLigne(doc, j.nom, x, y, colonnes[0].largeur - 4, 10, EMARGEMENT_TAILLE_POLICE);
-      x += colonnes[0].largeur;
-      ecrireSurUneLigne(doc, j.prenom, x, y, colonnes[1].largeur - 4, 10, EMARGEMENT_TAILLE_POLICE);
-      x += colonnes[1].largeur;
-      doc.fontSize(EMARGEMENT_TAILLE_POLICE);
-      doc.text(String(j.classement), x, y, { width: colonnes[2].largeur });
-      x += colonnes[2].largeur;
-      doc.text(j.sexe, x, y, { width: colonnes[3].largeur });
-      x += colonnes[3].largeur;
-      doc.rect(x + 2, y, 10, 10).lineWidth(0.75).strokeColor('#333').stroke();
-      x += colonnes[4].largeur;
-      doc.rect(x + 2, y, 10, 10).lineWidth(0.75).strokeColor('#333').stroke();
-      doc.strokeColor('black');
-
-      y += EMARGEMENT_HAUTEUR_LIGNE;
+      x += c.largeur;
     });
+    y += dimensions.ligne;
+    doc.moveTo(gauche, y).lineTo(gauche + largeurPage, y).strokeColor('#cbd5e1').lineWidth(0.5).stroke();
+    doc.strokeColor('black');
+  }
 
-    dessinerCadre(yHautCadre, y);
-    doc.x = doc.page.margins.left;
-    doc.y = y + 2;
+  dessinerEnteteColonnes();
+  groupes.forEach((groupe) => {
+    // Un nom de club n'est jamais laisse seul en bas de page.
+    if (y + dimensions.club + Math.min(2, groupe.joueurs.length) * dimensions.ligne > limiteBasPage) nouvellePage();
+    dessinerClub(groupe, false);
+    groupe.joueurs.forEach((j) => {
+      if (y + dimensions.ligne > limiteBasPage) {
+        nouvellePage();
+        dessinerClub(groupe, true);
+      }
+      dessinerLigne(j);
+    });
+    y += dimensions.ecart;
   });
+
+  // Lignes vides pour les ajouts sur place, seulement si la page a la place.
+  const NB_AJOUTS = 3;
+  if (y + dimensions.club + NB_AJOUTS * dimensions.ligne <= limiteBasPage) {
+    doc.font('Helvetica-Bold').fillColor('#555');
+    ecrireSurUneLigne(doc, 'Ajouts sur place', gauche, y, largeurPage, dimensions.club, 10);
+    doc.fillColor('black');
+    y += dimensions.club;
+    for (let i = 0; i < NB_AJOUTS; i += 1) dessinerLigne(null);
+  }
+  doc.x = gauche;
+  doc.y = y;
 }
 
 function genererListeEmargement(res, tournoi, joueurs) {
@@ -341,167 +350,134 @@ function genererListeEmargementGroupe(res, phase, groupe, categoriesAvecJoueurs)
 }
 
 // --- 1bis. Récapitulatif des présences par club ------------------------------
-// Document a part (pas une variante des feuilles d'emargement), destine a la
-// tresoriere : 2 tours ET les 2 groupes (jeunes/adultes) y apparaissent COTE
-// A COTE par joueur, plutot qu'une vue d'ensemble categorie par categorie.
-// Mise en page en 2 colonnes de page (comme genererTableauxPdf) et police
-// compacte : pense pour tenir sur 1 a 2 pages meme avec un nombre important
-// de joueurs, plutot qu'une longue liste verticale a 1 seule colonne.
+// Destine a la tresoriere : la liste nominative des presents, club par club,
+// tous groupes confondus. Rien d'autre (ni absents, ni decompte par tour).
+// Mise en page en 2 colonnes, pour tenir sur peu de pages.
 //
-// clubs : [{ club, totalAdultes, totalJeunes, lignes: [{ nom, prenom,
-// categorie_nom, categorie_ordre, categorie_type, statuts: [statutTour1,
-// statutTour2, ...] }] }] (cf. routes/documents.js, deja trie club puis
-// categorie puis nom ; totalAdultes/totalJeunes deja calcules, affiches a
-// cote du nom du club). statut ∈ 'present'|'absent'|null
-// (non renseigne — emargement pas encore fait pour ce tour) — pas d'etat
-// "incertain" ici (demande explicite : a ce stade la presence doit deja
-// etre tranchee, cf. routes/documents.js).
-// effectifs : cf. presencesClubsService.compterPresents.
-function genererPresencesTresoriere(res, competition, phases, clubs, effectifs) {
-  const nomFichier = composerNomFichier('Présences par club', competition.nom);
-  const doc = demarrerDocument(res, nomFichier);
-  entete(doc, 'Récapitulatif des présences', `${competition.nom} — ${phases.map((p) => p.nom).join(' puis ')} — toutes catégories (jeunes et adultes)`);
+// toursJoues : noms des tours emarges ; clubs : [{ club, joueurs: [{ nom, prenom,
+// categories: [texte par tour] }] }] (cf. presencesClubsService.listerPresentsParClub).
+function genererPresencesTresoriere(res, competition, { toursJoues, clubs }) {
+  const doc = demarrerDocument(res, composerNomFichier('Présents par club', competition.nom));
+  entete(doc, 'Présents par club', [competition.nom, ...(toursJoues.length ? [toursJoues.join(' et ')] : [])].join(' — '));
 
-  // D'abord les totaux, qui servent a la tresoriere ; le detail nominatif suit.
-  doc.font('Helvetica-Bold').fontSize(12).text('Joueurs présents par club');
-  doc.moveDown(0.3);
-  const colonnesEffectifs = effectifs.colonnes.map((titre, i) => ({ titre, champ: `n${i}`, largeur: 62, align: 'right' }));
-  const ligneEffectif = (nom, nombres, total) => ({ club: nom, total, ...Object.fromEntries(nombres.map((n, i) => [`n${i}`, n])) });
-  tableauSimple(
-    doc,
-    [{ titre: 'Club', champ: 'club' }, ...colonnesEffectifs, { titre: 'Total', champ: 'total', largeur: 50, align: 'right' }],
-    [
-      ...effectifs.clubs.map((c) => ligneEffectif(c.club, c.nombres, c.total)),
-      { ...ligneEffectif('TOTAL GÉNÉRAL', effectifs.nombres, effectifs.total), gras: true },
-    ]
-  );
-  doc.font('Helvetica').fontSize(8).fillColor('#555')
-    .text('Seuls les joueurs marqués présents à l’émargement sont comptés, une fois par tour et par catégorie jouée. Un jeune qui joue aussi en adultes compte donc deux fois.');
-  doc.fillColor('black');
-  doc.addPage();
-  doc.font('Helvetica-Bold').fontSize(12).text('Détail par joueur', { align: 'center' });
-  doc.moveDown(0.2);
-  doc.font('Helvetica').fontSize(8).fillColor('#555')
-    .text('P Présent   A Absent   — Non renseigné', { align: 'center' });
-  doc.fillColor('black');
-  doc.moveDown(0.5);
+  if (!clubs.length) {
+    doc.font('Helvetica').fontSize(11).text('Aucun joueur marqué présent pour le moment.', { align: 'center' });
+  }
 
-  const TAILLE = 7.5;
-  const HAUTEUR_LIGNE = 11;
-  const largeurPageDisponible = doc.page.width - doc.page.margins.left - doc.page.margins.right;
-  const gouttiere = 18;
-  const largeurColonnePage = (largeurPageDisponible - gouttiere) / 2;
-  const xColonnesPage = [doc.page.margins.left, doc.page.margins.left + largeurColonnePage + gouttiere];
-  const limiteBasPage = doc.page.height - doc.page.margins.bottom;
-  const yHautColonnes = doc.y;
+  const TAILLE = 8.5;
+  const HAUTEUR_LIGNE = 13;
+  const HAUTEUR_TITRE_CLUB = HAUTEUR_LIGNE + 11; // nom du club + noms des tours
+  const GOUTTIERE = 18;
+  const gauche = doc.page.margins.left;
+  const largeurColonne = (doc.page.width - gauche - doc.page.margins.right - GOUTTIERE) / 2;
+  const largeurTour = 49;
+  const largeurClassement = 18;
+  const largeurNom = largeurColonne - largeurClassement - largeurTour * toursJoues.length;
+  const xTour = (i) => xColonne() + largeurNom + largeurClassement + i * largeurTour;
+  const limiteBas = doc.page.height - doc.page.margins.bottom;
 
-  const largeurTour = 24;
-  const lNom = largeurColonnePage * 0.28;
-  const lPrenom = largeurColonnePage * 0.24;
-  const lCategorie = largeurColonnePage - lNom - lPrenom - largeurTour * phases.length;
-
-  // Hauteurs reelles des polices utilisees (pas une estimation a la main,
-  // cf. le meme correctif applique a remplirListeEmargement) : evite un nom
-  // de club/en-tete orphelin en bas de colonne.
-  doc.font('Helvetica-Bold').fontSize(8.5);
-  const hauteurNomClub = doc.currentLineHeight();
-  doc.font('Helvetica-Bold').fontSize(TAILLE);
-  const hauteurEntete = doc.currentLineHeight();
-  const HAUTEUR_ENTETE_CLUB = hauteurNomClub + 2 + hauteurEntete + 2;
-
-  let colonnePage = 0;
-  let y = yHautColonnes;
+  let colonne = 0;
+  let yHaut = doc.y;
+  let y = yHaut;
+  const xColonne = () => gauche + colonne * (largeurColonne + GOUTTIERE);
 
   function passerColonneSuivante() {
-    if (colonnePage === 0) {
-      colonnePage = 1;
-      y = yHautColonnes;
+    if (colonne === 0) {
+      colonne = 1;
     } else {
       doc.addPage();
-      colonnePage = 0;
-      y = doc.page.margins.top;
+      colonne = 0;
+      yHaut = doc.page.margins.top;
     }
+    y = yHaut;
   }
 
-  // Lettres plutot que symboles (✓/⚠/✗) : les polices standard de pdfkit
-  // (Helvetica, WinAnsiEncoding) ne couvrent pas ces caracteres Unicode et
-  // les rendent en glyphes corrompus — constate a l'affichage, corrige ici.
-  // L'em-dash (—) fait en revanche partie de WinAnsi, deja utilise sans
-  // probleme ailleurs dans l'appli.
-  function libelleStatut(s) {
-    if (s === 'present') return 'P';
-    if (s === 'absent') return 'A';
-    return '—';
-  }
-
-  function dessinerEnteteColonnes(x, yy) {
-    doc.font('Helvetica-Bold').fontSize(TAILLE);
-    let xx = x;
-    doc.text('Nom', xx, yy, { width: lNom });
-    xx += lNom;
-    doc.text('Prénom', xx, yy, { width: lPrenom });
-    xx += lPrenom;
-    doc.text('Catégorie', xx, yy, { width: lCategorie });
-    xx += lCategorie;
-    let yLigne = yy;
-    phases.forEach((p, i) => {
-      doc.text(p.nom.replace(/tour/i, '').trim() || `T${i + 1}`, xx, yy, { width: largeurTour, align: 'center' });
-      yLigne = doc.y;
-      xx += largeurTour;
-    });
-    doc.moveTo(x, yLigne).lineTo(x + largeurColonnePage, yLigne).strokeColor('#ccc').lineWidth(0.5).stroke();
-    doc.strokeColor('black');
-    return yLigne + 2;
-  }
-
-  function dessinerNomClub(x, yy, groupeClub) {
-    const libelleEffectif = ` (${groupeClub.totalAdultes} adulte${groupeClub.totalAdultes > 1 ? 's' : ''} ; ${groupeClub.totalJeunes} jeune${groupeClub.totalJeunes > 1 ? 's' : ''} inscrits)`;
-    doc.font('Helvetica-Bold').fontSize(8.5).fillColor('#1d4ed8')
-      .text(groupeClub.club || 'Sans club', x, yy, { width: largeurColonnePage, continued: true });
-    doc.font('Helvetica').fillColor('#555').text(libelleEffectif);
+  function dessinerTitreClub(c, suite) {
+    const x = xColonne();
+    doc.font('Helvetica-Bold').fillColor('#1d4ed8');
+    ecrireSurUneLigne(doc, `${c.club} (${c.joueurs.length})${suite ? ' — suite' : ''}`, x, y, largeurColonne, HAUTEUR_LIGNE, 10);
+    y += HAUTEUR_LIGNE;
+    doc.font('Helvetica').fillColor('#555');
+    toursJoues.forEach((nom, i) => ecrireSurUneLigne(doc, nom, xTour(i), y, largeurTour - 4, 10, 7.5));
     doc.fillColor('black');
-    return doc.y + 2;
+    y += 10;
+    doc.moveTo(x, y).lineTo(x + largeurColonne, y).strokeColor('#ccc').lineWidth(0.5).stroke().strokeColor('black');
+    y += 1;
   }
 
-  clubs.forEach((groupeClub) => {
-    if (y + HAUTEUR_ENTETE_CLUB + HAUTEUR_LIGNE > limiteBasPage) passerColonneSuivante();
-
-    let x = xColonnesPage[colonnePage];
-    y = dessinerNomClub(x, y, groupeClub);
-    y = dessinerEnteteColonnes(x, y);
-
-    groupeClub.lignes.forEach((ligne) => {
-      if (y + HAUTEUR_LIGNE > limiteBasPage) {
+  clubs.forEach((c) => {
+    // Un club ne commence pas en bas de colonne pour deux ou trois noms.
+    const lignesMinimum = Math.min(c.joueurs.length, 5);
+    if (y + HAUTEUR_TITRE_CLUB + lignesMinimum * HAUTEUR_LIGNE > limiteBas) passerColonneSuivante();
+    dessinerTitreClub(c, false);
+    c.joueurs.forEach((j) => {
+      if (y + HAUTEUR_LIGNE > limiteBas) {
         passerColonneSuivante();
-        x = xColonnesPage[colonnePage];
-        y = dessinerNomClub(x, y, groupeClub);
-        y = dessinerEnteteColonnes(x, y);
+        dessinerTitreClub(c, true);
       }
-
-      let xx = x;
-      doc.font('Helvetica').fontSize(TAILLE);
-      // ellipsis: force une seule ligne quelle que soit la longueur du nom
-      // (ex. nom compose long) — la hauteur de ligne est fixe (HAUTEUR_LIGNE),
-      // un retour a la ligne sans ce garde-fou ferait deborder sur la ligne
-      // suivante (constate a l'affichage avec un nom compose de 17 caracteres).
-      doc.text(ligne.nom, xx, y, { width: lNom, height: HAUTEUR_LIGNE, ellipsis: true });
-      xx += lNom;
-      doc.text(ligne.prenom, xx, y, { width: lPrenom, height: HAUTEUR_LIGNE, ellipsis: true });
-      xx += lPrenom;
-      doc.text(ligne.categorie_nom, xx, y, { width: lCategorie, height: HAUTEUR_LIGNE, ellipsis: true });
-      xx += lCategorie;
-      ligne.statuts.forEach((s) => {
-        doc.text(libelleStatut(s), xx, y, { width: largeurTour, align: 'center' });
-        xx += largeurTour;
-      });
-
+      doc.font('Helvetica');
+      ecrireSurUneLigne(doc, `${j.nom} ${j.prenom}`, xColonne(), y, largeurNom - 4, HAUTEUR_LIGNE, TAILLE);
+      ecrireSurUneLigne(doc, String(j.classement), xColonne() + largeurNom, y, largeurClassement - 4, HAUTEUR_LIGNE, TAILLE);
+      j.categories.forEach((texte, i) =>
+        ecrireSurUneLigne(doc, texte, xTour(i), y, largeurTour - 4, HAUTEUR_LIGNE, 7.5)
+      );
       y += HAUTEUR_LIGNE;
     });
-
-    y += 5;
+    y += 8;
   });
 
   numeroterPages(doc, competition.nom);
+  doc.end();
+}
+
+// --- 1ter. Joueurs inscrits, une page par club, a faire verifier avant le jour J --
+// clubs : [{ club, joueurs }] (cf. presencesClubsService.grouperInscritsParClub).
+function genererInscritsParClub(res, phase, clubs) {
+  const doc = demarrerDocument(
+    res,
+    composerNomFichier('Inscrits', clubs.length === 1 && clubs[0].club, phase.competition_nom, phase.nom, dateNomFichier(phase.date))
+  );
+  const sousTitre = [phase.competition_nom, phase.nom, phase.lieu].filter(Boolean).join(' — ');
+  const colonnes = [
+    { titre: 'Nom', champ: 'nom', largeur: 135 },
+    { titre: 'Prénom', champ: 'prenom', largeur: 100 },
+    { titre: 'Classement', champ: 'classement', largeur: 62 },
+    { titre: 'Catégorie', champ: 'categorie_nom' },
+    { titre: 'Licence', champ: 'numero_licence', largeur: 60 },
+    { titre: 'Sexe', champ: 'sexe', largeur: 32 },
+  ];
+
+  clubs.forEach(({ club, joueurs }, index) => {
+    if (index > 0) doc.addPage();
+    entete(doc, 'Joueurs inscrits', sousTitre);
+    const gauche = doc.page.margins.left;
+    const largeur = doc.page.width - gauche - doc.page.margins.right;
+    doc.font('Helvetica-Bold').fontSize(15).fillColor('#1d4ed8').text(club, gauche, doc.y, { width: largeur });
+    doc.moveDown(0.2);
+    doc.font('Helvetica').fontSize(9.5).fillColor('#555').text('Merci de vérifier cette liste et de signaler toute erreur ou absence avant le tournoi.');
+    doc.fillColor('black').moveDown(1);
+
+    [['Adultes', 'classement', phase.date], ['Jeunes', 'age', phase.date_jeunes || phase.date]].forEach(([titre, type, date]) => {
+      const liste = joueurs.filter((j) => j.categorie_type === type);
+      if (!liste.length) return;
+      if (doc.y > doc.page.height - doc.page.margins.bottom - 100) doc.addPage();
+      doc.font('Helvetica-Bold').fontSize(12).text([`${titre} (${liste.length})`, dateFr(date)].filter(Boolean).join(' — '));
+      doc.moveDown(0.3);
+      tableauSimple(doc, colonnes, liste);
+      doc.moveDown(0.8);
+    });
+
+    const NB_LIGNES = 4;
+    const ECART = 24;
+    if (doc.y + 20 + NB_LIGNES * ECART > doc.page.height - doc.page.margins.bottom) doc.addPage();
+    doc.font('Helvetica-Bold').fontSize(10).text('Corrections ou absences prévues :');
+    for (let i = 1; i <= NB_LIGNES; i += 1) {
+      const y = doc.y + i * ECART;
+      doc.moveTo(gauche, y).lineTo(gauche + largeur, y).strokeColor('#94a3b8').lineWidth(0.5).stroke();
+    }
+    doc.strokeColor('black');
+  });
+  numeroterPages(doc, sousTitre);
   doc.end();
 }
 
@@ -931,35 +907,56 @@ function genererFeuillesMatchsTableau(res, tournoi, matchs, minimumFiches = 0) {
 // COMPACT du classement deja saisi (1er/2e/3e/4e), plusieurs poules par page
 // — pense pour etre affiche/imprime une fois les poules terminees, pas pour
 // suivre les matchs en cours.
+// A afficher au mur : deux poules cote a cote, jamais coupees entre deux pages.
 function remplirResultatsPoulesPdf(doc, tournoi, poules) {
-  entete(doc, 'Résultats des poules', libelleTournoi(tournoi));
+  entete(doc, `Résultats des poules — ${tournoi.categorie_nom}`, libelleTour(tournoi));
 
-  poules.forEach((poule) => {
-    // Garde le titre de la poule sur la meme page qu'au moins sa 1ere ligne.
-    if (doc.y > doc.page.height - doc.page.margins.bottom - 90) doc.addPage();
+  const HAUTEUR_TITRE = 21;
+  const HAUTEUR_JOUEUR = 28;
+  const GOUTTIERE = 18;
+  const gauche = doc.page.margins.left;
+  const largeur = (doc.page.width - gauche - doc.page.margins.right - GOUTTIERE) / 2;
+  const limiteBas = doc.page.height - doc.page.margins.bottom;
+  let y = doc.y;
 
-    const libelleTables = poule.tables && poule.tables.length ? ` — Table ${poule.tables.map((a) => a.numero_table).join(' et ')}` : '';
-    doc.font('Helvetica-Bold').fontSize(12).text(`Poule ${poule.numero}${libelleTables}`);
-    doc.moveDown(0.3);
+  function dessinerPoule(poule, x) {
+    const tables = (poule.tables || []).map((a) => a.numero_table).join(' et ');
+    doc.rect(x, y, largeur, HAUTEUR_TITRE).fill('#1d4ed8');
+    doc.fillColor('white').font('Helvetica-Bold');
+    ecrireSurUneLigne(doc, `Poule ${poule.numero}`, x + 8, y, largeur - 110, HAUTEUR_TITRE, 12.5);
+    doc.font('Helvetica');
+    const etat = [tables && `Table ${tables}`, !poule.pouleComplete && 'en cours'].filter(Boolean).join(' — ');
+    ecrireSurUneLigne(doc, etat, x + largeur - 108, y, 100, HAUTEUR_TITRE, 9, 'right');
+    doc.fillColor('black');
 
-    const lignes = poule.classement.map((c) => ({
-      rang: c.rang,
-      joueur: `${c.joueur.nom} ${c.joueur.prenom}${c.joueur.absent ? ' (absent)' : ''}`,
-      classement: c.joueur.classement,
-      club: c.joueur.club_nom || '',
-    }));
-    tableauSimple(
-      doc,
-      [
-        { titre: 'Rang', champ: 'rang', largeur: 40 },
-        { titre: 'Joueur', champ: 'joueur', largeur: 200 },
-        { titre: 'Classement', champ: 'classement', largeur: 70 },
-        { titre: 'Club', champ: 'club' },
-      ],
-      lignes
-    );
-    doc.moveDown(0.7);
-  });
+    poule.classement.forEach((c, i) => {
+      const yLigne = y + HAUTEUR_TITRE + i * HAUTEUR_JOUEUR;
+      const classe = poule.pouleComplete && !c.joueur.absent;
+      if (classe && c.rang <= 2) doc.rect(x, yLigne, largeur, HAUTEUR_JOUEUR).fill('#dcfce7');
+      doc.rect(x, yLigne, largeur, HAUTEUR_JOUEUR).strokeColor('#94a3b8').lineWidth(0.5).stroke();
+      doc.fillColor('black').font('Helvetica-Bold');
+      ecrireSurUneLigne(doc, classe ? String(c.rang) : '—', x + 4, yLigne, 22, HAUTEUR_JOUEUR, 15, 'center');
+      ecrireSurUneLigne(doc, `${c.joueur.nom} ${c.joueur.prenom}${c.joueur.absent ? ' (absent)' : ''}`, x + 32, yLigne + 2, largeur - 38, 14, 11);
+      doc.font('Helvetica').fillColor('#333');
+      ecrireSurUneLigne(doc, `${c.joueur.classement} — ${c.joueur.club_nom || 'Sans club'}`, x + 32, yLigne + 15, largeur - 38, 11, 9);
+      doc.fillColor('black');
+    });
+  }
+
+  for (let i = 0; i < poules.length; i += 2) {
+    const paire = poules.slice(i, i + 2);
+    const hauteur = HAUTEUR_TITRE + Math.max(...paire.map((p) => p.classement.length)) * HAUTEUR_JOUEUR;
+    if (y + hauteur > limiteBas) {
+      doc.addPage();
+      y = doc.page.margins.top;
+    }
+    paire.forEach((poule, cote) => dessinerPoule(poule, gauche + cote * (largeur + GOUTTIERE)));
+    y += hauteur + 14;
+  }
+
+  doc.font('Helvetica').fillColor('#555');
+  if (y + 12 < limiteBas) ecrireSurUneLigne(doc, 'Fond vert : qualifiés pour le tableau Haut.', gauche, y, 300, 12, 8.5);
+  doc.fillColor('black');
 }
 
 function genererResultatsPoulesPdf(res, tournoi, poules) {
@@ -992,7 +989,10 @@ function nomTour(numero, totalToursElimination) {
 // un filet, le vainqueur en gras sur fond vert.
 function dessinerCaseMatch(doc, x, yCentre, largeur, hauteur, m) {
   const y = yCentre - hauteur / 2;
-  const taille = Math.min(10.5, hauteur * 0.32);
+  // Place suffisante : classement et club sous le nom. Sinon (grand tableau),
+  // tout sur la meme ligne.
+  const surDeuxLignes = hauteur >= 34;
+  const taille = Math.min(10.5, hauteur * (surDeuxLignes ? 0.25 : 0.32));
   const estGagnant = (id) => Boolean(m.vainqueur_id && m.vainqueur_id === id);
 
   [1, 2].forEach((n) => {
@@ -1007,14 +1007,33 @@ function dessinerCaseMatch(doc, x, yCentre, largeur, hauteur, m) {
     // Sans joueur : "Exempt" des que l'adversaire est qualifie d'office, "—" si
     // la place reste vide des deux cotes, sinon le joueur n'est pas encore connu.
     const nom = joueurId
-      ? `${m[`joueur${n}_nom`]} ${m[`joueur${n}_prenom`]} (${m[`joueur${n}_classement`]})`
+      ? `${m[`joueur${n}_nom`]} ${m[`joueur${n}_prenom`]}`
       : m.vainqueur_id
         ? 'Exempt'
         : m.sansJoueur
           ? '—'
           : 'En attente';
-    doc.font(estGagnant(joueurId) ? 'Helvetica-Bold' : 'Helvetica').fillColor(joueurId ? 'black' : '#777');
-    ecrireSurUneLigne(doc, nom, x + 4, n === 1 ? y : yCentre, largeur - 8, hauteur / 2, taille);
+    const yJoueur = n === 1 ? y : yCentre;
+    const police = estGagnant(joueurId) ? 'Helvetica-Bold' : 'Helvetica';
+    doc.font(police).fillColor(joueurId ? 'black' : '#777');
+    if (!joueurId) {
+      ecrireSurUneLigne(doc, nom, x + 4, yJoueur, largeur - 8, hauteur / 2, taille);
+      return;
+    }
+    const details = `${m[`joueur${n}_classement`]} · ${m[`joueur${n}_club`] || 'Sans club'}`;
+    if (surDeuxLignes) {
+      ecrireSurUneLigne(doc, nom, x + 4, yJoueur + 1, largeur - 8, hauteur * 0.29, taille);
+      doc.font('Helvetica').fillColor('#444');
+      ecrireSurUneLigne(doc, details, x + 4, yJoueur + hauteur * 0.29, largeur - 8, hauteur * 0.19, Math.min(8, taille - 1.5));
+      return;
+    }
+    // Le nom est prioritaire : il prend jusqu'a 72 % de la largeur.
+    const texteDetails = ` (${m[`joueur${n}_classement`]}) ${m[`joueur${n}_club`] || 'Sans club'}`;
+    doc.fontSize(taille);
+    const largeurNom = Math.min(doc.widthOfString(nom) + 1, (largeur - 8) * 0.72);
+    ecrireSurUneLigne(doc, nom, x + 4, yJoueur, largeurNom, hauteur / 2, taille);
+    doc.font('Helvetica').fillColor('#444');
+    ecrireSurUneLigne(doc, texteDetails, x + 4 + largeurNom, yJoueur, largeur - 8 - largeurNom, hauteur / 2, taille - 0.5);
   });
   doc.fillColor('black');
 }
@@ -1132,12 +1151,14 @@ function dessinerArborescence(doc, tournoi, titre, tours) {
   if (finale && finale.vainqueur_id) {
     const n = finale.vainqueur_id === finale.joueur1_id ? 1 : 2;
     const x = margeGauche + largeurColonne * (nbColonnes - 1);
-    const hauteurCadre = 44;
+    const hauteurCadre = 52;
     const y = Math.max(yDepart, positionsCourantes.get(finale.position_dans_tour) - hauteurCase / 2 - 14 - hauteurCadre);
     doc.rect(x, y, largeurCase, hauteurCadre).fill('#1d4ed8');
     doc.fillColor('white').font('Helvetica').fontSize(9).text('Vainqueur', x, y + 6, { width: largeurCase, align: 'center' });
     doc.font('Helvetica-Bold');
-    ecrireSurUneLigne(doc, `${finale[`joueur${n}_nom`]} ${finale[`joueur${n}_prenom`]}`, x + 5, y + 18, largeurCase - 10, 22, 13, 'center');
+    ecrireSurUneLigne(doc, `${finale[`joueur${n}_nom`]} ${finale[`joueur${n}_prenom`]}`, x + 5, y + 17, largeurCase - 10, 18, 13, 'center');
+    doc.font('Helvetica');
+    ecrireSurUneLigne(doc, `${finale[`joueur${n}_classement`]} · ${finale[`joueur${n}_club`] || 'Sans club'}`, x + 5, y + 35, largeurCase - 10, 12, 9, 'center');
     doc.fillColor('black');
   }
 
@@ -1180,8 +1201,15 @@ function genererTableauxPdf(res, tournoi, { haut, bas }) {
 // soit une reponse HTTP (telechargement depuis /documents) ou un fichier sur
 // disque (export groupe vers le dossier de restitution, cf.
 // genererClassementPdfVersFichier ci-dessous).
+// Les trois premiers ressortent, en couleur comme en noir et blanc.
+function miseEnAvantPodium(rang) {
+  const fond = { 1: '#fde68a', 2: '#e5e7eb', 3: '#f5d0a9' }[rang];
+  return fond ? { fond, gras: true } : {};
+}
+
 function remplirClassementPdf(doc, tournoi, classementHommes, classementFemmes, classementCumuleHommes, classementCumuleFemmes) {
-  entete(doc, 'Classement', libelleTournoi(tournoi));
+  const titreDocument = `Classement — ${tournoi.categorie_nom}`;
+  entete(doc, titreDocument, libelleTour(tournoi));
 
   // Un titre reste avec son entete de colonnes et au moins 3 lignes.
   function garderEnsemble() {
@@ -1200,6 +1228,7 @@ function remplirClassementPdf(doc, tournoi, classementHommes, classementFemmes, 
       classement: estFeminin ? categorieService.calculerClassementAjuste('F', c.joueur.classement) : c.joueur.classement,
       club: c.joueur.club_nom || '',
       points: c.points,
+      ...miseEnAvantPodium(c.rang),
     }));
     doc.font('Helvetica-Bold').fontSize(12).text(titre);
     doc.moveDown(0.3);
@@ -1217,17 +1246,21 @@ function remplirClassementPdf(doc, tournoi, classementHommes, classementFemmes, 
     doc.moveDown(0.6);
   }
 
-  ecrireListe('Classement masculin', classementHommes, false);
-  // Page separee pour le classement feminin (affichage/impression
-  // independants l'un de l'autre, ex. sur des panneaux distincts).
-  doc.addPage();
-  entete(doc, 'Classement', libelleTournoi(tournoi));
-  ecrireListe('Classement féminin', classementFemmes, true);
+  if (classementHommes.length) ecrireListe('Classement masculin', classementHommes, false);
+  if (classementFemmes.length) {
+    // A la suite si toute la liste tient sur la page, sinon page a part.
+    const HAUTEUR_TITRES = 48;
+    if (doc.y + HAUTEUR_TITRES + classementFemmes.length * 20 + 20 > doc.page.height - doc.page.margins.bottom) {
+      doc.addPage();
+      entete(doc, titreDocument, libelleTour(tournoi));
+    }
+    ecrireListe('Classement féminin', classementFemmes, true);
+  }
 
   if (classementCumuleHommes && classementCumuleFemmes) {
     // Page a part : ce classement porte sur les deux tours, il s'affiche seul.
     doc.addPage();
-    entete(doc, 'Classement', libelleTournoi(tournoi));
+    entete(doc, titreDocument, libelleTour(tournoi));
     doc.font('Helvetica-Bold').fontSize(13).fillColor('#1d4ed8').text('Classement cumulé des deux tours');
     doc.fillColor('black');
     doc.moveDown(0.4);
@@ -1246,6 +1279,7 @@ function remplirClassementPdf(doc, tournoi, classementHommes, classementFemmes, 
         club: c.joueur.club_nom || '',
         ...Object.fromEntries(c.details.map((d) => [`points_${d.phaseNom}`, d.points])),
         total: c.total,
+        ...miseEnAvantPodium(c.rang),
       }));
       garderEnsemble();
       doc.font('Helvetica-Bold').fontSize(12).text(titre);
@@ -1265,8 +1299,8 @@ function remplirClassementPdf(doc, tournoi, classementHommes, classementFemmes, 
       doc.moveDown(0.6);
     }
 
-    ecrireListeCumule('Masculin', classementCumuleHommes, false);
-    ecrireListeCumule('Féminin', classementCumuleFemmes, true);
+    if (classementCumuleHommes.length) ecrireListeCumule('Masculin', classementCumuleHommes, false);
+    if (classementCumuleFemmes.length) ecrireListeCumule('Féminin', classementCumuleFemmes, true);
   }
 }
 
@@ -1296,7 +1330,7 @@ function genererMessageCategorieNonTerminee(res, tournoi, titre) {
 // catégorie sans distinction de sexe.
 function genererClassementGeneralPdf(res, tournoi, classementGeneral) {
   const doc = demarrerDocument(res, nomFichierDocument('Classement général', tournoi));
-  entete(doc, 'Classement général', libelleTournoi(tournoi));
+  entete(doc, `Classement général — ${tournoi.categorie_nom}`, libelleTour(tournoi));
 
   const lignes = classementGeneral.map((c) => ({
     rang: c.rang !== null ? c.rang : '—',
@@ -1305,6 +1339,7 @@ function genererClassementGeneralPdf(res, tournoi, classementGeneral) {
     classement: c.joueur.classement,
     club: c.joueur.club_nom || '',
     points: c.points,
+    ...miseEnAvantPodium(c.rang),
   }));
   tableauSimple(
     doc,
@@ -1373,6 +1408,7 @@ module.exports = {
   genererListeEmargement,
   genererListeEmargementGroupe,
   genererPresencesTresoriere,
+  genererInscritsParClub,
   genererFeuillesPoules,
   genererResultatsPoulesPdf,
   genererTableauxPdf,

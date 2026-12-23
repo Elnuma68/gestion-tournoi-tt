@@ -53,7 +53,7 @@ const regenereTableau = tableauGenere && (poule.pouleComplete || poule.dejaDansT
       <strong>⚠ À confirmer avant de finaliser cette poule :</strong>
       <% joueursIncertains.forEach(function(j) { %>
         <div class="ligne-resolution">
-          <span><%= j.nom %> <%= j.prenom %> était marqué potentiellement absent.</span>
+          <span><%- include('joueur', { joueur: j }) %> était marqué potentiellement absent.</span>
           <form method="post" action="/emargement/statut"
                 hx-post="/emargement/statut" hx-target="<%= cibleCarte %>" hx-select="<%= cibleCarte %>" hx-swap="outerHTML" hx-sync="<%= syncCarte %>"
                 style="display:inline">
@@ -91,7 +91,7 @@ const regenereTableau = tableauGenere && (poule.pouleComplete || poule.dejaDansT
           <li class="ligne-classement ligne-classement-mobile" data-joueur-id="<%= j.id %>">
             <button type="button" class="ligne-classement-toucher" data-toucher <%= verrouillePourCettePoule ? 'disabled' : '' %>>
               <span class="rang-badge"><%= index + 1 %></span>
-              <span class="nom-joueur <%= j.potentiellement_absent ? 'nom-potentiel' : '' %>"><%= j.nom %> <%= j.prenom %></span>
+              <span class="nom-joueur <%= j.potentiellement_absent ? 'nom-potentiel' : '' %>"><%- include('joueur', { joueur: j }) %></span>
             </button>
             <div class="joueur-poule-positionner">
               <button type="button" class="bouton-positionner" data-deplacer="haut" title="Monter d'une place" <%= (index === 0 || verrouillePourCettePoule) ? 'disabled' : '' %>>▲</button>
@@ -113,7 +113,7 @@ const regenereTableau = tableauGenere && (poule.pouleComplete || poule.dejaDansT
       <% absentsPoule.forEach(function(j) { %>
         <li class="ligne-classement ligne-classement-absent">
           <span class="rang-badge">—</span>
-          <span class="nom-joueur"><%= j.nom %> <%= j.prenom %></span>
+          <span class="nom-joueur"><%- include('joueur', { joueur: j }) %></span>
           <span class="badge neutre">Absent (forfait) — automatiquement dernier</span>
         </li>
       <% }) %>

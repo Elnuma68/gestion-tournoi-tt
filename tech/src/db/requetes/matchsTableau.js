@@ -131,7 +131,8 @@ function listerDerniersResultatsParPhase(phaseId, typeGroupe, limite) {
   return db
     .prepare(
       `SELECT m.id, m.tour, m.vainqueur_id, m.forfait_joueur_id, m.resultat_le, m.joueur1_id, m.joueur2_id,
-              j1.nom AS joueur1_nom, j1.prenom AS joueur1_prenom, j2.nom AS joueur2_nom, j2.prenom AS joueur2_prenom,
+              j1.nom AS joueur1_nom, j1.prenom AS joueur1_prenom, j1.classement AS joueur1_classement, cl1.nom AS joueur1_club,
+              j2.nom AS joueur2_nom, j2.prenom AS joueur2_prenom, j2.classement AS joueur2_classement, cl2.nom AS joueur2_club,
               t.tournoi_id, t.taille, t.type_bracket, c.nom AS categorie_nom
        FROM matchs_tableau m
        JOIN tableaux t ON t.id = m.tableau_id
@@ -139,6 +140,8 @@ function listerDerniersResultatsParPhase(phaseId, typeGroupe, limite) {
        JOIN categories c ON c.id = tn.categorie_id
        JOIN joueurs j1 ON j1.id = m.joueur1_id
        JOIN joueurs j2 ON j2.id = m.joueur2_id
+       LEFT JOIN clubs cl1 ON cl1.id = j1.club_id
+       LEFT JOIN clubs cl2 ON cl2.id = j2.club_id
        WHERE tn.phase_id = ? AND c.type = ?
          AND m.vainqueur_id IS NOT NULL AND m.score1 IS NOT NULL AND m.resultat_le IS NOT NULL
        ORDER BY m.resultat_le DESC, m.id DESC
@@ -283,16 +286,18 @@ function listerMatchsImprimablesTournoi(tournoiId) {
 function listerJoueursActifsTournoi(tournoiId) {
   return db
     .prepare(
-      `SELECT j.id, j.nom, j.prenom, j.classement
+      `SELECT j.id, j.nom AS nom, j.prenom AS prenom, j.classement, cl.nom AS club_nom
        FROM matchs_tableau m
        JOIN tableaux t ON t.id = m.tableau_id
        JOIN joueurs j ON j.id = m.joueur1_id
+       LEFT JOIN clubs cl ON cl.id = j.club_id
        WHERE t.tournoi_id = ? AND m.vainqueur_id IS NULL AND m.joueur2_id IS NOT NULL
        UNION
-       SELECT j.id, j.nom, j.prenom, j.classement
+       SELECT j.id, j.nom AS nom, j.prenom AS prenom, j.classement, cl.nom AS club_nom
        FROM matchs_tableau m
        JOIN tableaux t ON t.id = m.tableau_id
        JOIN joueurs j ON j.id = m.joueur2_id
+       LEFT JOIN clubs cl ON cl.id = j.club_id
        WHERE t.tournoi_id = ? AND m.vainqueur_id IS NULL AND m.joueur1_id IS NOT NULL
        ORDER BY nom, prenom`
     )

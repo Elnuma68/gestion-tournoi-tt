@@ -24,6 +24,11 @@ Ce fichier résume les évolutions apportées à l'application, dans un langage 
 - **Correctif — Poules** : valider deux fois un tirage n'efface plus les scores du tableau final.
 - **Correctif — Poules** : annuler le classement d'une poule retire ses qualifiés du tableau final. Elle reste ainsi reclassable même si un match est joué ailleurs, et un message explique les refus.
 - **Correctif — Recherche « Chercher un joueur »** : elle n'affichait plus aucun résultat depuis la séparation des inscriptions par tour.
+- **Nom, prénom, classement et club partout** : ces quatre informations accompagnent maintenant chaque joueur, à l'écran (Pilotage, Tables, Poules, Tableaux, Résultats, recherche) comme sur les documents imprimés.
+- **Documents — nouvelle liste "Inscrits par club"** : une page par club, à faire vérifier avant le tournoi. Un seul club s'imprime depuis la page Clubs, en cliquant sur son nombre d'inscrits.
+- **Documents — Classement** : les trois premiers ressortent en couleur, et les classements masculin et féminin tiennent sur une page quand la place suffit.
+- **Documents — Résultats des poules** : deux poules côte à côte, jamais coupées entre deux pages, avec les qualifiés pour le tableau Haut sur fond vert.
+- **Documents — Émargement** : toujours une fiche par catégorie, avec des cases à gauche, des lignes plus aérées et trois lignes pour les ajouts sur place.
 - **Menu** : les pages du jour J (dont Documents) restent visibles ; les autres sont rangées dans "Préparer" et "Après". Le bandeau du haut passe de trois lignes à deux et laisse plus de place aux pages.
 - **Recherche « Où est ce joueur ? »** : cliquer sur un résultat ouvre la poule du joueur, ou montre son match dans le tableau. Un joueur sans poule s'ouvre dans l'Émargement.
 - **Émargement** : "Tout marquer présent" ne modifie plus les joueurs déjà marqués absents ou potentiellement absents. La recherche et la liste passent en haut de la page (l'aperçu par catégorie est dessous), et la liste garde sa position quand on coche un joueur.
@@ -40,7 +45,7 @@ Ce fichier résume les évolutions apportées à l'application, dans un langage 
 - **Tableaux — fiches de match** : "Lancer et imprimer" attribue une table libre à chaque match coché avant d'imprimer, pour que son numéro soit sur la fiche. Les noms des joueurs sont plus gros.
 - **Documents — page** : le tournoi actif d'abord, le reste replié. "Tout exporter" enregistre tous les documents disponibles, un sous-dossier par catégorie, et signale les catégories pas encore terminées. "Ouvrir le dossier" l'affiche sur le PC.
 - **Documents — Excel** : nouveau classeur avec les inscrits, les présents par club, les classements et le cumul.
-- **Documents — trésorière** : le récapitulatif des présences commence par le nombre de présents par club et par tour, avec un total général.
+- **Documents — trésorière** : le récapitulatif des présences devient la liste des présents, club par club, une seule ligne par joueur. Les absents n'y figurent plus.
 - **Documents — PDF** : noms de fichiers lisibles, pages numérotées, tableau final agrandi sans la liste des rencontres, cumul avec une colonne par tour. Un nom ou un club très long est écrit plus petit au lieu de déborder ou de chevaucher la ligne suivante.
 - **Correctif — Joueurs** : saisir une licence déjà connue affiche les différences et demande confirmation avant de remplacer la fiche.
 - **Correctif — Joueurs** : un joueur présent dans un tirage validé ne peut plus être désinscrit (il disparaissait du classement).

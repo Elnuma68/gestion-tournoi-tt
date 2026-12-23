@@ -121,12 +121,14 @@
       <div class="carte">
         <h2>Classement masculin</h2>
         <table>
-          <thead><tr><th>Rang</th><th>Joueur</th><th>Points</th></tr></thead>
+          <thead><tr><th>Rang</th><th>Joueur</th><th>Classement</th><th>Club</th><th>Points</th></tr></thead>
           <tbody>
             <% classementHommes.forEach(function(c) { %>
               <tr>
                 <td><%= c.rang !== null ? c.rang : '—' %></td>
                 <td><%= c.joueur.nom %> <%= c.joueur.prenom %> <% if (!c.present) { %><span class="badge neutre">Absent</span><% } %></td>
+                <td><%= c.joueur.classement %></td>
+                <td><%= c.joueur.club_nom || 'Sans club' %></td>
                 <td><%= c.points %></td>
               </tr>
             <% }) %>
@@ -137,12 +139,14 @@
       <div class="carte">
         <h2>Classement féminin</h2>
         <table>
-          <thead><tr><th>Rang</th><th>Joueur</th><th>Points</th></tr></thead>
+          <thead><tr><th>Rang</th><th>Joueur</th><th>Classement</th><th>Club</th><th>Points</th></tr></thead>
           <tbody>
             <% classementFemmes.forEach(function(c) { %>
               <tr>
                 <td><%= c.rang !== null ? c.rang : '—' %></td>
                 <td><%= c.joueur.nom %> <%= c.joueur.prenom %> <% if (!c.present) { %><span class="badge neutre">Absent</span><% } %></td>
+                <td><%= classementFeminin(c.joueur) %></td>
+                <td><%= c.joueur.club_nom || 'Sans club' %></td>
                 <td><%= c.points %></td>
               </tr>
             <% }) %>
@@ -158,12 +162,14 @@
           <div>
             <h3>Masculin</h3>
             <table>
-              <thead><tr><th>Rang</th><th>Joueur</th><th>Détail</th><th>Total</th></tr></thead>
+              <thead><tr><th>Rang</th><th>Joueur</th><th>Classement</th><th>Club</th><th>Détail</th><th>Total</th></tr></thead>
               <tbody>
                 <% classementCumuleHommes.forEach(function(c) { %>
                   <tr>
                     <td><%= c.rang %></td>
                     <td><%= c.joueur.nom %> <%= c.joueur.prenom %></td>
+                    <td><%= c.joueur.classement %></td>
+                    <td><%= c.joueur.club_nom || 'Sans club' %></td>
                     <td><%= c.details.map(d => d.phaseNom + ': ' + d.points).join(' + ') %></td>
                     <td><strong><%= c.total %></strong></td>
                   </tr>
@@ -174,12 +180,14 @@
           <div>
             <h3>Féminin</h3>
             <table>
-              <thead><tr><th>Rang</th><th>Joueur</th><th>Détail</th><th>Total</th></tr></thead>
+              <thead><tr><th>Rang</th><th>Joueur</th><th>Classement</th><th>Club</th><th>Détail</th><th>Total</th></tr></thead>
               <tbody>
                 <% classementCumuleFemmes.forEach(function(c) { %>
                   <tr>
                     <td><%= c.rang %></td>
                     <td><%= c.joueur.nom %> <%= c.joueur.prenom %></td>
+                    <td><%= classementFeminin(c.joueur) %></td>
+                    <td><%= c.joueur.club_nom || 'Sans club' %></td>
                     <td><%= c.details.map(d => d.phaseNom + ': ' + d.points).join(' + ') %></td>
                     <td><strong><%= c.total %></strong></td>
                   </tr>

@@ -63,6 +63,7 @@
 
 const { obtenirNombrePoulesMax, obtenirReferencePlacement } = require('./placementQualifiesReference');
 const categorieService = require('./categorieService');
+const { nomComplet } = require('./texteService');
 
 // Classement utilise pour TOUTE la composition des poules du 1er tour
 // (regroupement/tri rang D, ecarts, doublons, isolement club/famille...) :
@@ -758,7 +759,7 @@ function composerPoulesUneFois(joueursPresents, nombrePoules, ordreSeedForce) {
   placerConflitsClubEnPremier(poules); // regle B (exception) : les 2 joueurs du meme club s'affrontent en 1er (positions 1/4)
 
   const exceptions = violationsRestantes.map(
-    (v) => `Poule ${v.indexPoule + 1} : ${v.joueur.prenom} ${v.joueur.nom} — ${LIBELLES_CONFLIT[v.type]} (exception liée au nombre de joueurs).`
+    (v) => `Poule ${v.indexPoule + 1} : ${nomComplet(v.joueur)} — ${LIBELLES_CONFLIT[v.type]} (exception liée au nombre de joueurs).`
   );
 
   return { poules, exceptions };
@@ -922,7 +923,7 @@ function choisirDecompositionParDefaut(decompositions, taillePouleCible, nombreT
 function detecterExceptions(poules) {
   const violations = listerToutesLesViolations(poules);
   return violations.map(
-    (v) => `Poule ${v.indexPoule + 1} : ${v.joueur.prenom} ${v.joueur.nom} — ${LIBELLES_CONFLIT[v.type]} (exception liée au nombre de joueurs).`
+    (v) => `Poule ${v.indexPoule + 1} : ${nomComplet(v.joueur)} — ${LIBELLES_CONFLIT[v.type]} (exception liée au nombre de joueurs).`
   );
 }
 
@@ -1035,7 +1036,7 @@ function detecterAvertissementsIsolement(poulesAvecJoueurs, nombrePoules) {
     if (pire !== null && pire < ideal) {
       const [j1, j2, pouleA, pouleB] = pirePaire;
       avertissements.push(
-        `Isolement ${LIBELLE_TYPE_GROUPE[type]} : ${j1.prenom} ${j1.nom} (poule ${pouleA}) et ${j2.prenom} ${j2.nom} (poule ${pouleB}) ` +
+        `Isolement ${LIBELLE_TYPE_GROUPE[type]} : ${nomComplet(j1)}, poule ${pouleA}, et ${nomComplet(j2)}, poule ${pouleB}, ` +
           `pourraient se rencontrer dès ${libelleTourPourAvertissement(pire, totalTours)} s'ils/elles terminent tous deux 1ers de leur poule.`
       );
     }

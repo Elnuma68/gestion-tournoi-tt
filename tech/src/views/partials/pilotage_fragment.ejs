@@ -47,7 +47,7 @@ const fermer = '<form method="dialog" class="dialog-poule-fermer"><button type="
                     <button class="pilotage-retirer" type="submit" title="Libérer la table sans résultat" aria-label="Libérer la table sans résultat">✕</button>
                   </form>
                 </div>
-                <div class="pilotage-joueurs"><%= p.joueurs.map(function(j) { return j.nom + ' ' + j.prenom; }).join(', ') %></div>
+                <div class="pilotage-joueurs"><% p.joueurs.forEach(function(j) { %><div><%- include('joueur', { joueur: j }) %></div><% }) %></div>
                 <button type="button" class="bouton petit succes" data-ouvrir="dialog-classement-<%= p.poule_id %>">Saisir le classement</button>
               </div>
             <% }) %>
@@ -109,10 +109,12 @@ const fermer = '<form method="dialog" class="dialog-poule-fermer"><button type="
             <li class="ligne-attente">
               <div class="pilotage-resultat">
                 <% if (r.type === 'match') { %>
-                  <strong><%= r.vainqueur %></strong> bat <%= r.perdant %><%= r.forfait_joueur_id ? ' (forfait)' : '' %>
+                  <div><strong>Gagné</strong> : <%- include('joueur', { match: r, cote: r.coteVainqueur }) %></div>
+                  <div><strong><%= r.forfait_joueur_id ? 'Forfait' : 'Perdu' %></strong> : <%- include('joueur', { match: r, cote: 3 - r.coteVainqueur }) %></div>
                   <div class="sous-titre"><%= r.heure %> · <%= r.categorie_nom %> · <%= r.type_bracket === 'haut' ? 'Haut' : 'Bas' %> · <%= r.tourLabel %></div>
                 <% } else { %>
-                  <strong>Poule <%= r.numero %></strong> : <%= r.ordre %>
+                  <strong>Poule <%= r.numero %></strong>
+                  <% r.ordre.forEach(function(s) { %><div><%= s.rang %>. <%- include('joueur', { joueur: s.joueur }) %></div><% }) %>
                   <div class="sous-titre"><%= r.heure %> · <%= r.categorie_nom %></div>
                 <% } %>
               </div>

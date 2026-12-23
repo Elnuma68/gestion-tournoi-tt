@@ -15,6 +15,8 @@
 // acceptable, ou deplacer un des joueurs tagues dans une autre poule).
 // ============================================================================
 
+const { nomComplet } = require('./texteService');
+
 /**
  * Verifie que toutes les poules d'un tournoi ont 3 ou 4 joueurs.
  * @param {Array} poulesAvecJoueurs - [{ id, numero, joueurs: [...] }]
@@ -53,7 +55,7 @@ function detecterAbsentsMultiples(poulesAvecJoueurs) {
       numero: poule.numero,
       joueurs: tagges,
       message: `Poule ${poule.numero} (${poule.joueurs.length} joueurs) : ${tagges.length} joueur(s) tagué(s) potentiellement absent(s) (${tagges
-        .map((j) => `${j.prenom} ${j.nom}`)
+        .map(nomComplet)
         .join(', ')}) — il ne resterait que ${poule.joueurs.length - tagges.length} joueur(s) réel(s), déplacez-en un dans une autre poule.`,
     }));
 }
