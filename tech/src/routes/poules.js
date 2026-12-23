@@ -50,6 +50,7 @@ function refuserTableauEntame(req, res, tournoiId) {
 // affiche (adultes ou jeunes) sur l'ecran principal.
 function construireBlocPoule(tournoi) {
   const tournoiId = tournoi.id;
+  const ordreSeedForce = seedingService.construireOrdreSeedTour2(tournoi);
   const estValide = poulesDb.tirageEstValide(tournoiId);
   const presents = presencesDb.listerJoueursPresents(tournoiId, tournoi.phase_id, tournoi.categorie_id);
   const poulesExistantes = poulesDb.listerPoulesAvecJoueursEtPresence(tournoiId);
@@ -166,7 +167,8 @@ function construireBlocPoule(tournoi) {
     // Informatif seulement : indique si un tirage a venir (ou deja fait) se
     // base sur le classement general du 1er tour plutot que sur le
     // classement federal statique (cf. seedingService).
-    baseTirageSurTour1: Boolean(seedingService.construireOrdreSeedTour2(tournoi)),
+    baseTirageSurTour1: Boolean(ordreSeedForce),
+    nouveauxJoueurs: seedingService.trouverNouveauxJoueurs(presents, ordreSeedForce),
     resultats,
     masqueEcranSalle: Boolean(tournoi.masque_ecran_salle),
   };
@@ -220,24 +222,12 @@ router.get('/', (req, res) => {
   });
 });
 
-// Lit les positions soumises par le formulaire de placement des nouveaux
-// joueurs (cf. partials/placement_nouveaux_joueurs.ejs) — retourne null (pas
-// une Map vide) si la soumission est manquante, incomplete, hors bornes ou
-// contient un doublon : dans tous ces cas, le formulaire doit etre
-// re-affiche plutot que d'appliquer un placement invalide. Jamais confiance
-// au JS cote client seul (qui empeche deja les doublons a la saisie) — le
-// vrai garde-fou est ici.
-function lirePositionsNouveauxJoueurs(body, nouveauxJoueurs, totalPresents) {
-  const positions = new Map();
-  const valeursVues = new Set();
-  for (const j of nouveauxJoueurs) {
-    const valeur = Number(body[`position_${j.id}`]);
-    if (!Number.isInteger(valeur) || valeur < 1 || valeur > totalPresents) return null;
-    if (valeursVues.has(valeur)) return null;
-    valeursVues.add(valeur);
-    positions.set(j.id, valeur);
+function lireTirageInitial(tournoi) {
+  try {
+    return JSON.parse(tournoi.tirage_initial_json);
+  } catch (erreur) {
+    return null;
   }
-  return positions;
 }
 
 // --- Génération / régénération du tirage (brouillon) -------------------------
@@ -246,13 +236,11 @@ function lirePositionsNouveauxJoueurs(body, nouveauxJoueurs, totalPresents) {
 // mais absent du tour precedent (nouvel inscrit, ou absent au tour precedent)
 // n'a pas de tete de serie connue — demande explicite de l'organisateur :
 // plutot que de le placer automatiquement en fin de liste, cette route
-// affiche d'abord un formulaire lui demandant OU le placer, pour CHACUN de
-// ces nouveaux joueurs (position 1 = tete de serie n°1), avant de composer
-// les poules. Le formulaire de placement re-soumet a cette meme route avec
-// les positions choisies ; tant qu'elles ne sont pas toutes valides, le
-// formulaire est simplement re-affiche (jamais de generation partielle) —
-// donc redemande a chaque generation/regeneration, jamais mis en cache,
-// comme demande.
+// affiche d'abord le serpent complet, ou le juge-arbitre insere chacun de ces
+// nouveaux joueurs, avant de composer les poules. L'ecran re-soumet a cette
+// meme route avec l'ordre choisi ; tant qu'il n'est pas valide, il est
+// simplement re-affiche (jamais de generation partielle). Il revient a chaque
+// generation/regeneration, avec les places du tirage precedent deja remplies.
 router.post('/:tournoiId/generer', (req, res) => {
   const tournoiId = Number(req.params.tournoiId);
   const tournoi = tournoisDb.obtenirTournoi(tournoiId);
@@ -270,27 +258,28 @@ router.post('/:tournoiId/generer', (req, res) => {
 
   let ordreSeedFinal = ordreSeedForce;
   if (nouveauxJoueurs.length) {
-    const positions = req.body.placementNouveauxSoumis
-      ? lirePositionsNouveauxJoueurs(req.body, nouveauxJoueurs, presents.length)
-      : null;
-    if (!positions) {
+    // Place choisie parmi les seuls PRESENTS de ce tour (jamais ordreSeedForce
+    // brut, qui contient aussi les absents) : le rang affiche est le rang final.
+    const ordreFiltre = seedingService.filtrerOrdrePourPresents(ordreSeedForce, presents);
+    ordreSeedFinal = seedingService.lireOrdreSerpent(req.body.ordre, ordreFiltre, nouveauxJoueurs);
+    if (!ordreSeedFinal) {
+      const parId = new Map(presents.map((j) => [j.id, j]));
+      const idsNouveaux = new Set(nouveauxJoueurs.map((j) => j.id));
+      const rangsTour1 = new Map(ordreSeedForce.map((id, index) => [id, index + 1]));
+      const versLigne = (id) => ({ ...parId.get(id), nouveau: idsNouveaux.has(id), rangTour1: rangsTour1.get(id) });
+      const { ordre, aPlacer } = seedingService.preparerSerpent(ordreFiltre, nouveauxJoueurs, lireTirageInitial(tournoi));
       return res.render('poules/placement_nouveaux', {
-        titre: 'Placer les nouveaux joueurs',
-        cheminActuel: req.originalUrl,
+        titre: 'Insérer des joueurs dans le serpent',
+        cheminActuel: '/poules',
         tournoi,
         nombrePoules,
-        nouveauxJoueurs,
-        totalPresents: presents.length,
-        erreurPositions: Boolean(req.body.placementNouveauxSoumis),
+        joueursPlaces: ordre.map(versLigne),
+        joueursAPlacer: aPlacer.map(versLigne).sort((a, b) => tirageService.classementTirage(a) - tirageService.classementTirage(b)),
+        poulesParRang: tirageService.poulesParRang(presents.length, nombrePoules),
+        remplaceTirage: poulesDb.listerPoulesTournoi(tournoiId).length > 0,
+        erreurOrdre: Boolean(req.body.placementNouveauxSoumis),
       });
     }
-    // Le point d'insertion (position choisie par l'organisateur) est relatif
-    // a la liste FILTREE aux presents de ce tour, jamais a ordreSeedForce brut
-    // (qui peut encore contenir des joueurs absents a ce tour — exception 1) :
-    // sans ce filtrage prealable, la position finale de chaque nouveau joueur
-    // se decalerait du nombre d'absents rencontres avant son insertion.
-    const ordreFiltre = seedingService.filtrerOrdrePourPresents(ordreSeedForce, presents);
-    ordreSeedFinal = seedingService.fusionnerOrdreAvecNouveaux(ordreFiltre, positions);
   }
 
   const { poules } = tirageService.composerPoules(presents, nombrePoules, ordreSeedFinal);
@@ -327,12 +316,8 @@ router.post('/:tournoiId/tirage-initial/restaurer', (req, res) => {
   if (!tournoi || !tournoi.tirage_initial_json) return res.redirect('/poules');
   if (poulesDb.tirageEstValide(tournoiId)) return envoyerErreur(req, res, MESSAGE_TIRAGE_DEJA_VALIDE);
 
-  let poulesParIds;
-  try {
-    poulesParIds = JSON.parse(tournoi.tirage_initial_json);
-  } catch (erreur) {
-    return res.redirect('/poules');
-  }
+  const poulesParIds = lireTirageInitial(tournoi);
+  if (!poulesParIds) return res.redirect('/poules');
 
   const presentsParId = new Map(
     presencesDb.listerJoueursPresents(tournoiId, tournoi.phase_id, tournoi.categorie_id).map((j) => [j.id, j])

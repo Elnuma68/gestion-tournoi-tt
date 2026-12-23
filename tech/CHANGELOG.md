@@ -4,6 +4,7 @@ Ce fichier résume les évolutions apportées à l'application, dans un langage 
 
 ## Non publié (en cours)
 
+- **Poules — 2nd tour** : un joueur qui n'a pas fait le 1er tour s'insère à la place voulue dans le serpent, affiché en entier avec l'aperçu des poules en direct (avant : un simple numéro à choisir sans rien voir). "Modifier le serpent" permet d'y revenir tant que le tirage n'est pas validé.
 - **Émargement** : recherche d'un joueur par nom, prénom ou numéro de licence, et nouvelle colonne "Licence".
 - **Joueurs — 2nd tour** : nouveau bouton "Reprendre les inscrits du tour précédent". La liste s'affiche par club ; seuls les joueurs que vous cochez sont inscrits.
 - **Sauvegardes** : une sauvegarde est créée dès le lancement (au lieu d'attendre 30 minutes), et chacune peut être copiée sur une clé USB ou un disque externe (Paramétrage → Sauvegardes). Une alerte s'affiche en haut des pages si la copie échoue. L'état actuel est aussi gardé avant chaque restauration, et avant toute mise à niveau de la base.

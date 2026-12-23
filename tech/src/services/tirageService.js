@@ -133,6 +133,25 @@ function remplirEnSerpent(joueursTries, nombrePoules) {
   return poules;
 }
 
+// Numero de poule (1-indexe) attribue par le serpent a chaque rang.
+function poulesParRang(total, nombrePoules) {
+  const resultat = [];
+  remplirEnSerpent([...Array(total).keys()], nombrePoules).forEach((rangs, index) => {
+    rangs.forEach((rang) => { resultat[rang] = index + 1; });
+  });
+  return resultat;
+}
+
+// Inverse de remplirEnSerpent : retrouve l'ordre 1..N a partir des poules.
+function lireSerpent(poules) {
+  const total = poules.reduce((somme, poule) => somme + poule.length, 0);
+  const ordre = [];
+  remplirEnSerpent([...Array(total).keys()], poules.length).forEach((rangs, index) => {
+    rangs.forEach((rang, position) => { ordre[rang] = poules[index][position]; });
+  });
+  return ordre.filter((element) => element !== undefined);
+}
+
 // Determine si l'ajout/presence de `joueur` dans `poule` (en excluant
 // eventuellement `idExclu`, utile pour tester un echange) cree un conflit.
 function listerConflitsDuJoueurDansPoule(poule, joueur, idExclu) {
@@ -1026,6 +1045,9 @@ function detecterAvertissementsIsolement(poulesAvecJoueurs, nombrePoules) {
 
 module.exports = {
   composerPoules,
+  poulesParRang,
+  lireSerpent,
+  classementTirage,
   calculerDecompositionsPoules,
   choisirDecompositionParDefaut,
   tablesMinimumRequises,

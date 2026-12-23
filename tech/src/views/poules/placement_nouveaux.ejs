@@ -1,53 +1,67 @@
 <%- include('../partials/entete', { titre, cheminActuel }) %>
 
-<h1>Placer les nouveaux joueurs — <%= tournoi.categorie_nom %></h1>
+<h1>Poules</h1>
 
-<div class="carte" id="bloc-poule-<%= tournoi.id %>" data-panneau-groupe="categorie" data-panneau="<%= tournoi.id %>">
+<%
+// Une ligne sert dans les deux listes (a placer / serpent) : serpent.js la
+// deplace de l'une a l'autre et remplit rang et poule.
+function ligne(j) { %>
+  <li class="serpent-ligne <%= j.nouveau ? 'serpent-nouveau' : '' %>" data-joueur-id="<%= j.id %>" <%- j.nouveau ? 'draggable="true"' : '' %>>
+    <% if (j.nouveau) { %>
+      <input class="serpent-rang" type="number" min="1" aria-label="Place de <%= j.nom %> <%= j.prenom %>" placeholder="n°">
+    <% } else { %>
+      <span class="serpent-rang"></span>
+    <% } %>
+    <span class="serpent-joueur">
+      <strong class="serpent-nom"><%= j.nom %> <%= j.prenom %></strong>
+      <small><%= j.classement %> · <%= j.club_nom || 'sans club' %> · <%= j.nouveau ? 'pas au 1er tour' : (j.rangTour1 === 1 ? '1er' : j.rangTour1 + 'e') + ' du 1er tour' %></small>
+    </span>
+    <% if (j.nouveau) { %>
+      <button class="bouton-positionner" type="button" data-sens="-1" title="Monter d'une place">▲</button>
+      <button class="bouton-positionner" type="button" data-sens="1" title="Descendre d'une place">▼</button>
+    <% } %>
+    <span class="badge neutre serpent-poule"></span>
+  </li>
+<% } %>
+
+<div class="carte serpent" id="bloc-poule-<%= tournoi.id %>" data-panneau-groupe="categorie" data-panneau="<%= tournoi.id %>" data-poules="<%= JSON.stringify(poulesParRang) %>">
+  <h2>🐍 Insérer des joueurs dans le serpent — <%= tournoi.categorie_nom %></h2>
   <p>
-    Ce tirage se base sur le classement général du 1er tour. <strong><%= nouveauxJoueurs.length %></strong>
-    joueur(s) présent(s) à ce tour n'étai(en)t pas là au 1er tour — indiquez à quelle position (1 = tête de
-    série n°1) chacun doit être inséré dans le classement des <%= totalPresents %> joueurs présents, avant de
-    composer les poules. Les joueurs du 1er tour gardent leur ordre entre eux ; chaque nouveau joueur s'insère
-    à la position choisie, décalant d'un cran tous ceux classés à partir de là.
+    Les joueurs du 1er tour sont dans l'ordre de leur classement. Donnez aux autres la place que vous jugez juste :
+    tapez un numéro, utilisez ▲/▼ ou glissez le joueur dans la liste. Les poules se recalculent aussitôt.
   </p>
 
-  <% if (erreurPositions) { %>
-    <div class="message-flash erreur">Merci de choisir une position (entre 1 et <%= totalPresents %>) différente pour chaque joueur — un formulaire incomplet ou avec un doublon a été soumis.</div>
+  <% if (erreurOrdre) { %>
+    <div class="message-flash erreur">Les présences ou les résultats du 1er tour ont changé entre-temps : vérifiez les places ci-dessous, puis validez à nouveau.</div>
   <% } %>
 
-  <form method="post" action="/poules/<%= tournoi.id %>/generer"
-        hx-post="/poules/<%= tournoi.id %>/generer" hx-target="#bloc-poule-<%= tournoi.id %>" hx-select="#bloc-poule-<%= tournoi.id %>" hx-swap="outerHTML" hx-push-url="true">
+  <div class="serpent-attente">
+    <h3>À placer</h3>
+    <ol class="serpent-a-placer"><% joueursAPlacer.forEach(ligne); %></ol>
+    <button class="bouton petit secondaire serpent-placer-fin" type="button">Placer les restants à la fin, par classement</button>
+  </div>
+
+  <div class="serpent-colonnes">
+    <div>
+      <h3>Serpent</h3>
+      <ol class="serpent-liste"><% joueursPlaces.forEach(ligne); %></ol>
+    </div>
+    <div>
+      <h3>Aperçu des <%= nombrePoules %> poules</h3>
+      <div class="serpent-apercu"></div>
+    </div>
+  </div>
+
+  <form method="post" action="/poules/<%= tournoi.id %>/generer" class="barre-actions serpent-actions"
+        hx-post="/poules/<%= tournoi.id %>/generer" hx-target="#bloc-poule-<%= tournoi.id %>" hx-select="#bloc-poule-<%= tournoi.id %>" hx-swap="outerHTML"
+        <%- remplaceTirage ? 'hx-confirm="Remplacer les poules actuelles par celles de l\'aperçu (les déplacements faits à la main seront perdus) ?"' : '' %>>
     <input type="hidden" name="placementNouveauxSoumis" value="1">
     <input type="hidden" name="nombrePoules" value="<%= nombrePoules %>">
-
-    <table>
-      <thead><tr><th>Joueur</th><th>Club</th><th>Classement</th><th style="width:160px">Position souhaitée</th></tr></thead>
-      <tbody>
-        <% nouveauxJoueurs.forEach(function(j) { %>
-          <tr>
-            <td><%= j.nom %> <%= j.prenom %></td>
-            <td><%= j.club_nom || '—' %></td>
-            <td><%= j.classement %></td>
-            <td>
-              <select name="position_<%= j.id %>" class="select-position-nouveau" required data-joueur-id="<%= j.id %>">
-                <option value="">— choisir —</option>
-                <% for (let p = 1; p <= totalPresents; p += 1) { %>
-                  <option value="<%= p %>"><%= p %></option>
-                <% } %>
-              </select>
-            </td>
-          </tr>
-        <% }) %>
-      </tbody>
-    </table>
-
-    <div class="barre-actions" style="margin-top:1rem">
-      <button class="bouton succes" type="submit">✓ Valider ces positions et lancer le tirage</button>
-      <a class="bouton secondaire" href="/poules?actif=<%= tournoi.id %>">Annuler</a>
-    </div>
+    <input type="hidden" name="ordre">
+    <a class="bouton secondaire" href="/poules?actif=<%= tournoi.id %>">Annuler</a>
+    <button class="bouton succes serpent-valider" type="submit" disabled>✓ Composer les poules</button>
   </form>
 </div>
 
-<script src="/js/placementNouveauxJoueurs.js" defer></script>
-
+<script src="/js/serpent.js" defer></script>
 <%- include('../partials/pied') %>

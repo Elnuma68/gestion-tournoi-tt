@@ -16,6 +16,7 @@ const tableauxDb = require('../db/requetes/tableaux');
 const matchsTableauDb = require('../db/requetes/matchsTableau');
 const classementPouleService = require('./classementPouleService');
 const pointsService = require('./pointsService');
+const tirageService = require('./tirageService');
 
 function construireOrdreSeedTour2(tournoiActuel) {
   if (!tournoiActuel.phase_precedente_id) return null; // pas de tour precedent (ex. 1er tour lui-meme)
@@ -63,32 +64,48 @@ function filtrerOrdrePourPresents(ordreSeedForce, joueursPresents) {
   return ordreSeedForce.filter((id) => idsPresents.has(id));
 }
 
-// Insere les nouveaux joueurs (exception 2) dans l'ordre de tete de serie du
-// tour precedent DEJA FILTRE aux joueurs presents a ce tour (cf.
-// filtrerOrdrePourPresents ci-dessus — primordial : inserer dans l'ordre
-// BRUT, non filtre, decalerait la position finale de chaque nouveau joueur
-// du nombre d'absents rencontres avant son point d'insertion), chacun a la
-// position choisie par l'organisateur (cf. routes/poules.js) — 1 = tete de
-// serie n°1 du tirage. Traite les insertions dans l'ordre CROISSANT de
-// position demandee : une fois une position "posee", les insertions
-// suivantes (plus loin dans la liste) ne la decalent jamais, ce qui garantit
-// que la position finale de chaque nouveau joueur correspond exactement a ce
-// qui a ete demande, quel que soit l'ordre de saisie dans le formulaire (cf.
-// splice, qui decale tout ce qui suit l'index d'insertion — jamais ce qui
-// precede).
-// @param {Array<number>} ordreFiltre - ids du tour precedent PRESENTS a ce tour, du plus fort au plus faible (cf. filtrerOrdrePourPresents)
-// @param {Map<number, number>} positionsParJoueurId - id du nouveau joueur -> position demandee (1-indexee)
-// @returns {Array<number>} ordre complet (ordreFiltre + nouveaux joueurs), aux positions demandees
-function fusionnerOrdreAvecNouveaux(ordreFiltre, positionsParJoueurId) {
-  const resultat = [...ordreFiltre];
-  const aInserer = [...positionsParJoueurId.entries()]
-    .map(([id, position]) => ({ id, position }))
-    .sort((a, b) => a.position - b.position);
-  aInserer.forEach(({ id, position }) => {
-    const index = Math.min(Math.max(position - 1, 0), resultat.length);
-    resultat.splice(index, 0, id);
-  });
-  return resultat;
+// Point de depart de l'ecran "serpent" (cf. poules/placement_nouveaux.ejs).
+// Les joueurs du tour precedent sont deja a leur place ; un nouveau joueur
+// retrouve celle choisie au tirage precedent (juste derriere le meme joueur),
+// sinon il reste a placer. Si le tirage precedent ne suivait pas ce
+// classement (fait avant la fin du 1er tour, resultat corrige depuis), ses
+// places n'ont plus de sens : tous les nouveaux joueurs sont a replacer.
+// @param {Array<Array<number>>|null} poulesPrecedentes - ids par poule du dernier tirage genere (tirage_initial_json)
+// @returns {{ ordre: Array<number>, aPlacer: Array<number> }}
+function preparerSerpent(ordreFiltre, nouveauxJoueurs, poulesPrecedentes) {
+  const ordre = [...ordreFiltre];
+  const restants = new Set(nouveauxJoueurs.map((j) => j.id));
+  const precedent = poulesPrecedentes ? tirageService.lireSerpent(poulesPrecedentes) : [];
+  const connus = new Set(ordreFiltre);
+  const connusPrecedents = precedent.filter((id) => connus.has(id));
+  const rangs = new Map(ordreFiltre.map((id, index) => [id, index]));
+  const memeOrdre = connusPrecedents.every((id, i) => i === 0 || rangs.get(connusPrecedents[i - 1]) < rangs.get(id));
+
+  if (memeOrdre) {
+    let index = 0; // place juste apres le dernier joueur rencontre
+    precedent.forEach((id) => {
+      if (restants.delete(id)) {
+        ordre.splice(index, 0, id);
+        index += 1;
+      } else if (connus.has(id)) {
+        index = ordre.indexOf(id) + 1;
+      }
+    });
+  }
+  return { ordre, aPlacer: [...restants] };
 }
 
-module.exports = { construireOrdreSeedTour2, trouverNouveauxJoueurs, filtrerOrdrePourPresents, fusionnerOrdreAvecNouveaux };
+// Ordre complet renvoye par l'ecran "serpent" ("12,5,8..."). Null s'il manque
+// un joueur ou si l'ordre des joueurs du tour precedent a ete modifie (page
+// restee ouverte pendant un pointage, une correction du 1er tour...) : seuls
+// les nouveaux joueurs se placent a la main.
+function lireOrdreSerpent(texte, ordreFiltre, nouveauxJoueurs) {
+  const ordre = String(texte || '').split(',').map(Number);
+  const nouveaux = new Set(nouveauxJoueurs.map((j) => j.id));
+  const nouveauxLus = ordre.filter((id) => nouveaux.has(id));
+  const connusLus = ordre.filter((id) => !nouveaux.has(id));
+  const complet = nouveauxLus.length === nouveaux.size && new Set(nouveauxLus).size === nouveaux.size;
+  return complet && connusLus.join() === ordreFiltre.join() ? ordre : null;
+}
+
+module.exports = { construireOrdreSeedTour2, trouverNouveauxJoueurs, filtrerOrdrePourPresents, preparerSerpent, lireOrdreSerpent };
