@@ -251,7 +251,7 @@
                     </div>
                   <% } %>
                   <% if (occupee) { %>
-                    <div class="es-carte-table-salle-corps">
+                    <div class="es-carte-table-salle-corps <%= t.poules.length > 1 ? 'partagee' : (t.poules.length ? 'poule' : '') %>">
                       <% t.poules.forEach(function(p) { %>
                         <div class="es-occupant-table">
                           <div class="es-occupant-table-tete"><%= p.categorie_nom %> — Poule <%= p.poule_numero %></div>
