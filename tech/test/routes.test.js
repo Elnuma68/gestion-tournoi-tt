@@ -36,8 +36,9 @@ test("un PDF impossible a remplacer n'arrete pas l'application", async () => {
 
     // Un dossier a la place du PDF : l'ecriture echoue, comme un fichier verrouille.
     const restitution = path.join(dossier, 'data', 'restitution');
-    const sousDossier = path.join(restitution, fs.readdirSync(restitution)[0]);
-    const pdf = fs.readdirSync(sousDossier)[0];
+    const relatif = fs.readdirSync(restitution, { recursive: true }).find((f) => f.endsWith('.pdf'));
+    const sousDossier = path.dirname(path.join(restitution, relatif));
+    const pdf = path.basename(relatif);
     fs.rmSync(path.join(sousDossier, pdf));
     fs.mkdirSync(path.join(sousDossier, pdf));
 

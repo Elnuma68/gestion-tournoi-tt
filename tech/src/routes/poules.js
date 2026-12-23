@@ -381,6 +381,7 @@ router.post('/:tournoiId/valider', (req, res) => {
   if (poulesDb.tirageEstValide(tournoiId)) return envoyerErreur(req, res, MESSAGE_TIRAGE_DEJA_VALIDE);
   const poules = poulesDb.listerPoulesAvecJoueursEtPresence(tournoiId);
 
+  if (!poules.length) return envoyerErreur(req, res, 'Aucune poule à valider : générez d\'abord le tirage.');
   const { pret } = redistributionService.verifierPretPourValidation(poules);
   if (!pret) {
     return envoyerErreur(req, res, 'Certaines poules ne contiennent pas 3 ou 4 joueurs. Corrigez la répartition avant de valider.');

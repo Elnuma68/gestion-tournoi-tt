@@ -20,9 +20,19 @@ function obtenirJoueur(id) {
 }
 
 // Numero de licence FFTT : identifiant unique et fiable d'un joueur (deux
-// joueurs peuvent parfaitement partager le meme nom + prenom).
+// joueurs peuvent parfaitement partager le meme nom + prenom). Une fiche
+// enregistree sans ses zeros de gauche (avant qu'ils ne soient completes, cf.
+// texteService.formaterNumeroLicence) est reconnue aussi ; la correspondance
+// exacte reste prioritaire si les deux existent.
 function obtenirJoueurParNumeroLicence(numeroLicence) {
-  return db.prepare(`${SELECT_DETAILLE} WHERE j.numero_licence = ?`).get(numeroLicence);
+  const sansZeros = /^\d+$/.test(numeroLicence) ? numeroLicence.replace(/^0+(?=\d)/, '') : numeroLicence;
+  return db
+    .prepare(
+      `${SELECT_DETAILLE}
+       WHERE j.numero_licence = ? OR (j.numero_licence NOT GLOB '*[^0-9]*' AND ltrim(j.numero_licence, '0') = ?)
+       ORDER BY j.numero_licence = ? DESC LIMIT 1`
+    )
+    .get(numeroLicence, sansZeros, numeroLicence);
 }
 
 function creerJoueur({ numeroLicence, nom, prenom, sexe, classement, clubId, groupeFamilial, anneeNaissance }) {
@@ -40,6 +50,14 @@ function modifierJoueur(id, { numeroLicence, nom, prenom, sexe, classement, club
     `UPDATE joueurs SET numero_licence = ?, nom = ?, prenom = ?, sexe = ?, classement = ?, club_id = ?, groupe_familial = ?, annee_naissance = ?
      WHERE id = ?`
   ).run(numeroLicence, nom, prenom, sexe, classement || CLASSEMENT_NC, clubId || null, groupeFamilial || null, anneeNaissance || null, id);
+}
+
+function definirGroupeFamilial(id, groupeFamilial) {
+  db.prepare('UPDATE joueurs SET groupe_familial = ? WHERE id = ?').run(groupeFamilial, id);
+}
+
+function prochainGroupeFamilial() {
+  return db.prepare('SELECT COALESCE(MAX(groupe_familial), 0) + 1 AS n FROM joueurs').get().n;
 }
 
 function supprimerJoueur(id) {
@@ -65,6 +83,8 @@ module.exports = {
   obtenirJoueurParNumeroLicence,
   creerJoueur,
   modifierJoueur,
+  definirGroupeFamilial,
+  prochainGroupeFamilial,
   supprimerJoueur,
   listerAnneesNaissanceDistinctes,
 };

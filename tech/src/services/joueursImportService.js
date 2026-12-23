@@ -10,6 +10,7 @@
 const XLSX = require('xlsx');
 const { CLASSEMENTS_VALIDES, CLASSEMENT_NC } = require('../db/classementsValides');
 const categorieService = require('./categorieService');
+const { formaterNumeroLicence } = require('./texteService');
 
 const COLONNES_MODELE = ['Numero de licence', 'Nom', 'Prenom', 'Sexe (H/F)', 'Classement', 'Club', 'Groupe familial', 'Annee de naissance'];
 
@@ -24,11 +25,11 @@ const INSTRUCTIONS = [
   ['Classement', 'Non (vide = NC)', CLASSEMENTS_VALIDES.join(', ') + ' (ou "NC" pour 95)'],
   ['Club', 'Non', 'Texte libre (cree automatiquement s\'il n\'existe pas encore)'],
   ['Groupe familial', 'Non', 'Un nombre entier ; le meme numero pour deux joueurs = meme famille'],
-  ['Annee de naissance', 'Oui en jeunes, non en adultes', 'Une annee (ex. 2010) ; indispensable au calcul d\'une categorie jeunes (par age)'],
+  ['Annee de naissance', 'Oui en jeunes, non en adultes', 'Une annee (ex. 2010) ou une date de naissance complete ; indispensable au calcul d\'une categorie jeunes (par age)'],
   [],
-  ['Attention', '', 'Chaque import remplace la base : un joueur present en base mais absent du'],
-  ['', '', 'fichier sera propose a la suppression (confirmation demandee avant toute'],
-  ['', '', 'suppression, rien n\'est supprime sans validation explicite).'],
+  ['Attention', '', 'Un joueur deja inscrit au groupe actif mais absent du fichier sera propose a'],
+  ['', '', 'la desinscription (sa fiche est conservee, et rien n\'est retire sans votre'],
+  ['', '', 'confirmation).'],
   [],
   ['Rapprochement', '', 'Un joueur du fichier est reconnu comme "deja existant" par son Numero de'],
   ['', '', 'licence (jamais par le nom : deux joueurs peuvent etre homonymes). Une'],
@@ -73,20 +74,65 @@ function normaliserEntete(valeur) {
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
     .toLowerCase()
-    .trim()
-    .replace(/\s+/g, ' ');
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
 }
 
-const CHAMPS_PAR_ENTETE = {
-  'numero de licence': 'numeroLicence',
-  nom: 'nom',
-  prenom: 'prenom',
-  sexe: 'sexe',
-  classement: 'classement',
-  club: 'club',
-  'groupe familial': 'groupeFamilial',
-  'annee de naissance': 'anneeNaissance',
+// Entetes reconnus (une fois passes par normaliserEntete) : ceux du modele et
+// les variantes courantes des exports ("N° licence", "Date de naissance"...).
+const ENTETES_PAR_CHAMP = {
+  numeroLicence: ['numero de licence', 'numero licence', 'n de licence', 'n licence', 'no licence', 'num licence', 'licence'],
+  nom: ['nom', 'nom de famille', 'nom du joueur'],
+  prenom: ['prenom', 'prenom du joueur'],
+  sexe: ['sexe', 'genre', 'h f'],
+  classement: ['classement', 'classement officiel', 'clt', 'clst'],
+  club: ['club', 'nom du club', 'association'],
+  groupeFamilial: ['groupe familial', 'famille'],
+  anneeNaissance: ['annee de naissance', 'annee naissance', 'date de naissance', 'date naissance', 'naissance', 'ne le', 'ne'],
 };
+const CHAMPS_PAR_ENTETE = Object.fromEntries(
+  Object.entries(ENTETES_PAR_CHAMP).flatMap(([champ, entetes]) => entetes.map((entete) => [entete, champ]))
+);
+
+const CHAMPS_OBLIGATOIRES = { numeroLicence: 'Numéro de licence', nom: 'Nom', prenom: 'Prénom', sexe: 'Sexe' };
+
+const SEXES = { H: 'H', M: 'H', HOMME: 'H', MASCULIN: 'H', F: 'F', FEMME: 'F', FEMININ: 'F', 'FÉMININ': 'F' };
+
+// Le titre d'un export occupe parfois les premieres lignes : la ligne
+// d'entetes est la premiere ou l'on reconnait au moins 3 colonnes.
+function trouverLigneEntetes(grille) {
+  const index = grille.slice(0, 15).findIndex((ligne) => ligne.filter((cellule) => CHAMPS_PAR_ENTETE[normaliserEntete(cellule)]).length >= 3);
+  return Math.max(index, 0);
+}
+
+// Annee de naissance lue dans une annee seule (2010) ou une date complete :
+// texte (12/03/2010, 2010-03-12) ou date Excel (nombre de jours, ex. 40249).
+// Retourne NaN si rien n'est reconnaissable.
+function lireAnneeNaissance(valeur) {
+  const nombre = Number(valeur);
+  if (Number.isInteger(nombre) && nombre >= 1900 && nombre <= 2100) return nombre;
+  if (nombre > 2100 && nombre < 80000) return XLSX.SSF.parse_date_code(nombre).y;
+
+  const texte = String(valeur);
+  const iso = /^(\d{4})[-/.]\d{1,2}[-/.]\d{1,2}/.exec(texte);
+  if (iso) return Number(iso[1]);
+  const francaise = /^\d{1,2}[-/.]\d{1,2}[-/.](\d{4}|\d{2})$/.exec(texte);
+  if (!francaise) return NaN;
+  const annee = Number(francaise[1]);
+  if (annee > 99) return annee;
+  return annee + (annee > new Date().getFullYear() % 100 ? 1900 : 2000);
+}
+
+// Un CSV/TXT sans marque d'encodage peut etre en UTF-8 ou dans l'encodage
+// Windows des vieux Excel : decode ici, sinon les accents peuvent etre
+// abimes a l'import. Les classeurs (xlsx, xls, ods) et l'UTF-16 passent tels
+// quels, XLSX les reconnait a leurs premiers octets.
+function lireClasseur(buffer) {
+  const debut = buffer.subarray(0, 2).toString('hex');
+  if (['504b', 'd0cf', 'fffe', 'feff'].includes(debut)) return XLSX.read(buffer, { type: 'buffer' });
+  const utf8 = buffer.toString('utf8').replace(/^\uFEFF/, '');
+  return XLSX.read(utf8.includes('\uFFFD') ? buffer.toString('latin1') : utf8, { type: 'string' });
+}
 
 function normaliserTexte(valeur) {
   return String(valeur == null ? '' : valeur).trim();
@@ -102,31 +148,16 @@ function formaterPrenom(valeur) {
   return valeur.toLowerCase().replace(/(^|[\s\-'’])([a-zà-ÿ])/g, (_, separateur, lettre) => separateur + lettre.toUpperCase());
 }
 
-// Un numero de licence FFTT fait toujours 7 chiffres (zero(s) inclus a
-// gauche, ex. "0343862"). Si la colonne du fichier source est au format
-// NOMBRE plutot que TEXTE dans Excel (frequent, notamment sur un export
-// recolle/reenregistre), XLSX.read lit la valeur comme un vrai nombre et le
-// 0 initial disparait silencieusement ("343862" au lieu de "0343862") — un
-// numero de licence purement numerique de moins de 7 chiffres est donc
-// re-complete a gauche par des zeros ici, avant tout rapprochement/creation.
-// Sans ce correctif, le meme joueur reimporte depuis un fichier au format
-// different cree un DOUBLON au lieu d'etre reconnu (bug constate : plusieurs
-// centaines de doublons "0343862"/"343862" du meme joueur dans la base).
-// Les numeros non purement numeriques (rares, autre federation ?) sont
-// laisses tels quels.
-function formaterNumeroLicence(valeur) {
-  return /^\d+$/.test(valeur) ? valeur.padStart(7, '0') : valeur;
-}
-
 // Identifiant de rapprochement : le numero de licence, jamais le nom (deux
 // joueurs peuvent parfaitement etre homonymes).
 function normaliserCleJoueur(numeroLicence) {
-  return String(numeroLicence).trim().toLowerCase();
+  return formaterNumeroLicence(numeroLicence).toLowerCase();
 }
 
-// Parse un classeur (buffer xls/xlsx/csv) et retourne soit des lignes
-// valides, soit la liste des erreurs de saisie (auquel cas rien ne doit etre
-// applique : on refuse un import partiellement invalide).
+// Parse un classeur (buffer xls/xlsx/csv) et retourne les lignes valides ET
+// les erreurs de saisie des autres : c'est l'organisateur qui decide ensuite
+// d'importer les bonnes ou de corriger d'abord (cf. routes/joueurs.js).
+// `lignes` vaut null si le fichier entier est inexploitable.
 // `groupe` ('jeunes'|'adultes', cf. res.locals.groupeActif) : en "jeunes",
 // l'annee de naissance devient obligatoire (indispensable au calcul d'une
 // categorie d'age, cf. categorieService — sans elle une ligne importee
@@ -138,12 +169,7 @@ function normaliserCleJoueur(numeroLicence) {
 function parserFichierJoueurs(buffer, groupe, saison, categories) {
   let classeur;
   try {
-    // Pas de "codepage" force ici : XLSX.read detecte deja tout seul
-    // l'UTF-8 (avec ou sans BOM) — le forcer a 65001 casse au contraire la
-    // lecture d'un CSV/TXT avec BOM (les 2 premiers caracteres de la
-    // premiere entete disparaissent, bug constate en testant l'ajout du
-    // modele CSV).
-    classeur = XLSX.read(buffer, { type: 'buffer' });
+    classeur = lireClasseur(buffer);
   } catch (e) {
     return { lignes: null, erreurs: [`Fichier illisible : ${e.message}`] };
   }
@@ -152,25 +178,29 @@ function parserFichierJoueurs(buffer, groupe, saison, categories) {
   const feuille = classeur.Sheets[nomFeuille];
   const grille = XLSX.utils.sheet_to_json(feuille, { header: 1, defval: '', raw: true });
 
-  const lignesNonVides = grille.filter((ligne) => ligne.some((cellule) => normaliserTexte(cellule) !== ''));
-  if (!lignesNonVides.length) {
+  const estVide = (ligne) => ligne.every((cellule) => normaliserTexte(cellule) === '');
+  if (grille.every(estVide)) {
     return { lignes: null, erreurs: ['Le fichier est vide.'] };
   }
 
-  const entetes = lignesNonVides[0].map(normaliserEntete);
+  const indexEntetes = trouverLigneEntetes(grille);
   const indexParChamp = {};
-  entetes.forEach((entete, index) => {
-    const champ = CHAMPS_PAR_ENTETE[entete];
-    if (champ) indexParChamp[champ] = index;
+  grille[indexEntetes].forEach((entete, index) => {
+    const champ = CHAMPS_PAR_ENTETE[normaliserEntete(entete)];
+    if (champ && indexParChamp[champ] === undefined) indexParChamp[champ] = index;
   });
 
-  const champsManquants = ['numeroLicence', 'nom', 'prenom', 'sexe'].filter((champ) => indexParChamp[champ] === undefined);
+  const champsManquants = Object.keys(CHAMPS_OBLIGATOIRES).filter((champ) => indexParChamp[champ] === undefined);
   if (champsManquants.length) {
     return {
       lignes: null,
-      erreurs: [`Colonnes manquantes dans le fichier : ${champsManquants.join(', ')}. Utilisez le modele fourni.`],
+      erreurs: [`Colonnes introuvables dans le fichier : ${champsManquants.map((c) => CHAMPS_OBLIGATOIRES[c]).join(', ')}. Vérifiez les titres des colonnes, ou utilisez le modèle fourni.`],
     };
   }
+
+  // Numero de ligne tel qu'affiche dans le tableur (la plage lue peut ne pas
+  // commencer a la ligne 1).
+  const premiereLigne = XLSX.utils.decode_range(feuille['!ref']).s.r + 1;
 
   const erreurs = [];
   const lignes = [];
@@ -179,9 +209,10 @@ function parserFichierJoueurs(buffer, groupe, saison, categories) {
   let ignoreesClassement = 0;
   let ignoreesInconnu = 0;
 
-  for (let i = 1; i < lignesNonVides.length; i += 1) {
-    const brute = lignesNonVides[i];
-    const numeroLigne = i + 1; // +1 pour compenser l'entete (numero visible dans Excel)
+  for (let i = indexEntetes + 1; i < grille.length; i += 1) {
+    const brute = grille[i];
+    if (estVide(brute)) continue;
+    const numeroLigne = premiereLigne + i;
 
     const lire = (champ) => (indexParChamp[champ] !== undefined ? brute[indexParChamp[champ]] : '');
 
@@ -193,22 +224,22 @@ function parserFichierJoueurs(buffer, groupe, saison, categories) {
     // exports (federaux notamment) utilisent cette lettre a la place —
     // demande explicite de l'organisateur. La base/le reste de l'appli
     // n'utilisent QUE "H"/"F" (cf. schema.sql), donc on normalise ici.
-    const sexe = sexeBrut === 'M' ? 'H' : sexeBrut;
+    const sexe = SEXES[sexeBrut];
     const classementBrut = normaliserTexte(lire('classement')).toUpperCase();
     const club = normaliserTexte(lire('club'));
     const groupeFamilialBrut = normaliserTexte(lire('groupeFamilial'));
     const anneeNaissanceBrut = normaliserTexte(lire('anneeNaissance'));
 
     if (!numeroLicence) {
-      erreurs.push(`Ligne ${numeroLigne} (${nom} ${prenom}) : Numero de licence obligatoire.`);
+      erreurs.push(`Ligne ${numeroLigne} (${nom} ${prenom}) : numéro de licence obligatoire.`);
       continue;
     }
     if (!nom || !prenom) {
-      erreurs.push(`Ligne ${numeroLigne} : Nom et Prenom sont obligatoires.`);
+      erreurs.push(`Ligne ${numeroLigne} : nom et prénom obligatoires.`);
       continue;
     }
-    if (sexe !== 'H' && sexe !== 'F') {
-      erreurs.push(`Ligne ${numeroLigne} (${nom} ${prenom}) : Sexe doit valoir "H", "M" ou "F" (valeur lue : "${sexeBrut}").`);
+    if (!sexe) {
+      erreurs.push(`Ligne ${numeroLigne} (${nom} ${prenom}) : le sexe doit valoir "H", "M" ou "F" (valeur lue : "${sexeBrut}").`);
       continue;
     }
 
@@ -217,7 +248,7 @@ function parserFichierJoueurs(buffer, groupe, saison, categories) {
       classement = Number(classementBrut);
       if (!CLASSEMENTS_VALIDES.includes(classement)) {
         erreurs.push(
-          `Ligne ${numeroLigne} (${nom} ${prenom}) : Classement invalide "${classementBrut}" (valeurs acceptees : ${CLASSEMENTS_VALIDES.join(', ')} ou NC).`
+          `Ligne ${numeroLigne} (${nom} ${prenom}) : classement invalide "${classementBrut}" (valeurs acceptées : ${CLASSEMENTS_VALIDES.join(', ')} ou NC).`
         );
         continue;
       }
@@ -227,20 +258,20 @@ function parserFichierJoueurs(buffer, groupe, saison, categories) {
     if (groupeFamilialBrut) {
       groupeFamilial = Number(groupeFamilialBrut);
       if (!Number.isInteger(groupeFamilial)) {
-        erreurs.push(`Ligne ${numeroLigne} (${nom} ${prenom}) : Groupe familial doit etre un nombre entier.`);
+        erreurs.push(`Ligne ${numeroLigne} (${nom} ${prenom}) : le groupe familial doit être un nombre entier.`);
         continue;
       }
     }
 
     if (!anneeNaissanceBrut && groupe === 'jeunes') {
-      erreurs.push(`Ligne ${numeroLigne} (${nom} ${prenom}) : Annee de naissance obligatoire pour un import en categorie jeunes.`);
+      erreurs.push(`Ligne ${numeroLigne} (${nom} ${prenom}) : année de naissance obligatoire pour un import en catégorie jeunes.`);
       continue;
     }
     let anneeNaissance = null;
     if (anneeNaissanceBrut) {
-      anneeNaissance = Number(anneeNaissanceBrut);
+      anneeNaissance = lireAnneeNaissance(anneeNaissanceBrut);
       if (!Number.isInteger(anneeNaissance) || anneeNaissance < 1900 || anneeNaissance > 2100) {
-        erreurs.push(`Ligne ${numeroLigne} (${nom} ${prenom}) : Annee de naissance invalide ("${anneeNaissanceBrut}").`);
+        erreurs.push(`Ligne ${numeroLigne} (${nom} ${prenom}) : année de naissance invalide ("${anneeNaissanceBrut}").`);
         continue;
       }
       const erreurAnnee = categorieService.erreurAnneeNaissance(anneeNaissance, saison, categories || []);
@@ -279,16 +310,17 @@ function parserFichierJoueurs(buffer, groupe, saison, categories) {
 
     const cle = normaliserCleJoueur(numeroLicence);
     if (clesVues.has(cle)) {
-      erreurs.push(`Ligne ${numeroLigne} : le numero de licence "${numeroLicence}" apparait plusieurs fois dans le fichier (deja en ligne ${clesVues.get(cle)}, pour ${nom} ${prenom}).`);
+      erreurs.push(`Ligne ${numeroLigne} : le numéro de licence "${numeroLicence}" apparaît plusieurs fois dans le fichier (déjà en ligne ${clesVues.get(cle)}, pour ${nom} ${prenom}).`);
       continue;
     }
     clesVues.set(cle, numeroLigne);
 
-    lignes.push({ numeroLicence, nom, prenom, sexe, classement, club: club || null, groupeFamilial, anneeNaissance });
+    // Colonne absente du fichier : le classement deja connu sera conserve.
+    const classementLu = indexParChamp.classement !== undefined;
+    lignes.push({ numeroLicence, nom, prenom, sexe, classement, classementLu, club: club || null, groupeFamilial, anneeNaissance });
   }
 
-  if (erreurs.length) return { lignes: null, erreurs, ignoreesAge: 0, ignoreesClassement: 0, ignoreesInconnu: 0 };
-  return { lignes, erreurs: [], ignoreesAge, ignoreesClassement, ignoreesInconnu };
+  return { lignes, erreurs, ignoreesAge, ignoreesClassement, ignoreesInconnu };
 }
 
 // Compare les lignes du fichier aux joueurs deja en base pour determiner ce
@@ -306,7 +338,13 @@ function parserFichierJoueurs(buffer, groupe, saison, categories) {
 //     simplement parce qu'il est absent d'un fichier qui ne le concernait
 //     de toute facon pas.
 function calculerDiffImport(existantsGlobal, existantsGroupe, lignes) {
-  const existantsParCle = new Map(existantsGlobal.map((j) => [normaliserCleJoueur(j.numero_licence), j]));
+  // Doublon ancien ("343862" et "0343862" en base) : la fiche au bon numero
+  // l'emporte, l'autre ne peut pas prendre un numero deja utilise.
+  const existantsParCle = new Map();
+  existantsGlobal.forEach((j) => {
+    const cle = normaliserCleJoueur(j.numero_licence);
+    if (!existantsParCle.has(cle) || j.numero_licence.toLowerCase() === cle) existantsParCle.set(cle, j);
+  });
 
   const aCreer = [];
   const aModifier = [];

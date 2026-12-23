@@ -1,7 +1,7 @@
 <%- include('../partials/entete', { titre, cheminActuel }) %>
 
-<% const confirmation = typeof ficheExistante !== 'undefined' && ficheExistante; %>
-<h1><%= joueur && !confirmation ? 'Modifier' : 'Nouveau' %> joueur</h1>
+<% const confirmation = ficheExistante; %>
+<h1><%= joueur && joueur.id ? 'Modifier' : 'Nouveau' %> joueur</h1>
 
 <% if (erreur) { %>
   <div class="message-flash erreur"><%= erreur %></div>
@@ -32,11 +32,11 @@
   </div>
   <div class="champ">
     <label for="nom">Nom</label>
-    <input type="text" id="nom" name="nom" value="<%= joueur ? joueur.nom : '' %>" required>
+    <input type="text" id="nom" name="nom" value="<%= joueur ? joueur.nom || '' : '' %>" required>
   </div>
   <div class="champ">
     <label for="prenom">Prénom</label>
-    <input type="text" id="prenom" name="prenom" value="<%= joueur ? joueur.prenom : '' %>" required>
+    <input type="text" id="prenom" name="prenom" value="<%= joueur ? joueur.prenom || '' : '' %>" required>
   </div>
   <div class="champ">
     <label for="sexe">Sexe</label>
@@ -73,13 +73,30 @@
            style="margin-top:0.4rem" <%= !(joueur && joueur.club_id === '__nouveau__') ? 'hidden' : '' %>>
   </div>
   <div class="champ">
-    <label for="groupeFamilial">Groupe familial (optionnel)</label>
-    <input type="number" id="groupeFamilial" name="groupeFamilial" value="<%= joueur && joueur.groupe_familial ? joueur.groupe_familial : '' %>"
-           placeholder="Même numéro pour les membres d'une même famille">
+    <label for="parent">Même famille que (facultatif)</label>
+    <% if (famille.length) { %>
+      <p class="sous-titre" style="margin:0">Actuellement avec <%= famille.map(function(j) { return j.nom + ' ' + j.prenom; }).join(', ') %>.
+        <label style="font-weight:normal"><input type="checkbox" name="quitterFamille"> Retirer de cette famille</label></p>
+    <% } %>
+    <input type="text" id="parent" name="parent" list="liste-parents" autocomplete="off" value="<%= joueur && joueur.parent ? joueur.parent : '' %>"
+           placeholder="Tapez un nom puis choisissez dans la liste">
+    <datalist id="liste-parents"><% libellesParents.forEach(function(l) { %><option value="<%= l %>"></option><% }) %></datalist>
   </div>
-  <div>
-    <button class="bouton" type="submit"><%= confirmation ? 'Mettre à jour la fiche existante' : 'Enregistrer' %></button>
-    <a class="bouton secondaire" href="/joueurs">Annuler</a>
+  <input type="hidden" name="retour" value="<%= retour %>">
+  <div class="actions-formulaire">
+    <% const verbe = confirmation ? 'Mettre à jour la fiche existante' : 'Enregistrer'; %>
+    <% // Touche Entree : le navigateur utilise le PREMIER bouton, qui ne doit inscrire personne. %>
+    <button class="bouton" type="submit" name="action" value="enregistrer"><%= verbe %></button>
+    <% if (phaseActif && groupeActif) { %>
+      <button class="bouton succes" type="submit" name="action" value="inscrire" title="Inscrit le joueur à <%= phaseActif.nom %> <%= groupeActif === 'jeunes' ? 'Jeunes' : 'Adultes' %>"><%= verbe %> et inscrire</button>
+    <% } %>
+    <% if (!(joueur && joueur.id)) { %>
+      <button class="bouton secondaire" type="submit" name="action" value="autre"><%= verbe %> et ajouter un autre</button>
+      <% if (phaseActif && groupeActif) { %>
+        <button class="bouton secondaire" type="submit" name="action" value="inscrire-autre"><%= verbe %>, inscrire et ajouter un autre</button>
+      <% } %>
+    <% } %>
+    <a class="bouton secondaire" href="/joueurs?<%= retour %>">Annuler</a>
   </div>
 </form>
 

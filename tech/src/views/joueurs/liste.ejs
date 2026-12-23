@@ -1,22 +1,25 @@
 <%- include('../partials/entete', { titre, cheminActuel }) %>
 
+<%
+  // Filtres et tri en cours, transmis par chaque action pour les retrouver
+  // au retour sur la liste.
+  const champsFiltre = function() { %>
+    <input type="hidden" name="recherche" value="<%= recherche %>">
+    <input type="hidden" name="clubId" value="<%= clubId || '' %>">
+    <input type="hidden" name="categorieInscriteId" value="<%= categorieInscriteId || '' %>">
+    <% anneesNaissance.forEach(function(a) { %><input type="hidden" name="anneesNaissance" value="<%= a %>"><% }) %>
+    <input type="hidden" name="numeroLicence" value="<%= numeroLicence %>">
+    <input type="hidden" name="tri" value="<%= tri %>">
+    <input type="hidden" name="ordre" value="<%= ordre %>">
+  <% };
+  const retourListe = filtres ? '?retour=' + encodeURIComponent(filtres) : '';
+%>
 <h1>Joueurs</h1>
 
 <div class="carte">
   <div class="barre-actions">
     <h2 style="margin:0">Base des joueurs (<%= joueursAvecCategorie.length %>)</h2>
     <div>
-      <button class="bouton danger" type="submit" form="form-inscription-masse" formaction="/joueurs/suppressions/masse"
-              data-confirmer="Supprimer DÉFINITIVEMENT les joueurs sélectionnés (fiche, inscriptions, présences, classements de poule) ? Cette action est irréversible."
-              data-protege>
-        🗑️ Supprimer les joueurs sélectionnés
-      </button>
-      <form method="post" action="/joueurs/vider" data-protege
-            hx-post="/joueurs/vider" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML" hx-push-url="true"
-            style="display:inline"
-            hx-confirm="Vider ENTIÈREMENT la base des joueurs ? Tous les joueurs seront supprimés, ainsi que leurs inscriptions, présences, poules, tableaux finaux et résultats (les clubs et la structure des tournois restent). Cette action est irréversible. Continuer ?">
-        <button class="bouton danger" type="submit" title="Supprimer tous les joueurs">🗑️ Vider la base des joueurs</button>
-      </form>
       <% if (phase && groupe && phase.phase_precedente_id) { %>
         <a class="bouton secondaire" href="/joueurs/reprise">📋 Reprendre les inscrits du tour précédent</a>
       <% } %>
@@ -25,13 +28,15 @@
       <% } else { %>
         <span class="bouton desactive" title="Sélectionnez un tournoi actif (en haut de la page) avant d'importer : c'est lui qui détermine le groupe (Adultes/Jeunes) concerné">Importer depuis un fichier</span>
       <% } %>
-      <a class="bouton" href="/joueurs/nouveau">+ Nouveau joueur</a>
+      <a class="bouton" href="/joueurs/nouveau<%= retourListe %>">+ Nouveau joueur</a>
     </div>
   </div>
 
   <form id="form-filtres" class="formulaire" method="get" action="/joueurs"
         hx-get="/joueurs" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML" hx-push-url="true"
         style="flex-direction:row; align-items:flex-end; flex-wrap:wrap; max-width:none">
+    <input type="hidden" name="tri" value="<%= tri %>">
+    <input type="hidden" name="ordre" value="<%= ordre %>">
     <div class="champ">
       <label for="recherche">Nom / prénom</label>
       <input type="text" id="recherche" name="recherche" value="<%= recherche %>" placeholder="ex. Dupont"
@@ -144,12 +149,12 @@
   %>
   <form id="form-inscription-masse" method="post" action="/joueurs/inscriptions/masse"
         hx-post="/joueurs/inscriptions/masse" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML" hx-push-url="true">
-    <input type="hidden" name="recherche" value="<%= recherche %>">
-    <input type="hidden" name="clubId" value="<%= clubId || '' %>">
-    <input type="hidden" name="categorieInscriteId" value="<%= categorieInscriteId || '' %>">
-    <% anneesNaissance.forEach(function(a) { %><input type="hidden" name="anneesNaissance" value="<%= a %>"><% }) %>
-    <input type="hidden" name="numeroLicence" value="<%= numeroLicence %>">
+    <% champsFiltre(); %>
   </form>
+
+  <% if (affichageImport) { %>
+    <div class="message-flash info">Seuls les joueurs du fichier importé sont affichés, ceux qui ne sont pas encore inscrits sont cochés. <a href="/joueurs">Voir tous les joueurs</a></div>
+  <% } %>
 
   <div class="barre-actions">
     <div class="compteurs-categories">
@@ -161,6 +166,12 @@
       <% }) %>
     </div>
     <div>
+      <span class="badge neutre" data-compteur-selection hidden></span>
+      <button class="bouton danger" type="submit" form="form-inscription-masse" formaction="/joueurs/suppressions/masse"
+              data-si-selection hidden data-protege
+              data-confirmer="Supprimer DÉFINITIVEMENT les joueurs sélectionnés (fiche, inscriptions, présences, classements de poule) ? Cette action est irréversible.">
+        🗑️ Supprimer les fiches
+      </button>
       <button class="bouton danger" type="submit" form="form-inscription-masse" formaction="/joueurs/desinscriptions/masse"
               data-confirmer="Désinscrire les joueurs sélectionnés de leurs catégories du groupe actif ?"
               <%- (!phase || !groupe) ? 'disabled title="Sélectionnez un tournoi actif d\'abord"' : '' %>>
@@ -187,7 +198,7 @@
   <table>
     <thead>
       <tr>
-        <th><input type="checkbox" onclick="var c=this.checked; document.querySelectorAll('.case-joueur').forEach(function(x){x.checked=c})"></th>
+        <th><input type="checkbox" data-tout-cocher aria-label="Tout cocher"></th>
         <th>N° licence</th>
         <th><a href="<%= lienTri('nom') %>">Nom<%= flecheTri('nom') %></a></th>
         <th>Prénom</th>
@@ -200,7 +211,7 @@
     <tbody>
       <% joueursAvecCategorie.forEach(function(j) { %>
         <tr>
-          <td><input type="checkbox" class="case-joueur" name="joueurIds" value="<%= j.id %>" form="form-inscription-masse"></td>
+          <td><input type="checkbox" class="case-joueur" name="joueurIds" value="<%= j.id %>" form="form-inscription-masse" <%= j.coche ? 'checked' : '' %>></td>
           <td><%= j.numero_licence %></td>
           <td><%= j.nom %></td>
           <td><%= j.prenom %></td>
@@ -220,11 +231,7 @@
                         hx-post="/joueurs/inscriptions/<%= insc.inscriptionId %>/supprimer" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML" hx-push-url="true"
                         style="display:inline"
                         hx-confirm="Retirer cette inscription (<%= insc.code %>) ?">
-                    <input type="hidden" name="recherche" value="<%= recherche %>">
-                    <input type="hidden" name="clubId" value="<%= clubId || '' %>">
-                    <input type="hidden" name="categorieInscriteId" value="<%= categorieInscriteId || '' %>">
-                    <% anneesNaissance.forEach(function(a) { %><input type="hidden" name="anneesNaissance" value="<%= a %>"><% }) %>
-                    <input type="hidden" name="numeroLicence" value="<%= numeroLicence %>">
+                    <% champsFiltre(); %>
                     <button class="bouton petit danger" type="submit" style="padding:0 0.35rem; line-height:1.3" title="Retirer cette inscription">✕</button>
                   </form>
                 </span>
@@ -232,16 +239,12 @@
             <% } %>
           </td>
           <td>
-            <a class="bouton petit" href="/joueurs/<%= j.id %>/modifier" title="Modifier" aria-label="Modifier">✏️</a>
+            <a class="bouton petit" href="/joueurs/<%= j.id %>/modifier<%= retourListe %>" title="Modifier" aria-label="Modifier">✏️</a>
             <form method="post" action="/joueurs/<%= j.id %>/supprimer"
                   hx-post="/joueurs/<%= j.id %>/supprimer" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML" hx-push-url="true"
                   style="display:inline"
                   hx-confirm="Supprimer ce joueur ?">
-              <input type="hidden" name="recherche" value="<%= recherche %>">
-              <input type="hidden" name="clubId" value="<%= clubId || '' %>">
-              <input type="hidden" name="categorieInscriteId" value="<%= categorieInscriteId || '' %>">
-              <% anneesNaissance.forEach(function(a) { %><input type="hidden" name="anneesNaissance" value="<%= a %>"><% }) %>
-              <input type="hidden" name="numeroLicence" value="<%= numeroLicence %>">
+              <% champsFiltre(); %>
               <button class="bouton petit danger" type="submit" title="Supprimer" aria-label="Supprimer">🗑️</button>
             </form>
           </td>
@@ -252,4 +255,5 @@
   </table>
 </div>
 
+<script src="/js/selectionJoueurs.js" defer></script>
 <%- include('../partials/pied') %>

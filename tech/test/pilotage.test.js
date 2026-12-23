@@ -130,3 +130,34 @@ test('les tables qui durent et les tables indisponibles occupees sont signalees'
     assert.equal(donnees().alertes.length, 1);
   });
 });
+
+test('remplir les tables libres sert poules puis matchs, sans partage ni table indisponible', async () => {
+  await avecTournoi(16, 4, async ({ envoyer, agir, classer }) => {
+    await valider(envoyer);
+    for (let n = 4; n <= 16; n += 1) await agir(`/tables/${n}/indisponible`, {}); // reste 3 tables pour 4 poules
+    try {
+      await agir('/pilotage/remplir');
+      const occupees = donnees().grille.filter((t) => t.poules.length);
+      assert.deepEqual(occupees.map((t) => [t.numero, t.poules.length]), [[1, 1], [2, 1], [3, 1]]);
+      assert.equal(enAttente('poules').length, 1);
+      for (const { poule } of donnees().poulesAClasser) await classer(poule.id);
+      await agir('/pilotage/remplir');
+      assert.equal(donnees().grille.filter((t) => t.matchs.length === 1).length, 3);
+    } finally {
+      for (let n = 4; n <= 16; n += 1) await agir(`/tables/${n}/disponible`, {});
+    }
+  });
+});
+
+test('un forfait se declare depuis le match, une seule fois', async () => {
+  await avecTournoi(8, 2, async ({ envoyer, lire, agir, classer }) => {
+    await valider(envoyer);
+    for (const poule of enAttente('poules')) await classer(poule.id);
+    const match = enAttente('matchs').find((m) => m.type_bracket === 'haut');
+    assert.ok((await lire('/pilotage')).includes(`action="/tableaux/${TOURNOI_ID}/forfait"`));
+    const forfait = { joueurId: match.joueur1_id, matchId: match.id };
+    assert.equal(await agir(`/tableaux/${TOURNOI_ID}/forfait`, forfait), '/pilotage');
+    assert.equal(donnees().derniersResultats[0].forfait_joueur_id, match.joueur1_id);
+    assert.equal((await envoyer(`/tableaux/${TOURNOI_ID}/forfait`, forfait)).status, 400);
+  });
+});

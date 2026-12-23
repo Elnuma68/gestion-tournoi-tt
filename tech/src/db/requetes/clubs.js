@@ -3,6 +3,7 @@
 // ============================================================================
 
 const db = require('../connexion');
+const { normaliser } = require('../../services/texteService');
 
 function listerClubs() {
   return db.prepare('SELECT * FROM clubs ORDER BY nom').all();
@@ -12,13 +13,33 @@ function obtenirClub(id) {
   return db.prepare('SELECT * FROM clubs WHERE id = ?').get(id);
 }
 
+// Club de meme nom a une majuscule, un accent, un tiret ou un espace pres
+// (le nom exact d'abord, au cas ou deux clubs proches existeraient deja).
+function trouverClubParNom(nom) {
+  const cle = normaliser(nom);
+  if (!cle) return null;
+  const clubs = listerClubs();
+  return clubs.find((c) => c.nom === nom.trim()) || clubs.find((c) => normaliser(c.nom) === cle) || null;
+}
+
+// Clubs dont les noms ne different que par la casse, les accents ou les
+// espaces : [[club, club], ...], pour proposer de les fusionner.
+function listerClubsEnDouble() {
+  const parCle = new Map();
+  listerClubs().forEach((c) => {
+    const cle = normaliser(c.nom);
+    parCle.set(cle, [...(parCle.get(cle) || []), c]);
+  });
+  return [...parCle.values()].filter((groupe) => groupe.length > 1);
+}
+
 // Retrouve un club par son nom ou le cree s'il n'existe pas encore.
 // Pratique pour la saisie rapide d'un joueur sans ecran de gestion separe.
 function obtenirOuCreerClubParNom(nom) {
   const nomNettoye = (nom || '').trim();
   if (!nomNettoye) return null;
 
-  const existant = db.prepare('SELECT * FROM clubs WHERE nom = ?').get(nomNettoye);
+  const existant = trouverClubParNom(nomNettoye);
   if (existant) return existant.id;
 
   const resultat = db.prepare('INSERT INTO clubs (nom) VALUES (?)').run(nomNettoye);
@@ -78,6 +99,8 @@ function listerClubsAvecInscriptionCompetition(competitionId) {
 module.exports = {
   listerClubs,
   obtenirClub,
+  trouverClubParNom,
+  listerClubsEnDouble,
   obtenirOuCreerClubParNom,
   creerClub,
   modifierClub,

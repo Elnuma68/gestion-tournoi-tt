@@ -30,6 +30,18 @@ Ce fichier résume les évolutions apportées à l'application, dans un langage 
 - **Poules et Tableaux** : la catégorie ouverte est conservée en changeant de page, et d'une page à l'autre.
 - **Correctif — Résultats** : le classement cumulé recalcule toujours les points des deux tours, et n'apparaît qu'une fois les deux tirages validés.
 - **Résultats — classement cumulé** : les joueurs à égalité de points ont désormais le même rang (ex. trois 5es, puis un 8e), à l'écran comme sur le PDF. L'application ne les départage pas : c'est au juge-arbitre de trancher.
+- **Correctif — Résultats** : le détail du classement cumulé affiche les tours dans le bon ordre.
+- **Joueurs — saisie** : enregistrer, inscrire au tour actif et passer au joueur suivant se font en un clic. Une famille se compose en choisissant un parent, et la liste garde ses filtres après chaque action. Une licence saisie sans ses zéros de tête est reconnue.
+- **Joueurs — import** : les fichiers des clubs sont acceptés avec des intitulés variés, un titre au-dessus du tableau ou des dates de naissance complètes. Les lignes correctes s'importent même si d'autres sont à corriger, et les joueurs importés sont affichés seuls et cochés, prêts à être inscrits.
+- **Joueurs** : "Vider la base" n'est plus dans la page Joueurs, seulement dans Paramétrage → Zone à risque.
+- **Clubs** : nouveau bouton "Fusionner deux clubs" (joueurs et documents compris), avec une alerte quand deux noms semblent identiques.
+- **Poules — classement** : touchez les joueurs dans l'ordre d'arrivée, le dernier se place tout seul. Les flèches ▲/▼ restent disponibles.
+- **Pilotage** : bouton "Remplir les tables libres" pour lancer d'un coup les prochains matchs, et forfait déclaré directement sous le match.
+- **Tableaux — fiches de match** : "Lancer et imprimer" attribue une table libre à chaque match coché avant d'imprimer, pour que son numéro soit sur la fiche. Les noms des joueurs sont plus gros.
+- **Documents — page** : le tournoi actif d'abord, le reste replié. "Tout exporter" enregistre tous les documents disponibles, un sous-dossier par catégorie, et signale les catégories pas encore terminées. "Ouvrir le dossier" l'affiche sur le PC.
+- **Documents — Excel** : nouveau classeur avec les inscrits, les présents par club, les classements et le cumul.
+- **Documents — trésorière** : le récapitulatif des présences commence par le nombre de présents par club et par tour, avec un total général.
+- **Documents — PDF** : noms de fichiers lisibles, pages numérotées, tableau final agrandi sans la liste des rencontres, cumul avec une colonne par tour. Un nom ou un club très long est écrit plus petit au lieu de déborder ou de chevaucher la ligne suivante.
 - **Correctif — Joueurs** : saisir une licence déjà connue affiche les différences et demande confirmation avant de remplacer la fiche.
 - **Correctif — Joueurs** : un joueur présent dans un tirage validé ne peut plus être désinscrit (il disparaissait du classement).
 - **Correctif — Clubs** : les documents d'un club le suivent quand il est renommé. Ceux déjà perdus sont retrouvés au démarrage.

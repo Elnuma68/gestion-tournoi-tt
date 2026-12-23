@@ -63,6 +63,8 @@ async function servir(prefixe, routeur, locals, action) {
       headers: { 'HX-Request': 'true' }, // erreurs en texte simple
       body: new URLSearchParams(corps),
     });
+  // Envoi d'un fichier : corps FormData, sans l'encodage de formulaire ci-dessus.
+  envoyer.fichier = (chemin, body) => fetch(`http://127.0.0.1:${serveur.address().port}${chemin}`, { method: 'POST', redirect: 'manual', body });
   const lire = async (chemin) => (await fetch(`http://127.0.0.1:${serveur.address().port}${chemin}`)).text();
   try {
     await action(envoyer, lire);

@@ -746,6 +746,9 @@ button.badge { border: none; cursor: pointer; font-family: inherit; }
   border-radius: var(--rayon);
 }
 .ligne-classement-absent { opacity: 0.65; }
+.ligne-classement-toucher { display: flex; align-items: center; gap: 0.65rem; flex: 1; min-width: 0; min-height: 2.75rem; padding: 0; border: none; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.ligne-classement-toucher:disabled { cursor: default; }
+.ligne-classement-placee .rang-badge, html[data-theme="dark"] .ligne-classement-placee .rang-badge { background: var(--couleur-succes); border-color: var(--couleur-succes); color: white; }
 .rang-badge {
   display: flex; align-items: center; justify-content: center;
   width: 1.9rem; height: 1.9rem; flex-shrink: 0;
@@ -888,7 +891,9 @@ html[data-theme="dark"] .table-tables tr.ligne-indisponible { background: rgba(1
    sans ce rappel, .colonne-tour{display:flex} ci-dessus l'emporterait sur
    la regle navigateur [hidden]{display:none} (meme specificite, feuille
    auteur prioritaire) et la colonne redeviendrait visible malgre l'attribut. */
-.colonne-tour[hidden] { display: none; }
+.colonne-tour[hidden], .bouton[hidden], .badge[hidden] { display: none; }
+
+.actions-formulaire { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .case-match { border: 1px solid var(--couleur-bordure); border-radius: 6px; background: white; font-size: 0.82rem; overflow: hidden; position: relative; padding-right: 2.1rem; }
 /* Resultat integre directement dans la ligne du joueur (Gagne/Perdu au clic,
    pas de detail de score — une seule rencontre a trancher, contrairement aux
@@ -1261,6 +1266,7 @@ html[data-theme="dark"] .message-flash.alerte { background: rgba(217, 154, 92, 0
 .pilotage-bouton-vainqueur span { min-width: 0; overflow-wrap: anywhere; }
 .pilotage-bouton-vainqueur small { flex-shrink: 0; font-weight: 400; color: var(--couleur-succes); }
 .pilotage-bouton-vainqueur:hover, .pilotage-bouton-vainqueur:hover small { background: var(--couleur-succes); color: white; }
+.pilotage-forfait { display: flex; flex-wrap: wrap; gap: 0.2rem 0.8rem; font-size: 0.82rem; }
 .pilotage-categorie { margin: 0.8rem 0 0.4rem; }
 .pilotage-defilement { max-height: 26rem; overflow-y: auto; }
 .pilotage-defilement .ligne-attente > div:first-child, .pilotage-resultat { flex: 1; min-width: 0; font-size: 0.88rem; }

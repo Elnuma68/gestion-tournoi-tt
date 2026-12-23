@@ -5,6 +5,7 @@
 // categorie du tour actif ou le joueur est inscrit.
 // ============================================================================
 
+const { contientTousLesMots } = require('./texteService');
 const db = require('../db/connexion');
 const poulesDb = require('../db/requetes/poules');
 const tableauxDb = require('../db/requetes/tableaux');
@@ -77,7 +78,8 @@ function rechercherJoueurs(phaseId, texteRecherche) {
   const recherche = (texteRecherche || '').trim();
   if (!recherche || recherche.length < 2) return [];
 
-  const motif = `%${recherche.toLowerCase()}%`;
+  // Filtre en JavaScript et non en SQL : le LOWER() de SQLite ignore les
+  // lettres accentuees ("étienne" ne trouvait pas "Étienne").
   const joueurs = db
     .prepare(
       `SELECT DISTINCT j.id, j.nom, j.prenom, cl.nom AS club_nom
@@ -85,11 +87,11 @@ function rechercherJoueurs(phaseId, texteRecherche) {
        JOIN inscriptions i ON i.joueur_id = j.id
        LEFT JOIN clubs cl ON cl.id = j.club_id
        WHERE i.phase_id = ?
-         AND (LOWER(j.nom) LIKE ? OR LOWER(j.prenom) LIKE ? OR LOWER(j.nom || ' ' || j.prenom) LIKE ?)
-       ORDER BY j.nom, j.prenom
-       LIMIT 15`
+       ORDER BY j.nom, j.prenom`
     )
-    .all(phaseId, motif, motif, motif);
+    .all(phaseId)
+    .filter((j) => contientTousLesMots(`${j.nom} ${j.prenom}`, recherche))
+    .slice(0, 15);
 
   if (!joueurs.length) return [];
 
@@ -157,27 +159,11 @@ function rechercherJoueurs(phaseId, texteRecherche) {
   });
 }
 
-// Sans accents, majuscules, ni difference entre espace, tiret et apostrophe :
-// "helene le goff" doit trouver "LE-GOFF Hélène".
-function normaliser(texte) {
-  return String(texte || '')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/[\s'’-]+/g, ' ')
-    .trim();
-}
-
 // Filtre d'une liste deja chargee (page Emargement) : chaque mot saisi doit se
 // trouver dans le nom, le prenom ou le numero de licence, dans n'importe quel
 // ordre. Une saisie vide garde toute la liste.
 function filtrerParNomOuLicence(joueurs, texteRecherche) {
-  const mots = normaliser(texteRecherche).split(' ').filter(Boolean);
-  if (!mots.length) return joueurs;
-  return joueurs.filter((j) => {
-    const cible = normaliser(`${j.nom} ${j.prenom} ${j.numero_licence}`);
-    return mots.every((mot) => cible.includes(mot));
-  });
+  return joueurs.filter((j) => contientTousLesMots(`${j.nom} ${j.prenom} ${j.numero_licence}`, texteRecherche));
 }
 
 module.exports = { rechercherJoueurs, filtrerParNomOuLicence };

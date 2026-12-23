@@ -1,14 +1,16 @@
 // ============================================================================
 // Service - Page Pilotage : reunit pour un groupe (adultes/jeunes) d'un tour
 // l'etat des tables, ce qui peut demarrer, les poules a classer, les derniers
-// resultats et les points a surveiller. Lecture seule : les actions de la page
-// passent par les routes deja existantes (tables, poules, tableaux).
+// resultats et les points a surveiller. Hormis remplirTablesLibres, lecture
+// seule : les actions de la page passent par les routes deja existantes
+// (tables, poules, tableaux).
 // ============================================================================
 
 const tournoisDb = require('../db/requetes/tournois');
 const poulesDb = require('../db/requetes/poules');
 const tableauxDb = require('../db/requetes/tableaux');
 const matchsTableauDb = require('../db/requetes/matchsTableau');
+const affectationsTableDb = require('../db/requetes/affectationsTable');
 const tableService = require('./tableService');
 const classementPouleService = require('./classementPouleService');
 const { nomTour } = require('./pdfService');
@@ -85,7 +87,9 @@ function construireAlertes(tournois, grille, poulesAClasser) {
 
 // "2026-12-22 14:05:09.123" (UTC, cf. SQLite) -> "15:05" a l'heure du PC.
 function heureLocale(horodatage) {
-  return new Date(`${horodatage.replace(' ', 'T')}Z`).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  // Pas de toLocaleTimeString : le Node de l'exe ne connait pas le francais.
+  const date = new Date(`${horodatage.replace(' ', 'T')}Z`);
+  return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
 }
 
 function listerDerniersResultats(phaseId, typeGroupe) {
@@ -147,4 +151,22 @@ function construireDonneesPilotage(phase, typeGroupe) {
   };
 }
 
-module.exports = { construireDonneesPilotage };
+// Donne une table libre a chaque poule et match en attente, dans l'ordre affiche
+// ("Prochains matchs"), tant qu'il en reste. Jamais de table partagee : c'est a
+// l'organisateur de le decider, au cas par cas.
+function remplirTablesLibres(phase, typeGroupe) {
+  const { attenteParCategorie } = construireDonneesPilotage(phase, typeGroupe);
+  const occupees = tableService.calculerTablesOccupeesGroupe(phase.id, typeGroupe);
+  const enAttente = attenteParCategorie.flatMap((c) => [
+    ...c.poules.map((p) => (table) => affectationsTableDb.assignerTable(p.tournoi_id, p.id, table)),
+    ...c.matchs.map((m) => (table) => matchsTableauDb.assignerTable(m.id, table)),
+  ]);
+  enAttente.forEach((attribuer) => {
+    const table = tableService.choisirMeilleureTableLibre(occupees, phase.nombre_tables);
+    if (!table) return;
+    attribuer(table);
+    occupees.add(table);
+  });
+}
+
+module.exports = { construireDonneesPilotage, remplirTablesLibres };

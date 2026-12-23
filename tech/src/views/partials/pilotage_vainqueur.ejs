@@ -1,5 +1,6 @@
 <%
-// Un bouton par joueur : cliquer sur un nom le declare vainqueur.
+// Un bouton par joueur : cliquer sur un nom le declare vainqueur. Dessous, le
+// forfait de l'un ou l'autre.
 // Attend : m (un match dont les 2 joueurs sont connus).
 %>
 <div class="pilotage-vainqueur">
@@ -12,4 +13,17 @@
       </button>
     </form>
   <% }) %>
+  <div class="pilotage-forfait">
+    <span class="sous-titre">Forfait :</span>
+    <% [1, 2].forEach(function(n) { %>
+      <% const nomForfait = m['joueur' + n + '_nom'] + ' ' + m['joueur' + n + '_prenom']; %>
+      <form method="post" action="/tableaux/<%= m.tournoi_id %>/forfait" hx-post="/tableaux/<%= m.tournoi_id %>/forfait"
+            hx-confirm="<%= nomForfait %> est forfait ? Ce joueur perd ce match et sera classé derrière tous les autres.">
+        <input type="hidden" name="joueurId" value="<%= m['joueur' + n + '_id'] %>">
+        <input type="hidden" name="matchId" value="<%= m.id %>">
+        <input type="hidden" name="retour" value="/pilotage">
+        <button type="submit" class="pilotage-lien"><%= nomForfait %></button>
+      </form>
+    <% }) %>
+  </div>
 </div>

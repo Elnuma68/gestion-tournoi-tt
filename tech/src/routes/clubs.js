@@ -38,12 +38,28 @@ router.get('/', (req, res) => {
     traite: traitementsParClub ? traitementsParClub.get(c.id) || false : false,
   }));
 
-  res.render('clubs/liste', { titre: 'Clubs', cheminActuel: req.originalUrl, clubs, phase });
+  res.render('clubs/liste', { titre: 'Clubs', cheminActuel: req.originalUrl, clubs, phase, clubsEnDouble: clubsDb.listerClubsEnDouble() });
 });
 
 router.post('/', (req, res) => {
   const nom = (req.body.nom || '').trim();
+  const existant = clubsDb.trouverClubParNom(nom);
+  if (existant) return envoyerErreur(req, res, `Ce club existe déjà : « ${existant.nom} ».`);
   if (nom) clubsDb.creerClub(nom);
+  res.redirect('/clubs');
+});
+
+const CODES_FICHIER_OUVERT = ['EBUSY', 'EPERM', 'EACCES'];
+
+// IMPORTANT : declaree avant '/:id', qui prendrait "fusionner" pour un id.
+router.post('/fusionner', (req, res) => {
+  try {
+    const refus = engagementsClubsService.fusionnerClubs(Number(req.body.sourceId), Number(req.body.cibleId));
+    if (refus) return envoyerErreur(req, res, refus);
+  } catch (erreur) {
+    if (!CODES_FICHIER_OUVERT.includes(erreur.code)) throw erreur;
+    return envoyerErreur(req, res, "Les clubs n'ont pas été fusionnés : l'un de leurs documents est ouvert dans un autre programme. Fermez-le, puis recommencez.", 500);
+  }
   res.redirect('/clubs');
 });
 
@@ -54,7 +70,7 @@ router.post('/:id', (req, res) => {
       engagementsClubsService.renommerClub(req.params.id, nom, req.body.referent);
     } catch (erreur) {
       if (erreur.code === 'SQLITE_CONSTRAINT_UNIQUE') return envoyerErreur(req, res, `Un autre club s'appelle déjà « ${nom} ».`);
-      if (!['EBUSY', 'EPERM', 'EACCES'].includes(erreur.code)) throw erreur;
+      if (!CODES_FICHIER_OUVERT.includes(erreur.code)) throw erreur;
       return envoyerErreur(req, res, "Le club n'a pas été renommé : l'un de ses documents est ouvert dans un autre programme. Fermez-le, puis recommencez.", 500);
     }
   }

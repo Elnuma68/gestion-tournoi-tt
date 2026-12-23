@@ -5,7 +5,7 @@
 <div class="carte">
   <p>
     <strong><%= aCreer.length %></strong> joueur(s) seront créé(s), et
-    <strong><%= aModifier.length %></strong> joueur(s) existant(s) seront mis à jour — aucun n'est inscrit automatiquement, sélectionnez-les ensuite dans la liste pour les inscrire via "Inscrire la sélection".
+    <strong><%= aModifier.length %></strong> joueur(s) existant(s) seront mis à jour. Aucun n'est inscrit automatiquement : ils seront cochés dans la liste, prêts pour "Inscrire la sélection".
     <% const ignorees = ignoreesAge + ignoreesClassement + ignoreesInconnu; %>
     <% if (ignorees) { %>
       <br>⚠ <strong><%= ignorees %></strong> ligne(s) du fichier ignorée(s) car non éligible(s) à ce groupe :
@@ -16,6 +16,25 @@
   </p>
 </div>
 
+<% if (erreurs.length) { %>
+<div class="carte">
+  <h2>⚠ <%= erreurs.length %> ligne(s) à corriger</h2>
+  <p>Ces lignes ne seront pas importées. Vous pouvez importer les autres maintenant, puis corriger le fichier et le réimporter en entier : les joueurs déjà importés seront reconnus, sans doublon.</p>
+  <ul>
+    <% erreurs.forEach(function(e) { %><li><%= e %></li><% }) %>
+  </ul>
+  <div class="barre-actions">
+    <form method="post" action="/joueurs/import/confirmer"
+          hx-post="/joueurs/import/confirmer" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML" hx-push-url="true">
+      <input type="hidden" name="jeton" value="<%= jeton %>">
+      <button class="bouton" type="submit">Importer les <%= aCreer.length + aModifier.length %> joueur(s) corrects</button>
+    </form>
+    <a class="bouton secondaire" href="/joueurs/import">Corriger le fichier d'abord</a>
+  </div>
+</div>
+<% } %>
+
+<% if (aDesinscrire.length) { %>
 <div class="carte">
   <h2>⚠ <%= aDesinscrire.length %> joueur(s) absent(s) du fichier</h2>
   <p>Ces joueurs sont actuellement inscrits au groupe actif mais n'apparaissent pas dans le fichier importé. Voulez-vous les désinscrire de ce groupe ? Leur fiche (et une éventuelle inscription dans l'autre groupe) n'est jamais supprimée — seule l'inscription au groupe actif est retirée. Un joueur déjà inscrit à un match joué dans ce tournoi ne sera jamais désinscrit, quelle que soit votre réponse.</p>
@@ -52,6 +71,7 @@
     </form>
   </div>
 </div>
+<% } %>
 
 <p><a href="/joueurs">← Annuler et retourner à la liste des joueurs</a></p>
 

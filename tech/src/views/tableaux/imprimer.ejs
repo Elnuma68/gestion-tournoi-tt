@@ -26,12 +26,17 @@
           <button type="button" class="bouton petit secondaire" id="btn-tout-decocher">Tout décocher</button>
         </div>
         <div>
+          <span class="sous-titre"><%= nbTablesLibres %> table(s) libre(s)</span>
           <span id="compteur-selection" class="badge info">0 sélectionné(s)</span>
           <button type="submit" name="marquerSeulement" value="1" class="bouton secondaire" id="btn-marquer-seulement" disabled
                   title="Coche « Imprimée » sans générer de PDF — pratique pour une feuille vierge qu'on ne compte pas imprimer sur papier">
             ✓ Marquer comme traitées (sans imprimer)
           </button>
-          <button type="submit" class="bouton succes" id="btn-confirmer" disabled>🖨️ Confirmer l'impression</button>
+          <button type="submit" class="bouton secondaire" id="btn-confirmer" disabled>🖨️ Imprimer</button>
+          <button type="submit" name="lancer" value="1" class="bouton succes" id="btn-lancer" disabled
+                  title="Donne une table libre à chaque match coché qui n'en a pas encore, puis imprime les fiches avec leur numéro de table">
+            ▶ Lancer et imprimer
+          </button>
         </div>
       </div>
 
@@ -80,7 +85,9 @@
   (function () {
     var cases = Array.prototype.slice.call(document.querySelectorAll('.case-match'));
     var compteur = document.getElementById('compteur-selection');
+    if (!compteur) return; // aucun match a imprimer
     var btnConfirmer = document.getElementById('btn-confirmer');
+    var btnLancer = document.getElementById('btn-lancer');
     var btnMarquerSeulement = document.getElementById('btn-marquer-seulement');
 
     function majCompteur() {
@@ -90,6 +97,7 @@
       compteur.className = 'badge ' + (n > 0 ? 'succes' : 'info');
       btnConfirmer.disabled = n === 0;
       btnMarquerSeulement.disabled = n === 0;
+      btnLancer.disabled = n === 0;
     }
 
     cases.forEach(function (c) { c.addEventListener('change', majCompteur); });

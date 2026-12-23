@@ -74,18 +74,12 @@ function supprimerDossierVide(dossier) {
   if (fs.existsSync(dossier) && !fs.readdirSync(dossier).length) fs.rmdirSync(dossier);
 }
 
-// Renomme un club ET deplace ses documents vers son nouveau dossier : ils
-// restaient sinon dans l'ancien, introuvables. Fichier par fichier, car deux
-// clubs peuvent partager un dossier (noms identiques une fois nettoyes). Si un
-// fichier resiste (ex. ouvert sous Windows), tout est remis en place, l'ancien
-// nom est conserve et l'erreur est transmise a l'appelant.
-const renommerClub = db.transaction((clubId, nom, referent) => {
-  const ancien = dossierClub(clubId);
-  clubsDb.modifierClub(clubId, nom, referent);
-  const nouveau = dossierClub(clubId);
+// Fichier par fichier, car deux clubs peuvent partager un dossier (noms
+// identiques une fois nettoyes). Si un fichier resiste (ex. ouvert sous
+// Windows), tout est remis en place et l'erreur est transmise a l'appelant.
+function deplacerFichiers(noms, ancien, nouveau) {
   if (nouveau === ancien) return;
-
-  const fichiers = listerFichiersClub(clubId).filter((f) => fs.existsSync(path.join(ancien, f)));
+  const fichiers = noms.filter((f) => fs.existsSync(path.join(ancien, f)));
   if (!fichiers.length) return;
   fs.mkdirSync(nouveau, { recursive: true });
   const deplaces = [];
@@ -100,6 +94,49 @@ const renommerClub = db.transaction((clubId, nom, referent) => {
     throw erreur;
   }
   supprimerDossierVide(ancien);
+}
+
+// Renomme un club ET deplace ses documents vers son nouveau dossier : ils
+// restaient sinon dans l'ancien, introuvables. Si un document resiste,
+// l'ancien nom est conserve.
+const renommerClub = db.transaction((clubId, nom, referent) => {
+  const ancien = dossierClub(clubId);
+  clubsDb.modifierClub(clubId, nom, referent);
+  deplacerFichiers(listerFichiersClub(clubId), ancien, dossierClub(clubId));
+});
+
+// Fusionne un club cree deux fois : ses joueurs, son suivi et ses documents
+// passent au club conserve, puis il disparait. Retourne un message si la
+// fusion est refusee (rien n'est alors modifie), null si elle est faite.
+const fusionnerClubs = db.transaction((sourceId, cibleId) => {
+  const source = clubsDb.obtenirClub(sourceId);
+  const cible = clubsDb.obtenirClub(cibleId);
+  if (!source || !cible) return 'Club introuvable.';
+  if (source.id === cible.id) return 'Choisissez deux clubs différents.';
+
+  const conflit = db
+    .prepare(
+      `SELECT 1 FROM engagements_clubs a JOIN engagements_clubs b ON b.phase_id = a.phase_id AND b.groupe = a.groupe
+       WHERE a.club_id = ? AND b.club_id = ? LIMIT 1`
+    )
+    .get(source.id, cible.id);
+  if (conflit) {
+    return `« ${source.nom} » et « ${cible.nom} » ont chacun un document d'engagement pour le même tour : supprimez d'abord celui dont vous n'avez pas besoin.`;
+  }
+
+  db.prepare('UPDATE joueurs SET club_id = ? WHERE club_id = ?').run(cible.id, source.id);
+  if (!cible.referent && source.referent) clubsDb.modifierClub(cible.id, cible.nom, source.referent);
+  // "Traite" seulement si les deux l'etaient : au moindre doute, le club reste a verifier.
+  db.prepare(
+    `UPDATE clubs_traitement SET traite = 0
+     WHERE club_id = ? AND phase_id IN (SELECT phase_id FROM clubs_traitement WHERE club_id = ? AND traite = 0)`
+  ).run(cible.id, source.id);
+
+  const fichiers = listerFichiersClub(source.id);
+  db.prepare('UPDATE engagements_clubs SET club_id = ? WHERE club_id = ?').run(cible.id, source.id);
+  deplacerFichiers(fichiers, dossierClub(source.id), dossierClub(cible.id));
+  clubsDb.supprimerClub(source.id);
+  return null;
 });
 
 // Repare, au chargement, les documents deja perdus par un renommage anterieur
@@ -191,5 +228,6 @@ module.exports = {
   uploadEngagement,
   cheminComplet,
   renommerClub,
+  fusionnerClubs,
   supprimerFichierEngagement,
 };

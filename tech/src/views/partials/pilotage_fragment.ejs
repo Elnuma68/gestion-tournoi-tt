@@ -89,6 +89,11 @@ const fermer = '<form method="dialog" class="dialog-poule-fermer"><button type="
         <% if (!nbEnAttente) { %>
           <p class="sous-titre">Rien n'attend de table pour le moment.</p>
         <% } else { %>
+          <% if (tablesLibres.length) { %>
+            <form method="post" action="/pilotage/remplir" hx-post="/pilotage/remplir" style="margin-bottom:0.6rem">
+              <button class="bouton succes" type="submit" title="Donne une table à chaque poule ou match de la liste, dans l'ordre, tant qu'il en reste de libres">▶ Remplir les tables libres (<%= Math.min(tablesLibres.length, nbEnAttente) %>)</button>
+            </form>
+          <% } %>
           <% if (!tablesLibres.length) { %><p class="sous-titre">Aucune table libre : saisissez un résultat pour en libérer une.</p><% } %>
           <div class="pilotage-defilement">
             <%- include('pilotage_attente', { attenteParCategorie, tablesLibres, partagePossible, surTable: false }) %>

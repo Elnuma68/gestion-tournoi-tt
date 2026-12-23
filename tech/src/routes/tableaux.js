@@ -170,9 +170,14 @@ router.post('/:tournoiId/forfait', (req, res) => {
   const tournoiId = Number(req.params.tournoiId);
   const joueurId = Number(req.body.joueurId);
   const tournoi = tournoisDb.obtenirTournoi(tournoiId);
-  if (!tournoi || !joueurId) return res.redirect('/tableaux');
+  if (!tournoi || !joueurId) return res.redirect(pageRetour(req));
 
   const matchActif = matchsTableauDb.trouverMatchActifDuJoueur(tournoiId, joueurId);
+  // Forfait declare depuis un match precis (Pilotage) : si ce match a ete
+  // tranche entre-temps, ne pas faire perdre au joueur son match suivant.
+  if (req.body.matchId && (!matchActif || matchActif.id !== Number(req.body.matchId))) {
+    return envoyerErreur(req, res, "Ce match a déjà un résultat : le forfait n'a pas été enregistré. Rechargez la page.");
+  }
   if (matchActif) {
     matchsTableauDb.enregistrerForfait(matchActif.id, joueurId);
     const positions = tableauxDb.listerPositions(matchActif.tableau_id);
@@ -180,7 +185,7 @@ router.post('/:tournoiId/forfait', (req, res) => {
   }
   presencesDb.definirForfait(tournoiId, joueurId, true);
 
-  res.redirect('/tableaux');
+  res.redirect(pageRetour(req));
 });
 
 // Annule un score errone : efface aussi, en cascade, les tours suivants qui
@@ -265,6 +270,7 @@ router.get('/:tournoiId/imprimer', (req, res) => {
     cheminActuel: req.originalUrl,
     tournoi,
     matchs,
+    nbTablesLibres: tableService.calculerTablesLibres(tournoi.phase_id, tournoi.categorie_type, tournoi.phase_nombre_tables).length,
   });
 });
 
@@ -290,7 +296,7 @@ router.post('/:tournoiId/imprimer', (req, res) => {
   // avoir ete tranche entre l'affichage de la page de selection et la
   // confirmation — on ne retient donc que ceux encore reellement disponibles,
   // dans l'ordre du tableau (tour puis position), pas l'ordre de coche.
-  const matchs = disponibles.filter((m) => idsDemandes.includes(m.id));
+  let matchs = disponibles.filter((m) => idsDemandes.includes(m.id));
 
   if (!matchs.length) {
     return envoyerErreur(
@@ -312,6 +318,20 @@ router.post('/:tournoiId/imprimer', (req, res) => {
   // revient simplement sur la page de selection, cases a jour.
   if (req.body.marquerSeulement) {
     return res.redirect(`/tableaux/${tournoi.id}/imprimer`);
+  }
+
+  // "Lancer et imprimer" : une table libre a chaque match qui n'en a pas, dans
+  // l'ordre du tableau, pour que le numero figure sur la fiche. S'il en manque,
+  // les derniers matchs s'impriment sans table, a completer a la main.
+  if (req.body.lancer) {
+    const occupees = tableService.calculerTablesOccupeesGroupe(tournoi.phase_id, tournoi.categorie_type);
+    matchs = matchs.map((m) => {
+      const table = m.numero_table || tableService.choisirMeilleureTableLibre(occupees, tournoi.phase_nombre_tables);
+      if (!table || m.numero_table) return m;
+      matchsTableauDb.assignerTable(m.id, table);
+      occupees.add(table);
+      return { ...m, numero_table: table };
+    });
   }
 
   pdfService.genererFeuillesMatchsTableau(res, tournoiPourPdf, matchs);

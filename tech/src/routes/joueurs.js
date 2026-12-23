@@ -7,11 +7,11 @@
 const express = require('express');
 const router = express.Router();
 const multer = require('multer');
+const querystring = require('querystring');
 
 const joueursDb = require('../db/requetes/joueurs');
 const protectionService = require('../services/protectionService');
 const { envoyerErreur } = require('../services/erreurService');
-const reinitialisationDb = require('../db/requetes/reinitialisation');
 const clubsDb = require('../db/requetes/clubs');
 const categoriesDb = require('../db/requetes/categories');
 const saisonsDb = require('../db/requetes/saisons');
@@ -21,6 +21,7 @@ const { CLASSEMENTS_VALIDES } = require('../db/classementsValides');
 const joueursImportService = require('../services/joueursImportService');
 const importsEnAttente = require('../services/importsEnAttenteJoueurs');
 const rechercheJoueurService = require('../services/rechercheJoueurService');
+const { contientTousLesMots, formaterNumeroLicence } = require('../services/texteService');
 const repriseInscriptionsService = require('../services/repriseInscriptionsService');
 const tirageService = require('../services/tirageService');
 const tournoisDb = require('../db/requetes/tournois');
@@ -57,7 +58,16 @@ function construireQueryFiltre(source) {
     : [];
   anneesNaissance.forEach((a) => params.append('anneesNaissance', a));
   if (source.numeroLicence) params.set('numeroLicence', source.numeroLicence);
+  if (source.tri) params.set('tri', source.tri);
+  if (source.ordre) params.set('ordre', source.ordre);
   return params.toString();
+}
+
+// Filtres a retrouver apres l'edition d'une fiche : la liste les transmet dans
+// un seul parametre `retour` (cf. joueurs/liste.ejs), pour ne pas les confondre
+// avec les champs du formulaire (clubId, numeroLicence).
+function filtresRetour(retour) {
+  return construireQueryFiltre(querystring.parse(typeof retour === 'string' ? retour : ''));
 }
 
 // --- Recherche rapide "où est ce joueur ?" (barre de recherche globale, cf.
@@ -81,7 +91,7 @@ router.get('/', (req, res) => {
   // n° licence) : permettent de retrouver rapidement un groupe de joueurs
   // (ex. tout un club, ou toute une classe d'âge) avant de les inscrire/
   // désinscrire/supprimer en masse.
-  const recherche = (req.query.recherche || '').trim().toLowerCase();
+  const recherche = (req.query.recherche || '').trim();
   const clubId = req.query.clubId ? Number(req.query.clubId) : null;
   // Multi-selection (cf. joueurs/liste.ejs, grille de cases a cocher) : une
   // case cochee par annee produit un parametre "anneesNaissance" repete dans
@@ -99,15 +109,17 @@ router.get('/', (req, res) => {
   // tour actif, puisque les inscriptions sont scopees ainsi.
   const categorieInscriteId = req.query.categorieInscriteId || '';
 
+  // Juste apres un import : seuls les joueurs du fichier sont affiches, deja
+  // coches, prets a etre inscrits (cf. POST /import).
+  const importes = req.query.importes ? importsEnAttente.recuperer(req.query.importes) : null;
+  const idsImportes = importes ? new Set(importes.ids) : null;
+
   const joueursFiltres = joueurs.filter((j) => {
+    if (idsImportes && !idsImportes.has(j.id)) return false;
     if (clubId && j.club_id !== clubId) return false;
     if (anneesNaissance.length && !anneesNaissance.includes(j.annee_naissance)) return false;
     if (numeroLicence && !j.numero_licence.includes(numeroLicence)) return false;
-    if (recherche) {
-      const cible = `${j.nom} ${j.prenom}`.toLowerCase();
-      if (!cible.includes(recherche)) return false;
-    }
-    return true;
+    return contientTousLesMots(`${j.nom} ${j.prenom}`, recherche);
   });
 
   const phase = res.locals.phaseActif;
@@ -178,6 +190,7 @@ router.get('/', (req, res) => {
         ...j,
         categoriesCalculees,
         categoriesInscrites: inscriptionsParJoueur.get(j.id) || [],
+        coche: Boolean(idsImportes) && !inscriptionsParJoueur.has(j.id),
       };
     })
     // Un tournoi actif est selectionne : n'affiche que les joueurs ELIGIBLES
@@ -264,8 +277,10 @@ router.get('/', (req, res) => {
     numeroLicence,
     tri,
     ordre,
+    filtres: construireQueryFiltre(req.query),
+    affichageImport: Boolean(idsImportes),
     messageFlash: construireMessageFlash(req.query),
-    messageFlashType: 'succes',
+    messageFlashType: req.query.enregistre && req.query.sansCategorie === '1' ? 'alerte' : 'succes',
   });
 });
 
@@ -274,8 +289,19 @@ function construireMessageFlash(query) {
   if (query.inscriptionMasse === 'ok') return construireMessageInscriptionMasse(query);
   if (query.desinscriptionMasse === 'ok') return construireMessageDesinscriptionMasse(query);
   if (query.suppressionMasse === 'ok') return `${Number(query.nombre || 0)} joueur(s) supprimé(s).`;
-  if (query.viderBase === 'ok') return `Base des joueurs vidée : ${Number(query.nombre || 0)} joueur(s) supprimé(s).`;
+  if (query.enregistre) return construireMessageEnregistrement(query);
   return null;
+}
+
+// Resultat de l'enregistrement d'une fiche, relu en base : l'URL ne transporte
+// que l'id du joueur.
+function construireMessageEnregistrement(query) {
+  const joueur = joueursDb.obtenirJoueur(query.enregistre);
+  if (!joueur) return null;
+  const nom = `${joueur.nom} ${joueur.prenom}`;
+  if (query.inscritEn) return `${nom} : fiche enregistrée et joueur inscrit (${query.inscritEn}).`;
+  if (query.sansCategorie === '1') return `${nom} : fiche enregistrée, mais joueur non inscrit (aucune catégorie de ce tournoi ne lui correspond).`;
+  return `${nom} : fiche enregistrée.`;
 }
 
 function construireMessageImport(query) {
@@ -287,7 +313,9 @@ function construireMessageImport(query) {
   const ignoreesClassement = Number(query.ignoreesClassement || 0);
   const ignoreesInconnu = Number(query.ignoreesInconnu || 0);
   const ignorees = ignoreesAge + ignoreesClassement + ignoreesInconnu;
-  let message = `Import terminé : ${crees} joueur(s) créé(s), ${modifies} modifié(s) — sélectionnez-les ci-dessous puis "Inscrire la sélection" pour les inscrire au groupe actif`;
+  let message = `Import terminé : ${crees} joueur(s) créé(s), ${modifies} modifié(s). Ils sont cochés ci-dessous : cliquez sur "Inscrire la sélection" pour les inscrire au groupe actif`;
+  const aCorriger = Number(query.aCorriger || 0);
+  if (aCorriger) message += `, ${aCorriger} ligne(s) à corriger non importée(s)`;
   if (desinscrits) message += `, ${desinscrits} désinscrit(s) du groupe actif (absent(s) du fichier)`;
   if (conserves) message += `, ${conserves} conservé(s) malgré l'absence du fichier (déjà inscrit(s) à un match joué)`;
   if (ignorees) {
@@ -315,15 +343,45 @@ function construireMessageDesinscriptionMasse(query) {
 }
 
 // --- Création / édition ------------------------------------------------------
+// `retour` : filtres de la liste (cf. filtresRetour).
+function afficherFormulaire(req, res, { joueur, erreur = null, ficheExistante = null, differences = [], message = null, messageType = 'succes' }) {
+  const idJoueur = joueur && joueur.id ? joueur.id : null;
+  const enregistre = idJoueur ? joueursDb.obtenirJoueur(idJoueur) : ficheExistante;
+  const groupeFamilial = enregistre && enregistre.groupe_familial;
+  const tous = joueursDb.listerJoueurs().filter((j) => !enregistre || j.id !== enregistre.id);
+  res.render('joueurs/formulaire', {
+    titre: idJoueur ? 'Modifier un joueur' : 'Nouveau joueur',
+    cheminActuel: req.originalUrl,
+    joueur,
+    clubs: clubsDb.listerClubs(),
+    classementsValides: CLASSEMENTS_VALIDES,
+    famille: groupeFamilial ? tous.filter((j) => j.groupe_familial === groupeFamilial) : [],
+    libellesParents: tous.map(libelleParent),
+    retour: filtresRetour(req.body.retour || req.query.retour),
+    erreur,
+    ficheExistante,
+    differences,
+    messageFlash: message,
+    messageFlashType: messageType,
+  });
+}
+
 router.get('/nouveau', (req, res) => {
-  const clubs = clubsDb.listerClubs();
-  res.render('joueurs/formulaire', { titre: 'Nouveau joueur', cheminActuel: req.originalUrl, joueur: null, clubs, classementsValides: CLASSEMENTS_VALIDES, erreur: null });
+  // Apres "Enregistrer et ajouter un autre" : meme club, et le resultat du
+  // joueur precedent au-dessus du formulaire vide.
+  const clubId = Number(req.query.clubId) || null;
+  afficherFormulaire(req, res, {
+    joueur: clubId ? { club_id: clubId, classement: CLASSEMENTS_VALIDES[0] } : null,
+    message: construireMessageEnregistrement(req.query),
+    messageType: req.query.sansCategorie === '1' ? 'alerte' : 'succes',
+  });
 });
 
 // Reconstruit un objet "joueur" pour re-remplir le formulaire tel quel en
 // cas d'erreur de validation (evite au organisateur de tout re-saisir).
-function joueurDepuisFormulaire(body) {
+function joueurDepuisFormulaire(body, id = null) {
   return {
+    id,
     numero_licence: body.numeroLicence,
     nom: body.nom,
     prenom: body.prenom,
@@ -331,7 +389,7 @@ function joueurDepuisFormulaire(body) {
     classement: Number(body.classement) || CLASSEMENTS_VALIDES[0],
     club_id: body.clubId === '__nouveau__' ? '__nouveau__' : body.clubId ? Number(body.clubId) : null,
     club_nom_nouveau: body.nouveauClubNom || '',
-    groupe_familial: body.groupeFamilial,
+    parent: body.parent || '',
     annee_naissance: body.anneeNaissance,
   };
 }
@@ -348,10 +406,70 @@ function listerDifferences(existant, saisie, clubs) {
     ['Classement', existant.classement, saisie.classement],
     ['Année de naissance', existant.annee_naissance, saisie.annee_naissance || existant.annee_naissance],
     ['Club', existant.club_nom, clubSaisi],
-    ['Groupe familial', existant.groupe_familial, saisie.groupe_familial],
   ]
     .map(([champ, avant, apres]) => ({ champ, avant: String(avant || '—'), apres: String(apres || '—') }))
     .filter((d) => d.avant !== d.apres);
+}
+
+// Un parent se choisit par son nom dans une liste (cf. formulaire.ejs) : la
+// licence en fin de libelle le designe sans ambiguite.
+function libelleParent(joueur) {
+  return `${joueur.nom} ${joueur.prenom} (${joueur.numero_licence})`;
+}
+
+// Parent choisi dans le formulaire : null si le champ est vide, undefined si le
+// texte ne designe personne.
+function trouverParent(body) {
+  const texte = (body.parent || '').trim();
+  if (!texte) return null;
+  return joueursDb.listerJoueurs().find((j) => libelleParent(j) === texte);
+}
+
+// Numero de famille a enregistrer sur la fiche. Sans choix explicite, la
+// famille deja connue est conservee. Les groupes sont numerotes tout seuls : un
+// parent qui n'en avait pas encore en recoit un.
+function resoudreGroupeFamilial(body, existant, parent) {
+  if (parent) {
+    if (parent.groupe_familial) return parent.groupe_familial;
+    const groupe = (existant && existant.groupe_familial) || joueursDb.prochainGroupeFamilial();
+    joueursDb.definirGroupeFamilial(parent.id, groupe);
+    return groupe;
+  }
+  if (body.quitterFamille === 'on') return null;
+  return existant ? existant.groupe_familial : null;
+}
+
+// Inscrit un joueur dans ses categories du groupe actif. Retourne celles
+// trouvees (aucune = non eligible) et le nombre d'inscriptions nouvelles.
+function inscrireAuTournoiActif(joueur, phase, groupe, categories, saison) {
+  const eligibles = categorieService.calculerCategoriesJoueurPourGroupe(joueur, saison, categories, groupe);
+  const creees = eligibles.filter(
+    (cat) => inscriptionsDb.inscrireJoueur({ competitionId: phase.competition_id, phaseId: phase.id, categorieId: cat.id, joueurId: joueur.id }).cree
+  );
+  return { eligibles, creees: creees.length };
+}
+
+// Suite de l'enregistrement selon le bouton clique : inscrire ou non, puis
+// revenir a la liste filtree ou enchainer sur un autre joueur du meme club.
+function terminerEnregistrement(req, res, joueurId) {
+  const { action } = req.body;
+  const phase = res.locals.phaseActif;
+  const groupe = res.locals.groupeActif;
+  const joueur = joueursDb.obtenirJoueur(joueurId);
+  const params = new URLSearchParams(filtresRetour(req.body.retour));
+  const suite = new URLSearchParams({ enregistre: joueurId });
+
+  if (['inscrire', 'inscrire-autre'].includes(action) && phase && groupe) {
+    const { eligibles } = inscrireAuTournoiActif(joueur, phase, groupe, categoriesDb.listerCategories(), resoudreSaisonReference(phase));
+    if (eligibles.length) suite.set('inscritEn', eligibles.map((c) => c.nom).join(', '));
+    else suite.set('sansCategorie', '1');
+  }
+  if (['autre', 'inscrire-autre'].includes(action)) {
+    if (joueur.club_id) suite.set('clubId', joueur.club_id);
+    suite.set('retour', params.toString());
+    return res.redirect(`/joueurs/nouveau?${suite}`);
+  }
+  res.redirect(`/joueurs?${[params, suite].map(String).filter(Boolean).join('&')}`);
 }
 
 // Determine le club_id final a partir des champs du formulaire (select +
@@ -382,47 +500,42 @@ function resoudreSaisonReference(phase) {
 }
 
 // Aucune auto-inscription nulle part dans ce fichier (ni creation manuelle,
-// ni import) : demande explicite de l'organisateur. Un joueur cree/importe
-// doit toujours etre selectionne puis inscrit via "Inscrire la selection"
-// ci-dessous (POST /inscriptions/masse), qui calcule lui-meme ses categories
-// eligibles au moment de l'inscription.
+// ni import) : demande explicite de l'organisateur. Un joueur n'est inscrit
+// que par un clic qui le dit : "Enregistrer et inscrire" sur sa fiche, ou
+// "Inscrire la selection" dans la liste (POST /inscriptions/masse).
 
-router.post('/', (req, res) => {
-  const { numeroLicence, nom, prenom, sexe, classement, groupeFamilial, anneeNaissance } = req.body;
-  const numeroLicenceNettoye = (numeroLicence || '').trim();
-  const clubs = clubsDb.listerClubs();
-
-  if (!numeroLicenceNettoye) {
-    return res.render('joueurs/formulaire', {
-      titre: 'Nouveau joueur', cheminActuel: req.originalUrl, joueur: joueurDepuisFormulaire(req.body), clubs, classementsValides: CLASSEMENTS_VALIDES,
-      erreur: 'Le numéro de licence est obligatoire.',
-    });
-  }
+// Controles communs a la creation et a la modification. Retourne le message
+// d'erreur a afficher, ou null si la saisie est valide.
+function erreurSaisie(req, res, numeroLicence) {
+  const { nom, prenom, anneeNaissance } = req.body;
+  if (!numeroLicence) return 'Le numéro de licence est obligatoire.';
+  if (!(nom || '').trim() || !(prenom || '').trim()) return 'Le nom et le prénom sont obligatoires.';
   if (anneeNaissanceManquante(res.locals.groupeActif, anneeNaissance)) {
-    return res.render('joueurs/formulaire', {
-      titre: 'Nouveau joueur', cheminActuel: req.originalUrl, joueur: joueurDepuisFormulaire(req.body), clubs, classementsValides: CLASSEMENTS_VALIDES,
-      erreur: 'L\'année de naissance est obligatoire pour ajouter un joueur en catégorie jeunes.',
-    });
+    return "L'année de naissance est obligatoire pour un joueur en catégorie jeunes.";
   }
   const erreurAnnee = categorieService.erreurAnneeNaissance(
     Number(anneeNaissance) || null,
     resoudreSaisonReference(res.locals.phaseActif),
     categoriesDb.listerCategories()
   );
-  if (erreurAnnee) {
-    return res.render('joueurs/formulaire', {
-      titre: 'Nouveau joueur', cheminActuel: req.originalUrl, joueur: joueurDepuisFormulaire(req.body), clubs, classementsValides: CLASSEMENTS_VALIDES,
-      erreur: erreurAnnee,
-    });
+  if (erreurAnnee) return erreurAnnee;
+  if (trouverParent(req.body) === undefined) {
+    return `Aucun joueur ne correspond à « ${req.body.parent.trim()} » : choisissez le membre de sa famille dans la liste proposée, ou laissez ce champ vide.`;
   }
+  return null;
+}
+
+router.post('/', (req, res) => {
+  const { nom, prenom, sexe, classement, anneeNaissance } = req.body;
+  const numeroLicence = formaterNumeroLicence(req.body.numeroLicence);
   const phase = res.locals.phaseActif;
   const groupe = res.locals.groupeActif;
+  const refuser = (erreur) => afficherFormulaire(req, res, { joueur: joueurDepuisFormulaire(req.body), erreur });
 
+  const erreur = erreurSaisie(req, res, numeroLicence);
+  if (erreur) return refuser(erreur);
   if (!phase || !groupe) {
-    return res.render('joueurs/formulaire', {
-      titre: 'Nouveau joueur', cheminActuel: req.originalUrl, joueur: joueurDepuisFormulaire(req.body), clubs, classementsValides: CLASSEMENTS_VALIDES,
-      erreur: 'Choisissez un tournoi actif (en haut de la page) avant d\'ajouter un joueur : c\'est lui qui détermine le groupe (Adultes/Jeunes) utilisé pour valider son année de naissance.',
-    });
+    return refuser("Choisissez un tournoi actif (en haut de la page) avant d'ajouter un joueur : c'est lui qui détermine le groupe (Adultes/Jeunes) utilisé pour valider son année de naissance.");
   }
 
   // Un numero de licence deja connu n'est plus forcement une erreur : ce
@@ -431,55 +544,48 @@ router.post('/', (req, res) => {
   // groupe actif — dans ce cas, on modifie sa fiche (jamais deux lignes
   // pour le meme numero de licence), apres confirmation (cf. plus bas). Ce
   // n'est une vraie erreur que s'il est deja inscrit au groupe actif lui-meme.
-  const existant = joueursDb.obtenirJoueurParNumeroLicence(numeroLicenceNettoye);
+  const existant = joueursDb.obtenirJoueurParNumeroLicence(numeroLicence);
   const dejaInscritAuGroupeActif =
     existant &&
     inscriptionsDb
       .listerInscriptionsParPhase(phase.id)
       .some((i) => i.joueur_id === existant.id && i.categorie_type === TYPE_PAR_GROUPE[groupe]);
-  if (dejaInscritAuGroupeActif) {
-    return res.render('joueurs/formulaire', {
-      titre: 'Nouveau joueur', cheminActuel: req.originalUrl, joueur: joueurDepuisFormulaire(req.body), clubs, classementsValides: CLASSEMENTS_VALIDES,
-      erreur: `Le numéro de licence "${numeroLicenceNettoye}" est déjà utilisé par un autre joueur (deux joueurs peuvent partager le même nom, jamais le même numéro de licence).`,
-    });
-  }
+  if (dejaInscritAuGroupeActif) return refuser(messageLicenceUtilisee(numeroLicence, existant));
 
   // La fiche existante (peut-etre celle d'un AUTRE joueur, en cas de faute de
   // frappe) n'est remplacee qu'apres confirmation, differences a l'appui. Le
   // numero confirme est compare : le changer ensuite redemande confirmation.
-  if (existant && req.body.licenceConfirmee !== numeroLicenceNettoye) {
-    return res.render('joueurs/formulaire', {
-      titre: 'Nouveau joueur', cheminActuel: req.originalUrl, joueur: joueurDepuisFormulaire(req.body), clubs, classementsValides: CLASSEMENTS_VALIDES,
-      erreur: null,
+  if (existant && req.body.licenceConfirmee !== numeroLicence) {
+    const saisie = joueurDepuisFormulaire(req.body);
+    return afficherFormulaire(req, res, {
+      joueur: saisie,
       ficheExistante: existant,
-      differences: listerDifferences(existant, joueurDepuisFormulaire(req.body), clubs),
+      differences: listerDifferences(existant, saisie, clubsDb.listerClubs()),
     });
   }
 
-  const clubId = resoudreClubId(req.body);
-  // Si le formulaire est soumis sans annee de naissance (facultative en
-  // Adultes) alors que ce joueur en a deja une (import/ajout cote Jeunes),
-  // on la garde plutot que de l'effacer — cf. meme garde-fou dans
-  // appliquerDiffImport.
-  const anneeNaissanceFinale = anneeNaissance ? Number(anneeNaissance) : existant ? existant.annee_naissance : null;
+  const parent = trouverParent(req.body);
   const champsJoueur = {
-    numeroLicence: numeroLicenceNettoye,
+    numeroLicence,
     nom: nom.trim(),
     prenom: prenom.trim(),
     sexe,
     classement: Number(classement) || undefined,
-    clubId,
-    groupeFamilial: groupeFamilial ? Number(groupeFamilial) : null,
-    anneeNaissance: anneeNaissanceFinale,
+    clubId: resoudreClubId(req.body),
+    groupeFamilial: resoudreGroupeFamilial(req.body, existant, parent),
+    // Annee laissee vide (facultative en Adultes) alors que ce joueur en a deja
+    // une (import/ajout cote Jeunes) : on la garde plutot que de l'effacer, cf.
+    // meme garde-fou dans appliquerDiffImport.
+    anneeNaissance: anneeNaissance ? Number(anneeNaissance) : existant ? existant.annee_naissance : null,
   };
-  // Fiche creee/mise a jour SANS inscription automatique (demande explicite
-  // de l'organisateur) : le joueur apparait dans la liste comme "non inscrit",
-  // a inscrire ensuite explicitement via "Inscrire la selection" ci-dessous.
   if (existant) joueursDb.modifierJoueur(existant.id, champsJoueur);
-  else joueursDb.creerJoueur(champsJoueur);
-
-  res.redirect('/joueurs');
+  const joueurId = existant ? existant.id : joueursDb.creerJoueur(champsJoueur);
+  terminerEnregistrement(req, res, joueurId);
 });
+
+function messageLicenceUtilisee(numeroLicence, joueur) {
+  return `Le numéro de licence "${numeroLicence}" est déjà celui de ${joueur.nom} ${joueur.prenom} (deux joueurs peuvent partager le même nom, jamais le même numéro de licence).`;
+}
 
 // --- Import en masse (Excel/CSV) ----------------------------------------------
 // IMPORTANT : ces routes doivent rester déclarées AVANT '/:id' ci-dessous,
@@ -511,19 +617,23 @@ function desinscrireSiPossible({ inscription_id: inscriptionId, joueur_id: joueu
 // inscriptionsDb.joueurADejaJoueDansTournoi) : il est alors conservé et
 // compté à part.
 function appliquerDiffImport({ aCreer, aModifier, aDesinscrire }, autoriserDesinscription, phase, groupe) {
-  aCreer.forEach((ligne) => {
+  const ids = aCreer.map((ligne) => {
     const clubId = clubsDb.obtenirOuCreerClubParNom(ligne.club);
-    joueursDb.creerJoueur({ ...ligne, clubId });
+    return Number(joueursDb.creerJoueur({ ...ligne, clubId }));
   });
+  ids.push(...aModifier.map((ligne) => ligne.id));
   aModifier.forEach((ligne) => {
-    const clubId = clubsDb.obtenirOuCreerClubParNom(ligne.club);
-    // L'annee de naissance n'est pas requise dans un fichier Adultes (cf.
-    // parserFichierJoueurs) : une ligne Adultes qui la laisse vide ne doit
-    // JAMAIS effacer celle deja connue pour ce joueur cote Jeunes (import
-    // croise, cf. routes/joueurs.js plus haut) — sinon sa categorie d'age
-    // deviendrait incalculable a la prochaine consultation cote Jeunes.
-    const anneeNaissance = ligne.anneeNaissance || joueursDb.obtenirJoueur(ligne.id).annee_naissance;
-    joueursDb.modifierJoueur(ligne.id, { ...ligne, anneeNaissance, clubId });
+    // Une information absente du fichier n'efface JAMAIS celle de la fiche (ex.
+    // l'annee de naissance, facultative dans un fichier Adultes, indispensable
+    // cote Jeunes).
+    const fiche = joueursDb.obtenirJoueur(ligne.id);
+    joueursDb.modifierJoueur(ligne.id, {
+      ...ligne,
+      clubId: clubsDb.obtenirOuCreerClubParNom(ligne.club) || fiche.club_id,
+      classement: ligne.classementLu ? ligne.classement : fiche.classement,
+      groupeFamilial: ligne.groupeFamilial || fiche.groupe_familial,
+      anneeNaissance: ligne.anneeNaissance || fiche.annee_naissance,
+    });
   });
 
   let desinscrits = 0;
@@ -538,7 +648,17 @@ function appliquerDiffImport({ aCreer, aModifier, aDesinscrire }, autoriserDesin
     });
   });
 
-  return { crees: aCreer.length, modifies: aModifier.length, desinscrits, conserves };
+  return { ids, crees: aCreer.length, modifies: aModifier.length, desinscrits, conserves };
+}
+
+// Retour a la liste apres un import : seuls les joueurs du fichier y sont
+// affiches, deja coches (cf. GET /).
+function redirigerApresImport(res, resultat, { ignoreesAge = 0, ignoreesClassement = 0, ignoreesInconnu = 0, nbACorriger = 0 }) {
+  const { ids, crees, modifies, desinscrits, conserves } = resultat;
+  const importes = importsEnAttente.stocker({ ids });
+  res.redirect(
+    `/joueurs?${new URLSearchParams({ import: 'ok', importes, crees, modifies, desinscrits, conserves, aCorriger: nbACorriger, ignoreesAge, ignoreesClassement, ignoreesInconnu })}`
+  );
 }
 
 router.get('/import', (req, res) => {
@@ -588,7 +708,8 @@ router.post('/import', (req, res) => {
     const saisonDePhase = resoudreSaisonReference(phase);
 
     const { lignes, erreurs, ignoreesAge, ignoreesClassement, ignoreesInconnu } = joueursImportService.parserFichierJoueurs(req.file.buffer, groupe, saisonDePhase, categories);
-    if (erreurs.length) {
+    if (!lignes || !lignes.length) {
+      if (!erreurs.length) erreurs.push('Aucune ligne importable : tous les joueurs du fichier sont hors des catégories de ce groupe (âge ou classement).');
       return res.render('joueurs/import', { titre: 'Importer des joueurs', cheminActuel: req.originalUrl, erreurs });
     }
 
@@ -610,30 +731,21 @@ router.post('/import', (req, res) => {
 
     const diff = joueursImportService.calculerDiffImport(existantsGlobal, existantsGroupe, lignes);
 
-    // Rien à désinscrire : pas besoin de confirmation, on applique directement.
-    if (!diff.aDesinscrire.length) {
-      const resultat = appliquerDiffImport(diff, false, phase, groupe);
-      return res.redirect(
-        `/joueurs?import=ok&crees=${resultat.crees}&modifies=${resultat.modifies}&desinscrits=0&ignoreesAge=${ignoreesAge}&ignoreesClassement=${ignoreesClassement}&ignoreesInconnu=${ignoreesInconnu}`
-      );
+    // Une ligne a corriger n'est pas un joueur absent : tant qu'il en reste,
+    // aucune desinscription n'est proposee.
+    if (erreurs.length) diff.aDesinscrire = [];
+
+    const aConfirmer = { ...diff, erreurs, nbACorriger: erreurs.length, ignoreesAge, ignoreesClassement, ignoreesInconnu };
+    // Rien à désinscrire ni à corriger : pas besoin de confirmation.
+    if (!diff.aDesinscrire.length && !erreurs.length) {
+      return redirigerApresImport(res, appliquerDiffImport(diff, false, phase, groupe), aConfirmer);
     }
 
-    // Des désinscriptions sont impliquées : on ne les applique jamais sans
-    // validation explicite de l'organisateur (garde-fou demandé). Les
-    // compteurs ignorees* sont stockes avec le diff pour survivre jusqu'au
-    // message final apres confirmation (cf. POST /import/confirmer ci-dessous).
-    const jeton = importsEnAttente.stocker({ ...diff, ignoreesAge, ignoreesClassement, ignoreesInconnu });
-    res.render('joueurs/import_confirmation', {
-      titre: "Confirmer l'import",
-      cheminActuel: req.originalUrl,
-      jeton,
-      aCreer: diff.aCreer,
-      aModifier: diff.aModifier,
-      aDesinscrire: diff.aDesinscrire,
-      ignoreesAge,
-      ignoreesClassement,
-      ignoreesInconnu,
-    });
+    // On n'applique jamais une désinscription, ni un import incomplet, sans
+    // validation explicite de l'organisateur (garde-fou demandé). Tout est
+    // stocke jusqu'a sa reponse (cf. POST /import/confirmer ci-dessous).
+    const jeton = importsEnAttente.stocker({ ...aConfirmer, phaseId: phase.id, groupe });
+    res.render('joueurs/import_confirmation', { titre: "Confirmer l'import", cheminActuel: req.originalUrl, jeton, ...aConfirmer });
   });
 });
 
@@ -653,7 +765,7 @@ router.post('/import/confirmer', (req, res) => {
   const groupe = res.locals.groupeActif;
   importsEnAttente.supprimer(jeton);
 
-  if (!phase || !groupe) {
+  if (!phase || !groupe || phase.id !== diff.phaseId || groupe !== diff.groupe) {
     return res.render('joueurs/import', {
       titre: 'Importer des joueurs',
       cheminActuel: req.originalUrl,
@@ -661,11 +773,7 @@ router.post('/import/confirmer', (req, res) => {
     });
   }
 
-  const resultat = appliquerDiffImport(diff, desinscrire === 'oui', phase, groupe);
-  res.redirect(
-    `/joueurs?import=ok&crees=${resultat.crees}&modifies=${resultat.modifies}&desinscrits=${resultat.desinscrits}&conserves=${resultat.conserves}` +
-      `&ignoreesAge=${diff.ignoreesAge || 0}&ignoreesClassement=${diff.ignoreesClassement || 0}&ignoreesInconnu=${diff.ignoreesInconnu || 0}`
-  );
+  redirigerApresImport(res, appliquerDiffImport(diff, desinscrire === 'oui', phase, groupe), diff);
 });
 
 // --- Reprise des inscrits du tour precedent (liste a cocher) ------------------
@@ -730,17 +838,10 @@ router.post('/inscriptions/masse', (req, res) => {
     const joueur = joueursDb.obtenirJoueur(joueurId);
     if (!joueur) return;
 
-    const categoriesEligibles = categorieService.calculerCategoriesJoueurPourGroupe(joueur, saisonDePhase, categories, groupe);
-    if (!categoriesEligibles.length) {
-      nbSansCategorie += 1;
-      return;
-    }
-
-    nbJoueursTraites += 1;
-    categoriesEligibles.forEach((cat) => {
-      const { cree } = inscriptionsDb.inscrireJoueur({ competitionId: phase.competition_id, phaseId: phase.id, categorieId: cat.id, joueurId });
-      if (cree) nbInscriptionsCreees += 1;
-    });
+    const { eligibles, creees } = inscrireAuTournoiActif(joueur, phase, groupe, categories, saisonDePhase);
+    if (eligibles.length) nbJoueursTraites += 1;
+    else nbSansCategorie += 1;
+    nbInscriptionsCreees += creees;
   });
 
   res.redirect(
@@ -785,7 +886,7 @@ router.post('/desinscriptions/masse', (req, res) => {
 // participation au tournoi actif), ceci supprime le JOUEUR lui-meme —
 // irréversible, cf. data-confirmer cote vue. S'arrete au premier joueur
 // encore référencé dans un résultat de tableau final deja enregistré (meme
-// garde-fou que "Vider la base des joueurs" ci-dessous) : ceux deja
+// garde-fou que "Vider toute la base" dans Parametrage) : ceux deja
 // supprimés avant ce blocage le restent (pas de transaction globale, chaque
 // suppression est indépendante).
 router.post('/suppressions/masse', protectionService.exigerMotDePasse, (req, res) => {
@@ -813,91 +914,37 @@ router.post('/suppressions/masse', protectionService.exigerMotDePasse, (req, res
   res.redirect(`/joueurs?${parametresRetour}&suppressionMasse=ok&nombre=${nbSupprimes}`);
 });
 
-// --- Vider entierement la base des joueurs (garde-fou : confirmation cote
-// vue avant l'envoi) -----------------------------------------------------
-// IMPORTANT : cette route doit rester declaree AVANT '/:id' ci-dessous,
-// sinon Express matcherait '/:id' avec id="vider" en premier.
-// Reutilise EXACTEMENT la meme logique que "Vider toute la base" de
-// Parametrage (nettoie poules/tableaux/resultats AVANT les joueurs, dans le
-// bon ordre, cf. reinitialisation.js) plutot qu'un DELETE FROM joueurs brut
-// — l'ancienne version echouait des qu'un resultat de poule ou de tableau
-// final avait deja ete saisi (meme un tournoi termine depuis longtemps),
-// ce qui rendait le bouton quasi inutilisable en pratique (cf. discussion :
-// l'utilisateur doit pouvoir repartir a zero une fois la saison terminee).
-router.post('/vider', protectionService.exigerMotDePasse, (req, res) => {
-  const nombreAvant = joueursDb.listerJoueurs().length;
-  try {
-    reinitialisationDb.viderDonneesSaufClubsEtTournois();
-  } catch (erreur) {
-    if (erreur.code && erreur.code.startsWith('SQLITE_CONSTRAINT')) {
-      return envoyerErreur(
-        req,
-        res,
-        "Impossible de vider la base des joueurs : une donnée inattendue bloque encore la suppression. Aucun joueur n'a été supprimé."
-      );
-    }
-    throw erreur;
-  }
-  res.redirect(`/joueurs?viderBase=ok&nombre=${nombreAvant}`);
-});
-
 router.get('/:id/modifier', (req, res) => {
   const joueur = joueursDb.obtenirJoueur(req.params.id);
   if (!joueur) return envoyerErreur(req, res, 'Joueur introuvable.', 404);
-  const clubs = clubsDb.listerClubs();
-  res.render('joueurs/formulaire', { titre: 'Modifier un joueur', cheminActuel: req.originalUrl, joueur, clubs, classementsValides: CLASSEMENTS_VALIDES, erreur: null });
+  afficherFormulaire(req, res, { joueur });
 });
 
 router.post('/:id', (req, res) => {
-  const { numeroLicence, nom, prenom, sexe, classement, groupeFamilial, anneeNaissance } = req.body;
-  const numeroLicenceNettoye = (numeroLicence || '').trim();
-  const clubs = clubsDb.listerClubs();
+  const { nom, prenom, sexe, classement, anneeNaissance } = req.body;
+  const numeroLicence = formaterNumeroLicence(req.body.numeroLicence);
   const joueurExistant = joueursDb.obtenirJoueur(req.params.id);
   if (!joueurExistant) return envoyerErreur(req, res, 'Joueur introuvable.', 404);
+  const refuser = (erreur) => afficherFormulaire(req, res, { joueur: joueurDepuisFormulaire(req.body, joueurExistant.id), erreur });
 
-  if (!numeroLicenceNettoye) {
-    return res.render('joueurs/formulaire', {
-      titre: 'Modifier un joueur', cheminActuel: req.originalUrl, joueur: joueurDepuisFormulaire(req.body), clubs, classementsValides: CLASSEMENTS_VALIDES,
-      erreur: 'Le numéro de licence est obligatoire.',
-    });
-  }
-  if (anneeNaissanceManquante(res.locals.groupeActif, anneeNaissance)) {
-    return res.render('joueurs/formulaire', {
-      titre: 'Modifier un joueur', cheminActuel: req.originalUrl, joueur: joueurDepuisFormulaire(req.body), clubs, classementsValides: CLASSEMENTS_VALIDES,
-      erreur: 'L\'année de naissance est obligatoire pour un joueur en catégorie jeunes.',
-    });
-  }
-  const erreurAnnee = categorieService.erreurAnneeNaissance(
-    Number(anneeNaissance) || null,
-    resoudreSaisonReference(res.locals.phaseActif),
-    categoriesDb.listerCategories()
-  );
-  if (erreurAnnee) {
-    return res.render('joueurs/formulaire', {
-      titre: 'Modifier un joueur', cheminActuel: req.originalUrl, joueur: joueurDepuisFormulaire(req.body), clubs, classementsValides: CLASSEMENTS_VALIDES,
-      erreur: erreurAnnee,
-    });
-  }
-  const autreJoueur = joueursDb.obtenirJoueurParNumeroLicence(numeroLicenceNettoye);
-  if (autreJoueur && String(autreJoueur.id) !== String(req.params.id)) {
-    return res.render('joueurs/formulaire', {
-      titre: 'Modifier un joueur', cheminActuel: req.originalUrl, joueur: joueurDepuisFormulaire(req.body), clubs, classementsValides: CLASSEMENTS_VALIDES,
-      erreur: `Le numéro de licence "${numeroLicenceNettoye}" est déjà utilisé par un autre joueur (deux joueurs peuvent partager le même nom, jamais le même numéro de licence).`,
-    });
-  }
+  const erreur = erreurSaisie(req, res, numeroLicence);
+  if (erreur) return refuser(erreur);
+  const autreJoueur = joueursDb.obtenirJoueurParNumeroLicence(numeroLicence);
+  if (autreJoueur && autreJoueur.id !== joueurExistant.id) return refuser(messageLicenceUtilisee(numeroLicence, autreJoueur));
+  const parent = trouverParent(req.body);
+  if (parent && parent.id === joueurExistant.id) return refuser('Un joueur ne peut pas être son propre parent : choisissez un autre membre de sa famille.');
 
-  const clubId = resoudreClubId(req.body);
-  joueursDb.modifierJoueur(req.params.id, {
-    numeroLicence: numeroLicenceNettoye,
+  joueursDb.modifierJoueur(joueurExistant.id, {
+    numeroLicence,
     nom: nom.trim(),
     prenom: prenom.trim(),
     sexe,
     classement: Number(classement) || undefined,
-    clubId,
-    groupeFamilial: groupeFamilial ? Number(groupeFamilial) : null,
+    clubId: resoudreClubId(req.body),
+    groupeFamilial: resoudreGroupeFamilial(req.body, joueurExistant, parent),
     anneeNaissance: anneeNaissance ? Number(anneeNaissance) : null,
   });
-  res.redirect('/joueurs');
+  terminerEnregistrement(req, res, joueurExistant.id);
 });
 
 router.post('/:id/supprimer', (req, res) => {
