@@ -1331,3 +1331,46 @@ html[data-theme="dark"] .message-flash.alerte { background: rgba(217, 154, 92, 0
 .schema-flux-etape.schema-absent { border-color: var(--couleur-accent); color: var(--couleur-accent); text-decoration: line-through; opacity: 0.7; }
 .schema-flux-etape.schema-nouveau { border-color: var(--couleur-succes); color: var(--couleur-succes); font-weight: 700; }
 .schema-fleche { color: var(--couleur-texte-clair); }
+
+/* Guide illustre (page Aide). Les pastilles reprennent la couleur des reperes
+   dessines sur les images par scripts/captures-guide.js. */
+.guide { --guide-repere: #d9480f; }
+.guide-titre { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.8rem; }
+.guide-frise { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin: 1.2rem 0; }
+.guide-frise .carte { margin: 0; border-top: 4px solid var(--couleur-primaire); }
+.guide-frise h2 { margin: 0 0 0.5rem; }
+.guide-frise ol { list-style: none; margin: 0; padding: 0; }
+.guide-frise li a { display: flex; align-items: center; gap: 0.6rem; padding: 0.35rem 0; }
+.guide-numero {
+  flex: none; display: inline-flex; align-items: center; justify-content: center;
+  width: 1.8rem; height: 1.8rem; border-radius: 50%;
+  background: var(--couleur-primaire-fonce); color: white; font-weight: 700; font-size: 0.95rem;
+}
+.guide-etape { scroll-margin-top: 7.5rem; }
+.guide-etape > header { display: flex; align-items: center; flex-wrap: wrap; gap: 0.7rem; margin-bottom: 0.4rem; }
+.guide-etape > header h3 { margin: 0; font-size: 1.25rem; }
+.guide-etape > header .guide-numero { width: 2.3rem; height: 2.3rem; font-size: 1.15rem; }
+.guide-chemin { margin-left: auto; }
+.guide-vue { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); gap: 1.4rem; align-items: start; margin-top: 1rem; }
+.guide-vue.large { grid-template-columns: minmax(0, 1fr); gap: 0.6rem; }
+.guide-vue img { display: block; max-width: 100%; max-height: 34rem; }
+.guide-vue a.guide-image { justify-self: start; border: 1px solid var(--couleur-bordure); border-radius: var(--rayon); overflow: hidden; }
+.guide-reperes { list-style: none; counter-reset: repere; margin: 0; padding: 0; display: grid; gap: 0.8rem; }
+.guide-reperes li { counter-increment: repere; position: relative; padding-left: 2.3rem; min-height: 1.7rem; }
+.guide-reperes li::before {
+  content: counter(repere); position: absolute; left: 0; top: 0; width: 1.65rem; height: 1.65rem; border-radius: 50%;
+  background: var(--guide-repere); color: white; font-weight: 700; font-size: 0.9rem; line-height: 1.65rem; text-align: center;
+}
+.guide-vue.large .guide-reperes { grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
+.guide-astuce { margin: 1rem 0 0; padding: 0.7rem 1rem; border-radius: var(--rayon); background: var(--couleur-primaire-douce); }
+.guide-secours td:first-child { font-weight: 600; width: 34%; }
+@media (max-width: 900px) { .guide-frise, .guide-vue { grid-template-columns: minmax(0, 1fr); } }
+@media print {
+  .guide { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .guide-imprimer, .guide-chemin { display: none; }
+  .guide .carte { box-shadow: none; }
+  .guide h2, .guide-etape > header, .guide p:has(+ .guide-vue) { break-after: avoid; }
+  .guide-etape > *, .guide-frise, .guide-secours tr { break-inside: avoid; }
+  .guide-frise { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .guide-vue img { max-height: 9cm; }
+}
