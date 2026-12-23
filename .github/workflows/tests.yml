@@ -57,3 +57,9 @@ jobs:
             Stop-Process -Id $exe.Id -ErrorAction SilentlyContinue
             Get-Content sortie.txt, erreurs.txt
           }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GestionTournoi
+          path: GestionTournoi.exe # relatif a la racine du depot
+          if-no-files-found: error
+          retention-days: 30

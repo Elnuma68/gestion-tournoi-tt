@@ -89,8 +89,10 @@ const regenereTableau = tableauGenere && (poule.pouleComplete || poule.dejaDansT
       <ol class="liste-classement-poule">
         <% presentsOrdonnes.forEach(function(j, index) { %>
           <li class="ligne-classement ligne-classement-mobile" data-joueur-id="<%= j.id %>">
-            <span class="rang-badge"><%= index + 1 %></span>
-            <span class="nom-joueur <%= j.potentiellement_absent ? 'nom-potentiel' : '' %>"><%= j.nom %> <%= j.prenom %></span>
+            <button type="button" class="ligne-classement-toucher" data-toucher <%= verrouillePourCettePoule ? 'disabled' : '' %>>
+              <span class="rang-badge"><%= index + 1 %></span>
+              <span class="nom-joueur <%= j.potentiellement_absent ? 'nom-potentiel' : '' %>"><%= j.nom %> <%= j.prenom %></span>
+            </button>
             <div class="joueur-poule-positionner">
               <button type="button" class="bouton-positionner" data-deplacer="haut" title="Monter d'une place" <%= (index === 0 || verrouillePourCettePoule) ? 'disabled' : '' %>>▲</button>
               <button type="button" class="bouton-positionner" data-deplacer="bas" title="Descendre d'une place" <%= (index === presentsOrdonnes.length - 1 || verrouillePourCettePoule) ? 'disabled' : '' %>>▼</button>
@@ -103,6 +105,7 @@ const regenereTableau = tableauGenere && (poule.pouleComplete || poule.dejaDansT
               <%= (!verrouillePourCettePoule && joueursIncertains.length) ? 'title="Confirmez d\'abord au-dessus si le(s) joueur(s) potentiellement absent(s) étaient finalement présents ou non."' : '' %>>
         ✓ Valider ce classement
       </button>
+      <button type="button" class="bouton petit secondaire" data-recommencer hidden>↺ Recommencer</button>
     </form>
   <% } %>
   <% if (absentsPoule.length) { %>
@@ -116,7 +119,7 @@ const regenereTableau = tableauGenere && (poule.pouleComplete || poule.dejaDansT
       <% }) %>
     </ul>
   <% } %>
-  <% if (!poule.pouleComplete) { %><p class="sous-titre">Classement provisoire (ordre du tirage) — réordonnez avec ▲/▼ puis validez.</p><% } %>
+  <% if (!poule.pouleComplete) { %><p class="sous-titre">Classement provisoire (ordre du tirage). Touchez les joueurs dans l'ordre d'arrivée, le 1er d'abord : le dernier se place tout seul. Ou déplacez-les avec ▲/▼.</p><% } %>
 
   <% if (!depuisPilotage) { %>
   <div class="table-poule-attribution">

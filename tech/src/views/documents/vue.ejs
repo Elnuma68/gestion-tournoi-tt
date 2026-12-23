@@ -1,52 +1,66 @@
 <%- include('../partials/entete', { titre, cheminActuel }) %>
 
-<h1>Documents PDF</h1>
-
-<% if (phaseActif && groupeActif) { %>
-  <div class="carte">
-    <h2>Export groupé</h2>
-    <p class="sous-titre">Génère le classement de toutes les catégories du tournoi actif (<%= phaseActif.nom %> — <%= groupeActif === 'jeunes' ? 'Jeunes' : 'Adultes' %>) et l'enregistre dans le dossier <code>data/restitution</code>.</p>
-    <form method="post" action="/documents/export-tout">
-      <button class="bouton" type="submit">📦 Exporter tous les résultats de ce tour</button>
+<%
+  // Ligne d'une categorie : seuls les documents deja exploitables sont proposes.
+  const documentsTournoi = function(t) {
+    const liens = [['emargement', 'Émargement']];
+    if (t.pouleGeneree) liens.push(['feuilles-poules', 'Feuilles de poules'], ['resultats-poules', 'Résultats des poules']);
+    if (t.phaseEliminatoire) liens.push(['tableau', 'Tableaux']);
+    if (t.categorieTerminee) liens.push(['classement', 'Classement'], ['classement-general', 'Classement général']);
+    liens.forEach(function(l) { %>
+      <a class="bouton petit secondaire" href="/documents/<%= l[0] %>/<%= t.id %>" target="_blank"><%= l[1] %></a>
+    <% }); %>
+    <form method="post" action="/documents/export-tour/<%= t.id %>" style="display:inline">
+      <button class="bouton petit secondaire" type="submit" title="Enregistre tous ces documents dans le dossier des exports">📦 Exporter</button>
     </form>
+  <% };
+%>
+
+<h1>Documents</h1>
+
+<% if (tournoisActifs.length) { %>
+  <div class="carte">
+    <div class="barre-actions">
+      <h2 style="margin:0"><%= phaseActif.nom %> — <%= groupeActif === 'jeunes' ? 'Jeunes' : 'Adultes' %></h2>
+      <div class="actions-formulaire">
+        <form method="post" action="/documents/ouvrir-dossier">
+          <button class="bouton secondaire" type="submit" title="Ouvre le dossier data/restitution dans l'explorateur de fichiers">📂 Ouvrir le dossier</button>
+        </form>
+        <form method="post" action="/documents/export-tout">
+          <button class="bouton" type="submit">📦 Tout exporter</button>
+        </form>
+      </div>
+    </div>
+    <p class="sous-titre">« Tout exporter » enregistre dans le dossier <code>data/restitution</code> tous les documents disponibles ci-dessous, un sous-dossier par catégorie.</p>
+    <table>
+      <thead><tr><th>Catégorie</th><th>Documents</th></tr></thead>
+      <tbody>
+        <% tournoisActifs.forEach(function(t) { %>
+          <tr><td><%= t.categorie_nom %></td><td><% documentsTournoi(t); %></td></tr>
+        <% }) %>
+      </tbody>
+    </table>
   </div>
+<% } else if (!autresTournois.length) { %>
+  <div class="carte info-en-construction">Aucun tournoi créé pour le moment. Rendez-vous dans le <a href="/parametrage">paramétrage</a>.</div>
+<% } else { %>
+  <p class="sous-titre">Choisissez un tournoi actif (en haut de la page) pour retrouver ses documents ici.</p>
 <% } %>
 
-<% if (competitionsDisponibles.length) { %>
+<% if (competitions.length) { %>
   <div class="carte">
-    <h2>Récapitulatif des présences</h2>
-    <p class="sous-titre">Une seule liste par club, présents/absents pour le 1er ET le 2nd tour, jeunes et adultes confondus — pensée pour la trésorière plutôt que pour le suivi sportif catégorie par catégorie.</p>
+    <h2>Toute la compétition</h2>
+    <p class="sous-titre"><strong>Présences par club</strong> : joueurs présents par club et par tour, avec le total général, pour la trésorière. <strong>Excel</strong> : inscrits, présents par club et classements dans un seul classeur.</p>
     <table>
       <thead><tr><th>Compétition</th><th>Saison</th><th></th></tr></thead>
       <tbody>
-        <% competitionsDisponibles.forEach(function(c) { %>
+        <% competitions.forEach(function(c) { %>
           <tr>
             <td><%= c.nom %></td>
             <td><%= c.saison_libelle || '—' %></td>
-            <td><a class="bouton petit secondaire" href="/documents/presences-tresoriere/<%= c.id %>" target="_blank">Générer</a></td>
-          </tr>
-        <% }) %>
-      </tbody>
-    </table>
-  </div>
-<% } %>
-
-
-<% if (series.length) { %>
-  <div class="carte">
-    <h2>Export complet d'une série</h2>
-    <p class="sous-titre">Enregistre dans le dossier <code>data/restitution</code> tous les documents actuellement exploitables (émargement, feuilles/résultats de poules, tableaux, classement) — un tour à la fois, ou toute la série (1er + 2nd tour) en une fois.</p>
-    <table>
-      <thead><tr><th>Compétition</th><th>Catégorie</th><th></th></tr></thead>
-      <tbody>
-        <% series.forEach(function(s) { %>
-          <tr>
-            <td><%= s.competitionNom %></td>
-            <td><%= s.categorieNom %></td>
             <td>
-              <form method="post" action="/documents/export-serie/<%= s.competitionId %>/<%= s.categorieId %>" style="display:inline">
-                <button class="bouton petit secondaire" type="submit">📦 Exporter toute la série</button>
-              </form>
+              <a class="bouton petit secondaire" href="/documents/presences-tresoriere/<%= c.id %>" target="_blank">Présences par club</a>
+              <a class="bouton petit secondaire" href="/documents/excel/<%= c.id %>">📊 Excel</a>
             </td>
           </tr>
         <% }) %>
@@ -55,45 +69,29 @@
   </div>
 <% } %>
 
-<% if (!tournoisDisponibles.length) { %>
-  <div class="carte info-en-construction">Aucun tournoi créé pour le moment. Rendez-vous dans le <a href="/parametrage">paramétrage</a>.</div>
-<% } else { %>
-  <div class="carte">
-    <p>Choisissez un tournoi pour générer ses documents (seuls les documents déjà exploitables sont proposés) :</p>
-    <table>
-      <thead><tr><th>Compétition</th><th>Phase</th><th>Catégorie</th><th>Documents</th></tr></thead>
+<% if (autresTournois.length) { %>
+  <details class="carte" id="autres-tournois" <%= tournoisActifs.length ? '' : 'open' %>>
+    <summary><span class="resume-titre">Autres tours et catégories</span> <span class="badge neutre"><%= autresTournois.length %></span></summary>
+    <table style="margin-top:0.85rem">
+      <thead><tr><th>Compétition</th><th>Tour</th><th>Catégorie</th><th>Documents</th></tr></thead>
       <tbody>
-        <% tournoisDisponibles.forEach(function(t) { %>
-          <tr>
-            <td><%= t.competition_nom %></td>
-            <td><%= t.phase_nom %></td>
-            <td><%= t.categorie_nom %></td>
-            <td>
-              <a class="bouton petit secondaire" href="/documents/emargement/<%= t.id %>" target="_blank">Émargement</a>
-              <% if (t.pouleGeneree) { %>
-                <a class="bouton petit secondaire" href="/documents/feuilles-poules/<%= t.id %>" target="_blank">Feuilles de poules</a>
-                <a class="bouton petit secondaire" href="/documents/resultats-poules/<%= t.id %>" target="_blank">Résultats des poules</a>
-              <% } %>
-              <% if (t.phaseEliminatoire) { %>
-                <a class="bouton petit secondaire" href="/documents/tableau/<%= t.id %>" target="_blank">Tableau</a>
-                <a class="bouton petit secondaire" href="/documents/tableau/<%= t.id %>/haut" target="_blank">Tableau Haut</a>
-                <% if (t.aTableauBas) { %>
-                  <a class="bouton petit secondaire" href="/documents/tableau/<%= t.id %>/bas" target="_blank">Tableau Bas</a>
-                <% } %>
-              <% } %>
-              <% if (t.categorieTerminee) { %>
-                <a class="bouton petit secondaire" href="/documents/classement/<%= t.id %>" target="_blank">Classement</a>
-                <a class="bouton petit secondaire" href="/documents/classement-general/<%= t.id %>" target="_blank">Classement général</a>
-              <% } %>
-              <form method="post" action="/documents/export-tour/<%= t.id %>" style="display:inline">
-                <button class="bouton petit secondaire" type="submit">📦 Exporter ce tour</button>
-              </form>
-            </td>
-          </tr>
+        <% autresTournois.forEach(function(t) { %>
+          <tr><td><%= t.competition_nom %></td><td><%= t.phase_nom %></td><td><%= t.categorie_nom %></td><td><% documentsTournoi(t); %></td></tr>
         <% }) %>
       </tbody>
     </table>
-  </div>
+  </details>
+
+  <details class="carte" id="series">
+    <summary><span class="resume-titre">Exporter une catégorie sur tous ses tours</span></summary>
+    <div class="actions-formulaire" style="margin-top:0.85rem">
+      <% series.forEach(function(s) { %>
+        <form method="post" action="/documents/export-serie/<%= s.competitionId %>/<%= s.categorieId %>">
+          <button class="bouton petit secondaire" type="submit" title="<%= s.competitionNom %>">📦 <%= s.categorieNom %><% if (competitions.length > 1) { %> (<%= s.competitionNom %>)<% } %></button>
+        </form>
+      <% }) %>
+    </div>
+  </details>
 <% } %>
 
 <%- include('../partials/pied') %>

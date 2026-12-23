@@ -49,7 +49,8 @@ function calculerCumul(tournoi) {
   ];
   const toursJoues = [...new Set(phasesLiees)]
     .map((phaseId) => tournoisDb.obtenirTournoiParPhaseCategorie(phaseId, tournoi.categorie_id))
-    .filter((t) => t && poulesDb.tirageEstValide(t.id));
+    .filter((t) => t && poulesDb.tirageEstValide(t.id))
+    .sort((a, b) => a.phase_ordre - b.phase_ordre); // detail affiche dans l'ordre des tours
   if (toursJoues.length < 2) return null;
 
   return pointsService.calculerClassementCumule(

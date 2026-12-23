@@ -1,6 +1,6 @@
-// Reordonnancement du classement d'une poule (cf.
-// partials/carte_poule_resultats.ejs) : les boutons ▲/▼ deplacent une ligne
-// dans le DOM cote client, SANS aller-retour serveur (plus rapide qu'un clic
+// Saisie du classement d'une poule (cf. partials/carte_poule_resultats.ejs) :
+// toucher les joueurs dans l'ordre d'arrivee, ou ajuster avec ▲/▼. Tout se passe
+// dans la page, SANS aller-retour serveur (plus rapide qu'un clic
 // par joueur et par place comme avant) — seul le clic sur "Valider ce
 // classement" envoie l'ordre final au serveur, en une seule requete pour
 // toute la poule (cf. routes/poules.js POST /:tournoiId/classement).
@@ -15,6 +15,48 @@
       if (boutonBas) boutonBas.disabled = index === lignes.length - 1;
     });
   }
+
+  // Saisie en touchant les joueurs dans l'ordre d'arrivee. Les lignes ne
+  // bougent qu'a la fin : deplacees a chaque toucher, le joueur suivant
+  // glisserait sous le doigt. `places` : lignes deja touchees, dans l'ordre.
+  function majSaisie(formulaire, places) {
+    var liste = formulaire.querySelector('.liste-classement-poule');
+    var lignes = Array.from(liste.querySelectorAll('.ligne-classement-mobile'));
+    if (places.length === lignes.length - 1) {
+      places = places.concat(lignes.filter(function (l) { return places.indexOf(l) === -1; }));
+    }
+    var complet = places.length === lignes.length;
+    var enCours = places.length > 0 && !complet;
+    if (complet) places.forEach(function (ligne) { liste.appendChild(ligne); });
+    if (complet || !places.length) renumeroter(liste);
+    else {
+      lignes.forEach(function (ligne) {
+        var place = places.indexOf(ligne) + 1;
+        ligne.querySelector('.rang-badge').textContent = place || '?';
+        ligne.querySelectorAll('[data-deplacer]').forEach(function (b) { b.disabled = true; });
+      });
+    }
+    lignes.forEach(function (ligne) { ligne.classList.toggle('ligne-classement-placee', places.indexOf(ligne) !== -1); });
+    formulaire.placesTouchees = places;
+    // Un ordre a moitie saisi ne doit pas partir au serveur.
+    var valider = formulaire.querySelector('button[type="submit"]');
+    if (enCours && !valider.disabled) { valider.disabled = true; valider.dataset.saisieEnCours = ''; }
+    if (!enCours && 'saisieEnCours' in valider.dataset) { valider.disabled = false; delete valider.dataset.saisieEnCours; }
+    formulaire.querySelector('[data-recommencer]').hidden = !places.length;
+  }
+
+  document.body.addEventListener('click', function (evenement) {
+    var recommencer = evenement.target.closest('[data-recommencer]');
+    if (recommencer) { majSaisie(recommencer.closest('.form-valider-classement'), []); return; }
+    // Toute la ligne reagit, pas seulement le nom ; sauf ▲/▼, meme grises.
+    var ligne = evenement.target.closest('.ligne-classement-mobile');
+    if (!ligne || evenement.target.closest('[data-deplacer]')) return;
+    var nom = ligne.querySelector('[data-toucher]');
+    if (!nom || nom.disabled) return;
+    var formulaire = ligne.closest('.form-valider-classement');
+    var places = formulaire.placesTouchees || [];
+    if (places.indexOf(ligne) === -1) majSaisie(formulaire, places.concat(ligne));
+  });
 
   document.body.addEventListener('click', function (evenement) {
     var bouton = evenement.target.closest('[data-deplacer]');

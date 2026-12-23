@@ -29,24 +29,59 @@ function formaterEchelon(tournoi) {
   return `${valeurs.slice(0, -1).join(', ')} et ${valeurs[valeurs.length - 1]}`;
 }
 
-function demarrerDocument(res, nomFichier) {
+// bufferPages : les numeros de page ("2 / 5") ne s'ecrivent qu'une fois le
+// nombre total connu (cf. numeroterPages).
+const OPTIONS_DOCUMENT = { size: 'A4', margin: 40, bufferPages: true };
+
+function demarrerDocument(res, nomFichier, options = {}) {
+  // Un en-tete HTTP n'accepte que de l'ASCII : nom sans accents en repli, nom
+  // exact en version encodee.
+  const nomAscii = nomFichier.normalize('NFD').replace(/[^\x20-\x7e]/g, '');
   res.setHeader('Content-Type', 'application/pdf');
-  res.setHeader('Content-Disposition', `inline; filename="${nomFichier}"`);
-  const doc = new PDFDocument({ size: 'A4', margin: 40 });
+  res.setHeader('Content-Disposition', `inline; filename="${nomAscii}"; filename*=UTF-8''${encodeURIComponent(nomFichier)}`);
+  const doc = new PDFDocument({ ...OPTIONS_DOCUMENT, ...options });
   doc.pipe(res);
   return doc;
 }
 
-// Nom de fichier lisible (date du tour + catégorie plutôt que l'id interne
-// du tournoi) — ex. "tableaux-10102025-959085.pdf". phase_date est au format
-// ISO (AAAA-MM-JJ) en base ; categorie_code est deja compact (ex. "95-90-85"),
-// il suffit d'enlever les tirets.
-function nomFichierDocument(prefixe, tournoi) {
-  const [annee, mois, jour] = (tournoi.phase_date || '').split('-');
-  const dateCompacte = annee && mois && jour ? `${jour}${mois}${annee}` : 'date';
-  const categorieCompacte = (tournoi.categorie_code || tournoi.categorie_nom || '').replace(/[^a-zA-Z0-9]/g, '');
-  return `${prefixe}-${dateCompacte}-${categorieCompacte}.pdf`;
+// Pied de page des documents a plusieurs pages (une feuille isolee reste
+// identifiable une fois affichee ou distribuee).
+function numeroterPages(doc, libelle) {
+  const { start, count } = doc.bufferedPageRange();
+  if (count < 2) return;
+  for (let i = 0; i < count; i += 1) {
+    doc.switchToPage(start + i);
+    const { left, right, bottom } = doc.page.margins;
+    const largeur = doc.page.width - left - right;
+    // Ecrire dans la marge du bas ferait sinon ajouter une page a pdfkit.
+    doc.page.margins.bottom = 0;
+    const y = doc.page.height - bottom + 8;
+    doc.font('Helvetica').fontSize(8).fillColor('#555');
+    doc.text(libelle, left, y, { width: largeur - 60, height: doc.currentLineHeight(), ellipsis: true });
+    doc.text(`${i + 1} / ${count}`, left, y, { width: largeur, align: 'right' });
+    doc.fillColor('black');
+    doc.page.margins.bottom = bottom;
+  }
 }
+
+// "2026-10-10" -> "10-10-2026", vide si la date n'est pas renseignee.
+function dateNomFichier(iso) {
+  const [annee, mois, jour] = (iso || '').split('-');
+  return annee && mois && jour ? `${jour}-${mois}-${annee}` : '';
+}
+
+// Nom de fichier lisible, sans caractere interdit par Windows, ex.
+// "Classement - 95-90-85 - 1er tour - 10-10-2026.pdf".
+function composerNomFichier(...morceaux) {
+  return `${morceaux.filter(Boolean).join(' - ').replace(/[\\/:*?"<>|]/g, '-')}.pdf`;
+}
+
+function nomFichierDocument(titre, tournoi) {
+  const categorie = tournoi.categorie_nom.replace(/ - /g, '-'); // "95 - 90 - 85" : tirets deja pris par les separateurs
+  return composerNomFichier(titre, categorie, tournoi.phase_nom, dateNomFichier(tournoi.phase_date));
+}
+
+const libelleTournoi = (tournoi) => `${tournoi.competition_nom} — ${tournoi.phase_nom} — ${tournoi.categorie_nom}`;
 
 function entete(doc, titre, sousTitre) {
   doc.fontSize(16).font('Helvetica-Bold').text(titre, { align: 'center' });
@@ -58,8 +93,9 @@ function entete(doc, titre, sousTitre) {
   doc.moveDown(1);
 }
 
-// Dessine une table simple (largeurs de colonnes fixes, une ligne par
-// entrée). Une colonne peut avoir `type: 'case'` pour dessiner une case a
+// Dessine une table simple (une ligne par entrée). Une colonne sans `largeur`
+// prend la place restante de la page ; `align` vaut pour son titre et ses
+// valeurs. Une colonne peut avoir `type: 'case'` pour dessiner une case a
 // cocher (rectangle vide) au lieu de texte. `options.afficherEntete: false`
 // saute la ligne d'entete initiale (utile quand plusieurs tables partagent
 // un seul en-tete de colonnes deja affiche plus haut, cf. emargement par
@@ -68,16 +104,21 @@ function entete(doc, titre, sousTitre) {
 function tableauSimple(doc, colonnes, lignes, options = {}) {
   const { afficherEntete = true } = options;
   const largeurPage = doc.page.width - doc.page.margins.left - doc.page.margins.right;
-  const largeurs = colonnes.map((c) => (c.largeur ? c.largeur : largeurPage / colonnes.length));
+  const largeurFixe = colonnes.reduce((total, c) => total + (c.largeur || 0), 0);
+  const largeurLibre = (largeurPage - largeurFixe) / Math.max(1, colonnes.filter((c) => !c.largeur).length);
+  const largeurs = colonnes.map((c) => c.largeur || largeurLibre);
 
   function ligneEntete() {
     doc.font('Helvetica-Bold').fontSize(9.5);
     let x = doc.page.margins.left;
     const y = doc.y;
+    let yBas = y;
     colonnes.forEach((c, i) => {
-      doc.text(c.titre, x, y, { width: largeurs[i] });
+      doc.text(c.titre, x, y, { width: largeurs[i] - 4, align: c.align });
+      yBas = Math.max(yBas, doc.y); // titre sur plusieurs lignes
       x += largeurs[i];
     });
+    doc.y = yBas;
     doc.moveDown(0.4);
     doc.moveTo(doc.page.margins.left, doc.y).lineTo(doc.page.width - doc.page.margins.right, doc.y).strokeColor('#ccc').stroke();
     doc.moveDown(0.3);
@@ -85,6 +126,7 @@ function tableauSimple(doc, colonnes, lignes, options = {}) {
 
   if (afficherEntete) ligneEntete();
   doc.font('Helvetica').fontSize(9.5);
+  const hauteurLigne = doc.currentLineHeight();
 
   lignes.forEach((ligne) => {
     if (doc.y > doc.page.height - doc.page.margins.bottom - 40) {
@@ -94,24 +136,22 @@ function tableauSimple(doc, colonnes, lignes, options = {}) {
     }
     let x = doc.page.margins.left;
     const yDepart = doc.y;
+    if (ligne.gras) doc.font('Helvetica-Bold');
     colonnes.forEach((c, i) => {
       if (c.type === 'case') {
         const cote = 10;
         doc.rect(x + 2, yDepart, cote, cote).lineWidth(0.75).strokeColor('#333').stroke();
         doc.strokeColor('black');
       } else {
-        // height = une seule ligne + ellipsis : sans ca, un texte trop long
-        // pour la largeur de colonne (ex. un nom de club a rallonge) passait
-        // a la ligne au lieu d'etre tronque, chevauchant la ligne suivante
-        // du tableau (moveDown ci-dessous avance d'une hauteur fixe, sans
-        // tenir compte d'un retour a la ligne) — bug constate sur les
-        // resultats/classements, corrige ici une bonne fois pour toutes les
-        // colonnes plutot que club par club.
-        doc.text(String(ligne[c.champ] ?? ''), x, yDepart, { width: largeurs[i], height: doc.currentLineHeight(), ellipsis: true });
+        // Toujours sur une seule ligne (la hauteur de ligne est fixe) : un
+        // texte trop long est d'abord reduit, puis coupe par "…".
+        ecrireSurUneLigne(doc, String(ligne[c.champ] ?? ''), x, yDepart, largeurs[i] - 4, hauteurLigne, 9.5, c.align);
       }
       x += largeurs[i];
     });
-    doc.moveDown(0.6);
+    if (ligne.gras) doc.font('Helvetica');
+    doc.fontSize(9.5);
+    doc.y = yDepart + hauteurLigne * 1.6;
   });
 
   // Chaque cellule ci-dessus positionne doc.x explicitement (derniere valeur
@@ -146,7 +186,7 @@ const EMARGEMENT_TAILLE_POLICE = 8.5;
 const EMARGEMENT_HAUTEUR_LIGNE = 14;
 
 function remplirListeEmargement(doc, tournoi, joueurs) {
-  entete(doc, 'Liste d\'émargement', `${tournoi.competition_nom} — ${tournoi.phase_nom} — ${tournoi.categorie_nom}`);
+  entete(doc, 'Liste d\'émargement', libelleTournoi(tournoi));
 
   const largeurPage = doc.page.width - doc.page.margins.left - doc.page.margins.right;
   const colonnes = [
@@ -245,10 +285,12 @@ function remplirListeEmargement(doc, tournoi, joueurs) {
 
       let x = doc.page.margins.left;
       doc.font('Helvetica').fontSize(EMARGEMENT_TAILLE_POLICE);
-      doc.text(j.nom, x, y, { width: colonnes[0].largeur });
+      // Reduit plutot que renvoye a la ligne : la hauteur de ligne est fixe.
+      ecrireSurUneLigne(doc, j.nom, x, y, colonnes[0].largeur - 4, 10, EMARGEMENT_TAILLE_POLICE);
       x += colonnes[0].largeur;
-      doc.text(j.prenom, x, y, { width: colonnes[1].largeur });
+      ecrireSurUneLigne(doc, j.prenom, x, y, colonnes[1].largeur - 4, 10, EMARGEMENT_TAILLE_POLICE);
       x += colonnes[1].largeur;
+      doc.fontSize(EMARGEMENT_TAILLE_POLICE);
       doc.text(String(j.classement), x, y, { width: colonnes[2].largeur });
       x += colonnes[2].largeur;
       doc.text(j.sexe, x, y, { width: colonnes[3].largeur });
@@ -268,8 +310,9 @@ function remplirListeEmargement(doc, tournoi, joueurs) {
 }
 
 function genererListeEmargement(res, tournoi, joueurs) {
-  const doc = demarrerDocument(res, nomFichierDocument('emargement', tournoi));
+  const doc = demarrerDocument(res, nomFichierDocument('Émargement', tournoi));
   remplirListeEmargement(doc, tournoi, joueurs);
+  numeroterPages(doc, libelleTournoi(tournoi));
   doc.end();
 }
 
@@ -284,8 +327,8 @@ function genererListeEmargementGroupe(res, phase, groupe, categoriesAvecJoueurs)
   // du groupe entier.
   const nomFichier =
     categoriesAvecJoueurs.length === 1
-      ? nomFichierDocument('emargement', categoriesAvecJoueurs[0].tournoi)
-      : `${`emargement-${phase.competition_nom}-${phase.nom}-${groupe}`.replace(/[^a-zA-Z0-9]/g, '-').replace(/-+/g, '-')}.pdf`;
+      ? nomFichierDocument('Émargement', categoriesAvecJoueurs[0].tournoi)
+      : composerNomFichier('Émargement', groupe === 'jeunes' ? 'Jeunes' : 'Adultes', phase.nom);
   const doc = demarrerDocument(res, nomFichier);
 
   categoriesAvecJoueurs.forEach(({ tournoi, joueurs }, index) => {
@@ -293,6 +336,7 @@ function genererListeEmargementGroupe(res, phase, groupe, categoriesAvecJoueurs)
     remplirListeEmargement(doc, tournoi, joueurs);
   });
 
+  numeroterPages(doc, `${phase.competition_nom} — ${phase.nom}`);
   doc.end();
 }
 
@@ -312,10 +356,31 @@ function genererListeEmargementGroupe(res, phase, groupe, categoriesAvecJoueurs)
 // (non renseigne — emargement pas encore fait pour ce tour) — pas d'etat
 // "incertain" ici (demande explicite : a ce stade la presence doit deja
 // etre tranchee, cf. routes/documents.js).
-function genererPresencesTresoriere(res, competition, phases, clubs) {
-  const nomFichier = `presences-${competition.nom}`.replace(/[^a-zA-Z0-9]/g, '-').replace(/-+/g, '-') + '.pdf';
+// effectifs : cf. presencesClubsService.compterPresents.
+function genererPresencesTresoriere(res, competition, phases, clubs, effectifs) {
+  const nomFichier = composerNomFichier('Présences par club', competition.nom);
   const doc = demarrerDocument(res, nomFichier);
   entete(doc, 'Récapitulatif des présences', `${competition.nom} — ${phases.map((p) => p.nom).join(' puis ')} — toutes catégories (jeunes et adultes)`);
+
+  // D'abord les totaux, qui servent a la tresoriere ; le detail nominatif suit.
+  doc.font('Helvetica-Bold').fontSize(12).text('Joueurs présents par club');
+  doc.moveDown(0.3);
+  const colonnesEffectifs = effectifs.colonnes.map((titre, i) => ({ titre, champ: `n${i}`, largeur: 62, align: 'right' }));
+  const ligneEffectif = (nom, nombres, total) => ({ club: nom, total, ...Object.fromEntries(nombres.map((n, i) => [`n${i}`, n])) });
+  tableauSimple(
+    doc,
+    [{ titre: 'Club', champ: 'club' }, ...colonnesEffectifs, { titre: 'Total', champ: 'total', largeur: 50, align: 'right' }],
+    [
+      ...effectifs.clubs.map((c) => ligneEffectif(c.club, c.nombres, c.total)),
+      { ...ligneEffectif('TOTAL GÉNÉRAL', effectifs.nombres, effectifs.total), gras: true },
+    ]
+  );
+  doc.font('Helvetica').fontSize(8).fillColor('#555')
+    .text('Seuls les joueurs marqués présents à l’émargement sont comptés, une fois par tour et par catégorie jouée. Un jeune qui joue aussi en adultes compte donc deux fois.');
+  doc.fillColor('black');
+  doc.addPage();
+  doc.font('Helvetica-Bold').fontSize(12).text('Détail par joueur', { align: 'center' });
+  doc.moveDown(0.2);
   doc.font('Helvetica').fontSize(8).fillColor('#555')
     .text('P Présent   A Absent   — Non renseigné', { align: 'center' });
   doc.fillColor('black');
@@ -390,7 +455,7 @@ function genererPresencesTresoriere(res, competition, phases, clubs) {
   }
 
   function dessinerNomClub(x, yy, groupeClub) {
-    const libelleEffectif = ` (${groupeClub.totalAdultes} adulte${groupeClub.totalAdultes > 1 ? 's' : ''} ; ${groupeClub.totalJeunes} jeune${groupeClub.totalJeunes > 1 ? 's' : ''})`;
+    const libelleEffectif = ` (${groupeClub.totalAdultes} adulte${groupeClub.totalAdultes > 1 ? 's' : ''} ; ${groupeClub.totalJeunes} jeune${groupeClub.totalJeunes > 1 ? 's' : ''} inscrits)`;
     doc.font('Helvetica-Bold').fontSize(8.5).fillColor('#1d4ed8')
       .text(groupeClub.club || 'Sans club', x, yy, { width: largeurColonnePage, continued: true });
     doc.font('Helvetica').fillColor('#555').text(libelleEffectif);
@@ -436,6 +501,7 @@ function genererPresencesTresoriere(res, competition, phases, clubs) {
     y += 5;
   });
 
+  numeroterPages(doc, competition.nom);
   doc.end();
 }
 
@@ -455,11 +521,26 @@ function cellule(doc, texte, x, y, largeur, hauteur, options = {}) {
   }
   doc.rect(x, y, largeur, hauteur).strokeColor('black').lineWidth(0.75).stroke();
   if (texte !== null && texte !== undefined && texte !== '') {
-    doc.fillColor('black').font(gras ? 'Helvetica-Bold' : 'Helvetica').fontSize(taille);
-    const hauteurTexte = doc.heightOfString(String(texte), { width: largeur - 6, align });
-    doc.text(String(texte), x + 3, y + Math.max(2, (hauteur - hauteurTexte) / 2), { width: largeur - 6, align });
+    doc.fillColor('black').font(gras ? 'Helvetica-Bold' : 'Helvetica');
+    ecrireAjuste(doc, String(texte), x + 3, y, largeur - 6, hauteur, taille, align);
   }
   doc.fillColor('black');
+}
+
+// Ecrit un texte centre verticalement dans une hauteur donnee. Trop long (nom
+// de club a rallonge), sa police est reduite jusqu'a ce qu'il tienne, puis il
+// est coupe par "…" : il ne deborde jamais sur la case voisine.
+function ecrireAjuste(doc, texte, x, y, largeur, hauteur, taille, align = 'left') {
+  const TAILLE_MIN = 6;
+  const hauteurDispo = hauteur - 3;
+  let t = taille;
+  doc.fontSize(t);
+  while (t > TAILLE_MIN && doc.heightOfString(texte, { width: largeur, align }) > hauteurDispo) {
+    t -= 0.5;
+    doc.fontSize(t);
+  }
+  const hauteurTexte = Math.min(hauteurDispo, doc.heightOfString(texte, { width: largeur, align }));
+  doc.text(texte, x, y + Math.max(1.5, (hauteur - hauteurTexte) / 2), { width: largeur, height: hauteurDispo, ellipsis: true, align });
 }
 
 // Descripteur complet d'un joueur tel qu'affiche sur la feuille officielle :
@@ -662,7 +743,7 @@ function remplirFeuillesPoules(doc, tournoi, poules) {
 }
 
 function genererFeuillesPoules(res, tournoi, poules) {
-  const doc = demarrerDocument(res, nomFichierDocument('feuilles-poules', tournoi));
+  const doc = demarrerDocument(res, nomFichierDocument('Feuilles de poules', tournoi));
   remplirFeuillesPoules(doc, tournoi, poules);
   doc.end();
 }
@@ -690,15 +771,18 @@ function ligneChamps(doc, x, y, largeurTotale, paires, hauteur = 15, taille = 7.
   });
 }
 
-// "NOM Prenom Club Classement" a partir des champs joueurN_* de
-// listerMatchsImprimablesTournoi (forme differente de descripteurJoueur, qui
-// attend un objet joueur direct plutot que des champs prefixes joueur1_/joueur2_).
-function descripteurJoueurTableau(m, n) {
-  const nom = n === 1 ? m.joueur1_nom : m.joueur2_nom;
-  const prenom = n === 1 ? m.joueur1_prenom : m.joueur2_prenom;
-  const club = n === 1 ? m.joueur1_club : m.joueur2_club;
-  const classement = n === 1 ? m.joueur1_classement : m.joueur2_classement;
-  return `${nom} ${prenom} ${club || ''} ${classement}`.replace(/\s+/g, ' ').trim();
+// Case d'un joueur sur une fiche de match : son nom en grand, son club et son
+// classement sur une ligne a part (champs joueurN_* de
+// listerMatchsImprimablesTournoi).
+function celluleJoueurTableau(doc, m, n, x, y, largeur, hauteur) {
+  cellule(doc, '', x, y, largeur, hauteur);
+  if (!m) return;
+  const hauteurNom = hauteur * 0.58;
+  doc.font('Helvetica-Bold');
+  ecrireAjuste(doc, `${m[`joueur${n}_nom`]} ${m[`joueur${n}_prenom`]}`, x + 4, y + 2, largeur - 8, hauteurNom, 12);
+  doc.font('Helvetica');
+  const details = [m[`joueur${n}_club`], `Cl. ${m[`joueur${n}_classement`]}`].filter(Boolean).join(' — ');
+  ecrireAjuste(doc, details, x + 4, y + hauteurNom, largeur - 8, hauteur - hauteurNom, 8.5);
 }
 
 // Libelle de tour ABREGE pour les fiches de match imprimees (place limitee
@@ -744,14 +828,13 @@ function dessinerFicheMatchTableau(doc, x, y, largeur, hauteur, tournoi, m, libe
 
   // --- Grille joueurs / manches --------------------------------------------
   // Plus de largeur au joueur qu'aux manches (celles-ci n'ont besoin que
-  // d'assez de place pour un score ecrit a la main) : un "NOM Prenom Club
-  // Classement" complet tient rarement sur une seule ligne a cette echelle,
-  // hauteurJoueur est donc dimensionnee pour absorber un retour a la ligne
-  // sans deborder de la cellule.
+  // d'assez de place pour un score ecrit a la main). Les 2 lignes de joueurs se
+  // partagent toute la hauteur laissee libre par le reste de la fiche.
   const largeurManches = li * 0.36;
   const largeurJoueur = li - largeurManches;
   const largeurManche = largeurManches / 5;
-  const hauteurJoueur = 34;
+  const HAUTEUR_SOUS_GRILLE = 10 + 14 + 32 + 10 + 34; // cartons + signature
+  const hauteurJoueur = Math.floor((y + hauteur - yy - 16 - 14 - HAUTEUR_SOUS_GRILLE) / 2);
 
   cellule(doc, 'Joueur', xi, yy, largeurJoueur, 16, { gras: true, fond: '#f5c98b', align: 'center', taille: 8 });
   for (let s = 1; s <= 5; s += 1) {
@@ -761,14 +844,14 @@ function dessinerFicheMatchTableau(doc, x, y, largeur, hauteur, tournoi, m, libe
   }
   yy += 16;
 
-  cellule(doc, m ? descripteurJoueurTableau(m, 1) : '', xi, yy, largeurJoueur, hauteurJoueur, { taille: 8.5 });
+  celluleJoueurTableau(doc, m, 1, xi, yy, largeurJoueur, hauteurJoueur);
   for (let s = 0; s < 5; s += 1) cellule(doc, '', xi + largeurJoueur + s * largeurManche, yy, largeurManche, hauteurJoueur);
   yy += hauteurJoueur;
 
   cellule(doc, 'contre', xi, yy, li, 14, { fond: '#f5c98b', align: 'center', taille: 8 });
   yy += 14;
 
-  cellule(doc, m ? descripteurJoueurTableau(m, 2) : '', xi, yy, largeurJoueur, hauteurJoueur, { taille: 8.5 });
+  celluleJoueurTableau(doc, m, 2, xi, yy, largeurJoueur, hauteurJoueur);
   for (let s = 0; s < 5; s += 1) cellule(doc, '', xi + largeurJoueur + s * largeurManche, yy, largeurManche, hauteurJoueur);
   yy += hauteurJoueur + 10;
 
@@ -801,7 +884,7 @@ function dessinerFicheMatchTableau(doc, x, y, largeur, hauteur, tournoi, m, libe
 // (ex. 4, une feuille complete) sans aucun match selectionne — cf. le
 // bouton dedie sur la page de selection.
 function genererFeuillesMatchsTableau(res, tournoi, matchs, minimumFiches = 0) {
-  const doc = demarrerDocument(res, nomFichierDocument('feuilles-matchs-tableau', tournoi));
+  const doc = demarrerDocument(res, nomFichierDocument('Fiches de match', tournoi));
   const xGauche = doc.page.margins.left;
   const yHaut = doc.page.margins.top;
   const largeurPage = doc.page.width - doc.page.margins.left - doc.page.margins.right;
@@ -849,7 +932,7 @@ function genererFeuillesMatchsTableau(res, tournoi, matchs, minimumFiches = 0) {
 // — pense pour etre affiche/imprime une fois les poules terminees, pas pour
 // suivre les matchs en cours.
 function remplirResultatsPoulesPdf(doc, tournoi, poules) {
-  entete(doc, 'Résultats des poules', `${tournoi.competition_nom} — ${tournoi.phase_nom} — ${tournoi.categorie_nom}`);
+  entete(doc, 'Résultats des poules', libelleTournoi(tournoi));
 
   poules.forEach((poule) => {
     // Garde le titre de la poule sur la meme page qu'au moins sa 1ere ligne.
@@ -869,9 +952,9 @@ function remplirResultatsPoulesPdf(doc, tournoi, poules) {
       doc,
       [
         { titre: 'Rang', champ: 'rang', largeur: 40 },
-        { titre: 'Joueur', champ: 'joueur', largeur: 220 },
+        { titre: 'Joueur', champ: 'joueur', largeur: 200 },
         { titre: 'Classement', champ: 'classement', largeur: 70 },
-        { titre: 'Club', champ: 'club', largeur: 120 },
+        { titre: 'Club', champ: 'club' },
       ],
       lignes
     );
@@ -880,8 +963,9 @@ function remplirResultatsPoulesPdf(doc, tournoi, poules) {
 }
 
 function genererResultatsPoulesPdf(res, tournoi, poules) {
-  const doc = demarrerDocument(res, nomFichierDocument('resultats-poules', tournoi));
+  const doc = demarrerDocument(res, nomFichierDocument('Résultats des poules', tournoi));
   remplirResultatsPoulesPdf(doc, tournoi, poules);
+  numeroterPages(doc, libelleTournoi(tournoi));
   doc.end();
 }
 
@@ -904,29 +988,47 @@ function nomTour(numero, totalToursElimination) {
   return `1/${2 ** restant}`;
 }
 
-// Case d'un match dans l'arborescence dessinee : 2 lignes joueur (nom du
-// vainqueur en gras plutot qu'un marqueur textuel), separees par un filet.
+// Case d'un match dans l'arborescence dessinee : 2 lignes joueur separees par
+// un filet, le vainqueur en gras sur fond vert.
 function dessinerCaseMatch(doc, x, yCentre, largeur, hauteur, m) {
   const y = yCentre - hauteur / 2;
-  doc.rect(x, y, largeur, hauteur).strokeColor('#aaa').lineWidth(0.75).stroke();
-  doc.moveTo(x, yCentre).lineTo(x + largeur, yCentre).strokeColor('#ddd').stroke();
+  const taille = Math.min(10.5, hauteur * 0.32);
+  const estGagnant = (id) => Boolean(m.vainqueur_id && m.vainqueur_id === id);
 
   [1, 2].forEach((n) => {
-    const joueurId = n === 1 ? m.joueur1_id : m.joueur2_id;
-    const autreId = n === 1 ? m.joueur2_id : m.joueur1_id;
-    const classementJoueur = n === 1 ? m.joueur1_classement : m.joueur2_classement;
-    const nom = joueurId
-      ? `${n === 1 ? m.joueur1_nom : m.joueur2_nom} ${n === 1 ? m.joueur1_prenom : m.joueur2_prenom} (${classementJoueur})`
-      : autreId || m.sansJoueur
-        ? '—'
-        : 'En attente';
-    const estGagnant = Boolean(m.vainqueur_id && m.vainqueur_id === joueurId);
-    doc
-      .font(estGagnant ? 'Helvetica-Bold' : 'Helvetica')
-      .fontSize(7.5)
-      .fillColor('black')
-      .text(nom, x + 3, y + (n === 1 ? 2 : hauteur / 2 + 2), { width: largeur - 6, height: hauteur / 2 - 3, ellipsis: true });
+    if (!estGagnant(m[`joueur${n}_id`])) return;
+    doc.rect(x, n === 1 ? y : yCentre, largeur, hauteur / 2).fill('#dcfce7');
   });
+  doc.rect(x, y, largeur, hauteur).strokeColor('#777').lineWidth(0.75).stroke();
+  doc.moveTo(x, yCentre).lineTo(x + largeur, yCentre).strokeColor('#bbb').stroke();
+
+  [1, 2].forEach((n) => {
+    const joueurId = m[`joueur${n}_id`];
+    // Sans joueur : "Exempt" des que l'adversaire est qualifie d'office, "—" si
+    // la place reste vide des deux cotes, sinon le joueur n'est pas encore connu.
+    const nom = joueurId
+      ? `${m[`joueur${n}_nom`]} ${m[`joueur${n}_prenom`]} (${m[`joueur${n}_classement`]})`
+      : m.vainqueur_id
+        ? 'Exempt'
+        : m.sansJoueur
+          ? '—'
+          : 'En attente';
+    doc.font(estGagnant(joueurId) ? 'Helvetica-Bold' : 'Helvetica').fillColor(joueurId ? 'black' : '#777');
+    ecrireSurUneLigne(doc, nom, x + 4, n === 1 ? y : yCentre, largeur - 8, hauteur / 2, taille);
+  });
+  doc.fillColor('black');
+}
+
+// Une seule ligne, centree verticalement : police reduite si besoin, puis "…".
+function ecrireSurUneLigne(doc, texte, x, y, largeur, hauteur, taille, align = 'left') {
+  let t = taille;
+  doc.fontSize(t);
+  while (t > 6 && doc.widthOfString(texte) > largeur) {
+    t -= 0.25;
+    doc.fontSize(t);
+  }
+  const hauteurLigne = doc.currentLineHeight();
+  doc.text(texte, x, y + (hauteur - hauteurLigne) / 2 + 0.5, { width: largeur, height: hauteurLigne, ellipsis: true, align });
 }
 
 // Connecteur "en U" classique entre deux cases d'un tour et la case du tour
@@ -942,32 +1044,32 @@ function dessinerConnecteur(doc, xGauche, yA, yB, xDroite) {
 
 // Dessine l'arborescence complete d'un tableau (Haut ou Bas) sur une page
 // dediee au format paysage (plus de place en largeur pour les colonnes de
-// tours, et en hauteur pour un 1er tour a 16 matchs) — demande explicite :
-// une vue "en arbre" du tableau, en plus de la liste textuelle.
-function dessinerArborescence(doc, titre, tours) {
+// tours, et en hauteur pour un 1er tour a 16 matchs).
+function dessinerArborescence(doc, tournoi, titre, tours) {
   const tourAvant = tours.find((t) => t.numero === 0);
   const toursElimination = tours.filter((t) => t.numero >= 1).sort((a, b) => a.numero - b.numero);
   if (!toursElimination.length) return;
 
   doc.addPage({ size: 'A4', layout: 'landscape', margin: 30 });
-  doc.font('Helvetica-Bold').fontSize(13).fillColor('#1d4ed8').text(titre);
-  doc.fillColor('black');
-  doc.moveDown(0.3);
-
   const margeGauche = doc.page.margins.left;
   const largeurDispo = doc.page.width - doc.page.margins.left - doc.page.margins.right;
-  const yDepart = doc.y + 4;
+  doc.font('Helvetica-Bold').fontSize(15).fillColor('#1d4ed8').text(titre, margeGauche, doc.page.margins.top);
+  doc.font('Helvetica').fontSize(10).fillColor('#555').text(libelleTournoi(tournoi));
+  doc.fillColor('black');
+
+  const yLibelles = doc.y + 8; // noms des tours, en tete de colonne
+  const yDepart = yLibelles + 14;
   const hauteurDispo = doc.page.height - doc.page.margins.bottom - yDepart;
 
-  const hauteurCase = 24;
   const decalageAvantTour = tourAvant ? 1 : 0;
   const nbColonnes = toursElimination.length + decalageAvantTour;
-  const largeurColonne = largeurDispo / nbColonnes;
-  const largeurCase = Math.min(largeurColonne - 16, 130);
+  const largeurColonne = (largeurDispo + 18) / nbColonnes; // pas de connecteur apres la finale
+  const largeurCase = Math.min(largeurColonne - 18, 210);
 
   const tour1 = toursElimination[0];
   const nbMatchsTour1 = tour1.matchs.length;
   const espacement = hauteurDispo / nbMatchsTour1;
+  const hauteurCase = Math.min(espacement - 4, 46);
 
   // Positions verticales (centre de case) du 1er tour, reparties
   // uniformement — conservees a part pour pouvoir aligner l'avant-tour
@@ -1010,111 +1112,62 @@ function dessinerArborescence(doc, titre, tours) {
   if (tourAvant) {
     const xAT = margeGauche;
     const xTour1 = margeGauche + largeurColonne * decalageAvantTour;
+    // Deux avant-tours peuvent alimenter le meme match (un par joueur) : l'un
+    // au-dessus de l'autre, dans la hauteur prevue pour une seule case.
+    const cible = (mAT) => tour1.matchs.find((m) => m.slot_a === mAT.slot_cible || m.slot_b === mAT.slot_cible);
     tourAvant.matchs.forEach((mAT) => {
-      const m1 = tour1.matchs.find((m) => m.slot_a === mAT.slot_cible || m.slot_b === mAT.slot_cible);
+      const m1 = cible(mAT);
       if (!m1) return;
       const yCentre = positionsTour1.get(m1.position_dans_tour);
-      dessinerConnecteur(doc, xAT + largeurCase, yCentre, yCentre, xTour1);
-      dessinerCaseMatch(doc, xAT, yCentre, largeurCase, hauteurCase, mAT);
+      const enDouble = tourAvant.matchs.filter((autre) => cible(autre) === m1).length > 1;
+      const yCase = enDouble ? yCentre + (m1.slot_a === mAT.slot_cible ? -1 : 1) * (espacement / 4) : yCentre;
+      const hauteurAT = enDouble ? Math.min(hauteurCase, espacement / 2 - 2) : hauteurCase;
+      dessinerConnecteur(doc, xAT + largeurCase, yCase, yCase, xTour1);
+      dessinerCaseMatch(doc, xAT, yCase, largeurCase, hauteurAT, mAT);
     });
+  }
+
+  // Vainqueur du tableau, au-dessus de la finale (cette colonne est vide).
+  const finale = toursElimination[toursElimination.length - 1].matchs[0];
+  if (finale && finale.vainqueur_id) {
+    const n = finale.vainqueur_id === finale.joueur1_id ? 1 : 2;
+    const x = margeGauche + largeurColonne * (nbColonnes - 1);
+    const hauteurCadre = 44;
+    const y = Math.max(yDepart, positionsCourantes.get(finale.position_dans_tour) - hauteurCase / 2 - 14 - hauteurCadre);
+    doc.rect(x, y, largeurCase, hauteurCadre).fill('#1d4ed8');
+    doc.fillColor('white').font('Helvetica').fontSize(9).text('Vainqueur', x, y + 6, { width: largeurCase, align: 'center' });
+    doc.font('Helvetica-Bold');
+    ecrireSurUneLigne(doc, `${finale[`joueur${n}_nom`]} ${finale[`joueur${n}_prenom`]}`, x + 5, y + 18, largeurCase - 10, 22, 13, 'center');
+    doc.fillColor('black');
   }
 
   // Libelles des tours en tete de colonne.
   const totalToursElimination = toursElimination.length;
-  doc.font('Helvetica-Bold').fontSize(8).fillColor('#555');
-  if (tourAvant) doc.text(nomTour(0, totalToursElimination), margeGauche, yDepart - 12, { width: largeurCase, align: 'center' });
+  doc.font('Helvetica-Bold').fontSize(9).fillColor('#555');
+  if (tourAvant) doc.text(nomTour(0, totalToursElimination), margeGauche, yLibelles, { width: largeurCase, align: 'center' });
   toursElimination.forEach((tour, indexTour) => {
     const x = margeGauche + largeurColonne * (indexTour + decalageAvantTour);
-    doc.text(nomTour(tour.numero, totalToursElimination), x, yDepart - 12, { width: largeurCase, align: 'center' });
+    doc.text(nomTour(tour.numero, totalToursElimination), x, yLibelles, { width: largeurCase, align: 'center' });
   });
   doc.fillColor('black');
 }
 
-// --- 3. Tableaux finaux Haut/Bas (liste par tour + arborescence, imprimable) --
+// --- 3. Tableaux finaux Haut/Bas (arborescence, une page paysage chacun) ------
 // haut/bas sont chacun optionnels : permet d'imprimer les deux tableaux
-// separement (cf. routes/documents.js) ou ensemble (page separee pour
-// chacun) selon ce qui est fourni. Chaque tableau fourni produit : 1) la
-// liste textuelle par tour (facile a lire/annoter match par match), avec
-// l'entete general en tete de la toute premiere page ; 2) l'arbre complet
-// (vue d'ensemble) sur sa propre page paysage. Liste avant arbre et entete
-// fusionnee dans la 1ere page (plutot qu'une page de garde separee) : 2
-// pages par tableau au lieu de 3 — moins de papier a l'impression.
+// separement (cf. routes/documents.js) ou ensemble. Pas de liste des rencontres
+// en plus de l'arbre : elle disait la meme chose sur deux fois plus de pages.
+// Le document doit etre cree sans premiere page (OPTIONS_TABLEAUX) : c'est
+// dessinerArborescence qui ajoute les siennes.
+const OPTIONS_TABLEAUX = { autoFirstPage: false };
+
 function remplirTableauxPdf(doc, tournoi, { haut, bas }) {
-  let enteteGeneraleEcrite = false;
-
-  function ecrireBracket(titre, tours) {
-    if (!enteteGeneraleEcrite) {
-      entete(doc, 'Tableaux finaux', `${tournoi.competition_nom} — ${tournoi.phase_nom} — ${tournoi.categorie_nom}`);
-      enteteGeneraleEcrite = true;
-    } else {
-      doc.addPage();
-    }
-
-    doc.font('Helvetica-Bold').fontSize(13).fillColor('#1d4ed8').text(titre);
-    doc.fillColor('black');
-    doc.moveDown(0.4);
-
-    // --- Liste des rencontres sur 2 colonnes : en une seule colonne, les
-    // lignes "Joueur vs Joueur" (courtes) laissaient toute la moitie droite
-    // de la page vide. On remplit la hauteur disponible d'une colonne avant
-    // de passer a la suivante (puis une nouvelle page si la 2e colonne est
-    // pleine aussi), comme un programme de tournoi imprime.
-    const largeurPageDisponible = doc.page.width - doc.page.margins.left - doc.page.margins.right;
-    const gouttiere = 24;
-    const largeurColonne = (largeurPageDisponible - gouttiere) / 2;
-    const xColonnes = [doc.page.margins.left, doc.page.margins.left + largeurColonne + gouttiere];
-    const yHautColonnes = doc.y;
-    const yLimite = doc.page.height - doc.page.margins.bottom;
-    let colonne = 0;
-
-    function passerColonneSuivante() {
-      if (colonne === 0) {
-        colonne = 1;
-        doc.y = yHautColonnes;
-      } else {
-        doc.addPage();
-        colonne = 0;
-        doc.y = doc.page.margins.top;
-      }
-    }
-
-    const totalToursElimination = tours.filter((t) => t.numero >= 1).length;
-    tours.forEach((tour) => {
-      doc.font('Helvetica-Bold').fontSize(11);
-      // Garde le titre du tour avec au moins sa 1ere rencontre dans la meme
-      // colonne (pas de titre orphelin en bas de colonne).
-      if (doc.y + doc.currentLineHeight(true) * 3.5 > yLimite) passerColonneSuivante();
-      doc.text(nomTour(tour.numero, totalToursElimination), xColonnes[colonne], doc.y, { width: largeurColonne });
-      doc.moveDown(0.2);
-
-      doc.font('Helvetica').fontSize(10.5);
-      tour.matchs.forEach((m) => {
-        if (doc.y + doc.currentLineHeight(true) > yLimite) passerColonneSuivante();
-        const estGagnant = (id) => Boolean(m.vainqueur_id && m.vainqueur_id === id);
-        const nom1 = m.joueur1_id ? `${m.joueur1_nom} ${m.joueur1_prenom} (${m.joueur1_classement})` : m.sansJoueur ? '—' : 'En attente';
-        const nom2 = m.joueur2_id ? `${m.joueur2_nom} ${m.joueur2_prenom} (${m.joueur2_classement})` : m.sansJoueur ? '—' : 'En attente';
-        doc.font(estGagnant(m.joueur1_id) ? 'Helvetica-Bold' : 'Helvetica')
-          .text(nom1, xColonnes[colonne], doc.y, { width: largeurColonne, continued: true });
-        doc.font('Helvetica').text('  vs  ', { continued: true });
-        doc.font(estGagnant(m.joueur2_id) ? 'Helvetica-Bold' : 'Helvetica').text(nom2);
-        doc.moveDown(0.3);
-      });
-      doc.moveDown(0.5);
-    });
-  }
-
-  function ecrireTableauComplet(titre, tours) {
-    ecrireBracket(titre, tours);
-    // dessinerArborescence demarre elle-meme une nouvelle page (paysage).
-    dessinerArborescence(doc, `${titre} — arborescence`, tours);
-  }
-
-  if (haut) ecrireTableauComplet('Tableau Haut (1ers / 2èmes)', haut);
-  if (bas) ecrireTableauComplet('Tableau Bas (3èmes / 4èmes)', bas);
+  if (haut) dessinerArborescence(doc, tournoi, 'Tableau Haut (1ers et 2es de poule)', haut);
+  if (bas) dessinerArborescence(doc, tournoi, 'Tableau Bas (3es et 4es de poule)', bas);
 }
 
 function genererTableauxPdf(res, tournoi, { haut, bas }) {
-  const doc = demarrerDocument(res, nomFichierDocument('tableaux', tournoi));
+  const suffixe = haut && bas ? 'Tableaux' : haut ? 'Tableau Haut' : 'Tableau Bas';
+  const doc = demarrerDocument(res, nomFichierDocument(suffixe, tournoi), OPTIONS_TABLEAUX);
   remplirTableauxPdf(doc, tournoi, { haut, bas });
   doc.end();
 }
@@ -1128,7 +1181,12 @@ function genererTableauxPdf(res, tournoi, { haut, bas }) {
 // disque (export groupe vers le dossier de restitution, cf.
 // genererClassementPdfVersFichier ci-dessous).
 function remplirClassementPdf(doc, tournoi, classementHommes, classementFemmes, classementCumuleHommes, classementCumuleFemmes) {
-  entete(doc, 'Classement', `${tournoi.competition_nom} — ${tournoi.phase_nom} — ${tournoi.categorie_nom}`);
+  entete(doc, 'Classement', libelleTournoi(tournoi));
+
+  // Un titre reste avec son entete de colonnes et au moins 3 lignes.
+  function garderEnsemble() {
+    if (doc.y > doc.page.height - doc.page.margins.bottom - 130) doc.addPage();
+  }
 
   function ecrireListe(titre, liste, estFeminin) {
     const lignes = liste.map((c) => ({
@@ -1151,8 +1209,8 @@ function remplirClassementPdf(doc, tournoi, classementHommes, classementFemmes, 
         { titre: 'Rang', champ: 'rang', largeur: 40 },
         { titre: 'Joueur', champ: 'joueur', largeur: 180 },
         { titre: 'Classement', champ: 'classement', largeur: 65 },
-        { titre: 'Club', champ: 'club', largeur: 130 },
-        { titre: 'Points', champ: 'points', largeur: 50 },
+        { titre: 'Club', champ: 'club' },
+        { titre: 'Points', champ: 'points', largeur: 50, align: 'right' },
       ],
       lignes
     );
@@ -1163,16 +1221,22 @@ function remplirClassementPdf(doc, tournoi, classementHommes, classementFemmes, 
   // Page separee pour le classement feminin (affichage/impression
   // independants l'un de l'autre, ex. sur des panneaux distincts).
   doc.addPage();
+  entete(doc, 'Classement', libelleTournoi(tournoi));
   ecrireListe('Classement féminin', classementFemmes, true);
 
   if (classementCumuleHommes && classementCumuleFemmes) {
-    // Nouvelle page seulement si la suite ne tient vraiment plus (entete +
-    // au moins une ligne) — pas systematiquement, pour limiter le nombre de
-    // pages a l'impression.
-    if (doc.y > doc.page.height - doc.page.margins.bottom - 90) doc.addPage();
-    doc.font('Helvetica-Bold').fontSize(13).fillColor('#1d4ed8').text('Classement cumulé — 1er + 2nd tour');
+    // Page a part : ce classement porte sur les deux tours, il s'affiche seul.
+    doc.addPage();
+    entete(doc, 'Classement', libelleTournoi(tournoi));
+    doc.font('Helvetica-Bold').fontSize(13).fillColor('#1d4ed8').text('Classement cumulé des deux tours');
     doc.fillColor('black');
     doc.moveDown(0.4);
+
+    // Une colonne de points par tour ("1er tour", "2nd tour"), vide pour un tour
+    // non joue.
+    const toursCumules = [
+      ...new Set([...classementCumuleHommes, ...classementCumuleFemmes].flatMap((c) => c.details.map((d) => d.phaseNom))),
+    ].sort();
 
     function ecrireListeCumule(titre, liste, estFeminin) {
       const lignes = liste.map((c) => ({
@@ -1180,20 +1244,21 @@ function remplirClassementPdf(doc, tournoi, classementHommes, classementFemmes, 
         joueur: `${c.joueur.nom} ${c.joueur.prenom}`,
         classement: estFeminin ? categorieService.calculerClassementAjuste('F', c.joueur.classement) : c.joueur.classement,
         club: c.joueur.club_nom || '',
-        detail: c.details.map((d) => `${d.phaseNom}: ${d.points}`).join(' + '),
+        ...Object.fromEntries(c.details.map((d) => [`points_${d.phaseNom}`, d.points])),
         total: c.total,
       }));
+      garderEnsemble();
       doc.font('Helvetica-Bold').fontSize(12).text(titre);
       doc.moveDown(0.3);
       tableauSimple(
         doc,
         [
           { titre: 'Rang', champ: 'rang', largeur: 35 },
-          { titre: 'Joueur', champ: 'joueur', largeur: 120 },
-          { titre: 'Classement', champ: 'classement', largeur: 60 },
-          { titre: 'Club', champ: 'club', largeur: 95 },
-          { titre: 'Détail', champ: 'detail', largeur: 145 },
-          { titre: 'Total', champ: 'total', largeur: 45 },
+          { titre: 'Joueur', champ: 'joueur', largeur: 165 },
+          { titre: 'Classement', champ: 'classement', largeur: 62 },
+          { titre: 'Club', champ: 'club' },
+          ...toursCumules.map((nom) => ({ titre: nom, champ: `points_${nom}`, largeur: 52, align: 'right' })),
+          { titre: 'Total', champ: 'total', largeur: 45, align: 'right' },
         ],
         lignes
       );
@@ -1206,8 +1271,9 @@ function remplirClassementPdf(doc, tournoi, classementHommes, classementFemmes, 
 }
 
 function genererClassementPdf(res, tournoi, classementHommes, classementFemmes, classementCumuleHommes, classementCumuleFemmes) {
-  const doc = demarrerDocument(res, nomFichierDocument('classement', tournoi));
+  const doc = demarrerDocument(res, nomFichierDocument('Classement', tournoi));
   remplirClassementPdf(doc, tournoi, classementHommes, classementFemmes, classementCumuleHommes, classementCumuleFemmes);
+  numeroterPages(doc, libelleTournoi(tournoi));
   doc.end();
 }
 
@@ -1216,9 +1282,9 @@ function genererClassementPdf(res, tournoi, classementHommes, classementFemmes, 
 // arbreTableauService.categorieEntierementTerminee) — un classement "final"
 // telechargeable n'a de sens qu'une fois le tableau final entierement joue
 // (Haut ET Bas) ; avant ca, montrer un classement partiel serait trompeur.
-function genererMessageCategorieNonTerminee(res, tournoi, slugFichier, titre) {
-  const doc = demarrerDocument(res, nomFichierDocument(slugFichier, tournoi));
-  entete(doc, titre, `${tournoi.competition_nom} — ${tournoi.phase_nom} — ${tournoi.categorie_nom}`);
+function genererMessageCategorieNonTerminee(res, tournoi, titre) {
+  const doc = demarrerDocument(res, nomFichierDocument(titre, tournoi));
+  entete(doc, titre, libelleTournoi(tournoi));
   doc.font('Helvetica').fontSize(11).fillColor('black').text("Ce tournoi n'est pas encore terminé : ce classement sera disponible une fois le tableau final complet.");
   doc.end();
 }
@@ -1229,8 +1295,8 @@ function genererMessageCategorieNonTerminee(res, tournoi, slugFichier, titre) {
 // — demande explicite de l'organisateur pour voir le classement d'une
 // catégorie sans distinction de sexe.
 function genererClassementGeneralPdf(res, tournoi, classementGeneral) {
-  const doc = demarrerDocument(res, nomFichierDocument('classement-general', tournoi));
-  entete(doc, 'Classement général', `${tournoi.competition_nom} — ${tournoi.phase_nom} — ${tournoi.categorie_nom}`);
+  const doc = demarrerDocument(res, nomFichierDocument('Classement général', tournoi));
+  entete(doc, 'Classement général', libelleTournoi(tournoi));
 
   const lignes = classementGeneral.map((c) => ({
     rang: c.rang !== null ? c.rang : '—',
@@ -1244,43 +1310,26 @@ function genererClassementGeneralPdf(res, tournoi, classementGeneral) {
     doc,
     [
       { titre: 'Rang', champ: 'rang', largeur: 35 },
-      { titre: 'Joueur', champ: 'joueur', largeur: 155 },
+      { titre: 'Joueur', champ: 'joueur', largeur: 170 },
       { titre: 'Sexe', champ: 'sexe', largeur: 35 },
       { titre: 'Classement', champ: 'classement', largeur: 65 },
-      { titre: 'Club', champ: 'club', largeur: 125 },
-      { titre: 'Points', champ: 'points', largeur: 45 },
+      { titre: 'Club', champ: 'club' },
+      { titre: 'Points', champ: 'points', largeur: 45, align: 'right' },
     ],
     lignes
   );
+  numeroterPages(doc, libelleTournoi(tournoi));
   doc.end();
 }
 
-// Variante fichier (pas de reponse HTTP) — utilisee par l'export groupe des
-// classements vers le dossier de restitution (cf. routes/documents.js,
-// POST /export-tout). L'ecriture sur disque etant asynchrone, on attend la
-// fin effective du flux avant de resoudre, pour que l'appelant sache que le
-// fichier est bien complet avant de passer a la categorie suivante.
-function genererClassementPdfVersFichier(cheminFichier, tournoi, classementHommes, classementFemmes, classementCumuleHommes, classementCumuleFemmes) {
+// Variantes fichier (pas de reponse HTTP), pour l'export groupe vers le dossier
+// de restitution (cf. routes/documents.js) : memes fonctions "remplirXxx" que le
+// telechargement, pour ne jamais dupliquer la mise en page. L'ecriture sur
+// disque etant asynchrone, on attend la fin effective du flux avant de resoudre,
+// pour que l'appelant sache que le fichier est bien complet.
+function genererDocVersFichier(cheminFichier, remplir, options = {}) {
   return new Promise((resolve, reject) => {
-    const doc = new PDFDocument({ size: 'A4', margin: 40 });
-    const flux = fs.createWriteStream(cheminFichier);
-    flux.on('finish', resolve);
-    flux.on('error', reject);
-    doc.pipe(flux);
-    remplirClassementPdf(doc, tournoi, classementHommes, classementFemmes, classementCumuleHommes, classementCumuleFemmes);
-    doc.end();
-  });
-}
-
-// Meme principe que genererClassementPdfVersFichier ci-dessus, factorise ici
-// pour les 4 autres documents concernes par l'export groupe par serie/tour
-// (cf. routes/documents.js, POST /export-tour et /export-serie) : ecrit un
-// PDF neuf directement sur disque au lieu de le streamer vers une reponse
-// HTTP, en reutilisant les memes fonctions "remplirXxx" que le telechargement
-// individuel pour ne jamais dupliquer la mise en page.
-function genererDocVersFichier(cheminFichier, remplir) {
-  return new Promise((resolve, reject) => {
-    const doc = new PDFDocument({ size: 'A4', margin: 40 });
+    const doc = new PDFDocument({ ...OPTIONS_DOCUMENT, ...options });
     const flux = fs.createWriteStream(cheminFichier);
     flux.on('finish', resolve);
     flux.on('error', reject);
@@ -1290,8 +1339,22 @@ function genererDocVersFichier(cheminFichier, remplir) {
   });
 }
 
+function avecPages(tournoi, remplir) {
+  return (doc) => {
+    remplir(doc);
+    numeroterPages(doc, libelleTournoi(tournoi));
+  };
+}
+
+function genererClassementPdfVersFichier(cheminFichier, tournoi, classementHommes, classementFemmes, classementCumuleHommes, classementCumuleFemmes) {
+  return genererDocVersFichier(
+    cheminFichier,
+    avecPages(tournoi, (doc) => remplirClassementPdf(doc, tournoi, classementHommes, classementFemmes, classementCumuleHommes, classementCumuleFemmes))
+  );
+}
+
 function genererListeEmargementVersFichier(cheminFichier, tournoi, joueurs) {
-  return genererDocVersFichier(cheminFichier, (doc) => remplirListeEmargement(doc, tournoi, joueurs));
+  return genererDocVersFichier(cheminFichier, avecPages(tournoi, (doc) => remplirListeEmargement(doc, tournoi, joueurs)));
 }
 
 function genererFeuillesPoulesVersFichier(cheminFichier, tournoi, poules) {
@@ -1299,11 +1362,11 @@ function genererFeuillesPoulesVersFichier(cheminFichier, tournoi, poules) {
 }
 
 function genererResultatsPoulesPdfVersFichier(cheminFichier, tournoi, poules) {
-  return genererDocVersFichier(cheminFichier, (doc) => remplirResultatsPoulesPdf(doc, tournoi, poules));
+  return genererDocVersFichier(cheminFichier, avecPages(tournoi, (doc) => remplirResultatsPoulesPdf(doc, tournoi, poules)));
 }
 
 function genererTableauxPdfVersFichier(cheminFichier, tournoi, { haut, bas }) {
-  return genererDocVersFichier(cheminFichier, (doc) => remplirTableauxPdf(doc, tournoi, { haut, bas }));
+  return genererDocVersFichier(cheminFichier, (doc) => remplirTableauxPdf(doc, tournoi, { haut, bas }), OPTIONS_TABLEAUX);
 }
 
 module.exports = {
@@ -1322,6 +1385,7 @@ module.exports = {
   genererResultatsPoulesPdfVersFichier,
   genererTableauxPdfVersFichier,
   genererFeuillesMatchsTableau,
+  nomFichierDocument,
   nomTour,
   formaterEchelon,
 };

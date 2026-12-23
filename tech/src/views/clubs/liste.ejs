@@ -3,7 +3,51 @@
 <h1>Clubs</h1>
 
 <div class="carte">
-  <h2 style="margin-top:0">Liste des clubs</h2>
+  <div class="barre-actions">
+    <h2 style="margin:0">Liste des clubs</h2>
+    <% if (clubs.length > 1) { %>
+      <button type="button" class="bouton petit secondaire" onclick="document.getElementById('dialog-fusion-clubs').showModal()">Fusionner deux clubs</button>
+    <% } %>
+  </div>
+
+  <% clubsEnDouble.forEach(function(doubles) { %>
+    <div class="message-flash alerte">
+      Ces clubs semblent être le même : <strong><%= doubles.map(function(c) { return c.nom; }).join(' / ') %></strong>.
+      Utilisez « Fusionner deux clubs » pour regrouper leurs joueurs.
+    </div>
+  <% }) %>
+
+  <% if (clubs.length > 1) { %>
+    <%
+      // Doublon detecte : deja propose dans le pop-up (le club qui a le moins de
+      // joueurs disparait), sinon a choisir.
+      const paire = clubsEnDouble.length
+        ? clubs.filter(function(c) { return clubsEnDouble[0].some(function(d) { return d.id === c.id; }); }).sort(function(a, b) { return a.nbJoueurs - b.nbJoueurs; })
+        : [];
+      const choixClub = function(nom, choisi) { %>
+        <select id="<%= nom %>" name="<%= nom %>" required>
+          <option value="">— choisir —</option>
+          <% clubs.forEach(function(c) { %><option value="<%= c.id %>" <%= choisi && choisi.id === c.id ? 'selected' : '' %>><%= c.nom %> (<%= c.nbJoueurs %> joueur(s))</option><% }) %>
+        </select>
+      <% };
+    %>
+    <dialog id="dialog-fusion-clubs" class="dialog-table-choix">
+      <form method="dialog" class="dialog-poule-fermer"><button type="submit" class="bouton petit secondaire" aria-label="Fermer">✕ Fermer</button></form>
+      <h3 style="margin-top:0">Fusionner deux clubs</h3>
+      <form method="post" action="/clubs/fusionner" hx-post="/clubs/fusionner" hx-target="#contenu" hx-select="#contenu" hx-swap="outerHTML" hx-push-url="true"
+            hx-confirm="Fusionner ces deux clubs ? Cette action ne peut pas être annulée.">
+        <div class="champ">
+          <label for="sourceId">Club en trop (il disparaît)</label>
+          <% choixClub('sourceId', paire[0]); %>
+        </div>
+        <div class="champ">
+          <label for="cibleId">Club à garder (il reçoit les joueurs et les documents)</label>
+          <% choixClub('cibleId', paire[paire.length - 1]); %>
+        </div>
+        <button class="bouton" type="submit" style="margin-top:0.5rem">Fusionner</button>
+      </form>
+    </dialog>
+  <% } %>
   <% if (phase) { %>
     <p class="sous-titre">Traité et Engagements concernent <%= phase.competition_nom %> — <%= phase.nom %> — <%= groupeActif === 'jeunes' ? 'Jeunes' : 'Adultes' %> : changez de tour ou de groupe en haut de la page pour voir/déposer les engagements de l'autre.</p>
   <% } else { %>

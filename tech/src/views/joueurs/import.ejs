@@ -15,13 +15,19 @@
 
 <div class="carte">
   <h2>2. Importer le fichier rempli</h2>
-  <p><em>L'import ne concerne que le <strong>groupe actif</strong> (Adultes ou Jeunes, choisi en haut de la page) : chaque joueur du fichier est créé ou mis à jour, mais <strong>jamais inscrit automatiquement</strong> — sélectionnez-les ensuite dans la liste et cliquez sur "Inscrire la sélection" pour les inscrire au tournoi actif. Un joueur déjà inscrit à ce groupe mais absent du fichier sera proposé à la
-    désinscription (jamais une suppression de sa fiche) — rien n'est retiré sans votre confirmation explicite à l'écran suivant. Le rapprochement entre le
-    fichier et la base se fait par <strong>numéro de licence</strong>, jamais par le nom (deux joueurs peuvent être homonymes) : si un joueur existe déjà (par exemple importé pour l'autre groupe), sa fiche est simplement mise à jour plutôt que dupliquée. Une ligne non éligible à ce groupe est ignorée sans bloquer le reste — soit à cause de l'âge (ex. un Poussin/Benjamin dans un fichier Adultes, ou un adulte dans un fichier Jeunes ; un Cadet, lui, reste éligible aux deux et peut apparaître dans les deux fichiers), soit à cause d'un classement qui ne tombe dans aucune catégorie Adultes définie dans le paramétrage (ex. plus fort que la catégorie la plus forte configurée). Le détail (nombre par cause) est indiqué dans le message après l'import.</em></p>
+  <ul>
+    <li>L'import concerne le <strong>groupe actif</strong> (Adultes ou Jeunes, choisi en haut de la page).</li>
+    <li>Un joueur est reconnu par son <strong>numéro de licence</strong> : sa fiche est mise à jour, jamais dupliquée.</li>
+    <li>Personne n'est inscrit automatiquement : les joueurs importés sont cochés dans la liste, il reste à cliquer sur "Inscrire la sélection".</li>
+    <li>Si des lignes sont à corriger, vous pouvez importer les autres tout de suite.</li>
+    <li>Un joueur déjà inscrit mais absent du fichier vous est proposé à la désinscription. Sa fiche est toujours conservée.</li>
+    <li>Une ligne qui ne correspond à aucune catégorie du groupe (âge ou classement) est ignorée, et le nombre est indiqué à la fin.</li>
+  </ul>
+  <p class="sous-titre">Les titres de colonnes courants sont reconnus ("N° licence", "Licence", "Date de naissance"…), et une date de naissance complète convient aussi bien que l'année.</p>
 
   <% if (erreurs && erreurs.length) { %>
     <div class="message-flash erreur">
-      <strong>Le fichier contient des erreurs, rien n'a été importé :</strong>
+      <strong>Rien n'a été importé :</strong>
       <ul>
         <% erreurs.forEach(function(e) { %><li><%= e %></li><% }) %>
       </ul>
