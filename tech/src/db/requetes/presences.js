@@ -25,6 +25,7 @@
 // ============================================================================
 
 const db = require('../connexion');
+const { BONUS_CLASSEMENT_FEMININ } = require('../classementsValides');
 
 // Presences + inscrits d'UN tournoi (vue par categorie classique).
 function listerPresencesTournoi(tournoiId, phaseId, categorieId) {
@@ -40,7 +41,7 @@ function listerPresencesTournoi(tournoiId, phaseId, categorieId) {
        LEFT JOIN clubs cl ON cl.id = j.club_id
        LEFT JOIN presences pr ON pr.tournoi_id = ? AND pr.joueur_id = i.joueur_id
        WHERE i.phase_id = ? AND i.categorie_id = ?
-       ORDER BY j.classement ASC, j.nom`
+       ORDER BY j.classement + CASE j.sexe WHEN 'F' THEN ${BONUS_CLASSEMENT_FEMININ} ELSE 0 END ASC, j.nom`
     )
     .all(tournoiId, phaseId, categorieId);
 }

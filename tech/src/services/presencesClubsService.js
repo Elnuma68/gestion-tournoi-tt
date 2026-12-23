@@ -62,6 +62,7 @@ function listerPresentsParClub(phases, lignes) {
       const joueurs = [...parJoueur.values()].map((lignesJoueur) => ({
         nom: lignesJoueur[0].nom,
         prenom: lignesJoueur[0].prenom,
+        sexe: lignesJoueur[0].sexe,
         classement: lignesJoueur[0].classement,
         categories: toursJoues.map((t) => lignesJoueur.filter((l) => l.statuts[t.index] === 'present').map((l) => l.categorie_nom).join(', ') || '—'),
       }));

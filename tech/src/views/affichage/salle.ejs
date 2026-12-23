@@ -109,7 +109,7 @@
                         <span class="es-rang"><%= poule.pouleComplete ? entree.rang : '•' %></span>
                         <span class="es-joueur-corps">
                           <span class="es-joueur-nom"><%= entree.joueur.nom %> <%= entree.joueur.prenom %></span>
-                          <span class="es-joueur-meta"><%= entree.joueur.classement %> · <%= entree.joueur.club_nom || 'Sans club' %></span>
+                          <span class="es-joueur-meta"><%= formaterClassement(entree.joueur.sexe, entree.joueur.classement) %> · <%= entree.joueur.club_nom || 'Sans club' %></span>
                         </span>
                       </li>
                     <% }) %>
@@ -141,14 +141,14 @@
                               <div class="es-ligne-joueur <%= m.vainqueur_id && m.vainqueur_id === m.joueur1_id ? 'vainqueur' : '' %>">
                                 <span class="es-ligne-joueur-corps">
                                   <span class="es-ligne-joueur-nom"><%= m.joueur1_id ? (m.joueur1_nom + ' ' + m.joueur1_prenom) : '—' %></span>
-                                  <% if (m.joueur1_id) { %><span class="es-ligne-joueur-meta"><%= m.joueur1_classement %> · <%= m.joueur1_club || 'Sans club' %></span><% } %>
+                                  <% if (m.joueur1_id) { %><span class="es-ligne-joueur-meta"><%= formaterClassement(m.joueur1_sexe, m.joueur1_classement) %> · <%= m.joueur1_club || 'Sans club' %></span><% } %>
                                 </span>
                               </div>
                               <span class="es-vs">VS</span>
                               <div class="es-ligne-joueur es-ligne-joueur-droite <%= m.vainqueur_id && m.vainqueur_id === m.joueur2_id ? 'vainqueur' : '' %>">
                                 <span class="es-ligne-joueur-corps">
                                   <span class="es-ligne-joueur-nom"><%= m.joueur2_id ? (m.joueur2_nom + ' ' + m.joueur2_prenom) : '—' %></span>
-                                  <% if (m.joueur2_id) { %><span class="es-ligne-joueur-meta"><%= m.joueur2_classement %> · <%= m.joueur2_club || 'Sans club' %></span><% } %>
+                                  <% if (m.joueur2_id) { %><span class="es-ligne-joueur-meta"><%= formaterClassement(m.joueur2_sexe, m.joueur2_classement) %> · <%= m.joueur2_club || 'Sans club' %></span><% } %>
                                 </span>
                               </div>
                             </div>
@@ -201,9 +201,9 @@
                         <% c.matchs.forEach(function(m, i) { %>
                           <div class="es-ligne-match es-carrousel-ligne <%= m.statut === 'en-cours' ? 'en-cours' : (m.vainqueur_id ? 'termine' : '') %>" data-page="<%= Math.floor(i / MATCHS_PAR_PAGE_CARROUSEL) %>">
                             <div class="es-ligne-match-joueurs">
-                              <span class="es-ligne-match-joueur <%= m.vainqueur_id === m.joueur1_id ? 'vainqueur' : '' %>"><%= formaterJoueurLigne(m.joueur1_id, m.joueur1_nom, m.joueur1_prenom, m.joueur1_classement, m.joueur1_club) %></span>
+                              <span class="es-ligne-match-joueur <%= m.vainqueur_id === m.joueur1_id ? 'vainqueur' : '' %>"><%= formaterJoueurLigne(m.joueur1_id, m.joueur1_nom, m.joueur1_prenom, formaterClassement(m.joueur1_sexe, m.joueur1_classement), m.joueur1_club) %></span>
                               <span class="es-vs">VS</span>
-                              <span class="es-ligne-match-joueur <%= m.vainqueur_id === m.joueur2_id ? 'vainqueur' : '' %>"><%= formaterJoueurLigne(m.joueur2_id, m.joueur2_nom, m.joueur2_prenom, m.joueur2_classement, m.joueur2_club) %></span>
+                              <span class="es-ligne-match-joueur <%= m.vainqueur_id === m.joueur2_id ? 'vainqueur' : '' %>"><%= formaterJoueurLigne(m.joueur2_id, m.joueur2_nom, m.joueur2_prenom, formaterClassement(m.joueur2_sexe, m.joueur2_classement), m.joueur2_club) %></span>
                             </div>
                             <div class="es-ligne-match-droite">
                               <% if (m.statut === 'en-cours') { %>
@@ -257,7 +257,7 @@
                           <div class="es-occupant-table-tete"><%= p.categorie_nom %> — Poule <%= p.poule_numero %></div>
                           <ul class="es-mini-liste-joueurs">
                             <% p.joueurs.forEach(function(j) { %>
-                              <li><%= j.nom %> <%= j.prenom %><span class="es-mini-meta"><%= j.classement %> · <%= j.club_nom || 'Sans club' %></span></li>
+                              <li><%= j.nom %> <%= j.prenom %><span class="es-mini-meta"><%= formaterClassement(j.sexe, j.classement) %> · <%= j.club_nom || 'Sans club' %></span></li>
                             <% }) %>
                           </ul>
                         </div>
@@ -266,8 +266,8 @@
                         <div class="es-occupant-table">
                           <div class="es-occupant-table-tete"><%= m.categorie_nom %> — <%= m.tourLabel %></div>
                           <ul class="es-mini-liste-joueurs">
-                            <li><%= m.joueur1_nom %> <%= m.joueur1_prenom %><span class="es-mini-meta"><%= m.joueur1_classement %> · <%= m.joueur1_club || 'Sans club' %></span></li>
-                            <li><%= m.joueur2_nom %> <%= m.joueur2_prenom %><span class="es-mini-meta"><%= m.joueur2_classement %> · <%= m.joueur2_club || 'Sans club' %></span></li>
+                            <li><%= m.joueur1_nom %> <%= m.joueur1_prenom %><span class="es-mini-meta"><%= formaterClassement(m.joueur1_sexe, m.joueur1_classement) %> · <%= m.joueur1_club || 'Sans club' %></span></li>
+                            <li><%= m.joueur2_nom %> <%= m.joueur2_prenom %><span class="es-mini-meta"><%= formaterClassement(m.joueur2_sexe, m.joueur2_classement) %> · <%= m.joueur2_club || 'Sans club' %></span></li>
                           </ul>
                         </div>
                       <% }) %>
@@ -290,22 +290,22 @@
                     <div class="es-podium-ligne or">
                       <span class="es-podium-medaille">🥇</span>
                       <span class="es-podium-rang-txt">1er</span>
-                      <span class="es-podium-joueur"><%= formaterJoueurLigne(true, d.podiumHaut.premier.nom, d.podiumHaut.premier.prenom, d.podiumHaut.premier.classement, d.podiumHaut.premier.club) %></span>
+                      <span class="es-podium-joueur"><%= formaterJoueurLigne(true, d.podiumHaut.premier.nom, d.podiumHaut.premier.prenom, formaterClassement(d.podiumHaut.premier.sexe, d.podiumHaut.premier.classement), d.podiumHaut.premier.club) %></span>
                     </div>
                     <div class="es-podium-ligne argent">
                       <span class="es-podium-medaille">🥈</span>
                       <span class="es-podium-rang-txt">2e</span>
-                      <span class="es-podium-joueur"><%= formaterJoueurLigne(true, d.podiumHaut.second.nom, d.podiumHaut.second.prenom, d.podiumHaut.second.classement, d.podiumHaut.second.club) %></span>
+                      <span class="es-podium-joueur"><%= formaterJoueurLigne(true, d.podiumHaut.second.nom, d.podiumHaut.second.prenom, formaterClassement(d.podiumHaut.second.sexe, d.podiumHaut.second.classement), d.podiumHaut.second.club) %></span>
                     </div>
                     <div class="es-podium-ligne bronze">
                       <span class="es-podium-medaille">🥉</span>
                       <span class="es-podium-rang-txt">3e</span>
-                      <span class="es-podium-joueur"><%= formaterJoueurLigne(true, d.podiumHaut.troisieme.nom, d.podiumHaut.troisieme.prenom, d.podiumHaut.troisieme.classement, d.podiumHaut.troisieme.club) %></span>
+                      <span class="es-podium-joueur"><%= formaterJoueurLigne(true, d.podiumHaut.troisieme.nom, d.podiumHaut.troisieme.prenom, formaterClassement(d.podiumHaut.troisieme.sexe, d.podiumHaut.troisieme.classement), d.podiumHaut.troisieme.club) %></span>
                     </div>
                     <div class="es-podium-ligne bronze">
                       <span class="es-podium-medaille">🥉</span>
                       <span class="es-podium-rang-txt">4e</span>
-                      <span class="es-podium-joueur"><%= formaterJoueurLigne(true, d.podiumHaut.quatrieme.nom, d.podiumHaut.quatrieme.prenom, d.podiumHaut.quatrieme.classement, d.podiumHaut.quatrieme.club) %></span>
+                      <span class="es-podium-joueur"><%= formaterJoueurLigne(true, d.podiumHaut.quatrieme.nom, d.podiumHaut.quatrieme.prenom, formaterClassement(d.podiumHaut.quatrieme.sexe, d.podiumHaut.quatrieme.classement), d.podiumHaut.quatrieme.club) %></span>
                     </div>
                   </div>
                 </div>
@@ -316,19 +316,19 @@
                   <div class="es-podium">
                     <div class="es-podium-ligne simple">
                       <span class="es-podium-rang-txt">1er</span>
-                      <span class="es-podium-joueur"><%= formaterJoueurLigne(true, d.podiumBas.premier.nom, d.podiumBas.premier.prenom, d.podiumBas.premier.classement, d.podiumBas.premier.club) %></span>
+                      <span class="es-podium-joueur"><%= formaterJoueurLigne(true, d.podiumBas.premier.nom, d.podiumBas.premier.prenom, formaterClassement(d.podiumBas.premier.sexe, d.podiumBas.premier.classement), d.podiumBas.premier.club) %></span>
                     </div>
                     <div class="es-podium-ligne simple">
                       <span class="es-podium-rang-txt">2e</span>
-                      <span class="es-podium-joueur"><%= formaterJoueurLigne(true, d.podiumBas.second.nom, d.podiumBas.second.prenom, d.podiumBas.second.classement, d.podiumBas.second.club) %></span>
+                      <span class="es-podium-joueur"><%= formaterJoueurLigne(true, d.podiumBas.second.nom, d.podiumBas.second.prenom, formaterClassement(d.podiumBas.second.sexe, d.podiumBas.second.classement), d.podiumBas.second.club) %></span>
                     </div>
                     <div class="es-podium-ligne simple">
                       <span class="es-podium-rang-txt">3e</span>
-                      <span class="es-podium-joueur"><%= formaterJoueurLigne(true, d.podiumBas.troisieme.nom, d.podiumBas.troisieme.prenom, d.podiumBas.troisieme.classement, d.podiumBas.troisieme.club) %></span>
+                      <span class="es-podium-joueur"><%= formaterJoueurLigne(true, d.podiumBas.troisieme.nom, d.podiumBas.troisieme.prenom, formaterClassement(d.podiumBas.troisieme.sexe, d.podiumBas.troisieme.classement), d.podiumBas.troisieme.club) %></span>
                     </div>
                     <div class="es-podium-ligne simple">
                       <span class="es-podium-rang-txt">4e</span>
-                      <span class="es-podium-joueur"><%= formaterJoueurLigne(true, d.podiumBas.quatrieme.nom, d.podiumBas.quatrieme.prenom, d.podiumBas.quatrieme.classement, d.podiumBas.quatrieme.club) %></span>
+                      <span class="es-podium-joueur"><%= formaterJoueurLigne(true, d.podiumBas.quatrieme.nom, d.podiumBas.quatrieme.prenom, formaterClassement(d.podiumBas.quatrieme.sexe, d.podiumBas.quatrieme.classement), d.podiumBas.quatrieme.club) %></span>
                     </div>
                   </div>
                 </div>

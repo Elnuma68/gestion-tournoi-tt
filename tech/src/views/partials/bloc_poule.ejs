@@ -146,7 +146,7 @@ const tournoi = bloc.tournoi;
                    placeholder="ex. <%= bloc.decompositionParDefaut ? bloc.decompositionParDefaut.totalPoules : '' %>">
           </div>
           <% if (bloc.nouveauxJoueurs.length) { %>
-            <p><strong><%= bloc.nouveauxJoueurs.length %></strong> joueur(s) présent(s) n'ont pas fait le 1er tour dans cette catégorie : <%= bloc.nouveauxJoueurs.map(function(j) { return j.nom + ' ' + j.prenom + ' (' + j.classement + ' · ' + (j.club_nom || 'Sans club') + ')'; }).join(', ') %>. Vous choisissez leur place dans le serpent à l'étape suivante.</p>
+            <p><strong><%= bloc.nouveauxJoueurs.length %></strong> joueur(s) présent(s) n'ont pas fait le 1er tour dans cette catégorie : <%= bloc.nouveauxJoueurs.map(function(j) { return j.nom + ' ' + j.prenom + ' (' + formaterClassement(j.sexe, j.classement) + ' · ' + (j.club_nom || 'Sans club') + ')'; }).join(', ') %>. Vous choisissez leur place dans le serpent à l'étape suivante.</p>
           <% } %>
           <div>
             <button class="bouton" type="submit"><% if (bloc.nouveauxJoueurs.length) { %>🐍 <%= bloc.poulesExistantes.length ? 'Modifier le serpent' : 'Insérer dans le serpent' %><% } else { %><%= bloc.poulesExistantes.length ? '🔄 Regénérer le tirage' : '🎲 Générer le tirage' %><% } %></button>
@@ -236,7 +236,7 @@ const tournoi = bloc.tournoi;
                         <%= j.nom %> <%= j.prenom %>
                         <% if (j.potentiellement_absent) { %><span title="Potentiellement absent">⚠</span><% } %>
                       </div>
-                      <div class="joueur-poule-meta"><%= j.classement %> · <%= j.sexe %> · <%= j.club_nom || 'sans club' %></div>
+                      <div class="joueur-poule-meta"><%= formaterClassement(j.sexe, j.classement) %> · <%= j.sexe %> · <%= j.club_nom || 'sans club' %></div>
                     </div>
                     <div class="joueur-poule-positionner">
                       <form method="post" action="/poules/<%= tournoi.id %>/positions/deplacer"

@@ -40,7 +40,7 @@
   </div>
   <div class="champ">
     <label for="sexe">Sexe</label>
-    <select id="sexe" name="sexe" required>
+    <select id="sexe" name="sexe" required onchange="document.querySelectorAll('#classement option').forEach((o) => { o.textContent = this.value === 'F' ? o.dataset.femme : o.dataset.homme; o.hidden = this.value === 'F' && Number(o.value) < <%= classementFemininMin %>; })">
       <option value="H" <%= joueur && joueur.sexe === 'H' ? 'selected' : '' %>>Homme</option>
       <option value="F" <%= joueur && joueur.sexe === 'F' ? 'selected' : '' %>>Femme</option>
     </select>
@@ -48,10 +48,10 @@
   <div class="champ">
     <label for="classement">Classement (plus petit = plus fort)</label>
     <select id="classement" name="classement" required>
+      <% const femme = Boolean(joueur && joueur.sexe === 'F'); %>
       <% classementsValides.forEach(function(valeur) { %>
-        <option value="<%= valeur %>" <%= (joueur ? joueur.classement : 95) === valeur ? 'selected' : '' %>>
-          <%= valeur %><%= valeur === 95 ? ' (NC)' : '' %>
-        </option>
+        <% const nc = valeur === 95 ? ' (NC)' : '', homme = valeur + nc, dame = formaterClassement('F', valeur) + nc; %>
+        <option value="<%= valeur %>" data-homme="<%= homme %>" data-femme="<%= dame %>" <%= femme && valeur < classementFemininMin ? 'hidden' : '' %> <%= (joueur ? joueur.classement : 95) === valeur ? 'selected' : '' %>><%= femme ? dame : homme %></option>
       <% }) %>
     </select>
   </div>

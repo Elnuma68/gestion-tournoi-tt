@@ -23,6 +23,7 @@
 //     par tournoi via `bareme_points_json` (tableau de points indexé par rang).
 // ============================================================================
 
+const { calculerClassementAjuste } = require('./categorieService');
 const { classerTableauParPosition } = require('./arbreTableauService');
 
 function calculerPointsPourRang(rang, baremeJson) {
@@ -102,7 +103,8 @@ function classerParCriteres(joueurs, profondeurHaut, profondeurBas, infoPoulePar
     if (a.groupeBracket !== b.groupeBracket) return a.groupeBracket - b.groupeBracket;
     if (b.profondeurTableau !== a.profondeurTableau) return b.profondeurTableau - a.profondeurTableau;
     if (a.rangEnPoule !== b.rangEnPoule) return a.rangEnPoule - b.rangEnPoule;
-    return a.joueur.classement - b.joueur.classement; // plus petit classement = plus fort
+    // Plus petit classement = plus fort, une joueuse etant comptee +15.
+    return calculerClassementAjuste(a.joueur.sexe, a.joueur.classement) - calculerClassementAjuste(b.joueur.sexe, b.joueur.classement);
   });
 
   classes.forEach((c, index) => { c.rang = index + 1; });

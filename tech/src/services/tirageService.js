@@ -67,7 +67,7 @@ const { nomComplet } = require('./texteService');
 
 // Classement utilise pour TOUTE la composition des poules du 1er tour
 // (regroupement/tri rang D, ecarts, doublons, isolement club/famille...) :
-// le classement AJUSTE d'une femme (+15, plafonne a 95 — cf.
+// le classement AJUSTE d'une femme (+15, 95-D vaut 110 — cf.
 // categorieService.calculerClassementAjuste), jamais le classement reel tel
 // quel. Le classement reel, lui, reste strictement reserve a l'affichage
 // (feuilles de poules/matchs, classements PDF — jamais touche ici).

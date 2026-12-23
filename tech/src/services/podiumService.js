@@ -22,8 +22,8 @@ const { construireTours, classerTableauParPosition } = require('./arbreTableauSe
 // que des ids, pas les infos d'affichage (nom, classement, club).
 function infoJoueur(matchs, joueurId) {
   for (const m of matchs) {
-    if (m.joueur1_id === joueurId) return { nom: m.joueur1_nom, prenom: m.joueur1_prenom, classement: m.joueur1_classement, club: m.joueur1_club };
-    if (m.joueur2_id === joueurId) return { nom: m.joueur2_nom, prenom: m.joueur2_prenom, classement: m.joueur2_classement, club: m.joueur2_club };
+    if (m.joueur1_id === joueurId) return { nom: m.joueur1_nom, prenom: m.joueur1_prenom, sexe: m.joueur1_sexe, classement: m.joueur1_classement, club: m.joueur1_club };
+    if (m.joueur2_id === joueurId) return { nom: m.joueur2_nom, prenom: m.joueur2_prenom, sexe: m.joueur2_sexe, classement: m.joueur2_classement, club: m.joueur2_club };
   }
   return null;
 }

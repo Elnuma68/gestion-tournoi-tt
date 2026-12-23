@@ -23,6 +23,7 @@ const app = express();
 
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'src', 'views'));
+app.locals.formaterClassement = require('./src/services/texteService').formaterClassement;
 
 app.use(cookieParser());
 if (modeDemo) app.use(demoService.isolerCookies);

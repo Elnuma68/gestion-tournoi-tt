@@ -49,7 +49,7 @@
                 <td><%= j.numero_licence %></td>
                 <td><%= j.nom %></td>
                 <td><%= j.prenom %></td>
-                <td><%= j.classement %></td>
+                <td><%= formaterClassement(j.sexe, j.classement) %></td>
                 <td><%= j.present ? 'Présent' : j.absent ? 'Absent' : 'Non émargé' %></td>
                 <td>
                   <% if (j.dejaInscrit) { %><span class="badge succes">Déjà inscrit</span>

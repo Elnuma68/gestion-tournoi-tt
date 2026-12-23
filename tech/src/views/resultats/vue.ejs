@@ -53,25 +53,25 @@
               <tr>
                 <td><span class="badge succes">1er</span></td>
                 <td><%= podiumHaut.premier.nom %> <%= podiumHaut.premier.prenom %></td>
-                <td><%= podiumHaut.premier.classement %></td>
+                <td><%= formaterClassement(podiumHaut.premier.sexe, podiumHaut.premier.classement) %></td>
                 <td><%= podiumHaut.premier.club %></td>
               </tr>
               <tr>
                 <td><span class="badge neutre">2e</span></td>
                 <td><%= podiumHaut.second.nom %> <%= podiumHaut.second.prenom %></td>
-                <td><%= podiumHaut.second.classement %></td>
+                <td><%= formaterClassement(podiumHaut.second.sexe, podiumHaut.second.classement) %></td>
                 <td><%= podiumHaut.second.club %></td>
               </tr>
               <tr>
                 <td><span class="badge alerte">3e</span></td>
                 <td><%= podiumHaut.troisieme.nom %> <%= podiumHaut.troisieme.prenom %></td>
-                <td><%= podiumHaut.troisieme.classement %></td>
+                <td><%= formaterClassement(podiumHaut.troisieme.sexe, podiumHaut.troisieme.classement) %></td>
                 <td><%= podiumHaut.troisieme.club %></td>
               </tr>
               <tr>
                 <td><span class="badge alerte">4e</span></td>
                 <td><%= podiumHaut.quatrieme.nom %> <%= podiumHaut.quatrieme.prenom %></td>
-                <td><%= podiumHaut.quatrieme.classement %></td>
+                <td><%= formaterClassement(podiumHaut.quatrieme.sexe, podiumHaut.quatrieme.classement) %></td>
                 <td><%= podiumHaut.quatrieme.club %></td>
               </tr>
             </tbody>
@@ -88,25 +88,25 @@
               <tr>
                 <td>1er</td>
                 <td><%= podiumBas.premier.nom %> <%= podiumBas.premier.prenom %></td>
-                <td><%= podiumBas.premier.classement %></td>
+                <td><%= formaterClassement(podiumBas.premier.sexe, podiumBas.premier.classement) %></td>
                 <td><%= podiumBas.premier.club %></td>
               </tr>
               <tr>
                 <td>2e</td>
                 <td><%= podiumBas.second.nom %> <%= podiumBas.second.prenom %></td>
-                <td><%= podiumBas.second.classement %></td>
+                <td><%= formaterClassement(podiumBas.second.sexe, podiumBas.second.classement) %></td>
                 <td><%= podiumBas.second.club %></td>
               </tr>
               <tr>
                 <td>3e</td>
                 <td><%= podiumBas.troisieme.nom %> <%= podiumBas.troisieme.prenom %></td>
-                <td><%= podiumBas.troisieme.classement %></td>
+                <td><%= formaterClassement(podiumBas.troisieme.sexe, podiumBas.troisieme.classement) %></td>
                 <td><%= podiumBas.troisieme.club %></td>
               </tr>
               <tr>
                 <td>4e</td>
                 <td><%= podiumBas.quatrieme.nom %> <%= podiumBas.quatrieme.prenom %></td>
-                <td><%= podiumBas.quatrieme.classement %></td>
+                <td><%= formaterClassement(podiumBas.quatrieme.sexe, podiumBas.quatrieme.classement) %></td>
                 <td><%= podiumBas.quatrieme.club %></td>
               </tr>
             </tbody>
@@ -127,7 +127,7 @@
               <tr>
                 <td><%= c.rang !== null ? c.rang : '—' %></td>
                 <td><%= c.joueur.nom %> <%= c.joueur.prenom %> <% if (!c.present) { %><span class="badge neutre">Absent</span><% } %></td>
-                <td><%= c.joueur.classement %></td>
+                <td><%= formaterClassement(c.joueur.sexe, c.joueur.classement) %></td>
                 <td><%= c.joueur.club_nom || 'Sans club' %></td>
                 <td><%= c.points %></td>
               </tr>
@@ -145,7 +145,7 @@
               <tr>
                 <td><%= c.rang !== null ? c.rang : '—' %></td>
                 <td><%= c.joueur.nom %> <%= c.joueur.prenom %> <% if (!c.present) { %><span class="badge neutre">Absent</span><% } %></td>
-                <td><%= classementFeminin(c.joueur) %></td>
+                <td><%= formaterClassement(c.joueur.sexe, c.joueur.classement) %></td>
                 <td><%= c.joueur.club_nom || 'Sans club' %></td>
                 <td><%= c.points %></td>
               </tr>
@@ -168,7 +168,7 @@
                   <tr>
                     <td><%= c.rang %></td>
                     <td><%= c.joueur.nom %> <%= c.joueur.prenom %></td>
-                    <td><%= c.joueur.classement %></td>
+                    <td><%= formaterClassement(c.joueur.sexe, c.joueur.classement) %></td>
                     <td><%= c.joueur.club_nom || 'Sans club' %></td>
                     <td><%= c.details.map(d => d.phaseNom + ': ' + d.points).join(' + ') %></td>
                     <td><strong><%= c.total %></strong></td>
@@ -186,7 +186,7 @@
                   <tr>
                     <td><%= c.rang %></td>
                     <td><%= c.joueur.nom %> <%= c.joueur.prenom %></td>
-                    <td><%= classementFeminin(c.joueur) %></td>
+                    <td><%= formaterClassement(c.joueur.sexe, c.joueur.classement) %></td>
                     <td><%= c.joueur.club_nom || 'Sans club' %></td>
                     <td><%= c.details.map(d => d.phaseNom + ': ' + d.points).join(' + ') %></td>
                     <td><strong><%= c.total %></strong></td>

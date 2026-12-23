@@ -152,7 +152,7 @@
               <td><%= j.nom %></td>
               <td><%= j.prenom %></td>
               <td><%= j.numero_licence %></td>
-              <td><%= j.classement %></td>
+              <td><%= formaterClassement(j.sexe, j.classement) %></td>
               <td><%= j.sexe %></td>
               <td><%= j.club_nom || '—' %></td>
               <td><%= j.categorie_nom %></td>
