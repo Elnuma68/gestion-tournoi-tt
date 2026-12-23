@@ -62,12 +62,22 @@ function listerPresentsParClub(phases, lignes) {
       const joueurs = [...parJoueur.values()].map((lignesJoueur) => ({
         nom: lignesJoueur[0].nom,
         prenom: lignesJoueur[0].prenom,
+        classement: lignesJoueur[0].classement,
         categories: toursJoues.map((t) => lignesJoueur.filter((l) => l.statuts[t.index] === 'present').map((l) => l.categorie_nom).join(', ') || '—'),
       }));
       return { club: c.club, joueurs: joueurs.sort((a, b) => a.nom.localeCompare(b.nom) || a.prenom.localeCompare(b.prenom)) };
     })
     .filter((c) => c.joueurs.length);
   return { toursJoues: toursJoues.map((t) => t.nom), clubs };
+}
+
+// Inscrits d'un tour, club par club (clubId : un seul club), adultes et jeunes.
+function grouperInscritsParClub(phase, clubId) {
+  const lignes = listerLignes([phase]).filter((l) => !clubId || l.club_id === clubId);
+  return grouperParClub(lignes).map((c) => ({
+    club: c.club,
+    joueurs: c.lignes.sort((a, b) => a.nom.localeCompare(b.nom) || a.prenom.localeCompare(b.prenom)),
+  }));
 }
 
 // Joueurs reellement PRESENTS par club, une colonne par tour et par groupe, et
@@ -88,4 +98,4 @@ function compterPresents(phases, lignes) {
   };
 }
 
-module.exports = { listerLignes, listerPresentsParClub, compterPresents };
+module.exports = { listerLignes, listerPresentsParClub, grouperInscritsParClub, compterPresents };

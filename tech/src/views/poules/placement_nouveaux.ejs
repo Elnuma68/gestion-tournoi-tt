@@ -6,7 +6,7 @@
 // Une ligne sert dans les deux listes (a placer / serpent) : serpent.js la
 // deplace de l'une a l'autre et remplit rang et poule.
 function ligne(j) { %>
-  <li class="serpent-ligne <%= j.nouveau ? 'serpent-nouveau' : '' %>" data-joueur-id="<%= j.id %>" <%- j.nouveau ? 'draggable="true"' : '' %>>
+  <li class="serpent-ligne <%= j.nouveau ? 'serpent-nouveau' : '' %>" data-joueur-id="<%= j.id %>" data-details="<%= j.classement %> · <%= j.club_nom || 'Sans club' %>" <%- j.nouveau ? 'draggable="true"' : '' %>>
     <% if (j.nouveau) { %>
       <input class="serpent-rang" type="number" min="1" aria-label="Place de <%= j.nom %> <%= j.prenom %>" placeholder="n°">
     <% } else { %>

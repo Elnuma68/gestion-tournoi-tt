@@ -37,7 +37,7 @@ const estTermine = m.score1 !== null && m.score2 !== null;
     <% const aGagne = m.vainqueur_id && m.vainqueur_id === joueurId; %>
     <% const aPerdu = m.vainqueur_id && joueurId && m.vainqueur_id !== joueurId; %>
     <div class="ligne-adversaire <%= aGagne ? 'vainqueur' : (aPerdu ? 'perdant' : '') %>">
-      <span class="nom-adversaire" title="<%= infobulle %>"><%= nom %></span>
+      <span class="nom-adversaire" title="<%= infobulle %>"><%= nom %><% if (joueurId) { %><span class="joueur-details"><%= classementJoueur %> · <%= club || 'Sans club' %></span><% } %></span>
       <% if (aGagne) { %>
         <span class="badge succes">Gagné</span>
       <% } else if (aPerdu) { %>

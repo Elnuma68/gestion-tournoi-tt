@@ -472,6 +472,12 @@ a.recherche-joueur-loc:hover, button.recherche-joueur-loc:hover { text-decoratio
 
 .sous-titre { color: var(--couleur-texte-clair); font-size: 0.88rem; }
 
+/* Classement et club, a cote ou sous le nom d'un joueur (cf. partials/joueur.ejs). */
+.joueur-details { font-weight: 400; font-size: 0.88em; color: var(--couleur-texte-clair); }
+.ligne-classement .joueur-details, .nom-adversaire .joueur-details { display: block; }
+.pilotage-bouton-vainqueur .joueur-details { display: block; }
+.pilotage-bouton-vainqueur:hover .joueur-details { color: inherit; }
+
 /* Émargement : tableau avec en-tete collant + zebra + pastilles de statut
    cliquables (sauvegarde immediate, cf. script inline de la vue). */
 .conteneur-table-emargement {
@@ -764,9 +770,7 @@ button.badge { border: none; cursor: pointer; font-family: inherit; }
   min-width: 0;
   font-weight: 600;
   font-size: 0.93rem;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 .boutons-rang form { display: inline-flex; }
 
@@ -886,7 +890,7 @@ html[data-theme="dark"] .table-tables tr.ligne-indisponible { background: rgba(1
 
 /* Tableau final en arbre */
 .arbre-tableau { display: flex; gap: 2rem; overflow-x: auto; padding: 1rem 0; }
-.colonne-tour { display: flex; flex-direction: column; justify-content: space-around; gap: 1rem; min-width: 210px; }
+.colonne-tour { display: flex; flex-direction: column; justify-content: space-around; gap: 1rem; flex: 1 1 0; min-width: 230px; max-width: 360px; }
 /* Une colonne masquee (cf. #pq-colonne-avant-tour) doit rester invisible :
    sans ce rappel, .colonne-tour{display:flex} ci-dessus l'emporterait sur
    la regle navigateur [hidden]{display:none} (meme specificite, feuille
@@ -908,12 +912,13 @@ html[data-theme="dark"] .table-tables tr.ligne-indisponible { background: rgba(1
 .ligne-adversaire:first-child { border-bottom: 1px solid var(--couleur-bordure); }
 .ligne-adversaire.vainqueur { font-weight: 700; background: #f0fdf4; }
 .ligne-adversaire.perdant { color: var(--couleur-texte-clair); }
-.nom-adversaire { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nom-adversaire { min-width: 0; overflow-wrap: anywhere; }
+.ligne-adversaire .badge, .ligne-adversaire form { flex-shrink: 0; }
 /* Case vide dans la colonne "Avant-tour" : comble l'absence d'avant-tour pour
    un match du 1er tour donne, afin que les cases restantes de la colonne
    restent en face du match qu'elles alimentent (cf. alignerAvantToursSurTour1). */
 .case-match.match-cherche { outline: 3px solid var(--couleur-alerte); outline-offset: -3px; }
-.case-match-vide { min-height: 3.7rem; }
+.case-match-vide { min-height: 5.3rem; }
 
 /* Editeur de placement des qualifies (Parametrage) : reprend le look de
    l'arbre ci-dessus (.arbre-tableau/.colonne-tour) pour une case a une seule
@@ -1019,7 +1024,7 @@ html[data-theme="dark"] .table-tables tr.ligne-indisponible { background: rgba(1
    generes) et on le reapplique seulement aux cases, dans leur propre
    conteneur .pq-cases-colonne (qui, lui, remplit tout l'espace restant
    sous le titre via flex:1). */
-.pq-arbre-scroll .colonne-tour { justify-content: flex-start; }
+.pq-arbre-scroll .colonne-tour { justify-content: flex-start; flex: 0 1 auto; min-width: 210px; max-width: none; }
 .pq-cases-colonne { display: flex; flex-direction: column; justify-content: space-around; gap: 1rem; flex: 1; }
 /* Connecteurs entre colonnes (SVG dessine en JS apres mise en page reelle,
    cf. dessinerConnecteurs) — superposes en position absolue, jamais

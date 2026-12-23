@@ -38,6 +38,23 @@ test('les presents sont comptes par club et par tour, absents exclus', () => {
   assert.equal(XLSX.utils.sheet_to_json(classeur.Sheets.Inscrits).length, 4, 'les absents restent dans les inscrits');
 });
 
+test('les inscrits d\'un tour, une page par club ou un seul club', async () => {
+  const [a, b, c] = creerJoueursPresents(3);
+  const [gamma, delta] = [clubId('Gamma'), clubId('Delta')];
+  db.prepare('UPDATE joueurs SET club_id = ? WHERE id IN (?, ?)').run(gamma, a, b);
+  db.prepare('UPDATE joueurs SET club_id = ? WHERE id = ?').run(delta, c);
+  db.prepare('UPDATE presences SET present = 0, absent = 1 WHERE joueur_id = ?').run(b);
+
+  const effectifs = (clubs) => clubs.map((l) => [l.club, l.joueurs.length]);
+  const clubs = presencesClubsService.grouperInscritsParClub(phaseActif);
+  assert.deepEqual(effectifs(clubs.filter((l) => ['Gamma', 'Delta'].includes(l.club))), [['Delta', 1], ['Gamma', 2]], 'un absent reste inscrit');
+  assert.deepEqual(effectifs(presencesClubsService.grouperInscritsParClub(phaseActif, delta)), [['Delta', 1]]);
+
+  await servir('/documents', require('../src/routes/documents'), { phaseActif, groupeActif: 'adultes' }, async (envoyer, lire) => {
+    assert.match(await lire(`/documents/inscrits/${phaseActif.id}?clubId=${delta}`), /^%PDF/);
+  });
+});
+
 test('tout exporter : un sous-dossier par categorie, sans classement avant la fin', async () => {
   creerJoueursPresents(4);
   await servir('/documents', require('../src/routes/documents'), { phaseActif, groupeActif: 'adultes' }, async (envoyer) => {
@@ -76,5 +93,8 @@ test('"Lancer et imprimer" donne une table differente a chaque match coche', asy
     const tables = matchs.map((id) => matchsTableauDb.obtenirMatch(id).numero_table);
     assert.ok(tables.every(Boolean));
     assert.notEqual(tables[0], tables[1]);
+    const actifs = matchsTableauDb.listerJoueursActifsTournoi(TOURNOI_ID);
+    assert.equal(actifs.length, 4);
+    assert.ok(actifs.every((j) => 'club_nom' in j && j.classement), 'classement et club pour la liste des forfaits');
   });
 });

@@ -12,7 +12,7 @@
         <span class="badge badge-type-poule">Poule</span>
         <strong><%= p.categorie_nom %> — Poule <%= p.poule_numero %></strong>
       </div>
-      <div class="sous-titre" style="font-size:0.78rem"><%= p.joueurs.map(function(j) { return j.nom + ' ' + j.prenom; }).join(', ') %></div>
+      <div class="sous-titre" style="font-size:0.78rem"><% p.joueurs.forEach(function(j) { %><div><%- include('joueur', { joueur: j }) %></div><% }) %></div>
     </div>
     <form method="post" action="/tables/<%= p.id %>/retirer"
           hx-post="/tables/<%= p.id %>/retirer" hx-target="#tables-fragment" hx-select="#tables-fragment" hx-swap="outerHTML">
@@ -27,7 +27,7 @@
         <span class="badge <%= m.type_bracket === 'haut' ? 'badge-type-haut' : 'badge-type-bas' %>"><%= m.type_bracket === 'haut' ? 'Haut' : 'Bas' %></span>
         <strong><%= m.categorie_nom %> — <%= m.tourLabel %></strong>
       </div>
-      <div class="sous-titre" style="font-size:0.78rem"><%= m.joueur1_nom %> <%= m.joueur1_prenom %> vs <%= m.joueur2_nom %> <%= m.joueur2_prenom %></div>
+      <div class="sous-titre" style="font-size:0.78rem"><div><%- include('joueur', { match: m, cote: 1 }) %></div><div><%- include('joueur', { match: m, cote: 2 }) %></div></div>
     </div>
     <form method="post" action="/tableaux/<%= m.tournoi_id %>/matchs/<%= m.id %>/table/retirer"
           hx-post="/tableaux/<%= m.tournoi_id %>/matchs/<%= m.id %>/table/retirer" hx-target="#tables-fragment" hx-select="#tables-fragment" hx-swap="outerHTML">

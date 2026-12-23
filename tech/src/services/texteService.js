@@ -36,4 +36,10 @@ function formaterNumeroLicence(valeur) {
   return /^\d+$/.test(nettoye) ? nettoye.padStart(7, '0') : nettoye;
 }
 
-module.exports = { normaliser, contientTousLesMots, formaterNumeroLicence };
+// Un joueur est toujours nomme avec son classement et son club, y compris dans
+// un message (cf. partials/joueur.ejs pour les ecrans).
+function nomComplet(joueur) {
+  return `${joueur.nom} ${joueur.prenom} (${joueur.classement} · ${joueur.club_nom || 'Sans club'})`;
+}
+
+module.exports = { normaliser, contientTousLesMots, formaterNumeroLicence, nomComplet };

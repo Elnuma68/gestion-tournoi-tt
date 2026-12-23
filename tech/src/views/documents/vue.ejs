@@ -50,7 +50,7 @@
 <% if (competitions.length) { %>
   <div class="carte">
     <h2>Toute la compétition</h2>
-    <p class="sous-titre"><strong>Présents par club</strong> : la liste des noms, pour la trésorière. <strong>Excel</strong> : inscrits, présents par club et classements dans un seul classeur.</p>
+    <p class="sous-titre"><strong>Inscrits par club</strong> : une page par club, à envoyer avant le tournoi pour vérification. <strong>Présents par club</strong> : la liste des noms, pour la trésorière. <strong>Excel</strong> : inscrits, présents par club et classements dans un seul classeur.</p>
     <table>
       <thead><tr><th>Compétition</th><th>Saison</th><th></th></tr></thead>
       <tbody>
@@ -59,6 +59,9 @@
             <td><%= c.nom %></td>
             <td><%= c.saison_libelle || '—' %></td>
             <td>
+              <% c.phases.forEach(function(p) { %>
+                <a class="bouton petit secondaire" href="/documents/inscrits/<%= p.id %>" target="_blank">Inscrits par club — <%= p.nom %></a>
+              <% }) %>
               <a class="bouton petit secondaire" href="/documents/presences-tresoriere/<%= c.id %>" target="_blank">Présents par club</a>
               <a class="bouton petit secondaire" href="/documents/excel/<%= c.id %>">📊 Excel</a>
             </td>

@@ -52,7 +52,7 @@
           : '<div class="recherche-joueur-loc">Aucune catégorie inscrite ce tour.</div>';
         return (
           '<div class="recherche-joueur-item">' +
-          '<div class="recherche-joueur-nom">' + j.nom + ' ' + j.prenom + (j.clubNom ? ' <span class="recherche-joueur-club">· ' + j.clubNom + '</span>' : '') + '</div>' +
+          '<div class="recherche-joueur-nom">' + j.nom + ' ' + j.prenom + ' <span class="recherche-joueur-club">· ' + j.classement + ' · ' + (j.clubNom || 'Sans club') + '</span>' + '</div>' +
           localisations +
           '</div>'
         );

@@ -82,7 +82,7 @@ function rechercherJoueurs(phaseId, texteRecherche) {
   // lettres accentuees ("étienne" ne trouvait pas "Étienne").
   const joueurs = db
     .prepare(
-      `SELECT DISTINCT j.id, j.nom, j.prenom, cl.nom AS club_nom
+      `SELECT DISTINCT j.id, j.nom, j.prenom, j.classement, cl.nom AS club_nom
        FROM joueurs j
        JOIN inscriptions i ON i.joueur_id = j.id
        LEFT JOIN clubs cl ON cl.id = j.club_id
@@ -155,7 +155,7 @@ function rechercherJoueurs(phaseId, texteRecherche) {
           : `/emargement?recherche=${encodeURIComponent(`${joueur.nom} ${joueur.prenom}`)}`,
       };
     });
-    return { id: joueur.id, nom: joueur.nom, prenom: joueur.prenom, clubNom: joueur.club_nom, localisations };
+    return { id: joueur.id, nom: joueur.nom, prenom: joueur.prenom, classement: joueur.classement, clubNom: joueur.club_nom, localisations };
   });
 }
 

@@ -1,0 +1,10 @@
+<%
+// Un joueur avec, sous ou a cote de son nom, son classement et son club : la
+// regle partout ou un joueur est nomme (jamais le nom seul).
+// Attend : joueur (nom, prenom, classement, club_nom ou club), ou bien
+// match + cote (1 ou 2) pour un match dont les colonnes sont prefixees joueurN_.
+const lui = typeof match !== 'undefined' && match
+  ? { nom: match['joueur' + cote + '_nom'], prenom: match['joueur' + cote + '_prenom'], classement: match['joueur' + cote + '_classement'], club: match['joueur' + cote + '_club'] }
+  : joueur;
+-%>
+<%= lui.nom %> <%= lui.prenom %> <span class="joueur-details"><%= lui.classement %> · <%= lui.club_nom || lui.club || 'Sans club' %></span>

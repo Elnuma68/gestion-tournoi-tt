@@ -99,7 +99,7 @@ const tournoi = bloc.tournoi;
                 <td>Poule <%= poule.numero %></td>
                 <td><span class="badge <%= poule.pouleComplete ? 'succes' : 'alerte' %>"><%= poule.pouleComplete ? 'Terminée' : 'En cours' %></span></td>
                 <% for (let r = 0; r < 4; r++) { %>
-                  <td><%= poule.classement[r] ? poule.classement[r].joueur.nom + ' ' + poule.classement[r].joueur.prenom : '—' %></td>
+                  <td><% if (poule.classement[r]) { %><%- include('joueur', { joueur: poule.classement[r].joueur }) %><% } else { %>—<% } %></td>
                 <% } %>
               </tr>
             <% }) %>
@@ -146,7 +146,7 @@ const tournoi = bloc.tournoi;
                    placeholder="ex. <%= bloc.decompositionParDefaut ? bloc.decompositionParDefaut.totalPoules : '' %>">
           </div>
           <% if (bloc.nouveauxJoueurs.length) { %>
-            <p><strong><%= bloc.nouveauxJoueurs.length %></strong> joueur(s) présent(s) n'ont pas fait le 1er tour dans cette catégorie : <%= bloc.nouveauxJoueurs.map(function(j) { return j.nom + ' ' + j.prenom; }).join(', ') %>. Vous choisissez leur place dans le serpent à l'étape suivante.</p>
+            <p><strong><%= bloc.nouveauxJoueurs.length %></strong> joueur(s) présent(s) n'ont pas fait le 1er tour dans cette catégorie : <%= bloc.nouveauxJoueurs.map(function(j) { return j.nom + ' ' + j.prenom + ' (' + j.classement + ' · ' + (j.club_nom || 'Sans club') + ')'; }).join(', ') %>. Vous choisissez leur place dans le serpent à l'étape suivante.</p>
           <% } %>
           <div>
             <button class="bouton" type="submit"><% if (bloc.nouveauxJoueurs.length) { %>🐍 <%= bloc.poulesExistantes.length ? 'Modifier le serpent' : 'Insérer dans le serpent' %><% } else { %><%= bloc.poulesExistantes.length ? '🔄 Regénérer le tirage' : '🎲 Générer le tirage' %><% } %></button>

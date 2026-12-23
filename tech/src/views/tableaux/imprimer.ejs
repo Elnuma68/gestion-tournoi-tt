@@ -63,7 +63,7 @@
             <% g.matchs.forEach(function(m) { %>
               <tr>
                 <td><input type="checkbox" class="case-match" name="matchIds" value="<%= m.id %>"></td>
-                <td><%= m.joueur1_nom %> <%= m.joueur1_prenom %> <strong>vs</strong> <%= m.joueur2_nom %> <%= m.joueur2_prenom %></td>
+                <td><div><%- include('../partials/joueur', { match: m, cote: 1 }) %></div><div><%- include('../partials/joueur', { match: m, cote: 2 }) %></div></td>
                 <td><%= m.numero_table || '—' %></td>
                 <td style="text-align:center">
                   <% if (m.feuille_imprimee) { %>
