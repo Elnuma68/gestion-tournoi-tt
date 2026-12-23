@@ -290,10 +290,9 @@ function remplirListeEmargement(doc, tournoi, joueurs) {
       x += colonnes[0].largeur;
       ecrireSurUneLigne(doc, j.prenom, x, y, colonnes[1].largeur - 4, 10, EMARGEMENT_TAILLE_POLICE);
       x += colonnes[1].largeur;
-      doc.fontSize(EMARGEMENT_TAILLE_POLICE);
-      doc.text(String(j.classement), x, y, { width: colonnes[2].largeur });
+      ecrireSurUneLigne(doc, String(j.classement), x, y, colonnes[2].largeur, 10, EMARGEMENT_TAILLE_POLICE);
       x += colonnes[2].largeur;
-      doc.text(j.sexe, x, y, { width: colonnes[3].largeur });
+      ecrireSurUneLigne(doc, j.sexe, x, y, colonnes[3].largeur, 10, EMARGEMENT_TAILLE_POLICE);
       x += colonnes[3].largeur;
       doc.rect(x + 2, y, 10, 10).lineWidth(0.75).strokeColor('#333').stroke();
       x += colonnes[4].largeur;
@@ -341,164 +340,77 @@ function genererListeEmargementGroupe(res, phase, groupe, categoriesAvecJoueurs)
 }
 
 // --- 1bis. Récapitulatif des présences par club ------------------------------
-// Document a part (pas une variante des feuilles d'emargement), destine a la
-// tresoriere : 2 tours ET les 2 groupes (jeunes/adultes) y apparaissent COTE
-// A COTE par joueur, plutot qu'une vue d'ensemble categorie par categorie.
-// Mise en page en 2 colonnes de page (comme genererTableauxPdf) et police
-// compacte : pense pour tenir sur 1 a 2 pages meme avec un nombre important
-// de joueurs, plutot qu'une longue liste verticale a 1 seule colonne.
+// Destine a la tresoriere : la liste nominative des presents, club par club,
+// tous groupes confondus. Rien d'autre (ni absents, ni decompte par tour).
+// Mise en page en 2 colonnes, pour tenir sur peu de pages.
 //
-// clubs : [{ club, totalAdultes, totalJeunes, lignes: [{ nom, prenom,
-// categorie_nom, categorie_ordre, categorie_type, statuts: [statutTour1,
-// statutTour2, ...] }] }] (cf. routes/documents.js, deja trie club puis
-// categorie puis nom ; totalAdultes/totalJeunes deja calcules, affiches a
-// cote du nom du club). statut ∈ 'present'|'absent'|null
-// (non renseigne — emargement pas encore fait pour ce tour) — pas d'etat
-// "incertain" ici (demande explicite : a ce stade la presence doit deja
-// etre tranchee, cf. routes/documents.js).
-// effectifs : cf. presencesClubsService.compterPresents.
-function genererPresencesTresoriere(res, competition, phases, clubs, effectifs) {
-  const nomFichier = composerNomFichier('Présences par club', competition.nom);
-  const doc = demarrerDocument(res, nomFichier);
-  entete(doc, 'Récapitulatif des présences', `${competition.nom} — ${phases.map((p) => p.nom).join(' puis ')} — toutes catégories (jeunes et adultes)`);
+// toursJoues : noms des tours emarges ; clubs : [{ club, joueurs: [{ nom, prenom,
+// categories: [texte par tour] }] }] (cf. presencesClubsService.listerPresentsParClub).
+function genererPresencesTresoriere(res, competition, { toursJoues, clubs }) {
+  const doc = demarrerDocument(res, composerNomFichier('Présents par club', competition.nom));
+  entete(doc, 'Présents par club', [competition.nom, ...(toursJoues.length ? [toursJoues.join(' et ')] : [])].join(' — '));
 
-  // D'abord les totaux, qui servent a la tresoriere ; le detail nominatif suit.
-  doc.font('Helvetica-Bold').fontSize(12).text('Joueurs présents par club');
-  doc.moveDown(0.3);
-  const colonnesEffectifs = effectifs.colonnes.map((titre, i) => ({ titre, champ: `n${i}`, largeur: 62, align: 'right' }));
-  const ligneEffectif = (nom, nombres, total) => ({ club: nom, total, ...Object.fromEntries(nombres.map((n, i) => [`n${i}`, n])) });
-  tableauSimple(
-    doc,
-    [{ titre: 'Club', champ: 'club' }, ...colonnesEffectifs, { titre: 'Total', champ: 'total', largeur: 50, align: 'right' }],
-    [
-      ...effectifs.clubs.map((c) => ligneEffectif(c.club, c.nombres, c.total)),
-      { ...ligneEffectif('TOTAL GÉNÉRAL', effectifs.nombres, effectifs.total), gras: true },
-    ]
-  );
-  doc.font('Helvetica').fontSize(8).fillColor('#555')
-    .text('Seuls les joueurs marqués présents à l’émargement sont comptés, une fois par tour et par catégorie jouée. Un jeune qui joue aussi en adultes compte donc deux fois.');
-  doc.fillColor('black');
-  doc.addPage();
-  doc.font('Helvetica-Bold').fontSize(12).text('Détail par joueur', { align: 'center' });
-  doc.moveDown(0.2);
-  doc.font('Helvetica').fontSize(8).fillColor('#555')
-    .text('P Présent   A Absent   — Non renseigné', { align: 'center' });
-  doc.fillColor('black');
-  doc.moveDown(0.5);
+  if (!clubs.length) {
+    doc.font('Helvetica').fontSize(11).text('Aucun joueur marqué présent pour le moment.', { align: 'center' });
+  }
 
-  const TAILLE = 7.5;
-  const HAUTEUR_LIGNE = 11;
-  const largeurPageDisponible = doc.page.width - doc.page.margins.left - doc.page.margins.right;
-  const gouttiere = 18;
-  const largeurColonnePage = (largeurPageDisponible - gouttiere) / 2;
-  const xColonnesPage = [doc.page.margins.left, doc.page.margins.left + largeurColonnePage + gouttiere];
-  const limiteBasPage = doc.page.height - doc.page.margins.bottom;
-  const yHautColonnes = doc.y;
+  const TAILLE = 8.5;
+  const HAUTEUR_LIGNE = 13;
+  const HAUTEUR_TITRE_CLUB = HAUTEUR_LIGNE + 11; // nom du club + noms des tours
+  const GOUTTIERE = 22;
+  const gauche = doc.page.margins.left;
+  const largeurColonne = (doc.page.width - gauche - doc.page.margins.right - GOUTTIERE) / 2;
+  const largeurTour = 66;
+  const largeurNom = largeurColonne - largeurTour * toursJoues.length;
+  const limiteBas = doc.page.height - doc.page.margins.bottom;
 
-  const largeurTour = 24;
-  const lNom = largeurColonnePage * 0.28;
-  const lPrenom = largeurColonnePage * 0.24;
-  const lCategorie = largeurColonnePage - lNom - lPrenom - largeurTour * phases.length;
-
-  // Hauteurs reelles des polices utilisees (pas une estimation a la main,
-  // cf. le meme correctif applique a remplirListeEmargement) : evite un nom
-  // de club/en-tete orphelin en bas de colonne.
-  doc.font('Helvetica-Bold').fontSize(8.5);
-  const hauteurNomClub = doc.currentLineHeight();
-  doc.font('Helvetica-Bold').fontSize(TAILLE);
-  const hauteurEntete = doc.currentLineHeight();
-  const HAUTEUR_ENTETE_CLUB = hauteurNomClub + 2 + hauteurEntete + 2;
-
-  let colonnePage = 0;
-  let y = yHautColonnes;
+  let colonne = 0;
+  let yHaut = doc.y;
+  let y = yHaut;
+  const xColonne = () => gauche + colonne * (largeurColonne + GOUTTIERE);
 
   function passerColonneSuivante() {
-    if (colonnePage === 0) {
-      colonnePage = 1;
-      y = yHautColonnes;
+    if (colonne === 0) {
+      colonne = 1;
     } else {
       doc.addPage();
-      colonnePage = 0;
-      y = doc.page.margins.top;
+      colonne = 0;
+      yHaut = doc.page.margins.top;
     }
+    y = yHaut;
   }
 
-  // Lettres plutot que symboles (✓/⚠/✗) : les polices standard de pdfkit
-  // (Helvetica, WinAnsiEncoding) ne couvrent pas ces caracteres Unicode et
-  // les rendent en glyphes corrompus — constate a l'affichage, corrige ici.
-  // L'em-dash (—) fait en revanche partie de WinAnsi, deja utilise sans
-  // probleme ailleurs dans l'appli.
-  function libelleStatut(s) {
-    if (s === 'present') return 'P';
-    if (s === 'absent') return 'A';
-    return '—';
-  }
-
-  function dessinerEnteteColonnes(x, yy) {
-    doc.font('Helvetica-Bold').fontSize(TAILLE);
-    let xx = x;
-    doc.text('Nom', xx, yy, { width: lNom });
-    xx += lNom;
-    doc.text('Prénom', xx, yy, { width: lPrenom });
-    xx += lPrenom;
-    doc.text('Catégorie', xx, yy, { width: lCategorie });
-    xx += lCategorie;
-    let yLigne = yy;
-    phases.forEach((p, i) => {
-      doc.text(p.nom.replace(/tour/i, '').trim() || `T${i + 1}`, xx, yy, { width: largeurTour, align: 'center' });
-      yLigne = doc.y;
-      xx += largeurTour;
-    });
-    doc.moveTo(x, yLigne).lineTo(x + largeurColonnePage, yLigne).strokeColor('#ccc').lineWidth(0.5).stroke();
-    doc.strokeColor('black');
-    return yLigne + 2;
-  }
-
-  function dessinerNomClub(x, yy, groupeClub) {
-    const libelleEffectif = ` (${groupeClub.totalAdultes} adulte${groupeClub.totalAdultes > 1 ? 's' : ''} ; ${groupeClub.totalJeunes} jeune${groupeClub.totalJeunes > 1 ? 's' : ''} inscrits)`;
-    doc.font('Helvetica-Bold').fontSize(8.5).fillColor('#1d4ed8')
-      .text(groupeClub.club || 'Sans club', x, yy, { width: largeurColonnePage, continued: true });
-    doc.font('Helvetica').fillColor('#555').text(libelleEffectif);
+  function dessinerTitreClub(c, suite) {
+    const x = xColonne();
+    doc.font('Helvetica-Bold').fillColor('#1d4ed8');
+    ecrireSurUneLigne(doc, `${c.club} (${c.joueurs.length})${suite ? ' — suite' : ''}`, x, y, largeurColonne, HAUTEUR_LIGNE, 10);
+    y += HAUTEUR_LIGNE;
+    doc.font('Helvetica').fillColor('#555');
+    toursJoues.forEach((nom, i) => ecrireSurUneLigne(doc, nom, x + largeurNom + i * largeurTour, y, largeurTour - 4, 10, 7.5));
     doc.fillColor('black');
-    return doc.y + 2;
+    y += 10;
+    doc.moveTo(x, y).lineTo(x + largeurColonne, y).strokeColor('#ccc').lineWidth(0.5).stroke().strokeColor('black');
+    y += 1;
   }
 
-  clubs.forEach((groupeClub) => {
-    if (y + HAUTEUR_ENTETE_CLUB + HAUTEUR_LIGNE > limiteBasPage) passerColonneSuivante();
-
-    let x = xColonnesPage[colonnePage];
-    y = dessinerNomClub(x, y, groupeClub);
-    y = dessinerEnteteColonnes(x, y);
-
-    groupeClub.lignes.forEach((ligne) => {
-      if (y + HAUTEUR_LIGNE > limiteBasPage) {
+  clubs.forEach((c) => {
+    // Un club ne commence pas en bas de colonne pour deux ou trois noms.
+    const lignesMinimum = Math.min(c.joueurs.length, 5);
+    if (y + HAUTEUR_TITRE_CLUB + lignesMinimum * HAUTEUR_LIGNE > limiteBas) passerColonneSuivante();
+    dessinerTitreClub(c, false);
+    c.joueurs.forEach((j) => {
+      if (y + HAUTEUR_LIGNE > limiteBas) {
         passerColonneSuivante();
-        x = xColonnesPage[colonnePage];
-        y = dessinerNomClub(x, y, groupeClub);
-        y = dessinerEnteteColonnes(x, y);
+        dessinerTitreClub(c, true);
       }
-
-      let xx = x;
-      doc.font('Helvetica').fontSize(TAILLE);
-      // ellipsis: force une seule ligne quelle que soit la longueur du nom
-      // (ex. nom compose long) — la hauteur de ligne est fixe (HAUTEUR_LIGNE),
-      // un retour a la ligne sans ce garde-fou ferait deborder sur la ligne
-      // suivante (constate a l'affichage avec un nom compose de 17 caracteres).
-      doc.text(ligne.nom, xx, y, { width: lNom, height: HAUTEUR_LIGNE, ellipsis: true });
-      xx += lNom;
-      doc.text(ligne.prenom, xx, y, { width: lPrenom, height: HAUTEUR_LIGNE, ellipsis: true });
-      xx += lPrenom;
-      doc.text(ligne.categorie_nom, xx, y, { width: lCategorie, height: HAUTEUR_LIGNE, ellipsis: true });
-      xx += lCategorie;
-      ligne.statuts.forEach((s) => {
-        doc.text(libelleStatut(s), xx, y, { width: largeurTour, align: 'center' });
-        xx += largeurTour;
-      });
-
+      doc.font('Helvetica');
+      ecrireSurUneLigne(doc, `${j.nom} ${j.prenom}`, xColonne(), y, largeurNom - 4, HAUTEUR_LIGNE, TAILLE);
+      j.categories.forEach((texte, i) =>
+        ecrireSurUneLigne(doc, texte, xColonne() + largeurNom + i * largeurTour, y, largeurTour - 4, HAUTEUR_LIGNE, 7.5)
+      );
       y += HAUTEUR_LIGNE;
     });
-
-    y += 5;
+    y += 8;
   });
 
   numeroterPages(doc, competition.nom);

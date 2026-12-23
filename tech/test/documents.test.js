@@ -24,9 +24,14 @@ test('les presents sont comptes par club et par tour, absents exclus', () => {
   db.prepare('UPDATE presences SET present = 0, absent = 1 WHERE joueur_id = ?').run(c);
 
   const phases = phasesDb.listerPhasesParCompetition(competitionId);
-  const effectifs = presencesClubsService.compterPresents(phases, presencesClubsService.listerLignes(phases));
+  const lignes = presencesClubsService.listerLignes(phases);
+  const effectifs = presencesClubsService.compterPresents(phases, lignes);
   assert.deepEqual(effectifs.clubs.map((l) => [l.club, l.total]), [['Alpha', 2], ['Beta', 1]]);
   assert.equal(effectifs.total, 3);
+
+  const { toursJoues, clubs } = presencesClubsService.listerPresentsParClub(phases, lignes);
+  assert.deepEqual(toursJoues, ['1er tour'], 'un tour pas encore emarge est omis');
+  assert.deepEqual(clubs.map((l) => [l.club, l.joueurs.map((j) => j.nom)]), [['Alpha', ['Joueur1', 'Joueur2']], ['Beta', ['Joueur4']]]);
 
   const classeur = XLSX.read(exportExcelService.genererClasseur(competitionId));
   assert.deepEqual(classeur.SheetNames, ['Inscrits', 'Présents par club', 'Classements', 'Classement cumulé']);

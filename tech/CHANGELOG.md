@@ -40,7 +40,7 @@ Ce fichier résume les évolutions apportées à l'application, dans un langage 
 - **Tableaux — fiches de match** : "Lancer et imprimer" attribue une table libre à chaque match coché avant d'imprimer, pour que son numéro soit sur la fiche. Les noms des joueurs sont plus gros.
 - **Documents — page** : le tournoi actif d'abord, le reste replié. "Tout exporter" enregistre tous les documents disponibles, un sous-dossier par catégorie, et signale les catégories pas encore terminées. "Ouvrir le dossier" l'affiche sur le PC.
 - **Documents — Excel** : nouveau classeur avec les inscrits, les présents par club, les classements et le cumul.
-- **Documents — trésorière** : le récapitulatif des présences commence par le nombre de présents par club et par tour, avec un total général.
+- **Documents — trésorière** : le récapitulatif des présences devient la liste des présents, club par club, une seule ligne par joueur. Les absents n'y figurent plus.
 - **Documents — PDF** : noms de fichiers lisibles, pages numérotées, tableau final agrandi sans la liste des rencontres, cumul avec une colonne par tour. Un nom ou un club très long est écrit plus petit au lieu de déborder ou de chevaucher la ligne suivante.
 - **Correctif — Joueurs** : saisir une licence déjà connue affiche les différences et demande confirmation avant de remplacer la fiche.
 - **Correctif — Joueurs** : un joueur présent dans un tirage validé ne peut plus être désinscrit (il disparaissait du classement).

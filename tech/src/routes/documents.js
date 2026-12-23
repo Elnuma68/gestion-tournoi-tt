@@ -114,12 +114,10 @@ router.post('/ouvrir-dossier', (req, res) => {
   res.status(204).end(); // la page reste telle quelle
 });
 
-// --- Récapitulatif des présences par club, pour la trésorière ---------------
+// --- Liste des présents par club, pour la trésorière ------------------------
 // Contrairement a tout le reste de /documents (scope = UN tournoi = une
 // phase x une categorie), ce document est a l'echelle de la COMPETITION
-// entiere : les 2 tours (1er/2nd) ET les 2 groupes (jeunes/adultes) y
-// apparaissent ensemble, cote a cote par joueur — la tresoriere a besoin
-// d'une vue d'ensemble par club, pas categorie par categorie.
+// entiere : les 2 tours (1er/2nd) ET les 2 groupes (jeunes/adultes) ensemble.
 router.get('/presences-tresoriere/:competitionId', (req, res) => {
   const competition = competitionsDb.obtenirCompetition(req.params.competitionId);
   if (!competition) return envoyerErreur(req, res, 'Compétition introuvable.', 404);
@@ -129,10 +127,7 @@ router.get('/presences-tresoriere/:competitionId', (req, res) => {
     return envoyerErreur(req, res, 'Aucun tour créé pour cette compétition.', 404);
   }
 
-  const lignes = presencesClubsService.listerLignes(phases);
-  pdfService.genererPresencesTresoriere(
-    res, competition, phases, presencesClubsService.grouperParClub(lignes), presencesClubsService.compterPresents(phases, lignes)
-  );
+  pdfService.genererPresencesTresoriere(res, competition, presencesClubsService.listerPresentsParClub(phases, presencesClubsService.listerLignes(phases)));
 });
 
 // --- Classeur Excel de toute la competition ------------------------------------
