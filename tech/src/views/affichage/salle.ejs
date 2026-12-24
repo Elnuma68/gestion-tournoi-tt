@@ -84,7 +84,7 @@
             </div>
             <% if (d.totalPages > 1) { %>
               <div class="es-pagination-interne">
-                <span class="es-pagination-texte">Poules — page <%= d.page %>/<%= d.totalPages %></span>
+                <span class="es-pagination-texte">Poules <%= d.poules[0].numero %> à <%= d.poules[d.poules.length - 1].numero %> sur <%= d.totalPoules %> — page <%= d.page %>/<%= d.totalPages %></span>
                 <div class="es-mini-points">
                   <% for (let p = 1; p <= d.totalPages; p += 1) { %>
                     <span class="es-mini-point <%= p === d.page ? 'actif' : '' %>"></span>
@@ -92,31 +92,30 @@
                 </div>
               </div>
             <% } %>
-            <div class="es-grille-poules">
+            <div class="es-grille-poules" style="--es-colonnes-poules: <%= d.nbColonnes %>; --es-rangees-poules: <%= d.nbRangees %>">
               <% d.poules.forEach(function(poule) { %>
                 <article class="es-carte-poule">
-                  <div class="es-carte-poule-tete">
-                    <span class="es-carte-poule-nom">Poule <%= poule.numero %></span>
-                    <% if (poule.tables.length) { %>
-                      <span class="es-tag-table">Table <%= poule.tables.map(function(a){ return a.numero_table; }).join(' et ') %></span>
-                    <% } else { %>
-                      <span class="es-tag-table neutre">—</span>
-                    <% } %>
+                  <div class="es-carte-poule-contenu">
+                    <div class="es-carte-poule-tete">
+                      <span class="es-carte-poule-nom">Poule <%= poule.numero %></span>
+                      <% if (poule.tables.length) { %>
+                        <span class="es-tag-table">Table <%= poule.tables.map(function(a){ return a.numero_table; }).join(' et ') %></span>
+                      <% } else { %>
+                        <span class="es-tag-table neutre"><%= poule.pouleComplete ? 'Terminée' : 'En attente de table' %></span>
+                      <% } %>
+                    </div>
+                    <ol class="es-liste-joueurs">
+                      <% poule.classement.forEach(function(entree) { %>
+                        <li class="<%= poule.pouleComplete ? 'classe' : 'en-cours' %>">
+                          <span class="es-rang"><%= poule.pouleComplete ? entree.rang : '•' %></span>
+                          <span class="es-joueur-corps">
+                            <span class="es-joueur-nom"><%= entree.joueur.nom %> <%= entree.joueur.prenom %></span>
+                            <span class="es-joueur-meta"><%= formaterClassement(entree.joueur.sexe, entree.joueur.classement) %> · <%= entree.joueur.club_nom || 'Sans club' %></span>
+                          </span>
+                        </li>
+                      <% }) %>
+                    </ol>
                   </div>
-                  <ol class="es-liste-joueurs">
-                    <% poule.classement.forEach(function(entree) { %>
-                      <li class="<%= poule.pouleComplete ? 'classe' : 'en-cours' %>">
-                        <span class="es-rang"><%= poule.pouleComplete ? entree.rang : '•' %></span>
-                        <span class="es-joueur-corps">
-                          <span class="es-joueur-nom"><%= entree.joueur.nom %> <%= entree.joueur.prenom %></span>
-                          <span class="es-joueur-meta"><%= formaterClassement(entree.joueur.sexe, entree.joueur.classement) %> · <%= entree.joueur.club_nom || 'Sans club' %></span>
-                        </span>
-                      </li>
-                    <% }) %>
-                  </ol>
-                  <p class="es-statut-mini <%= poule.pouleComplete ? 'termine' : '' %>">
-                    <%= poule.pouleComplete ? 'Terminée' : (poule.tables.length ? 'En cours' : 'En attente de table') %>
-                  </p>
                 </article>
               <% }) %>
             </div>

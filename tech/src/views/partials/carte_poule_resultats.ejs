@@ -82,7 +82,9 @@ const regenereTableau = tableauGenere && (poule.pouleComplete || poule.dejaDansT
   <% if (presentsOrdonnes.length) { %>
     <form method="post" action="/poules/<%= tournoi.id %>/classement" class="form-valider-classement"
           hx-post="/poules/<%= tournoi.id %>/classement" hx-target="<%= cibleCarte %>" hx-select="<%= cibleCarte %>" hx-swap="outerHTML" hx-sync="<%= syncCarte %>"
-          <%- regenereTableau ? 'data-protege hx-confirm="Cette poule a deja ete utilisee pour completer le tableau final. La reclasser va regenerer entierement les tableaux Haut et Bas (toute table deja attribuee sur ces tableaux sera retiree) — continuer ?"' : '' %>>
+          data-poule-numero="<%= poule.numero %>" data-ordre-initial="<%= presentsOrdonnes.map(function (j) { return j.id; }).join(',') %>" <%= poule.pouleComplete ? '' : 'data-jamais-classee' %>
+          hx-confirm="Enregistrer ce classement ?"
+          <%- regenereTableau ? 'data-protege data-avertissement="Cette poule a déjà servi à remplir le tableau final. La reclasser régénère entièrement les tableaux Haut et Bas et retire les tables déjà attribuées à leurs matchs."' : '' %>>
       <input type="hidden" name="pouleId" value="<%= poule.id %>">
       <input type="hidden" name="ordre" value="">
       <% if (depuisPilotage) { %><input type="hidden" name="retour" value="/pilotage"><% } %>

@@ -4,6 +4,8 @@ Ce fichier résume les évolutions apportées à l'application, dans un langage 
 
 ## Non publié (en cours)
 
+- **Correctif — Écran salle** : avec plus de 12 poules dans une catégorie, les dernières sortaient de l'écran sans jamais apparaître. Elles se répartissent maintenant sur deux pages qui défilent (« Poules 1 à 10 sur 19 »), et chaque page tient entièrement à l'écran, y compris sur un petit projecteur.
+- **Classement d'une poule** : une fenêtre rappelle l'ordre des joueurs avant de l'enregistrer. Elle prévient si aucun joueur n'a été touché (c'est alors l'ordre du tirage).
 - **Aide en images** : le bouton ❓ ouvre un guide illustré en 11 étapes, de la création de la saison au 2nd tour, avec des pastilles numérotées sur les écrans et une liste « Un imprévu ? ». Il s'imprime. L'ancienne page, plus complète, reste accessible en bas du guide ("aide détaillée").
 - **Correctif — Écran salle** : sur le plan des tables, les noms d'une poule recouvraient le numéro de la table et le 4e joueur était coupé. Tout tient maintenant dans la case, y compris quand deux poules partagent une table.
 - **Classement des joueuses en "XX-D"** : il s'écrit maintenant de 95-D à 35-D partout (pages, écran salle, PDF, Excel), y compris dans le classement féminin, qui affichait la valeur +15. Un fichier importé peut contenir "95-D" ou "95" ; un classement plus fort que 35-D est refusé pour une joueuse.

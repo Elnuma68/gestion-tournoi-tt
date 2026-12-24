@@ -370,7 +370,7 @@ a.recherche-joueur-loc:hover, button.recherche-joueur-loc:hover { text-decoratio
   box-shadow: var(--ombre-hover);
 }
 .dialog-confirmation::backdrop { background: rgba(15, 23, 42, 0.55); }
-.dialog-confirmation p { margin: 0 0 1.25rem; font-size: 0.98rem; line-height: 1.4; }
+.dialog-confirmation p { white-space: pre-line; margin: 0 0 1.25rem; font-size: 0.98rem; line-height: 1.4; }
 .dialog-confirmation-actions { display: flex; justify-content: flex-end; gap: 0.6rem; }
 
 /* Carte de poule : en-tete numerote + liste de joueurs sous forme de lignes

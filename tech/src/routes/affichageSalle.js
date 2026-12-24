@@ -34,7 +34,6 @@ const tableService = require('../services/tableService');
 const { construireTours, tourActifNumero } = require('../services/arbreTableauService');
 const { nomTour } = require('../services/pdfService');
 const { calculerPodiumHaut, calculerPodiumBas } = require('../services/podiumService');
-const { obtenirNombrePoulesMax } = require('../services/placementQualifiesReference');
 
 // Une catégorie est à montrer dès qu'elle a quitté l'étape de préparation —
 // c'est-à-dire dès que l'arbitre a validé un tirage (cf. POST
@@ -59,19 +58,21 @@ function determinerEtape(tournoi) {
   return tournoi.statut === 'tableau_final' ? 'tableau' : 'poules';
 }
 
-// Nombre de poules detaillees (nom + table + joueurs) affichables sur un seul
-// ecran avant de paginer sur plusieurs diapositives successives — la grille
-// (cf. ecran-salle.css, .es-grille-poules) est responsive et utilise deja
-// tout l'espace disponible (colonnes plus larges avec peu de poules, plus
-// nombreuses avec beaucoup), donc ce plafond n'est qu'un filet de securite
-// pour un nombre de poules exceptionnellement eleve : alignee sur
-// obtenirNombrePoulesMax() (cf. placementQualifiesReference), le plafond
-// reel de l'application pour une categorie — en pratique, aucune categorie
-// ne declenche donc plus jamais la pagination. Appelee a chaque usage (pas
-// figee en constante) pour refleter sans redemarrage l'ajout d'une config
-// au-dela de 20 poules depuis Parametrage.
-function poulesParPage() {
-  return obtenirNombrePoulesMax();
+// Nombre maximum de poules detaillees (nom + table + joueurs) par diapositive.
+// Au-dela de 12 (4 colonnes x 3 rangees), les noms deviennent trop petits pour
+// etre lus de loin : la categorie s'etale sur plusieurs diapositives, qui
+// tiennent chacune entierement a l'ecran (cf. ecran-salle.css,
+// .es-grille-poules). Avant, les 20 poules possibles allaient sur une seule
+// diapositive et les dernieres sortaient de l'ecran.
+const POULES_PAR_PAGE = 12;
+
+// Colonnes de la grille, la meme pour toutes les pages d'une categorie : les
+// cartes ne changent pas de taille d'une page a l'autre.
+function colonnesPoules(nombre) {
+  if (nombre <= 3) return nombre;
+  if (nombre === 4) return 2;
+  if (nombre <= 6 || nombre === 9) return 3;
+  return 4;
 }
 
 // Une categorie en poules devient une ou plusieurs diapositives "poules" —
@@ -95,16 +96,22 @@ function construireDiaposPoules(tournoi) {
     return { ...poule, classement, pouleComplete, tables: affectationsParPoule.get(poule.id) || [] };
   });
 
+  // Pages equilibrees (19 poules = 10 + 9, pas 12 + 7).
+  const parPage = Math.ceil(poulesDetail.length / Math.ceil(poulesDetail.length / POULES_PAR_PAGE));
   const pages = [];
-  for (let i = 0; i < poulesDetail.length; i += poulesParPage()) {
-    pages.push(poulesDetail.slice(i, i + poulesParPage()));
+  for (let i = 0; i < poulesDetail.length; i += parPage) {
+    pages.push(poulesDetail.slice(i, i + parPage));
   }
+  const nbColonnes = colonnesPoules(parPage);
   return pages.map((poulesPage, index) => ({
     type: 'poules',
     tournoi,
     poules: poulesPage,
     page: index + 1,
     totalPages: pages.length,
+    totalPoules: poulesDetail.length,
+    nbColonnes,
+    nbRangees: Math.ceil(parPage / nbColonnes),
     duree: 12000,
   }));
 }
