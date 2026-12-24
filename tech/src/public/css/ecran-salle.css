@@ -426,6 +426,22 @@ body {
 .es-occupant-table-tete { font: 600 1.3rem/1.25 var(--police-corps); }
 .es-mini-liste-joueurs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.4rem; font: 600 1.5rem/1.3 var(--police-corps); }
 .es-mini-meta { display: block; font: 500 1.15rem/1.2 var(--police-corps); color: var(--texte-att); }
+/* Une poule compte 4 joueurs (ou 2 x 3 sur une table partagee) : tout doit
+   tenir dans la carte. Les tailles suivent la hauteur (cqh) et la largeur
+   (cqw) reellement disponibles, donc aussi sur un projecteur en 1280 x 720. */
+.es-carte-table-salle-corps { container-type: size; }
+.es-carte-table-salle-corps .es-occupant-table { gap: 0.3em; font-size: min(1.5rem, 15cqh); }
+.es-carte-table-salle-corps .es-occupant-table-tete { font-size: 0.87em; }
+.es-carte-table-salle-corps .es-mini-liste-joueurs { font-size: 1em; gap: 0.25em; }
+.es-carte-table-salle-corps .es-mini-meta { font-size: 0.77em; }
+/* Une seule poule : nom, classement et club sur une ligne par joueur. */
+.es-carte-table-salle-corps.poule .es-occupant-table { font-size: min(1.4rem, 13.5cqh, 5.2cqw); }
+.es-carte-table-salle-corps.poule li { display: flex; align-items: baseline; gap: 0.5em; white-space: nowrap; }
+.es-carte-table-salle-corps.poule .es-mini-meta { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* Table partagee : les deux poules cote a cote. */
+.es-carte-table-salle-corps.partagee { flex-direction: row; justify-content: flex-start; align-items: center; }
+.es-carte-table-salle-corps.partagee .es-occupant-table { flex: 1; min-width: 0; padding-bottom: 0; border-bottom: none; font-size: min(1.2rem, 11cqh, 4cqw); }
+.es-carte-table-salle-corps.partagee .es-occupant-table > *, .es-carte-table-salle-corps.partagee li, .es-carte-table-salle-corps.partagee .es-mini-meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* --- Diapo "tableau-arbre" : arbre complet, uniquement une fois le tableau
    redevenu assez petit (quarts de finale ou moins, cf.

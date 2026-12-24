@@ -4,6 +4,8 @@ Ce fichier résume les évolutions apportées à l'application, dans un langage 
 
 ## Non publié (en cours)
 
+- **Aide en images** : le bouton ❓ ouvre un guide illustré en 11 étapes, de la création de la saison au 2nd tour, avec des pastilles numérotées sur les écrans et une liste « Un imprévu ? ». Il s'imprime. L'ancienne page, plus complète, reste accessible en bas du guide ("aide détaillée").
+- **Correctif — Écran salle** : sur le plan des tables, les noms d'une poule recouvraient le numéro de la table et le 4e joueur était coupé. Tout tient maintenant dans la case, y compris quand deux poules partagent une table.
 - **Classement des joueuses en "XX-D"** : il s'écrit maintenant de 95-D à 35-D partout (pages, écran salle, PDF, Excel), y compris dans le classement féminin, qui affichait la valeur +15. Un fichier importé peut contenir "95-D" ou "95" ; un classement plus fort que 35-D est refusé pour une joueuse.
 - **Classement des joueuses — écart de 15** : il n'est plus arrêté à 95. 85-D, 90-D et 95-D valent 100, 105 et 110 : au tirage du 1er tour, ces joueuses passent après un joueur classé 95 (elles étaient à égalité avec lui). Il compte aussi pour départager deux joueurs restés à égalité. Les catégories ne changent pas.
 - **Poules — 2nd tour** : un joueur qui n'a pas fait le 1er tour s'insère à la place voulue dans le serpent, affiché en entier avec l'aperçu des poules en direct (avant : un simple numéro à choisir sans rien voir). "Modifier le serpent" permet d'y revenir tant que le tirage n'est pas validé.

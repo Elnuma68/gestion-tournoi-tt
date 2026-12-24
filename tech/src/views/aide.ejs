@@ -1,289 +1,198 @@
 <%- include('partials/entete', { titre, cheminActuel }) %>
-
-<h1>Aide — comment utiliser l'application</h1>
-<p class="sous-titre">Ce guide suit l'ordre dans lequel vous utilisez réellement l'application, de la préparation de la saison jusqu'aux documents à imprimer le jour du tournoi.</p>
-
-<div class="carte">
-  <h2>Sommaire</h2>
-  <ul>
-    <li><a href="#parametrage">1. Paramétrage : préparer une saison</a></li>
-    <li><a href="#joueurs">2. Inscrire les joueurs</a></li>
-    <li><a href="#tournoi-actif">3. Choisir le tournoi actif</a></li>
-    <li><a href="#emargement">4. Émargement le jour J</a></li>
-    <li><a href="#poules">5. Poules : tirage, validation, résultats</a></li>
-    <li><a href="#tables">6. Attribuer les tables de jeu</a></li>
-    <li><a href="#tableaux">7. Tableaux finaux (élimination directe)</a></li>
-    <li><a href="#ecran-salle">8. Écran salle (affichage public)</a></li>
-    <li><a href="#resultats-documents">9. Résultats et documents à imprimer</a></li>
-    <li><a href="#sauvegardes">10. Sauvegarder / restaurer la base</a></li>
-    <li><a href="#clubs">11. Gérer les clubs</a></li>
-    <li><a href="#demonstration">12. Répéter avec la démonstration</a></li>
-  </ul>
+<%
+// Guide illustre. Les numeros des listes "reperes" correspondent aux pastilles
+// dessinees sur chaque image par scripts/captures-guide.js (meme ordre).
+const phases = [
+  { titre: '🗓️ Avant', etapes: [['saison', 'Créer la saison'], ['joueurs', 'Inscrire les joueurs']] },
+  { titre: '🏓 Le jour J', etapes: [['emargement', 'Pointer les présents'], ['tirage', 'Tirer les poules'], ['lancer', 'Lancer les poules'], ['classement', 'Saisir les classements'], ['tableaux', 'Jouer les tableaux finaux'], ['ecran', "Afficher l'écran salle"]] },
+  { titre: '🏆 Après', etapes: [['resultats', 'Donner les résultats'], ['sauvegarde', 'Mettre à l\'abri'], ['tour2', 'Préparer le 2nd tour']] },
+];
+const etapes = phases.flatMap((p) => p.etapes);
+const debut = (id, chemin, lien) => {
+  const index = etapes.findIndex((e) => e[0] === id);
+  return `<section class="carte guide-etape" id="${id}"><header><span class="guide-numero">${index + 1}</span><h3>${etapes[index][1]}</h3>
+    <a class="bouton petit secondaire guide-chemin" href="${lien}"${lien === '/affichage' ? ' target="_blank" rel="noopener"' : ''}>${chemin} →</a></header>`;
+};
+// large : image sur toute la largeur, legende dessous.
+const vue = (image, alt, reperes, large) => `<div class="guide-vue ${large ? 'large' : ''}">
+  <a class="guide-image" href="/img/guide/${image}.jpg" target="_blank" title="Agrandir l'image"><img src="/img/guide/${image}.jpg" alt="${alt}"></a>
+  <ol class="guide-reperes">${reperes.map((r) => `<li>${r}</li>`).join('')}</ol></div>`;
+%>
+<div class="guide">
+<div class="guide-titre">
+  <h1 style="margin:0">Comment utiliser l'application ?</h1>
+  <button type="button" class="bouton secondaire guide-imprimer" onclick="window.print()">🖨️ Imprimer ce guide</button>
 </div>
+<p>Un tournoi se déroule en <%= etapes.length %> étapes. Suivez-les dans l'ordre, ou cliquez sur celle qui vous intéresse.
+  Sur les images, les pastilles orange montrent où cliquer.</p>
 
-<div class="carte" id="parametrage">
-  <h2>1. Paramétrage : préparer une saison</h2>
-  <p>Avant toute chose, il faut créer la structure de la saison dans <strong>Paramétrage</strong> :</p>
-  <ul>
-    <li><strong>Saisons</strong> : une saison couvre une année sportive (ex. 2025-2026). En créer une génère automatiquement les compétitions/catégories standards du club.</li>
-    <li><strong>Compétitions</strong> : chaque compétition (ex. "Tournoi 2025-2026") contient des <strong>phases</strong> — un "1er tour" et un "2nd tour" en général. Chaque phase a une date et un lieu. Vous ne saisissez que la date des adultes (doit être un samedi compris dans l'année de la saison saisie) : la date des jeunes est calculée automatiquement, le dimanche suivant, même lieu.</li>
-    <li><strong>Catégories</strong> : les catégories adultes (par classement : 95-90-85, 80-75-70…) et jeunes (par âge : Poussins, Benjamins…) sont fixes et communes à toutes les compétitions.</li>
-    <li>Dans chaque phase, un <strong>tournoi</strong> est créé automatiquement par catégorie — c'est l'unité de travail que vous retrouverez partout ailleurs dans l'application (poules, tableaux, résultats…).</li>
-  </ul>
-  <p class="sous-titre">Vous n'avez besoin de revenir dans Paramétrage qu'en début de saison, ou pour corriger une date/un lieu.</p>
-  <p class="sous-titre">Sur la page d'un tournoi (Paramétrage → une compétition → une catégorie), le bouton <strong>« Réinitialiser cette catégorie »</strong> supprime ses poules, son tableau final et ses résultats, mais conserve les joueurs et l'émargement déjà saisi — pratique pour retester un tirage sans devoir vider toute la base. Les autres catégories ne sont pas affectées.</p>
-  <p class="sous-titre">Le bouton <strong>« Supprimer la saison »</strong>, à côté de chaque saison, supprime définitivement tout ce qui lui appartient (compétitions, tours, tournois, poules, tableaux, résultats, inscriptions) — les joueurs eux-mêmes ne sont jamais touchés. Une saison qui se retrouve sans aucun tournoi (ex. après suppression manuelle de tous ses tournois un par un) est elle-même supprimée automatiquement, sans action de votre part.</p>
-  <p class="sous-titre">La section <strong>« Protection par mot de passe »</strong> permet de demander un mot de passe avant toute action destructrice (annuler un tirage validé, annuler un résultat de tableau, réinitialiser une catégorie, vider la base des joueurs, supprimer une saison/compétition/tour, restaurer une sauvegarde) — jamais pour la progression normale (saisir un résultat, valider un tirage/une poule, consulter les tableaux). Désactivée par défaut. Désactiver la protection ne demande jamais le mot de passe : vous ne pouvez jamais rester bloqué si vous l'avez oublié — au pire, désactivez puis réactivez avec un nouveau mot de passe. Ce n'est pas un système de sécurité à proprement parler, juste un frein contre une saisie malveillante quand vous vous absentez de la table d'arbitrage.</p>
-  <p class="sous-titre">La section <strong>« Tableaux éliminatoires (placement des qualifiés) »</strong> définit où chaque 1er/2e de poule (et, avec la même référence, chaque 3e/4e) est placé dans le tableau final — remplace le PDF de référence transcrit à la main. Le choix (ou changement, bouton <strong>« Changer de modèle »</strong>) se fait parmi 6 modèles fixes — Tableau de 4, 8, 16, 32, 64 ou 128 joueurs — le modèle recommandé étant le plus petit qui accueille tous les qualifiés sans le moindre avant-tour ; un modèle plus petit reste possible, à compléter alors manuellement avec des avant-tours. Ouvrez une configuration pour, par exemple, échanger la place du 2e de la poule 4 avec celle du 2e de la poule 8 (glisser-déposer directement dans l'arborescence, où des traits de liaison montrent qui affronte qui à chaque tour). Chaque colonne affiche son titre en évidence, en fraction systématique selon sa position réelle dans l'arbre (1/16, 1/8, 1/4, 1/2, Finale). La colonne avant-tour propose un <strong>modèle statique</strong> : toutes ses cases sont toujours présentes et modifiables par glisser-déposer, qu'elles soient utilisées ou non — aucune case n'apparaît ni ne disparaît selon vos choix ailleurs. Elle est volontairement <strong>indépendante du 1er tour</strong> : vous pouvez placer un qualifié directement au 1er tour ET créer, séparément, un avant-tour pour ce même seed — à vous de choisir lequel utiliser, seule la cohérence technique est vérifiée, et uniquement au moment d'enregistrer (un même seed ou un même qualifié ne peuvent pas servir deux fois ; message d'erreur explicite sinon, rien n'est perdu). Le tour suivant le 1er tour reste, lui, modifiable avec son propre garde-fou : un qualifié exempté au 1er tour avance directement au tour suivant, sa case y est donc éditable elle aussi, sauf si le 1er tour y oppose déjà 2 vrais adversaires (case alors bloquée, "? vs ?", issue encore inconnue). Le bouton <strong>« ↺ Annuler »</strong> recharge la page pour annuler tous les glisser-déposer faits depuis le dernier enregistrement. Impossible d'avoir un placement différent entre le tableau Haut et le tableau Bas : c'est la même référence, réutilisée pour les deux, par construction. Actions protégées par mot de passe si la protection est active.</p>
-</div>
-
-<div class="carte" id="joueurs">
-  <h2>2. Inscrire les joueurs</h2>
-  <p>Le menu <strong>Joueurs</strong> gère la base de tous les joueurs du club (indépendante des compétitions) et leurs inscriptions :</p>
-  <ul>
-    <li><strong>Ajouter un joueur</strong> au coup par coup, ou <strong>Importer</strong> une liste (modèle téléchargeable au choix en Excel .xlsx, OpenDocument .ods, CSV ou Texte — pas besoin d'avoir Excel) — pratique en début de saison pour aller vite. Quand le groupe actif est "Jeunes", l'année de naissance devient obligatoire (indispensable pour calculer une catégorie d'âge) — que ce soit à l'ajout individuel ou dans le fichier importé.</li>
-    <li>Un fichier de club s'importe tel quel : les intitulés de colonnes peuvent varier et un titre peut précéder le tableau. S'il contient des lignes à corriger, elles sont listées et les autres peuvent être importées tout de suite. Les joueurs importés s'affichent ensuite seuls et déjà cochés, prêts pour "Inscrire la sélection".</li>
-    <li>À l'ajout d'un joueur, <strong>"Enregistrer et ajouter un autre"</strong> enchaîne les fiches, et les boutons <strong>"inscrire"</strong> l'inscrivent en même temps au tour actif. Pour une famille, choisissez simplement un parent déjà enregistré.</li>
-    <li><strong>Adultes et Jeunes sont deux listes indépendantes</strong> : la page Joueurs, filtrée sur le groupe actif, n'affiche que les joueurs éligibles à ce groupe — jamais un jeune simplement parce que son classement correspondrait, sur le papier, à une catégorie adulte. Ajouter (ou importer) un joueur crée/met à jour sa fiche <strong>sans l'inscrire</strong> : il faut ensuite le sélectionner puis cliquer "Inscrire la sélection". S'il existe déjà (même numéro de licence, importé pour l'autre groupe), sa fiche est simplement mise à jour — jamais dupliquée, et retirer son inscription d'un groupe ne touche jamais à l'autre. Un Minime ou un Cadet peut ainsi être inscrit à la fois en Jeunes et en Adultes, mais seulement si vous l'avez explicitement inscrit dans les deux.</li>
-    <li>Dès qu'une année de naissance est saisie (individuellement ou dans le fichier importé), elle est vérifiée : refusée si elle correspond à un âge inférieur à 6 ans, ou si elle tombe dans un "trou" entre deux catégories jeunes existantes (probable erreur de saisie). Les catégories jeunes (Poussins, Benjamins, Minimes, Cadets) sont définies par âge atteint pendant la saison, donc les années de naissance correspondantes se décalent automatiquement chaque saison — pas besoin de les recalculer à la main.</li>
-    <li><strong>Inscrire</strong> un ou plusieurs joueurs à une catégorie du <strong>tour actif</strong> (inscription en masse possible depuis la liste, en cochant plusieurs joueurs).</li>
-    <li>L'inscription est propre à chaque tour : un joueur inscrit au 1er tour n'est <strong>pas</strong> automatiquement inscrit au 2nd — une fois le tour actif basculé sur le 2nd tour, cliquez sur <strong>"Reprendre les inscrits du tour précédent"</strong> : la liste des inscrits du 1er tour s'affiche par club, vous cochez ceux qui participent, et seuls ceux-là sont inscrits. La catégorie est recalculée d'après la fiche actuelle du joueur ; un changement de catégorie est signalé.</li>
-    <li>Le nombre d'inscrits par catégorie du tournoi actif s'affiche en haut de la liste, à gauche des boutons d'action en masse : en orange si une catégorie approche la capacité maximale du tour (calculée automatiquement à partir du nombre de tables disponibles), en rouge si elle est atteinte ou dépassée — cette capacité est la même pour toutes les catégories d'un même tour, puisqu'elles partagent les mêmes tables.</li>
-  </ul>
-</div>
-
-<div class="carte" id="tournoi-actif">
-  <h2>3. Choisir le tournoi actif</h2>
-  <p>La plupart des écrans (Émargement, Poules, Tables, Tableaux) affichent les données d'<strong>un seul tour × un seul groupe</strong> (Adultes ou Jeunes) à la fois — c'est le <strong>tournoi actif</strong>, visible en haut de chaque page.</p>
-  <p>Changez-le à tout moment via le menu déroulant en haut à droite, ou le bouton "Autres options" pour plus de détails. Le tournoi actif reste mémorisé tant que vous ne le changez pas.</p>
-  <p>Dans le menu du haut, les pages du <strong>jour J</strong> restent toujours visibles. Paramétrage, Clubs et Joueurs sont rangés dans <strong>Préparer</strong>, Résultats et Statistiques dans <strong>Après</strong>.</p>
-</div>
-
-<div class="carte" id="emargement">
-  <h2>4. Émargement le jour J</h2>
-  <p>Le menu <strong>Émargement</strong> liste tous les inscrits du groupe actif, toutes catégories confondues. Cochez chaque joueur présent au fur et à mesure de son arrivée.</p>
-  <ul>
-    <li>Le champ "Rechercher un joueur à émarger" réduit la liste pendant la frappe : quelques lettres du nom ou du prénom (accents facultatifs), ou une partie du numéro de licence. Une fois le joueur coché, tapez directement le suivant.</li>
-    <li>"Tout marquer présent" ne concerne que les joueurs affichés, recherche et filtres compris. Les joueurs déjà marqués absents ou potentiellement absents gardent leur statut.</li>
-    <li>Un joueur non coché n'est pas tiré au sort dans les poules.</li>
-    <li>"Potentiellement absent" sert à signaler un doute (ex. deux joueurs en retard dans la même poule) sans le retirer — un avertissement apparaîtra sur la page Poules tant que ce n'est pas confirmé.</li>
-    <li>Les 3 statuts (Présent / Potentiellement absent / Absent) sont exclusifs : en cliquer un efface les 2 autres pour ce joueur.</li>
-    <li>Le filtre "Présence" (à côté du filtre Club) affiche le nombre de joueurs dans chaque statut et permet de n'afficher qu'une catégorie de joueurs.</li>
-    <li>L'"Aperçu par catégorie" (avant l'émargement) montre, pour chaque catégorie, le <strong>scénario idéal</strong> de répartition en poules — celui qui tient dans les tables disponibles pour ce tour tout en minimisant le nombre de poules (voir la formule de capacité, section 6. Tables) — et une alerte dès que le nombre d'inscrits dépasse ce que l'application peut prendre en charge.</li>
-    <li>Le bouton 🖨️ à côté de chaque catégorie dans l'aperçu imprime directement sa liste d'émargement (PDF, triée par club puis par nom, avec le nom du club rappelé à chaque saut de page).</li>
-  </ul>
-</div>
-
-<div class="carte" id="poules">
-  <h2>5. Poules : tirage, validation, résultats</h2>
-  <p>Le menu <strong>Poules</strong> propose, pour chaque catégorie du groupe actif :</p>
-  <ol>
-    <li><strong>Tirage au sort</strong> : génère une proposition de répartition en poules. Vous pouvez régénérer, ou déplacer un joueur à la main d'une poule à l'autre. Le bouton <strong>"↩️ Revenir au tirage initial"</strong> annule tous vos ajustements manuels et restaure exactement la proposition d'origine — sans avoir à régénérer (ce qui produirait un tirage différent).</li>
-    <li><strong>Validation</strong> : une fois satisfait de la répartition, validez-la — les poules sont figées et les feuilles de match peuvent être imprimées.</li>
-    <li><strong>Résultats</strong> : touchez les joueurs dans l'ordre d'arrivée, le 1er d'abord : le dernier se place tout seul ("↺ Recommencer" en cas d'erreur, ou ▲/▼ pour ajuster), puis validez — pas besoin de ressaisir chaque score, vous suivez les matchs sur la feuille de poule papier. Dès qu'une poule est entièrement classée, sa table se libère automatiquement. Trompé de poule ? Le bouton <strong>"↩️ Annuler ce classement"</strong> (à côté du badge "Terminée") efface son classement et la repasse en "En cours" — disponible tant que le tableau final n'a pas commencé. Si un joueur de la poule est encore marqué "potentiellement absent", le bouton "Valider ce classement" reste désactivé tant que vous n'avez pas confirmé s'il a finalement joué ou non. Les onglets <strong>"🔲 Cartes" / "📋 Liste"</strong> permettent de basculer entre l'affichage détaillé par poule et un tableau récapitulatif (statut + classement de chaque poule d'un coup d'œil). Le bouton <strong>"Sortie de poules →"</strong> reste grisé tant qu'il manque le classement d'au moins une poule. Une fois le tableau final généré, corriger le classement d'une poule (revalider un nouvel ordre, ou passer par "Annuler ce classement") demande une confirmation — mot de passe si la protection est activée (Paramétrage), sinon une simple confirmation — puis régénère automatiquement les tableaux Haut et Bas à partir du nouveau classement (toute table déjà attribuée sur ces tableaux est alors retirée). Dès qu'un résultat du tableau final a réellement été joué, le classement des poules est entièrement verrouillé (plus aucune correction possible, la régénération casserait un résultat déjà acquis).</li>
-  </ol>
-  <p class="sous-titre">L'icône 👁️ à côté de chaque onglet de catégorie (pages Poules et Tableaux) masque cette catégorie de la barre d'onglets sans jamais la retirer complètement : l'onglet reste affiché mais atténué, avec l'icône devenue 🙈, et reste cliquable pour la réafficher (ou pour y accéder même masquée). Une catégorie masquée n'est plus proposée par défaut à l'ouverture de la page (c'est la première catégorie encore visible qui s'affiche à la place), et il est impossible de masquer la toute dernière catégorie visible d'un tournoi — il en faut toujours au moins une accessible directement. Pratique pour alléger la navigation une fois qu'une catégorie n'a plus besoin d'attention — indépendant du masquage sur l'écran salle (qui concerne l'affichage public, pas votre propre navigation).</p>
-
-  <h3 style="margin-top:1.3rem">La technique du serpent</h3>
-  <p>Que ce soit au 1er ou au 2nd tour, les joueurs sont d'abord classés du plus fort au plus faible (rang 1 = le meilleur), puis répartis en poules par <strong>va-et-vient</strong> plutôt que dans le même sens à chaque ligne — ça équilibre le niveau entre les poules bien mieux qu'un simple "poule 1, poule 2, poule 3… puis on recommence" à chaque fois dans le même sens :</p>
-  <div class="schema-carte">
-    <p class="schema-legende">Exemple avec 4 poules et 16 joueurs — chaque ligne de rangs alterne le sens de remplissage :</p>
-    <div style="overflow-x:auto">
-    <table class="schema-serpent-grille">
-      <thead><tr><th class="schema-serpent-sens"></th><th></th><th>Poule 1</th><th>Poule 2</th><th>Poule 3</th><th>Poule 4</th></tr></thead>
-      <tbody>
-        <tr><td class="schema-serpent-sens">→</td><td>Position 1</td><td><span class="schema-rang">1</span></td><td><span class="schema-rang">2</span></td><td><span class="schema-rang">3</span></td><td><span class="schema-rang">4</span></td></tr>
-        <tr><td class="schema-serpent-sens">←</td><td>Position 2</td><td><span class="schema-rang">8</span></td><td><span class="schema-rang">7</span></td><td><span class="schema-rang">6</span></td><td><span class="schema-rang">5</span></td></tr>
-        <tr><td class="schema-serpent-sens">→</td><td>Position 3</td><td><span class="schema-rang">9</span></td><td><span class="schema-rang">10</span></td><td><span class="schema-rang">11</span></td><td><span class="schema-rang">12</span></td></tr>
-        <tr><td class="schema-serpent-sens">←</td><td>Position 4</td><td><span class="schema-rang">16</span></td><td><span class="schema-rang">15</span></td><td><span class="schema-rang">14</span></td><td><span class="schema-rang">13</span></td></tr>
-      </tbody>
-    </table>
-    </div>
-    <p class="schema-legende" style="margin:0.6rem 0 0">Le rang 1 (meilleur joueur) va toujours en position 1 de la poule 1, le rang 4 en position 1 de la poule 4 — puis on repart de la droite pour la position 2 (rang 5 → poule 4, rang 8 → poule 1), et ainsi de suite. Un éventuel reste (nombre de joueurs pas multiple exact du nombre de poules) remplit toujours les <strong>premières</strong> poules en premier, quel que soit le sens où le serpent en était arrivé — c'est ce qui donne les poules de 4 en tête de liste et les poules de 3 en fin.</p>
-  </div>
-  <p class="sous-titre">Ce qui change entre le 1er et le 2nd tour, c'est <strong>ce qui détermine le rang de chaque joueur</strong> avant d'appliquer ce serpent — voir les deux sous-sections ci-dessous.</p>
-
-  <h3 style="margin-top:1.3rem">1er tour : tirage au sort avec toutes les priorités du club</h3>
-  <p>Au 1er tour, le rang de chaque joueur vient de son <strong>classement fédéral</strong> — une joueuse compte 15 de plus qu'un joueur : 95-D vaut 110, 80-D vaut 95 — (à égalité de classement, l'ordre est tiré au sort). Le tirage respecte ensuite les contraintes suivantes, dans cet ordre de priorité :</p>
-  <ul>
-    <li>Le serpent ci-dessus (poules de 3 ou 4 joueurs uniquement).</li>
-    <li>Jamais deux joueurs de la même famille dans la même poule.</li>
-    <li>Jamais deux joueurs du même club dans la même poule — quand c'est vraiment impossible à éviter, ils sont placés pour s'affronter dès le premier match de la poule.</li>
-    <li>Jamais deux femmes dans la même poule.</li>
-    <li>Jamais deux joueurs du même classement dans la même poule, dans la mesure du possible (ex. évite qu'une poule cumule deux joueurs à 90 pendant qu'une autre cumule deux joueurs à 95).</li>
-    <li>Les femmes entre elles, les joueurs d'un même club et les joueurs d'une même famille séparés en poules différentes sont en plus répartis vers les poules les plus éloignées possible dans le tableau final — pour ne se rencontrer qu'au tour le plus tardif possible (finale, demi-finale…) s'ils/elles terminent tous 1er de leur poule. Priorité en cas de conflit entre ces 3 groupes : femmes, puis club, puis famille.</li>
-  </ul>
-  <p class="sous-titre"><strong>Priorité absolue, au-dessus de tout le reste :</strong> la position 1 d'une poule (son meilleur classement) reste toujours le joueur qui l'a méritée par son classement, quelle que soit la contrainte à résoudre (club, famille, isolement…) — seuls les autres joueurs de la poule (positions 2, 3 et 4) peuvent être échangés entre poules pour respecter les règles ci-dessus.</p>
-  <p class="sous-titre">Si une de ces contraintes ne peut vraiment pas être respectée (ex. plus de femmes que de poules), une exception est signalée sur la page pour que vous ajustiez manuellement.</p>
-  <p class="sous-titre">Le tirage essaie plusieurs répartitions en interne et retient la meilleure selon ces priorités avant de vous la proposer — inutile de regénérer plusieurs fois en espérant un meilleur résultat, le premier tirage est déjà le meilleur atteignable (une régénération peut varier légèrement quand plusieurs joueurs partagent exactement le même classement, mais ne devrait jamais être pire).</p>
-
-  <h3 style="margin-top:1.3rem">2nd tour : classement du 1er tour, sans tirage au sort</h3>
-  <p>Au 2nd tour, le rang de chaque joueur n'est <strong>plus du tout</strong> son classement fédéral, mais sa <strong>place au classement général du 1er tour</strong> (toutes catégories confondues de sexe, calculé automatiquement dès que le 1er tour est entièrement joué) : le 1er du 1er tour devient tête de série n°1 du 2nd tour, le 2e devient tête de série n°2, etc. — ce n'est donc plus un tirage au sort, mais un placement entièrement déterminé.</p>
-  <p><strong>Seul le serpent (poules de 3/4) s'applique encore</strong> — <u>aucune</u> des règles club/famille/femmes/classement fédéral ci-dessus n'intervient plus au 2nd tour. Si le placement fait malgré tout atterrir deux joueurs du même club (ou de la même famille, ou deux femmes) dans la même poule, rien n'est corrigé automatiquement : un simple avertissement apparaît sur la page, comme les autres exceptions, à vous de voir si un ajustement manuel (glisser-déposer) vous semble utile.</p>
-  <p>Deux cas particuliers sont gérés automatiquement :</p>
-  <div class="schema-carte">
-    <p class="schema-legende"><strong>Un joueur du 1er tour est absent au 2nd</strong> — il est simplement retiré de la liste, tous les suivants remontent d'un rang :</p>
-    <div class="schema-flux">
-      <span class="schema-flux-etape">1. Dupont</span>
-      <span class="schema-fleche">→</span>
-      <span class="schema-flux-etape">2. Martin</span>
-      <span class="schema-fleche">→</span>
-      <span class="schema-flux-etape schema-absent">3. Petit (absent)</span>
-      <span class="schema-fleche">→</span>
-      <span class="schema-flux-etape">4. Durand</span>
-      <span class="schema-fleche">→</span>
-      <span class="schema-flux-etape">5. Robert</span>
-    </div>
-    <div class="schema-flux">
-      <span class="schema-flux-etape">1. Dupont</span>
-      <span class="schema-fleche">→</span>
-      <span class="schema-flux-etape">2. Martin</span>
-      <span class="schema-fleche">→</span>
-      <span class="schema-flux-etape">3. Durand</span>
-      <span class="schema-fleche">→</span>
-      <span class="schema-flux-etape">4. Robert</span>
-    </div>
-    <p class="schema-legende" style="margin:0.6rem 0 0">Aucune action de votre part : ce décalage se fait tout seul.</p>
-  </div>
-  <div class="schema-carte">
-    <p class="schema-legende"><strong>Un joueur présent au 2nd tour n'était pas là au 1er</strong> (nouvel inscrit, ou absent au 1er) — vous l'insérez vous-même dans le serpent, à la place que vous jugez juste :</p>
-    <div class="schema-flux">
-      <span class="schema-flux-etape">1. Dupont</span>
-      <span class="schema-fleche">→</span>
-      <span class="schema-flux-etape">2. Martin</span>
-      <span class="schema-fleche">→</span>
-      <span class="schema-flux-etape">3. Durand</span>
-      <span class="schema-fleche">→</span>
-      <span class="schema-flux-etape">4. Robert</span>
-    </div>
-    <p class="schema-legende" style="margin:0.5rem 0 0.3rem">→ Vous donnez la place 3 à Legrand (nouveau) →</p>
-    <div class="schema-flux">
-      <span class="schema-flux-etape">1. Dupont</span>
-      <span class="schema-fleche">→</span>
-      <span class="schema-flux-etape">2. Martin</span>
-      <span class="schema-fleche">→</span>
-      <span class="schema-flux-etape schema-nouveau">3. Legrand (nouveau)</span>
-      <span class="schema-fleche">→</span>
-      <span class="schema-flux-etape">4. Durand</span>
-      <span class="schema-fleche">→</span>
-      <span class="schema-flux-etape">5. Robert</span>
-    </div>
-    <p class="schema-legende" style="margin:0.6rem 0 0">Le bouton <strong>"🐍 Insérer dans le serpent"</strong> affiche tous les joueurs dans l'ordre, avec la poule de chacun. Tapez une place, utilisez ▲/▼ ou glissez le joueur : les poules se recalculent sous vos yeux, et rien n'est enregistré avant <strong>"Composer les poules"</strong>. Seuls les nouveaux joueurs se déplacent ; ceux du 1er tour gardent leur ordre entre eux. Tant que le tirage n'est pas validé, <strong>"🐍 Modifier le serpent"</strong> rouvre l'écran avec les places déjà choisies.</p>
-  </div>
-  <p class="sous-titre">Ces deux cas peuvent se combiner (des absents ET des nouveaux dans la même catégorie) : les absents sont toujours traités <strong>en premier</strong> (la liste du 1er tour est nettoyée), puis les nouveaux sont insérés dans cette liste déjà à jour.</p>
-
-  <h3 style="margin-top:1.3rem">Ajuster une poule manuellement</h3>
-  <p class="sous-titre">Le glisser-déposer d'un joueur entre poules ne suit, lui, aucune règle automatique — c'est vous qui décidez, au 1er tour comme au 2nd. S'il casse l'isolement dans le tableau final d'un groupe (femmes, club ou famille), un avertissement apparaît pour vous le signaler ; il n'empêche pas de continuer, c'est juste un point à vérifier avant validation.</p>
-</div>
-
-<div class="carte" id="tables">
-  <h2>6. Attribuer les tables de jeu</h2>
-  <p>Le nombre de tables disponibles se règle par tour (16 par défaut) dans <strong>Paramétrage → Saisons</strong>, à côté de la date et du lieu. Le menu <strong>Tables</strong> affiche le plan de la salle correspondant et la liste des poules/matchs prêts à démarrer, avec deux vues au choix (bouton en haut) : <strong>Liste</strong> (scannable, noms complets) ou <strong>Plan de salle</strong> (mini-tables numérotées par colonne, disposition proche de la réalité).</p>
-  <p>Cliquez simplement sur <strong>"▶ Démarrer"</strong> à côté d'une poule ou d'un match : la meilleure table libre est attribuée automatiquement (les tables centrales sont privilégiées, avec de l'espace entre deux matchs actifs). Vous pouvez aussi attribuer une table directement depuis les pages Poules ou Tableaux, sans repasser par ce menu.</p>
-  <p class="sous-titre">Le bouton <strong>"▶ Démarrer toutes les poules"</strong> (page Poules, une fois le tirage validé) attribue une table à chaque poule d'un coup. S'il n'y a pas assez de tables pour que chacune ait la sienne, il associe d'abord, juste ce qu'il faut, des poules de 3 par deux sur une même table (jamais des poules de 4) pour permettre au maximum de poules de démarrer en même temps — plutôt que de donner sa propre table à chaque poule de 3 rencontrée en premier, quitte à en laisser d'autres sans table à la fin.</p>
-  <p class="sous-titre">Retirer une table (bouton ✕) la rend immédiatement disponible pour un autre match. Le bouton <strong>"🧹 Libérer toutes les tables"</strong> (en haut de la grille) retire d'un coup toutes les attributions de table du groupe actif (poules et matchs de tableau confondus) — les scores et classements déjà saisis ne sont jamais touchés, seules les tables sont libérées pour être réattribuées.</p>
-  <p class="sous-titre">Dans la vue <strong>Plan de salle</strong>, chaque table occupée affiche un petit chrono qui tourne depuis son attribution — une idée d'un coup d'œil des poules/matchs qui traînent en longueur.</p>
-
-  <h3 style="margin-top:1.2rem">Tout suivre depuis une seule page : Pilotage</h3>
-  <p>Pendant le tournoi, le menu <strong>Pilotage</strong> réunit les tables, les prochains matchs, la saisie des résultats et les points à surveiller, toutes catégories du tournoi actif confondues. Cliquez sur le nom du vainqueur pour enregistrer un match, ou sur <strong>« Saisir le classement »</strong> pour une poule : la table se libère aussitôt. Le bouton <strong>« Remplir les tables libres »</strong> lance d'un coup les prochains matchs sur les tables disponibles, et le lien <strong>« Forfait »</strong> sous un match déclare un joueur forfait. Une erreur se corrige avec <strong>« Annuler »</strong> dans les derniers résultats.</p>
-  <p class="sous-titre">Une table est signalée quand elle est occupée depuis plus de 45 min par un match, 1 h 30 par une poule de 3, 2 h 30 par une poule de 4 ou 3 h par deux poules de 3. Les pages Poules, Tables et Tableaux restent disponibles pour le reste (tirage, partage volontaire d'une table…).</p>
-
-  <h3 style="margin-top:1.2rem">Retrouver un joueur</h3>
-  <p>La barre <strong>"🔍 Où est ce joueur ?"</strong>, en haut de chaque page, indique en direct où en est un joueur du tour actif : sa poule ou son match en cours et sa table (ou "aucune table attribuée" si ce n'en est pas encore une), un match terminé en attente du suivant, ou son élimination (tour + tableau Haut/Bas précisés). Cliquez sur le résultat pour ouvrir sa poule ou voir son match dans le tableau.</p>
-
-  <h3 style="margin-top:1.2rem">Combien de joueurs peut-on accueillir avec 16 tables ?</h3>
-  <p>Une table accueille soit <strong>1 poule de 4</strong>, soit <strong>1 poule de 3</strong>, soit <strong>2 poules de 3</strong> (partage). Pour un nombre de poules donné (N), le nombre maximum de joueurs s'obtient en poules de 3 partagées uniquement le strict nécessaire pour tenir dans les tables disponibles (T) — chaque poule de 3 "coûte" un joueur de moins qu'une poule de 4, donc on en garde le moins possible :</p>
-  <ul>
-    <li>Si N ≤ T : aucun partage nécessaire, toutes les poules peuvent être des poules de 4 → <strong>maximum = 4 × N</strong>.</li>
-    <li>Si T &lt; N ≤ 2×T : <strong>maximum = 2 × (N + T)</strong> (formule détaillée à la demande de l'organisateur, vérifiée poule par poule ci-dessous).</li>
-  </ul>
-  <p class="sous-titre">Avec T = 16 tables, cela donne, poule de 4 par poule de 4 :</p>
-  <div style="overflow-x:auto">
-    <table>
-      <thead><tr><th>Poules</th><th>Poules de 4</th><th>Poules de 3</th><th>Joueurs max</th><th>Tables utilisées</th><th></th></tr></thead>
-      <tbody>
-        <%
-          const T_EXEMPLE = 16;
-          const lignesCapacite = [];
-          for (let n = 10; n <= 32; n++) {
-            const b = Math.max(0, 2 * (n - T_EXEMPLE));
-            const a = n - b;
-            const joueurs = 4 * a + 3 * b;
-            const tables = a + Math.ceil(b / 2);
-            lignesCapacite.push({ n, a, b, joueurs, tables, disponible: n <= nombrePoulesMax });
-          }
-        %>
-        <% lignesCapacite.forEach(function(l) { %>
-          <tr>
-            <td><%= l.n %></td>
-            <td><%= l.a %></td>
-            <td><%= l.b %></td>
-            <td><strong><%= l.joueurs %></strong></td>
-            <td><%= l.tables %></td>
-            <td><% if (!l.disponible) { %><span class="badge alerte" title="Aucune configuration de placement des qualifiés n'existe encore pour ce nombre de poules — à créer dans Paramétrage → Tableaux éliminatoires">pas encore configuré</span><% } %></td>
-          </tr>
+<div class="guide-frise">
+  <% let numero = 0; phases.forEach(function(p) { %>
+    <div class="carte">
+      <h2><%= p.titre %></h2>
+      <ol>
+        <% p.etapes.forEach(function(e) { numero += 1; %>
+          <li><a href="#<%= e[0] %>"><span class="guide-numero"><%= numero %></span> <%= e[1] %></a></li>
         <% }) %>
-      </tbody>
-    </table>
-  </div>
-  <p class="sous-titre">Au-delà de <%= nombrePoulesMax %> poules, le nombre de tables ne bloque plus rien (16 tables suffisent jusqu'à 32 poules) — c'est le <strong>placement des qualifiés dans le tableau final</strong> qui doit d'abord être configuré pour ce nombre de poules, dans <strong>Paramétrage → Tableaux éliminatoires</strong> (cf. section 1 ci-dessous).</p>
+      </ol>
+    </div>
+  <% }) %>
 </div>
 
-<div class="carte" id="tableaux">
-  <h2>7. Tableaux finaux (élimination directe)</h2>
-  <p>Une fois <strong>toutes</strong> les poules d'une catégorie terminées, le menu <strong>Tableaux</strong> permet de générer les tableaux à élimination directe :</p>
-  <ul>
-    <li><strong>Tableau Haut</strong> : les 1ers et 2e de chaque poule.</li>
-    <li><strong>Tableau Bas</strong> : les 3e et 4e de chaque poule (uniquement s'il y a des poules de 4).</li>
-  </ul>
-  <p>Pour chaque match, cliquez sur le nom du vainqueur pour valider le résultat — le tableau se met à jour automatiquement. "▶ Démarrer" attribue une table comme pour les poules. Un match annulé par erreur peut être repris via le bouton "Annuler".</p>
-  <p>Les tours sont nommés par fraction pour les plus grands (1/64, 1/32…) puis en toutes lettres à partir des huitièmes (Huitièmes de finale, Quarts de finale, Demi-finales, Finale), y compris un éventuel "avant-tour" préliminaire quand le nombre de qualifiés ne tombe pas juste sur une puissance de 2.</p>
-  <p>En haut de chaque catégorie : <strong>"🖨️ Imprimer des fiches de match"</strong> ouvre une sélection des matchs prêts à jouer (adversaires connus, résultat pas encore saisi, Haut et Bas confondus) pour imprimer des feuilles de match individuelles vierges — n'importe quel nombre de matchs peut être sélectionné (4 fiches tiennent toujours par feuille A4 à découper) : si ce n'est pas un multiple de 4, la dernière feuille est complétée par des fiches entièrement vierges (aucun match assigné), à garder de côté pour un match qui ne serait déterminé que plus tard. Sur la fiche elle-même, le champ "Tour" est abrégé par manque de place ("1/8 BAS", "1/32 HAUT"…) plutôt qu'écrit en toutes lettres. Le bouton <strong>"🖨️ Imprimer 4 fiches vierges"</strong>, sur cette même page, imprime directement une feuille complète sans aucune sélection préalable — pratique pour garder une réserve d'avance. <strong>"▶ Lancer et imprimer"</strong> donne d'abord une table libre à chaque match coché qui n'en a pas, pour que son numéro soit sur la fiche ; s'il n'y a pas assez de tables, le champ "Table" des derniers matchs reste vide. Le téléchargement du tableau en PDF ("Tableaux") se trouve, lui, dans le menu <strong>Documents</strong>.</p>
-  <p class="sous-titre">Une fois le tableau final d'une catégorie entièrement joué (finale comprise), le bouton <strong>"🏁 Terminer la catégorie"</strong> apparaît : il la retire de l'écran salle (podiums compris) une fois que vous n'en avez plus besoin — reversible via "🖥️ Remettre sur l'écran salle" en cas d'erreur (ce bouton de retour est aussi disponible depuis la page Résultats).</p>
+<section class="carte guide-etape" id="reperes">
+  <header><h3>👀 Se repérer en 30 secondes</h3></header>
+  <p>Ce bandeau reste en haut de toutes les pages.</p>
+  <%- vue('reperes', "Le bandeau en haut de l'application", [
+    '<strong>Le menu.</strong> Les pages du jour J sont toujours visibles. Le reste est rangé dans « Préparer » et « Après ».',
+    '<strong>Le tournoi affiché.</strong> 1er ou 2nd tour, adultes ou jeunes. Vérifiez-le avant chaque saisie.',
+    '<strong>« Où est ce joueur ? »</strong> Tapez un nom : sa poule, son match et sa table s\'affichent.',
+    '<strong>L\'écran salle</strong>, à projeter pour les joueurs.',
+  ], true) %>
+  <p class="guide-astuce">💡 <strong>Pour vous entraîner sans risque</strong>, double-cliquez sur <strong>GestionTournoi-Demo.bat</strong> : l'application s'ouvre avec des joueurs fictifs, sans toucher à vos vraies données.</p>
+</section>
+
+<h2>🗓️ Avant le tournoi</h2>
+
+<%- debut('saison', 'Préparer › Paramétrage › Saisons', '/parametrage#saisons') %>
+  <p>À faire une fois par an. Les deux tours et toutes les catégories sont créés pour vous.</p>
+  <%- vue('saison', 'Le formulaire de création de saison', [
+    '<strong>La date des adultes</strong>, un samedi. Les jeunes jouent le lendemain, la date se met toute seule.',
+    '<strong>Le lieu.</strong>',
+    '<strong>Le nombre de tables</strong> dans la salle.',
+  ]) %>
+  <p class="guide-astuce">Remplissez aussi le 2nd tour, cliquez sur <strong>« Créer la saison »</strong>, puis choisissez le tournoi à afficher en haut de la page.</p>
+</section>
+
+<%- debut('joueurs', 'Préparer › Joueurs', '/joueurs') %>
+  <p>Ajouter un joueur dans la liste ne suffit pas : il faut aussi <strong>l'inscrire</strong> au tour.</p>
+  <%- vue('joueurs', 'La liste des joueurs, avec quatre joueurs cochés', [
+    '<strong>Importez le fichier d\'un club</strong> (Excel par exemple), ou ajoutez un joueur avec « + Nouveau joueur ».',
+    '<strong>Cochez</strong> les joueurs qui participent. Après un import, ils sont déjà cochés.',
+    '<strong>Cliquez sur « Inscrire la sélection ».</strong> La catégorie de chacun est trouvée automatiquement.',
+  ]) %>
+  <p class="guide-astuce">💡 Dans <a href="/documents">Documents</a>, <strong>« Inscrits par club »</strong> imprime une page par club, à lui envoyer pour vérification avant le tournoi.</p>
+</section>
+
+<h2>🏓 Le jour J</h2>
+
+<%- debut('emargement', 'Émargement', '/emargement') %>
+  <p>Seuls les joueurs pointés présents sont placés dans les poules.</p>
+  <%- vue('emargement', "La page d'émargement", [
+    '<strong>Tapez les premières lettres du nom</strong> du joueur qui se présente.',
+    '<strong>Cliquez sur son statut :</strong><br>✓ présent<br>⚠ en retard, on ne sait pas encore<br>✗ absent',
+    '<strong>Presque tout le monde est là ?</strong> Marquez d\'abord les absents, puis cliquez sur « Tout marquer présent ».',
+  ]) %>
+</section>
+
+<%- debut('tirage', 'Poules', '/poules') %>
+  <p>Une catégorie à la fois, avec les onglets en haut de la page.</p>
+  <%- vue('tirage-choix', 'Le choix du nombre de poules', [
+    '<strong>Choisissez le nombre de poules</strong> parmi les propositions.',
+    '<strong>Cliquez sur « Générer le tirage ».</strong> Les clubs, les familles et les niveaux sont répartis au mieux.',
+  ]) %>
+  <%- vue('tirage-valider', 'Le tirage proposé, avant validation', [
+    '<strong>Un changement à faire ?</strong> Glissez un joueur vers une autre poule.',
+    '<strong>Tout est bon ?</strong> Cliquez sur « Valider ce tirage ».',
+  ]) %>
+  <p class="guide-astuce">Un encadré orange signale un point à vérifier, par exemple deux joueurs du même club qui pourraient se croiser tôt. Il n'empêche pas de valider.</p>
+  <%- vue('feuilles', 'Les boutons affichés une fois le tirage validé', [
+    '<strong>Imprimez les feuilles de poules</strong> et posez-les sur les tables. Les joueurs y notent leurs scores.',
+  ]) %>
+</section>
+
+<%- debut('lancer', 'Pilotage', '/pilotage') %>
+  <p><strong>Pilotage est votre page principale de la journée</strong> : toutes les tables, tous les matchs à venir.</p>
+  <%- vue('pilotage-lancer', 'La page Pilotage avec toutes les tables libres', [
+    '<strong>« Remplir les tables libres »</strong> place d\'un coup les prochaines poules sur les tables.',
+    '<strong>« Démarrer ici »</strong> permet de choisir vous-même ce qui se joue sur une table.',
+  ]) %>
+</section>
+
+<%- debut('classement', 'Pilotage', '/pilotage') %>
+  <p>Une feuille de poule revient à la table de marque ? Vous ne saisissez que l'ordre d'arrivée, pas les scores.</p>
+  <%- vue('pilotage-poules', 'La page Pilotage avec les poules en cours', [
+    '<strong>Cliquez sur « Saisir le classement »</strong> sous la table concernée.',
+    '<strong>Une table inutilisable ?</strong> Déclarez-la « Indisponible ».',
+    '<strong>Ce qui attend une table</strong> est listé ici.',
+  ]) %>
+  <%- vue('classement', "La saisie du classement d'une poule", [
+    '<strong>Touchez les joueurs dans l\'ordre d\'arrivée</strong>, le 1er d\'abord. Le dernier se place tout seul.',
+    '<strong>Validez.</strong> La table se libère, et les qualifiés rejoignent les tableaux finaux.',
+  ]) %>
+</section>
+
+<%- debut('tableaux', 'Pilotage', '/pilotage') %>
+  <p>Les 1ers et 2es de poule jouent le <strong>tableau Haut</strong>, les 3es et 4es le <strong>tableau Bas</strong>. Les matchs arrivent dans Pilotage au fur et à mesure.</p>
+  <%- vue('pilotage-matchs', 'La page Pilotage pendant les tableaux finaux', [
+    '<strong>Cliquez sur le nom du vainqueur.</strong> C\'est tout : la table se libère et le vainqueur avance.',
+    '<strong>Un joueur abandonne ?</strong> Cliquez sur son nom à côté de « Forfait ».',
+    '<strong>Les prochains matchs.</strong> Dès que des tables se libèrent, « Remplir les tables libres » réapparaît ici.',
+  ]) %>
+  <p>Pour voir tout le parcours vers la finale, ouvrez la page <a href="/tableaux">Tableaux</a> :</p>
+  <%- vue('tableaux', "Le tableau final, sous forme d'arbre", [
+    '<strong>Cliquez sur « Tableau Bas »</strong> pour passer d\'un tableau à l\'autre.',
+    '<strong>Imprimez les fiches de match</strong> à remettre aux joueurs.',
+  ]) %>
+</section>
+
+<%- debut('ecran', 'Écran salle', '/affichage') %>
+  <p>Cliquez sur <strong>« 🖥️ Écran salle »</strong>, en haut à droite, et glissez l'onglet sur le vidéoprojecteur. Les joueurs y trouvent leur table tout seuls.</p>
+  <%- vue('ecran-salle', "L'écran salle avec les seize tables", [], true) %>
+  <p class="guide-astuce">Rien à faire ensuite : l'écran passe d'une catégorie à l'autre et se met à jour en quelques secondes. Touche <strong>F11</strong> pour le plein écran.</p>
+</section>
+
+<h2>🏆 Après les matchs</h2>
+
+<%- debut('resultats', 'Après › Résultats', '/resultats') %>
+  <p>Le classement apparaît quand tous les matchs de la catégorie sont joués. Le podium est prêt dès la finale.</p>
+  <%- vue('resultats', "Les résultats d'une catégorie", [
+    '<strong>Imprimez le classement</strong> pour l\'afficher ou l\'annoncer.',
+  ]) %>
+  <%- vue('documents', 'La page Documents', [
+    '<strong>« Tout exporter »</strong> enregistre tous les documents sur le PC.',
+    '<strong>Un seul document ?</strong> Cliquez dessus pour l\'ouvrir et l\'imprimer.',
+    '<strong>« Présents par club »</strong> : la liste pour la trésorière.',
+  ]) %>
+</section>
+
+<%- debut('sauvegarde', 'Préparer › Paramétrage › Sauvegardes', '/parametrage#sauvegardes') %>
+  <p>L'application se sauvegarde seule à l'ouverture, puis toutes les 30 minutes.</p>
+  <%- vue('sauvegardes', 'La partie Sauvegardes du paramétrage', [
+    '<strong>En fin de journée</strong>, créez une sauvegarde de plus.',
+    '<strong>Branchez une clé USB</strong> avant le tournoi et indiquez-la ici (par exemple E:\\) : chaque sauvegarde y sera copiée.',
+  ]) %>
+</section>
+
+<%- debut('tour2', 'Préparer › Joueurs', '/joueurs') %>
+  <p>Choisissez d'abord le <strong>2nd tour</strong> en haut de la page. Personne n'est inscrit d'office : dans Joueurs, cliquez sur <strong>« Reprendre les inscrits du tour précédent »</strong>.</p>
+  <%- vue('reprise', 'La liste des inscrits du 1er tour à reprendre', [
+    '<strong>Cochez ceux qui reviennent</strong>, club par club.',
+    '<strong>Inscrivez la sélection</strong>, puis reprenez à l\'étape 3.',
+  ]) %>
+  <p>Au 2nd tour, les poules suivent le classement du 1er tour. Un joueur absent au 1er tour doit donc être placé à la main :</p>
+  <%- vue('serpent', "L'insertion de nouveaux joueurs au 2nd tour", [
+    '<strong>Les joueurs à placer.</strong> Tapez le rang que vous jugez juste.',
+    '<strong>Le joueur prend sa place</strong> dans la liste. Ajustez avec ▲ et ▼.',
+    '<strong>Les poules se recalculent</strong> sous vos yeux. Cliquez enfin sur « Composer les poules ».',
+  ]) %>
+</section>
+
+<h2 id="secours">🆘 Un imprévu ?</h2>
+<div class="carte" style="overflow-x:auto">
+  <table class="guide-secours">
+    <thead><tr><th>Ce qui arrive</th><th>Ce qu'il faut faire</th></tr></thead>
+    <tbody>
+      <tr><td>Je ne retrouve pas mes joueurs</td><td>Vérifiez le tournoi choisi en haut de la page : le bon tour, et adultes ou jeunes.</td></tr>
+      <tr><td>Un joueur est en retard</td><td>Marquez-le ⚠ à l'émargement. Il est placé dans une poule, et l'application vous demandera s'il est venu avant de valider le classement.</td></tr>
+      <tr><td>Je me suis trompé de vainqueur ou de classement</td><td>Dans Pilotage, « Derniers résultats », cliquez sur « Annuler », puis ressaisissez.</td></tr>
+      <tr><td>Un joueur demande où il joue</td><td>Tapez son nom dans « Où est ce joueur ? », en haut de la page.</td></tr>
+      <tr><td>Le tirage validé n'est pas le bon</td><td>Dans Poules, cliquez sur « Annuler la validation du tirage », possible tant qu'aucun classement n'est saisi.</td></tr>
+      <tr><td>« ⚠ Sauvegarde » s'affiche en haut</td><td>La clé USB est débranchée ou pleine. Rebranchez-la ou changez-la.</td></tr>
+      <tr><td>Le PC tombe en panne</td><td>Prenez la dernière sauvegarde de la clé USB : <a href="/aide/detail#sauvegardes">la marche à suivre</a>.</td></tr>
+    </tbody>
+  </table>
 </div>
 
-<div class="carte" id="ecran-salle">
-  <h2>8. Écran salle (affichage public)</h2>
-  <p>Le bouton <strong>"Écran salle"</strong> (menu principal) ouvre, dans un nouvel onglet, un affichage pensé pour un vidéoprojecteur ou une TV : les joueurs y retrouvent leur poule/table/match sans avoir à demander à l'arbitre.</p>
-  <ul>
-    <li>Affiche uniquement les catégories du tournoi actif ayant démarré (tirage validé) — une catégorie peut être masquée manuellement le temps de finaliser son tirage, via le bouton dédié sur la page Poules.</li>
-    <li>Défile automatiquement d'une catégorie à l'autre. Tout changement (table indisponible, match démarré, résultat saisi…) y apparaît en quelques secondes, sans manipulation. La page se recharge aussi entièrement à intervalle régulier — délai réglable en minutes et secondes dans <strong>Paramétrage → Écran salle</strong> (1 min 30 s par défaut) : à augmenter si le réseau de la salle coupe parfois (l'écran attend que le serveur réponde avant de recharger, il ne reste jamais bloqué sur une page d'erreur).</li>
-    <li>La première diapositive est toujours l'<strong>affichage des matchs en cours</strong> (plan de la salle) : l'état de chaque table à l'instant présent (libre, indisponible avec son motif, ou occupée par une poule ou un match de tableau, avec joueur/classement/club) — commun à toutes les catégories en cours, utile quand deux catégories différentes jouent en même temps sur des tables voisines. Les poules/matchs déjà prêts (adversaires connus) mais pas encore sur une table n'y figurent pas (l'espace reste dédié aux tables) — ils apparaissent avec leur statut "En attente de table" / "Pas de table" sur les diapositives suivantes (poules ou tableau).</li>
-    <li>Bascule automatiquement entre la liste des matchs (carrousels) et l'arborescence du tableau final selon ce qui est le plus lisible à l'instant : dès que le tour en cours d'un tableau compte <strong>8 matchs ou moins</strong> (huitièmes de finale, quarts, demies, finale), l'arborescence complète s'affiche directement — plus besoin de la liste à ce stade. Un petit tableau (16 joueurs par exemple) peut ainsi être en arborescence dès le premier tour, tandis qu'un grand tableau (32 joueurs et plus) reste en liste jusqu'à ce qu'il soit réduit aux huitièmes. Dans l'arborescence, les deux adversaires sont côte à côte (VS au milieu), sans score affiché (la couleur du vainqueur suffit), avec une police identique dans toutes les colonnes. Un nom trop long pour tenir défile lentement plutôt que d'être tronqué de façon définitive.</li>
-    <li>Tant que le tableau final est trop grand pour l'arborescence, affiche une diapo scindée en colonnes <strong>Haut / Bas</strong> (25 secondes affichées, plus longtemps que les autres diapos). Chaque colonne est elle-même scindée en 3 mini-carrousels empilés — <strong>"En cours"</strong> (sur une table, pastille clignotante — pas de titre affiché, déjà redondant avec cette pastille), <strong>"En attente"</strong> (les deux adversaires connus mais pas encore sur une table, chaque ligne précisant son tour, ex. "1/16"), <strong>"Terminés"</strong> (vainqueur mis en évidence par la couleur, sans score affiché) — chacun montre 4 matchs à la fois et défile automatiquement (toutes les 9 secondes) s'il y en a plus (un tour n'avance pas d'un seul bloc : certains matchs peuvent déjà être décidés pendant que d'autres du même tour n'ont pas commencé). Les matchs gagnés par défaut faute d'adversaire (exempts), et ceux dont l'adversaire n'est pas encore connu, ne sont jamais montrés. Classement et club de chaque joueur sont indiqués à côté de son nom.</li>
-    <li>Le classement 1er/2e/3e/4e de la catégorie appartient <strong>entièrement au tableau Haut</strong>, reconstruit sans aucun ex-aequo depuis la position exacte dans l'arbre : 🥇 1er et 🥈 2e via la finale, 🥉 3e le perdant de la demi-finale du vainqueur, 🥉 4e le perdant de l'autre demi-finale (et ainsi de suite pour les places suivantes, calculées de la même façon pour les points — cf. section 9) — le dernier du tableau Haut reste donc toujours au-dessus du premier du tableau Bas. Ce podium apparaît dès que la finale du tableau Haut est jouée, sans attendre le tableau Bas. Une fois sa propre finale jouée à son tour, le tableau Bas affiche les 4 mêmes places (calculées de la même façon sur son propre arbre), mais à titre <strong>purement indicatif</strong> ("pour le fun") : les numéros 1er à 4e sont affichés, sans aucune icône de médaille. Les deux se partagent une seule et même diapo (côte à côte une fois tous les deux prêts) plutôt que d'en occuper deux séparées, et restent affichés jusqu'à ce que vous marquiez la catégorie comme terminée (bouton "🏁 Terminer la catégorie", page Tableaux — disponible une fois les deux tableaux entièrement joués).</li>
-    <li>Le titre (et le badge Haut/Bas/Poules/Podium) de la diapositive affichée n'est plus répété dans son propre contenu : il apparaît au centre du bandeau tout en haut de l'écran, au même niveau que "🏓 Écran salle" et l'horloge, ce qui laisse toute la hauteur au contenu.</li>
-    <li>Le bouton 🌙/☀️ (en haut à droite) bascule entre mode sombre (par défaut) et mode clair, pratique en salle très lumineuse — le choix est mémorisé d'une visite à l'autre.</li>
-  </ul>
+<p>Besoin d'une règle précise (tirage, capacité de la salle, départage) ? Consultez <a href="/aide/detail">l'aide détaillée</a>.</p>
 </div>
-
-<div class="carte" id="resultats-documents">
-  <h2>9. Résultats et documents à imprimer</h2>
-  <p>Le menu <strong>Résultats</strong> affiche le classement final (hommes et femmes séparément, avec cumul sur les deux tours si applicable) d'une catégorie — uniquement une fois son tableau final entièrement terminé (Haut et Bas) : avant ça, un classement basé sur des matchs encore en cours serait faux et changerait sans arrêt, la page indique juste que le classement arrivera une fois le tableau fini. Le rang de chaque joueur (et donc ses points) suit exactement la même logique que le podium ci-dessous : position exacte dans le tableau Haut d'abord, puis dans le tableau Bas, sans ex-aequo une fois le tableau entièrement joué. Au classement cumulé des deux tours, les joueurs à égalité de points partagent le même rang (ex. trois 5es, puis un 8e) : c'est au juge-arbitre de les départager. Le <strong>podium</strong> (1er/2e/3e/4e), lui, apparaît dès que la finale du tableau Haut est jouée (cf. section 8) — le résultat du tableau Bas, purement indicatif, s'y ajoute une fois sa propre finale jouée. Le bouton "🏁 Terminer la catégorie" (pour la retirer de l'écran salle) n'est disponible que sur la page Tableaux, une fois les deux tableaux entièrement joués — la page Résultats propose seulement son inverse, "🖥️ Remettre sur l'écran salle", si besoin d'annuler.</p>
-  <p>Le menu <strong>Documents</strong> montre d'abord les catégories du tournoi actif, avec les PDF déjà disponibles : émargement, feuilles et résultats de poules, tableaux, classement. Les autres tours et catégories sont repliés en dessous. <strong>"📦 Tout exporter"</strong> enregistre d'un coup tous ces documents dans <code>data/restitution</code>, un sous-dossier par catégorie ; un message nomme les catégories sans classement car pas encore terminées. <strong>"📂 Ouvrir le dossier"</strong> affiche ce dossier sur le PC.</p>
-  <p class="sous-titre">Le bouton <strong>"Classement général"</strong> (disponible aussi dans Résultats) donne le classement d'une catégorie toutes sexes confondus — purement informatif, il ne remplace pas les classements officiels masculin et féminin (calculés séparément) qui restent la référence pour les points. Les deux boutons "Classement PDF" et "Classement général" de la page Résultats restent grisés (inutilisables) tant que la catégorie n'est pas entièrement terminée (Haut et Bas) : un classement final téléchargeable n'a de sens qu'une fois le tableau fini, un classement partiel serait trompeur.</p>
-  <p class="sous-titre">Pour toute la compétition : <strong>"Inscrits par club"</strong> imprime une page par club, à lui envoyer avant le tournoi pour qu'il vérifie noms, classements et catégories (depuis la page Clubs, le nombre d'inscrits d'un club ouvre sa seule page). <strong>"Présents par club"</strong> donne à la trésorière la liste des joueurs présents, club par club, avec la catégorie jouée à chaque tour. Les absents n'y figurent pas. <strong>"📊 Excel"</strong> réunit dans un seul classeur les inscrits, les présents par club et les classements.</p>
-</div>
-
-<div class="carte" id="sauvegardes">
-  <h2>10. Sauvegarder / restaurer la base</h2>
-  <p>Dans <strong>Paramétrage → Sauvegardes</strong>, vous pouvez créer une copie complète de la base de données à tout moment (avant une opération risquée, ou simplement en fin de journée). En cas de besoin, une sauvegarde peut être restaurée — l'application redémarre automatiquement après la restauration.</p>
-  <p>Une sauvegarde automatique est aussi créée au lancement de l'application (badge <strong>"Démarrage"</strong>, 5 conservées), puis toutes les 30 minutes (badge <strong>"Auto"</strong>, 10 conservées) — un filet de sécurité en plus des sauvegardes manuelles, pas besoin d'y penser.</p>
-  <p><strong>Copie sur un second support</strong> : dans la même section, indiquez le dossier d'une clé USB ou d'un disque externe (ex. <code>E:\</code>). Chaque sauvegarde y est aussi copiée, dans <code>sauvegardes_tournoi</code>. Si le support est débranché ou plein, une alerte <strong>"⚠ Sauvegarde"</strong> s'affiche en haut de toutes les pages.</p>
-  <p><strong>Si le PC tombe en panne</strong> : installez l'application sur un autre PC et lancez-la une fois, copiez la sauvegarde la plus récente de la clé dans <code>data/sauvegardes</code>, puis cliquez sur "Restaurer" dans Paramétrage → Sauvegardes.</p>
-</div>
-
-<div class="carte" id="clubs">
-  <h2>11. Gérer les clubs</h2>
-  <p>Le menu <strong>Clubs</strong> liste les clubs connus (renommer un club met à jour son nom partout où il apparaît, automatiquement), avec un <strong>référent</strong> optionnel (email/téléphone) et une case <strong>"Traité"</strong> pour suivre quels clubs ont déjà été saisis — propre à chaque tour (comme les engagements ci-dessous) : un club coché "Traité" au 1er tour redevient "à traiter" au 2nd. Le nombre de clubs restants apparaît sur le tableau de bord.</p>
-  <p>Un club enregistré deux fois ? <strong>"Fusionner deux clubs"</strong> rattache les joueurs et les documents du club en trop à celui que vous gardez, puis supprime le premier. Une alerte signale les noms qui semblent identiques.</p>
-  <p>Chaque club peut déposer jusqu'à 4 documents d'engagement (adultes/jeunes × 1er/2nd tour) — classés automatiquement dans <code>data/documents_clubs/&lt;nom du club&gt;</code>. La colonne <strong>"Engagements"</strong> de cette page ne montre et ne permet de déposer que le document du <strong>groupe actif</strong> (Adultes ou Jeunes, choisi en haut de la page) — jamais les deux à la fois, pour ne jamais déposer par erreur dans la mauvaise catégorie. Changez de groupe actif pour accéder à l'engagement de l'autre. Deux vues au choix : Liste ou Cartes.</p>
-</div>
-
-<div class="carte" id="demonstration">
-  <h2>12. Répéter avec la démonstration</h2>
-  <p>Double-cliquez sur <strong>GestionTournoi-Demo.bat</strong>, à côté de GestionTournoi.exe. L'application s'ouvre avec des joueurs fictifs déjà inscrits au 1er tour : choisissez le tournoi actif, puis déroulez l'émargement, les poules, les tables et les tableaux comme le jour J.</p>
-  <p>Un bandeau orange signale la démonstration sur chaque page. Ses données sont rangées à part, dans le dossier <code>demo</code> : la vraie base n'est jamais modifiée. Le bouton <strong>"Recommencer à zéro"</strong> du bandeau efface la répétition et recrée les données de départ.</p>
-</div>
-
 <%- include('partials/pied') %>
