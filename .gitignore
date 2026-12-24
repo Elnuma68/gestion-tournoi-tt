@@ -26,6 +26,9 @@ tech/data/copie-sauvegardes.json
 tech/data/*.sqlite-wal
 tech/data/*.sqlite-shm
 tech/data/backup_*/
+# Sauvegardes automatiques de la base de developpement (copies de vraies
+# donnees joueurs, cf. tech/src/db/instantane.js) - jamais commitees
+tech/data/sauvegardes/
 
 # Exported documents (contain real player data - never commit)
 restitution/
