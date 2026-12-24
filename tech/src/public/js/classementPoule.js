@@ -71,6 +71,30 @@
     renumeroter(liste);
   });
 
+  // Verification avant enregistrement : la fenetre de confirmation (cf.
+  // confirmation.js) rappelle l'ordre qui va partir, et previent si personne
+  // n'a ete touche (c'est alors l'ordre du tirage). Le texte est pose sur
+  // hx-confirm, que htmx lit apres ce clic (capture : avant son propre
+  // gestionnaire).
+  document.body.addEventListener('click', function (evenement) {
+    var valider = evenement.target.closest('.form-valider-classement button[type="submit"]');
+    if (!valider) return;
+    var form = valider.closest('.form-valider-classement');
+    var lignes = Array.from(form.querySelectorAll('.ligne-classement-mobile'));
+    var ordre = lignes.map(function (l) { return l.dataset.joueurId; }).join(',');
+    var jamaisTouche = !(form.placesTouchees || []).length && ordre === form.dataset.ordreInitial;
+    var message = 'Poule ' + form.dataset.pouleNumero + ' : enregistrer ce classement ?\n\n' + lignes.map(function (l, i) {
+      return (i + 1) + '. ' + l.querySelector('.nom-joueur').textContent.replace(/\s+/g, ' ').trim();
+    }).join('\n');
+    if (jamaisTouche && 'jamaisClassee' in form.dataset) {
+      message += "\n\n⚠ Vous n'avez touché aucun joueur : c'est l'ordre du tirage, pas un résultat saisi.";
+    }
+    // Un match du tableau est deja joue : la route refusera toute correction.
+    if ('definitif' in form.dataset) message += '\n\n⚠ Le tableau final a commencé : ce classement ne pourra plus être modifié ensuite.';
+    if (form.dataset.avertissement) message += '\n\n⚠ ' + form.dataset.avertissement;
+    form.setAttribute('hx-confirm', message);
+  }, true);
+
   // NE PAS lire l'ordre sur l'evenement natif "submit" : htmx attache son
   // propre gestionnaire de soumission DIRECTEMENT sur le <form> (pas par
   // delegation), qui se declenche AVANT un ecouteur delegue sur
