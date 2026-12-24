@@ -89,6 +89,8 @@
     if (jamaisTouche && 'jamaisClassee' in form.dataset) {
       message += "\n\n⚠ Vous n'avez touché aucun joueur : c'est l'ordre du tirage, pas un résultat saisi.";
     }
+    // Un match du tableau est deja joue : la route refusera toute correction.
+    if ('definitif' in form.dataset) message += '\n\n⚠ Le tableau final a commencé : ce classement ne pourra plus être modifié ensuite.';
     if (form.dataset.avertissement) message += '\n\n⚠ ' + form.dataset.avertissement;
     form.setAttribute('hx-confirm', message);
   }, true);
