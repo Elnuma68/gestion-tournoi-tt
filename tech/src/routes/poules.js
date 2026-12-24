@@ -455,11 +455,12 @@ router.post('/:tournoiId/navigation/basculer', (req, res) => {
   if (!tournoi.masque_navigation) {
     const soeurs = tournoisDb.listerTournoisParPhase(tournoi.phase_id).filter((t) => t.categorie_type === tournoi.categorie_type);
     const resteVisible = soeurs.some((t) => t.id !== tournoiId && !t.masque_navigation);
+    if (!resteVisible && depuisPilotage(req)) return res.redirect(pageRefus(req, tournoiId, 'Au moins une catégorie doit rester affichée.'));
     if (!resteVisible) return res.redirect(`/poules?actif=${tournoiId}&navBloque=1`);
   }
 
   tournoisDb.basculerMasqueNavigation(tournoiId);
-  res.redirect(`/poules?actif=${tournoiId}`);
+  res.redirect(pageRetour(req, tournoiId));
 });
 
 // --- Compatibilité : l'ancienne page dédiée "résultats de poule" est

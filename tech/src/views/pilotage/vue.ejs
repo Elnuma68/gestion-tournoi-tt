@@ -12,7 +12,7 @@
     // hx-sync de #pilotage-fragment).
   %>
   <div id="pilotage-rafraichir" hx-get="/pilotage" hx-trigger="rafraichir" hx-target="#pilotage-fragment" hx-select="#pilotage-fragment" hx-swap="outerHTML" hx-sync="this:abort"></div>
-  <%- include('../partials/pilotage_fragment', { erreur, avancement, matchsPrets, grille, tablesLibres, partagePossible, attenteParCategorie, nbEnAttente, poulesAClasser, alertes, derniersResultats }) %>
+  <%- include('../partials/pilotage_fragment', { erreur, avancement, masquable, matchsPrets, grille, tablesLibres, partagePossible, attenteParCategorie, nbEnAttente, poulesAClasser, alertes, derniersResultats }) %>
 <% } %>
 
 <script src="/js/classementPoule.js" defer></script>

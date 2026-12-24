@@ -156,7 +156,7 @@ async function main() {
   await classerPoules(7);
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.addStyleTag({ content: 'h1, .pilotage-colonnes { visibility: hidden; }' }); // sinon coupes par le cadrage
-  await capturer('pilotage-reste', ['.pilotage-prets', '.pilotage-jetons', '.pilotage-suivi-tableau .pilotage-tours'], { zone: ['.pilotage-prets', '.pilotage-avancement'], marge: 34 });
+  await capturer('pilotage-reste', ['.pilotage-prets', '.pilotage-jetons', '.pilotage-suivi-tableau .pilotage-tours', '.pilotage-suivi-nom .onglet-oeil'], { zone: ['.pilotage-prets', '.pilotage-avancement'], marge: 34 });
   await classerPoules(99);
   await envoyer('/pilotage/remplir');
   await ouvrir('/pilotage');

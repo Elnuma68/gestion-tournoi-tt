@@ -83,7 +83,7 @@ function basculerMasqueEcranSalle(id) {
 }
 
 // Bascule le masquage manuel dans les onglets des pages Poules/Tableaux
-// (cf. partials/onglets_categories.ejs) — independant de masque_ecran_salle
+// (cf. partials/onglets_categories.ejs) et dans la page Pilotage — independant de masque_ecran_salle
 // ci-dessus, qui ne concerne que l'affichage public.
 function basculerMasqueNavigation(id) {
   db.prepare('UPDATE tournois SET masque_navigation = 1 - masque_navigation WHERE id = ?').run(id);

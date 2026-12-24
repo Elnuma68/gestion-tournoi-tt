@@ -219,3 +219,32 @@ test('un match de tableau est annonce des que ses deux joueurs sont connus', asy
     assert.equal(donnees().avancement[0].tableaux.reduce((n, t) => n + t.enCours, 0), 1);
   });
 });
+
+test('une categorie masquee n\'est plus proposee, mais ses matchs prets restent signales', async () => {
+  await avecTournoi(16, 4, async ({ envoyer, lire, agir, classer }) => {
+    await valider(envoyer);
+    for (const poule of enAttente('poules').slice(0, 3)) await classer(poule.id);
+    const prets = donnees().matchsPrets.length;
+    assert.ok(prets > 0);
+    const basculer = (id) => agir(`/poules/${id}/navigation/basculer`);
+    try {
+      assert.equal(await basculer(TOURNOI_ID), '/pilotage');
+      assert.deepEqual([donnees().matchsPrets.length, donnees().nbEnAttente, donnees().avancement[0].masquee], [0, 0, true]);
+      const page = await lire('/pilotage');
+      assert.match(page, /class="pilotage-masquees"/);
+      assert.match(page, new RegExp(`${prets} matchs? prêts?<`));
+      await agir('/pilotage/remplir');
+      assert.equal(donnees().tablesLibres.length, 16, 'rien n\'est lance dans une categorie masquee');
+
+      const autres = db.prepare("SELECT t.id FROM tournois t JOIN categories c ON c.id = t.categorie_id WHERE t.phase_id = ? AND c.type = 'classement' AND t.id != ?").all(phase.id, TOURNOI_ID);
+      for (const { id } of autres.slice(1)) await basculer(id);
+      assert.equal(donnees().masquable, false);
+      assert.match(await basculer(autres[0].id), /^\/pilotage\?erreur=Au moins une/);
+
+      await basculer(TOURNOI_ID);
+      assert.equal(donnees().matchsPrets.length, prets);
+    } finally {
+      db.prepare('UPDATE tournois SET masque_navigation = 0').run();
+    }
+  });
+});

@@ -1282,8 +1282,14 @@ html[data-theme="dark"] #pilotage-fragment { --type-poule: #5b93e6; --type-haut:
 
 /* Ce qu'il reste a jouer (cf. pilotage_avancement.ejs). */
 .pilotage-avancement { padding: 0.9rem 1.25rem; }
-.pilotage-suivi-ligne { display: grid; grid-template-columns: 6.5rem minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 0.4rem 1.5rem; padding: 0.4rem 0; border-top: 1px solid var(--couleur-bordure); }
+.pilotage-suivi-ligne { display: grid; grid-template-columns: 8rem minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 0.4rem 1.5rem; padding: 0.4rem 0; border-top: 1px solid var(--couleur-bordure); }
 .pilotage-suivi-nom { display: flex; flex-direction: column; align-items: flex-start; gap: 0.3rem; }
+.pilotage-suivi-nom > div { display: flex; align-items: center; justify-content: space-between; width: 100%; white-space: nowrap; }
+.pilotage-avancement h2 small { font-size: 0.85rem; font-weight: 400; color: var(--couleur-texte-clair); }
+.pilotage-masquees { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; padding-top: 0.6rem; border-top: 1px solid var(--couleur-bordure); }
+.pilotage-masquees button { display: flex; align-items: center; flex-wrap: wrap; gap: 0.2rem 0.6rem; padding: 0.35rem 0.7rem; border: 1px dashed var(--couleur-texte-clair); border-radius: 6px; background: none; color: var(--couleur-texte); font: inherit; font-size: 0.85rem; cursor: pointer; }
+.pilotage-masquees button:hover { background: var(--couleur-primaire-douce); }
+.pilotage-masquees u { color: var(--couleur-primaire); }
 .pilotage-suivi-poules, .pilotage-suivi-tableau { display: flex; align-items: center; gap: 0.6rem; }
 .pilotage-suivi-titre { flex: 0 0 4.4rem; font-size: 0.82rem; line-height: 1.25; }
 .pilotage-suivi-titre strong, .pilotage-suivi-titre span { display: block; }

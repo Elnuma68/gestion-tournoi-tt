@@ -155,7 +155,14 @@ function construireDonneesPilotage(phase, typeGroupe) {
   // poule de 3 (cf. tableService.choisirTablePourPoule).
   const partagePossible = grille.some((t) => !t.indisponible && !t.matchs.length && t.poules.length === 1 && t.poules[0].taille_poule === 3);
 
+  // Categorie masquee (meme reglage que l'oeil des pages Poules et Tableaux) :
+  // rien n'y est propose, mais ses matchs prets restent comptes. Ses tables
+  // occupees, ses alertes et ses resultats restent affiches.
+  const masquees = new Set(tournois.filter((t) => t.masque_navigation).map((t) => t.id));
+  const matchsVisibles = matchsPretsSansTable.filter((m) => !masquees.has(m.tournoi_id));
+
   const attenteParCategorie = tournois
+    .filter((t) => !masquees.has(t.id))
     .map((t) => ({
       nom: t.categorie_nom,
       poules: poulesEnAttente.filter((p) => p.tournoi_id === t.id),
@@ -168,12 +175,15 @@ function construireDonneesPilotage(phase, typeGroupe) {
 
   return {
     grille: grille.map((t) => ({ ...t, rythme: calculerRythme(t) })),
-    avancement: tournois.filter((t) => poulesDb.tirageEstValide(t.id)).map((t) => avancementService.calculerAvancement(t, tablesParPoule)),
-    matchsPrets: listerMatchsPrets(matchsPretsSansTable),
+    avancement: tournois
+      .filter((t) => poulesDb.tirageEstValide(t.id))
+      .map((t) => ({ ...avancementService.calculerAvancement(t, tablesParPoule), masquee: masquees.has(t.id) })),
+    masquable: tournois.length - masquees.size > 1,
+    matchsPrets: listerMatchsPrets(matchsVisibles),
     tablesLibres,
     partagePossible,
     attenteParCategorie,
-    nbEnAttente: poulesEnAttente.length + matchsPretsSansTable.length,
+    nbEnAttente: attenteParCategorie.reduce((total, c) => total + c.poules.length + c.matchs.length, 0),
     poulesAClasser,
     alertes: construireAlertes(tournois, grille, poulesAClasser),
     derniersResultats: listerDerniersResultats(phase.id, typeGroupe),
@@ -182,7 +192,8 @@ function construireDonneesPilotage(phase, typeGroupe) {
 
 // Donne une table libre a chaque poule et match en attente, dans l'ordre affiche
 // ("Prochains matchs"), tant qu'il en reste. Jamais de table partagee : c'est a
-// l'organisateur de le decider, au cas par cas.
+// l'organisateur de le decider, au cas par cas. Une categorie masquee n'est pas
+// servie.
 function remplirTablesLibres(phase, typeGroupe) {
   const { attenteParCategorie } = construireDonneesPilotage(phase, typeGroupe);
   const occupees = tableService.calculerTablesOccupeesGroupe(phase.id, typeGroupe);
