@@ -365,6 +365,7 @@ module.exports = {
   NB_TABLES_PAR_DEFAUT,
   calculerTablesOccupeesGroupe,
   listerTablesIndisponibles,
+  secondesDepuis,
   calculerTablesLibres,
   filtrerPoulesEnCours,
   construireGrilleTables,

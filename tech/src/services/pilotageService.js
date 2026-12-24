@@ -12,11 +12,15 @@ const tableauxDb = require('../db/requetes/tableaux');
 const matchsTableauDb = require('../db/requetes/matchsTableau');
 const affectationsTableDb = require('../db/requetes/affectationsTable');
 const tableService = require('./tableService');
+const avancementService = require('./avancementService');
 const classementPouleService = require('./classementPouleService');
 const { nomTour } = require('./pdfService');
 const { nomComplet } = require('./texteService');
 
 const NB_DERNIERS_RESULTATS = 10;
+
+// Un match de tableau est signale "Nouveau" pendant ses premieres minutes.
+const DUREE_NOUVEAU_MATCH = 5;
 
 // Durees d'occupation (minutes) au-dela desquelles une table est signalee.
 const DUREE_MAX_MATCH = 45;
@@ -30,6 +34,26 @@ function dureeMaxTable(table) {
 
 function formaterDuree(minutes) {
   return minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')}`;
+}
+
+// Part de la duree d'alerte deja ecoulee (100 = duree de l'alerte atteinte).
+function calculerRythme(table) {
+  if ((!table.poules.length && !table.matchs.length) || table.chronoDepuisSecondes === null) return null;
+  const dureeMax = dureeMaxTable(table);
+  const pourcentage = Math.min(100, Math.round((table.chronoDepuisSecondes / 60 / dureeMax) * 100));
+  return { pourcentage, dureeMax: formaterDuree(dureeMax), etat: pourcentage >= 100 ? 'depasse' : pourcentage >= 80 ? 'proche' : 'normal' };
+}
+
+// Matchs de tableau dont les deux joueurs sont connus, le dernier arrive en
+// tete : ils peuvent demarrer meme si d'autres poules jouent encore.
+function listerMatchsPrets(matchs) {
+  return matchs
+    .map((m) => {
+      const secondes = tableService.secondesDepuis(matchsTableauDb.obtenirPretDepuis(m));
+      const minutes = secondes === null ? null : Math.floor(secondes / 60);
+      return { ...m, minutes, attente: minutes ? formaterDuree(minutes) : null, nouveau: minutes !== null && minutes < DUREE_NOUVEAU_MATCH };
+    })
+    .sort((a, b) => (a.minutes ?? Infinity) - (b.minutes ?? Infinity) || 0);
 }
 
 function decrireOccupants(table) {
@@ -139,8 +163,13 @@ function construireDonneesPilotage(phase, typeGroupe) {
     }))
     .filter((c) => c.poules.length || c.matchs.length);
 
+  const tablesParPoule = new Map();
+  grille.forEach((t) => t.poules.forEach((p) => tablesParPoule.set(p.poule_id, [...(tablesParPoule.get(p.poule_id) || []), t.numero])));
+
   return {
-    grille,
+    grille: grille.map((t) => ({ ...t, rythme: calculerRythme(t) })),
+    avancement: tournois.filter((t) => poulesDb.tirageEstValide(t.id)).map((t) => avancementService.calculerAvancement(t, tablesParPoule)),
+    matchsPrets: listerMatchsPrets(matchsPretsSansTable),
     tablesLibres,
     partagePossible,
     attenteParCategorie,

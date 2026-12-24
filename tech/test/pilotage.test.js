@@ -161,3 +161,61 @@ test('un forfait se declare depuis le match, une seule fois', async () => {
     assert.equal((await envoyer(`/tableaux/${TOURNOI_ID}/forfait`, forfait)).status, 400);
   });
 });
+
+test('le reste a jouer est exact des la validation du tirage, poules et tableaux meles', async () => {
+  // Avant-tours, places vides face a face et poules de 3 compris.
+  for (const [nombre, nombrePoules] of [[9, 3], [10, 3], [17, 5], [33, 9]]) {
+    await avecTournoi(nombre, nombrePoules, async ({ envoyer, agir, classer }) => {
+      await valider(envoyer);
+      const suivi = () => donnees().avancement[0];
+      const total = (champ) => suivi().tableaux.reduce((n, t) => n + t[champ], 0);
+      const absent = joueursPoule(enAttente('poules')[0].id)[0];
+      await agir('/emargement/statut', { tournoiId: TOURNOI_ID, joueurId: absent, champ: 'absent', valeur: 1 });
+      const prevus = total('total');
+      assert.equal(suivi().poulesRestantes, nombrePoules);
+
+      let joues = 0;
+      const jouerMatchsPrets = async (limite) => {
+        for (let prets = donnees().matchsPrets; prets.length && limite > 0; prets = donnees().matchsPrets, limite -= 1) {
+          await agir(`/tableaux/${TOURNOI_ID}/matchs/${prets[0].id}/gagnant`, { gagnant: 'joueur1' });
+          joues += 1;
+          assert.equal(total('total'), prevus, `${nombre} joueurs : le total ne bouge pas`);
+          assert.equal(suivi().matchsRestants, prevus - joues);
+        }
+      };
+      for (const { poule } of donnees().poulesAClasser) {
+        await classer(poule.id, joueursPoule(poule.id).filter((id) => id !== absent));
+        await jouerMatchsPrets(1); // les tableaux n'attendent pas la fin des poules
+      }
+      await jouerMatchsPrets(Infinity);
+      assert.equal(joues, prevus);
+      assert.equal(suivi().termine, true);
+    });
+  }
+});
+
+test('un match de tableau est annonce des que ses deux joueurs sont connus', async () => {
+  await avecTournoi(16, 4, async ({ envoyer, lire, agir, classer }) => {
+    await valider(envoyer);
+    assert.doesNotMatch(await lire('/pilotage'), /class="pilotage-prets"/);
+    const poules = enAttente('poules');
+    let classees = 0;
+    while (!donnees().matchsPrets.length) await classer(poules[classees++].id);
+    assert.ok(classees < 4, 'sans attendre la derniere poule');
+    const [premier] = donnees().matchsPrets;
+    assert.equal(premier.nouveau, true);
+    assert.match(await lire('/pilotage'), /peu(t|vent) démarrer/);
+    assert.deepEqual(donnees().avancement[0].poules.map((p) => p.etat).sort(), [...Array(4 - classees).fill('attente'), ...Array(classees).fill('finie')]);
+
+    db.prepare("UPDATE poules SET classee_le = strftime('%Y-%m-%d %H:%M:%f', 'now', '-20 minutes') WHERE classee_le IS NOT NULL").run();
+    assert.deepEqual([donnees().matchsPrets[0].nouveau, donnees().matchsPrets[0].attente], [false, '20 min']);
+    while (classees < 4) await classer(poules[classees++].id);
+    const prets = donnees().matchsPrets;
+    assert.equal(prets[0].nouveau, true, 'le dernier arrive en tete');
+    assert.equal(prets.at(-1).nouveau, false);
+
+    await agir(`/tableaux/${TOURNOI_ID}/matchs/${prets[0].id}/table`);
+    assert.equal(donnees().matchsPrets.length, prets.length - 1);
+    assert.equal(donnees().avancement[0].tableaux.reduce((n, t) => n + t.enCours, 0), 1);
+  });
+});

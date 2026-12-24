@@ -124,10 +124,12 @@ async function main() {
   await capturer('feuilles', ['#bloc-poule-1 a[href*="feuilles"]'], { zone: ['#bloc-poule-1'], hauteurMax: 330 });
 
   await ouvrir('/pilotage');
+  await placerEnHaut('.pilotage-colonnes');
   await capturer('pilotage-lancer', ['form[action="/pilotage/remplir"] button', '#table-1 footer .bouton']);
   await cliquer('form[action="/pilotage/remplir"] button');
   await ouvrir('/pilotage');
-  await capturer('pilotage-poules', ['#table-1 [data-ouvrir^="dialog-classement"]', '#table-1 footer .pilotage-lien', 'aside .carte']);
+  await placerEnHaut('.pilotage-colonnes');
+  await capturer('pilotage-poules', ['#table-1 [data-ouvrir^="dialog-classement"]', '#table-1 [data-ouvrir^="dialog-indispo"]', 'aside .carte']);
   await page.setViewportSize({ width: 1920, height: 1080 });
   await ouvrir('/affichage');
   await page.waitForTimeout(1000);
@@ -151,9 +153,14 @@ async function main() {
       await ouvrir('/pilotage');
     }
   };
+  await classerPoules(7);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.addStyleTag({ content: 'h1, .pilotage-colonnes { visibility: hidden; }' }); // sinon coupes par le cadrage
+  await capturer('pilotage-reste', ['.pilotage-prets', '.pilotage-jetons', '.pilotage-suivi-tableau .pilotage-tours'], { zone: ['.pilotage-prets', '.pilotage-avancement'], marge: 34 });
   await classerPoules(99);
   await envoyer('/pilotage/remplir');
   await ouvrir('/pilotage');
+  await placerEnHaut('.pilotage-colonnes');
   await capturer('pilotage-matchs', ['#table-1 .pilotage-bouton-vainqueur', '#table-1 .pilotage-forfait', 'aside .carte']);
 
   const gagner = async () => {

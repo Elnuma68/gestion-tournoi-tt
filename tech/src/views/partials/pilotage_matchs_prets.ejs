@@ -1,0 +1,39 @@
+<%
+// Annonce des matchs de tableau qui peuvent demarrer, le dernier arrive en
+// tete : rien a chercher apres la saisie d'une poule ou d'un resultat.
+// Attend : matchsPrets (cf. pilotageService.listerMatchsPrets), tablesLibres.
+const NB_VISIBLES = 4;
+const nbNouveaux = matchsPrets.filter(function (m) { return m.nouveau; }).length;
+const pluriel = matchsPrets.length > 1;
+%>
+<% if (matchsPrets.length) { %>
+  <section class="pilotage-prets" aria-live="polite">
+    <div class="pilotage-prets-titre">
+      <h2>🏆 <%= matchsPrets.length %> match<%= pluriel ? 's' : '' %> de tableau <%= pluriel ? 'peuvent' : 'peut' %> démarrer</h2>
+      <% if (nbNouveaux) { %><span class="pilotage-nouveau"><%= nbNouveaux %> nouveau<%= nbNouveaux > 1 ? 'x' : '' %></span><% } %>
+      <% if (!tablesLibres.length) { %><span>Aucune table libre pour le moment.</span><% } %>
+      <% if (matchsPrets.length > NB_VISIBLES) { %><a class="pilotage-lien" href="#prochains-matchs">Voir les <%= matchsPrets.length %> matchs</a><% } %>
+    </div>
+    <ul>
+      <% matchsPrets.slice(0, NB_VISIBLES).forEach(function(m) { %>
+        <li class="<%= m.nouveau ? 'nouveau' : '' %>">
+          <div class="pilotage-prets-info">
+            <strong><%= m.categorie_nom %></strong>
+            <span class="badge <%= m.type_bracket === 'haut' ? 'badge-type-haut' : 'badge-type-bas' %>"><%= m.type_bracket === 'haut' ? 'Haut' : 'Bas' %> · <%= m.tourLabel.replace(' de finale', '') %></span>
+          </div>
+          <div><%- include('joueur', { match: m, cote: 1 }) %></div>
+          <div><%- include('joueur', { match: m, cote: 2 }) %></div>
+          <div class="pilotage-prets-action">
+            <% if (m.nouveau) { %><span class="pilotage-nouveau">Nouveau</span><% } else { %><span class="sous-titre"><%= m.attente ? 'Prêt depuis ' + m.attente : '' %></span><% } %>
+            <% if (tablesLibres.length) { %>
+              <form method="post" action="/tableaux/<%= m.tournoi_id %>/matchs/<%= m.id %>/table" hx-post="/tableaux/<%= m.tournoi_id %>/matchs/<%= m.id %>/table">
+                <input type="hidden" name="retour" value="/pilotage">
+                <button class="bouton petit succes" type="submit" title="Place ce match sur une table libre">▶ Lancer</button>
+              </form>
+            <% } %>
+          </div>
+        </li>
+      <% }) %>
+    </ul>
+  </section>
+<% } %>

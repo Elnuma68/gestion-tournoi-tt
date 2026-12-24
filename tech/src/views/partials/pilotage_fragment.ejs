@@ -2,6 +2,13 @@
 // Contenu de /pilotage, remplace en entier apres chaque action (les attributs
 // hx-target/select/swap/sync sont herites par tous les formulaires).
 const fermer = '<form method="dialog" class="dialog-poule-fermer"><button type="submit" class="bouton petit secondaire">✕ Fermer</button></form>';
+const compterTables = function (test) { return grille.filter(test).length; };
+const nbTables = {
+  poules: compterTables(function (t) { return t.poules.length; }),
+  haut: compterTables(function (t) { return t.matchs.some(function (m) { return m.type_bracket === 'haut'; }); }),
+  bas: compterTables(function (t) { return t.matchs.some(function (m) { return m.type_bracket === 'bas'; }); }),
+  indisponibles: compterTables(function (t) { return t.indisponible; }),
+};
 %>
 <div id="pilotage-fragment" hx-target="#pilotage-fragment" hx-select="#pilotage-fragment" hx-swap="outerHTML" hx-sync="#pilotage-rafraichir:drop">
   <% if (erreur) { %><div class="message-flash erreur"><%= erreur %></div><% } %>
@@ -20,68 +27,34 @@ const fermer = '<form method="dialog" class="dialog-poule-fermer"><button type="
     </div>
   <% } %>
 
+  <%- include('pilotage_matchs_prets', { matchsPrets, tablesLibres }) %>
+  <%- include('pilotage_avancement', { avancement }) %>
+
   <div class="pilotage-colonnes">
     <section>
       <div class="section-titre">
         <h2>Tables</h2>
-        <span class="sous-titre"><%= tablesLibres.length %> libre<%= tablesLibres.length > 1 ? 's' : '' %> sur <%= grille.length %></span>
+        <ul class="pilotage-legende">
+          <% if (nbTables.poules) { %><li class="poule"><%= nbTables.poules %> en poule</li><% } %>
+          <% if (nbTables.haut) { %><li class="haut"><%= nbTables.haut %> en tableau Haut</li><% } %>
+          <% if (nbTables.bas) { %><li class="bas"><%= nbTables.bas %> en tableau Bas</li><% } %>
+          <li class="libre"><%= tablesLibres.length %> libre<%= tablesLibres.length > 1 ? 's' : '' %></li>
+          <% if (nbTables.indisponibles) { %><li class="indisponible"><%= nbTables.indisponibles %> indisponible<%= nbTables.indisponibles > 1 ? 's' : '' %></li><% } %>
+        </ul>
       </div>
-      <div class="pilotage-tables">
-        <% grille.forEach(function(t) { %>
-          <% const occupee = t.poules.length || t.matchs.length; %>
-          <% const etat = t.indisponible ? 'indisponible' : (occupee ? 'occupee' : 'libre'); %>
-          <article class="pilotage-table <%= etat %>" id="table-<%= t.numero %>">
-            <header>
-              <strong>Table <%= t.numero %></strong>
-              <% if (occupee && t.chronoDepuisSecondes !== null) { %><span class="sous-titre" title="Durée d'occupation" data-chrono-depuis="<%= t.chronoDepuisSecondes %>">--:--</span><% } %>
-              <% if (!occupee && !t.indisponible) { %><span class="badge succes">Libre</span><% } %>
-              <% if (t.indisponible) { %><span class="badge danger">Indisponible</span><% } %>
-            </header>
-            <% if (t.indisponible && t.indisponible.motif) { %><p class="sous-titre"><%= t.indisponible.motif %></p><% } %>
-
-            <% t.poules.forEach(function(p) { %>
-              <div class="pilotage-occupant">
-                <div class="pilotage-occupant-titre"><span class="badge badge-type-poule">Poule <%= p.poule_numero %></span> <%= p.categorie_nom %>
-                  <form method="post" action="/tables/<%= p.id %>/retirer" hx-post="/tables/<%= p.id %>/retirer">
-                    <input type="hidden" name="retour" value="/pilotage">
-                    <button class="pilotage-retirer" type="submit" title="Libérer la table sans résultat" aria-label="Libérer la table sans résultat">✕</button>
-                  </form>
-                </div>
-                <div class="pilotage-joueurs"><% p.joueurs.forEach(function(j) { %><div><%- include('joueur', { joueur: j }) %></div><% }) %></div>
-                <button type="button" class="bouton petit succes" data-ouvrir="dialog-classement-<%= p.poule_id %>">Saisir le classement</button>
-              </div>
-            <% }) %>
-            <% t.matchs.forEach(function(m) { %>
-              <div class="pilotage-occupant">
-                <div class="pilotage-occupant-titre"><span class="badge <%= m.type_bracket === 'haut' ? 'badge-type-haut' : 'badge-type-bas' %>"><%= m.type_bracket === 'haut' ? 'Haut' : 'Bas' %> · <%= m.tourLabel %></span> <%= m.categorie_nom %>
-                  <form method="post" action="/tableaux/<%= m.tournoi_id %>/matchs/<%= m.id %>/table/retirer" hx-post="/tableaux/<%= m.tournoi_id %>/matchs/<%= m.id %>/table/retirer">
-                    <input type="hidden" name="retour" value="/pilotage">
-                    <button class="pilotage-retirer" type="submit" title="Libérer la table sans résultat" aria-label="Libérer la table sans résultat">✕</button>
-                  </form>
-                </div>
-                <% if (m.joueur1_id && m.joueur2_id) { %><%- include('pilotage_vainqueur', { m }) %>
-                <% } else { %><p class="sous-titre">Un joueur n'est plus connu : libérez la table.</p><% } %>
-              </div>
-            <% }) %>
-
-            <footer>
-              <% if (t.indisponible) { %>
-                <form method="post" action="/tables/<%= t.numero %>/disponible" hx-post="/tables/<%= t.numero %>/disponible">
-                  <input type="hidden" name="retour" value="/pilotage">
-                  <button class="bouton petit secondaire" type="submit">Remettre en service</button>
-                </form>
-              <% } else { %>
-                <% if (!occupee && nbEnAttente) { %><button type="button" class="bouton petit" data-demarrer-table="<%= t.numero %>">▶ Démarrer ici</button><% } %>
-                <button type="button" class="pilotage-lien" data-ouvrir="dialog-indispo-<%= t.numero %>">Indisponible…</button>
-              <% } %>
-            </footer>
-          </article>
+      <%# Meme disposition que la salle (cf. tables_fragment.ejs) : colonnes de 4, allee au milieu. %>
+      <div class="pilotage-salle">
+        <% const milieu = Math.floor(Math.ceil(grille.length / 4) / 2) * 4; %>
+        <% [grille.slice(0, milieu), grille.slice(milieu)].filter(function(cote) { return cote.length; }).forEach(function(cote) { %>
+          <div class="pilotage-tables">
+            <% cote.forEach(function(t) { %><%- include('pilotage_table', { t, nbEnAttente }) %><% }) %>
+          </div>
         <% }) %>
       </div>
     </section>
 
     <aside>
-      <div class="carte">
+      <div class="carte" id="prochains-matchs">
         <div class="section-titre">
           <h2>Prochains matchs</h2>
           <span class="badge <%= nbEnAttente ? 'info' : 'neutre' %>"><%= nbEnAttente %></span>

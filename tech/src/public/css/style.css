@@ -1249,22 +1249,105 @@ html[data-theme="dark"] .message-flash.alerte { background: rgba(217, 154, 92, 0
 .pilotage-alertes ul { margin: 0.4rem 0 0; padding-left: 1.2rem; }
 .pilotage-lien { border: none; background: none; padding: 0; font: inherit; font-size: 0.82rem; color: var(--couleur-primaire); text-decoration: underline; cursor: pointer; }
 .pilotage-alertes .pilotage-lien { color: inherit; }
+#pilotage-fragment .pilotage-avancement .section-titre { margin-bottom: 0.5rem; }
 .pilotage-colonnes { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 1.25rem; align-items: start; }
 @media (max-width: 1000px) { .pilotage-colonnes { grid-template-columns: minmax(0, 1fr); } }
-.pilotage-tables { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 0.75rem; }
-.pilotage-table { display: flex; flex-direction: column; gap: 0.6rem; padding: 0.75rem; background: var(--couleur-carte); border: 1px solid var(--couleur-bordure); border-top: 4px solid var(--couleur-primaire); border-radius: var(--rayon); scroll-margin-top: 9rem; }
-.pilotage-table.libre { border-top-color: var(--couleur-succes); }
-.pilotage-table.indisponible { border-top-color: var(--couleur-accent); }
-.pilotage-table:target { outline: 2px solid var(--couleur-alerte); }
+/* Une couleur par usage, la meme sur les tables, les legendes et les tours. */
+#pilotage-fragment { --type-poule: #2f6fd0; --type-haut: #7c4ddb; --type-bas: #0d8a7c; --type-libre: var(--couleur-succes); --type-indisponible: var(--couleur-accent); --surface-type: 7%; }
+html[data-theme="dark"] #pilotage-fragment { --type-poule: #5b93e6; --type-haut: #9a78ec; --type-bas: #2ba797; --surface-type: 14%; }
+#pilotage-fragment .section-titre { margin-top: 0; align-items: center; }
+
+.pilotage-legende { list-style: none; display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; margin: 0; padding: 0; font-size: 0.85rem; color: var(--couleur-texte-clair); }
+.pilotage-legende li { display: flex; align-items: center; gap: 0.4rem; }
+.pilotage-legende li::before { content: ""; width: 0.8rem; height: 0.8rem; border-radius: 3px; background: var(--c); }
+.pilotage-legende .poule, .pilotage-legende .en-cours { --c: var(--type-poule); }
+.pilotage-legende .haut { --c: var(--type-haut); }
+.pilotage-legende .bas { --c: var(--type-bas); }
+.pilotage-legende .libre { --c: var(--type-libre); }
+.pilotage-legende .fini { --c: color-mix(in srgb, var(--type-libre) 55%, var(--couleur-carte)); }
+.pilotage-legende .indisponible { --c: var(--type-indisponible); }
+.pilotage-legende .pret { --c: #e0a030; }
+.pilotage-legende .a-venir { --c: var(--couleur-bordure); }
+
+/* Matchs de tableau qui peuvent demarrer (cf. pilotage_matchs_prets.ejs). */
+.pilotage-prets { margin-bottom: 1.25rem; padding: 0.9rem 1.25rem 1.1rem; border: 2px solid var(--couleur-succes); border-radius: var(--rayon); background: color-mix(in srgb, var(--couleur-succes) var(--surface-type), var(--couleur-carte)); }
+.pilotage-prets-titre { display: flex; align-items: center; flex-wrap: wrap; gap: 0.4rem 0.8rem; margin-bottom: 0.7rem; }
+.pilotage-prets h2 { margin: 0; }
+.pilotage-prets ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 0.6rem; }
+.pilotage-prets li { display: flex; flex-direction: column; gap: 0.15rem; padding: 0.5rem 0.75rem; border: 1px solid var(--couleur-bordure); border-radius: 6px; background: var(--couleur-carte); font-size: 0.88rem; }
+.pilotage-prets li.nouveau { border-color: var(--couleur-succes); }
+.pilotage-prets-action { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-top: auto; padding-top: 0.25rem; }
+.pilotage-prets-info { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.pilotage-nouveau { padding: 0.15rem 0.55rem; border-radius: 999px; background: #2f7a4d; color: white; font-size: 0.75rem; font-weight: 700; white-space: nowrap; }
+
+/* Ce qu'il reste a jouer (cf. pilotage_avancement.ejs). */
+.pilotage-avancement { padding: 0.9rem 1.25rem; }
+.pilotage-suivi-ligne { display: grid; grid-template-columns: 6.5rem minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 0.4rem 1.5rem; padding: 0.4rem 0; border-top: 1px solid var(--couleur-bordure); }
+.pilotage-suivi-nom { display: flex; flex-direction: column; align-items: flex-start; gap: 0.3rem; }
+.pilotage-suivi-poules, .pilotage-suivi-tableau { display: flex; align-items: center; gap: 0.6rem; }
+.pilotage-suivi-titre { flex: 0 0 4.4rem; font-size: 0.82rem; line-height: 1.25; }
+.pilotage-suivi-titre strong, .pilotage-suivi-titre span { display: block; }
+.pilotage-suivi-titre span { color: var(--couleur-texte-clair); }
+.pilotage-suivi-tableau.haut .pilotage-suivi-titre strong { color: var(--type-haut); }
+.pilotage-suivi-tableau.bas .pilotage-suivi-titre strong { color: var(--type-bas); }
+.pilotage-jetons { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.pilotage-jeton { display: inline-flex; align-items: center; justify-content: center; min-width: 1.75rem; height: 1.75rem; padding: 0 0.3rem; border: 1.5px solid var(--couleur-texte-clair); border-radius: 6px; background: var(--couleur-carte); color: var(--couleur-texte); font: inherit; font-size: 0.82rem; font-weight: 700; cursor: pointer; }
+.pilotage-jeton:hover { text-decoration: none; box-shadow: var(--ombre-hover); }
+.pilotage-jeton.en-cours { background: #2f6fd0; border-color: #2f6fd0; color: white; }
+.pilotage-jeton.finie { border-color: transparent; background: color-mix(in srgb, var(--couleur-succes) 22%, var(--couleur-carte)); font-weight: 400; }
+.pilotage-tours { flex: 1; min-width: 0; display: flex; gap: 0.3rem; }
+.pilotage-tour { flex: 1 1 0; min-width: 0; max-width: 6rem; font-size: 0.75rem; text-align: center; color: var(--couleur-texte); }
+.pilotage-tour span { display: block; }
+.pilotage-tour-nom { white-space: nowrap; }
+.pilotage-tour .pilotage-tour-barre { position: relative; display: flex; height: 1.2rem; border-radius: 4px; overflow: hidden; background: var(--couleur-bordure); }
+.pilotage-tour-barre b { position: absolute; inset: 0; line-height: 1.2rem; font-variant-numeric: tabular-nums; }
+.pilotage-tour-barre .fini { background: color-mix(in srgb, var(--type-libre) 55%, var(--couleur-carte)); }
+.pilotage-tour-barre .en-cours { background: color-mix(in srgb, var(--type-poule) 60%, var(--couleur-carte)); }
+.pilotage-tour-barre .pret { background: color-mix(in srgb, #e0a030 75%, var(--couleur-carte)); }
+
+/* Tables disposees comme dans la salle : colonnes de 4, allee au milieu. */
+.pilotage-salle { display: flex; gap: 1.75rem; }
+.pilotage-tables { flex: 1 1 0; min-width: 0; display: grid; grid-template-rows: repeat(4, auto); grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0.75rem; }
+.pilotage-table { --c: var(--type-poule); display: flex; flex-direction: column; gap: 0.55rem; min-width: 0; padding: 0 0.7rem 0.6rem; overflow: hidden; background: color-mix(in srgb, var(--c) var(--surface-type), var(--couleur-carte)); border: 1px solid color-mix(in srgb, var(--c) 45%, var(--couleur-carte)); border-radius: var(--rayon); scroll-margin-top: 9rem; }
+.pilotage-table.haut { --c: var(--type-haut); }
+.pilotage-table.bas { --c: var(--type-bas); }
+.pilotage-table.libre { --c: var(--type-libre); border-style: dashed; background: var(--couleur-carte); }
+.pilotage-table.indisponible { --c: var(--type-indisponible); }
+.pilotage-table.depassee { box-shadow: 0 0 0 2px var(--couleur-accent); }
+.pilotage-table:target { outline: 3px solid var(--couleur-alerte); }
 .pilotage-table p { margin: 0; }
-#pilotage-fragment .section-titre { margin-top: 0; }
-.pilotage-table header, .pilotage-table footer { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
-.pilotage-table footer { margin-top: auto; }
-.pilotage-occupant { display: flex; flex-direction: column; gap: 0.4rem; }
-.pilotage-occupant-titre { display: flex; align-items: center; flex-wrap: wrap; gap: 0.35rem; font-size: 0.82rem; }
-.pilotage-occupant-titre form { margin-left: auto; }
+.pilotage-table header { display: flex; align-items: center; gap: 0.6rem; margin: 0 -0.7rem; padding-right: 0.7rem; }
+.pilotage-numero { min-width: 2.6rem; padding: 0.25rem 0.4rem; border-bottom-right-radius: var(--rayon); background: var(--c); color: white; font-size: 1.35rem; line-height: 1.3; text-align: center; font-variant-numeric: tabular-nums; }
+.pilotage-etat { flex: 1; font-weight: 600; color: var(--c); }
+.pilotage-chrono { font-size: 0.92rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.pilotage-table.depassee .pilotage-chrono { color: var(--couleur-accent); }
+.pilotage-rythme { height: 0.3rem; border-radius: 999px; overflow: hidden; background: color-mix(in srgb, var(--c) 20%, var(--couleur-carte)); }
+.pilotage-rythme span { display: block; height: 100%; background: var(--c); }
+.pilotage-rythme.proche span { background: var(--couleur-alerte); }
+.pilotage-rythme.depasse span { background: var(--couleur-accent); }
+.pilotage-table footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.3rem 0.5rem; margin-top: auto; }
+.pilotage-table footer .pilotage-lien { color: var(--couleur-texte-clair); text-decoration: none; }
+.pilotage-table footer .pilotage-lien:hover { text-decoration: underline; }
+.pilotage-occupant { display: flex; flex-direction: column; gap: 0.45rem; }
+.pilotage-occupant-titre { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.35rem; font-size: 0.85rem; }
+.pilotage-occupant-titre strong { display: block; font-size: 0.95rem; }
 .pilotage-retirer { border: none; background: none; padding: 0.15rem 0.35rem; color: var(--couleur-texte-clair); cursor: pointer; }
 .pilotage-retirer:hover { color: var(--couleur-accent); }
+.pilotage-table .pilotage-joueurs { display: grid; gap: 0.3rem; margin: 0; line-height: 1.25; }
+.pilotage-table .pilotage-joueurs .joueur-details { display: block; }
+.pilotage-bouton-vainqueur em { font-style: normal; }
+.pilotage-table .pilotage-bouton-vainqueur em { display: none; }
+.pilotage-table .pilotage-forfait { font-size: 0.76rem; }
+.pilotage-table .pilotage-bouton-vainqueur { padding: 0.35rem 0.5rem; background: var(--couleur-carte); }
+.pilotage-table .pilotage-bouton-vainqueur:hover { background: var(--couleur-succes); }
+@media (max-width: 1000px) {
+  .pilotage-suivi-ligne { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .pilotage-suivi-nom, .pilotage-suivi-poules { grid-column: 1 / -1; }
+}
+@media (max-width: 750px) {
+  .pilotage-salle { flex-direction: column; gap: 0.75rem; }
+  .pilotage-tables { grid-template-rows: none; grid-auto-flow: row; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); }
+}
 .pilotage-joueurs { font-size: 0.85rem; margin-top: 0.2rem; }
 .pilotage-vainqueur { display: flex; flex-direction: column; gap: 0.35rem; }
 .pilotage-bouton-vainqueur { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; width: 100%; padding: 0.5rem 0.6rem; font: inherit; font-size: 0.9rem; font-weight: 600; text-align: left; color: var(--couleur-texte); background: transparent; border: 1px solid var(--couleur-succes); border-radius: 6px; cursor: pointer; }
