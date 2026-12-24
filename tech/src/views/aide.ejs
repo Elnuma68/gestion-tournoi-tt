@@ -112,7 +112,7 @@ const vue = (image, alt, reperes, large) => `<div class="guide-vue ${large ? 'la
   <p>Une feuille de poule revient à la table de marque ? Vous ne saisissez que l'ordre d'arrivée, pas les scores.</p>
   <%- vue('pilotage-poules', 'La page Pilotage avec les poules en cours', [
     '<strong>Cliquez sur « Saisir le classement »</strong> sous la table concernée.',
-    '<strong>Une table inutilisable ?</strong> Déclarez-la « Indisponible ».',
+    '<strong>Une table inutilisable ?</strong> Le bouton 🚫 la déclare « Indisponible ».',
     '<strong>Ce qui attend une table</strong> est listé ici.',
   ]) %>
   <%- vue('classement', "La saisie du classement d'une poule", [
@@ -122,7 +122,13 @@ const vue = (image, alt, reperes, large) => `<div class="guide-vue ${large ? 'la
 </section>
 
 <%- debut('tableaux', 'Pilotage', '/pilotage') %>
-  <p>Les 1ers et 2es de poule jouent le <strong>tableau Haut</strong>, les 3es et 4es le <strong>tableau Bas</strong>. Les matchs arrivent dans Pilotage au fur et à mesure.</p>
+  <p>Les 1ers et 2es de poule jouent le <strong>tableau Haut</strong>, les 3es et 4es le <strong>tableau Bas</strong>. N'attendez pas la fin des poules : un match peut démarrer dès que ses deux joueurs sont connus, et Pilotage vous le dit.</p>
+  <%- vue('pilotage-reste', 'Les matchs prêts et ce qu\'il reste à jouer, en haut de la page Pilotage', [
+    '<strong>Les matchs qui peuvent démarrer.</strong> Le dernier arrivé est en tête, avec la mention « Nouveau ». « Lancer » le place sur une table libre.',
+    '<strong>Les poules</strong> : terminées en vert, en cours en bleu, à lancer en blanc. Cliquez sur un numéro pour saisir son classement.',
+    '<strong>Les tableaux</strong> : le nombre de matchs joués à chaque tour.',
+    '<strong>Une catégorie ne vous intéresse pas pour l\'instant ?</strong> L\'œil la masque. Elle reste en bas du cadre, avec ses matchs prêts, et un clic la réaffiche.',
+  ], true) %>
   <%- vue('pilotage-matchs', 'La page Pilotage pendant les tableaux finaux', [
     '<strong>Cliquez sur le nom du vainqueur.</strong> C\'est tout : la table se libère et le vainqueur avance.',
     '<strong>Un joueur abandonne ?</strong> Cliquez sur son nom à côté de « Forfait ».',

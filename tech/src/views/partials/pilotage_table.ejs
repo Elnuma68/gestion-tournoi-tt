@@ -1,0 +1,61 @@
+<%
+// Une table de la page Pilotage : la couleur dit ce qui s'y joue (poule,
+// tableau Haut, tableau Bas, libre, indisponible), la barre le temps ecoule par
+// rapport a la duree d'alerte.
+// Attend : t (une entree de `grille`, avec rythme), nbEnAttente.
+const occupee = t.poules.length || t.matchs.length;
+const type = t.indisponible ? 'indisponible' : (t.poules.length ? 'poule' : (t.matchs.length ? t.matchs[0].type_bracket : 'libre'));
+%>
+<article class="pilotage-table <%= type %> <%= t.rythme && t.rythme.etat === 'depasse' ? 'depassee' : '' %>" id="table-<%= t.numero %>">
+  <header>
+    <strong class="pilotage-numero" aria-label="Table <%= t.numero %>"><%= t.numero %></strong>
+    <span class="pilotage-etat"><%= t.indisponible ? 'Indisponible' : (occupee ? '' : 'Libre') %></span>
+    <% if (occupee && t.chronoDepuisSecondes !== null) { %><span class="pilotage-chrono" title="Durée d'occupation" data-chrono-depuis="<%= t.chronoDepuisSecondes %>">--:--</span><% } %>
+    <% if (occupee && !t.indisponible) { %><button type="button" class="pilotage-retirer" data-ouvrir="dialog-indispo-<%= t.numero %>" title="Rendre la table indisponible" aria-label="Rendre la table indisponible">🚫</button><% } %>
+  </header>
+  <% if (t.rythme) { %>
+    <div class="pilotage-rythme <%= t.rythme.etat %>" title="Alerte après <%= t.rythme.dureeMax %>"><span style="width:<%= t.rythme.pourcentage %>%"></span></div>
+  <% } %>
+  <% if (t.indisponible && t.indisponible.motif) { %><p class="sous-titre"><%= t.indisponible.motif %></p><% } %>
+
+  <% t.poules.forEach(function(p) { %>
+    <div class="pilotage-occupant">
+      <div class="pilotage-occupant-titre">
+        <div><strong>Poule <%= p.poule_numero %></strong> <span><%= p.categorie_nom %></span></div>
+        <form method="post" action="/tables/<%= p.id %>/retirer" hx-post="/tables/<%= p.id %>/retirer">
+          <input type="hidden" name="retour" value="/pilotage">
+          <button class="pilotage-retirer" type="submit" title="Libérer la table sans résultat" aria-label="Libérer la table sans résultat">✕</button>
+        </form>
+      </div>
+      <div class="pilotage-joueurs"><% p.joueurs.forEach(function(j) { %><div><%- include('joueur', { joueur: j }) %></div><% }) %></div>
+      <button type="button" class="bouton petit succes" data-ouvrir="dialog-classement-<%= p.poule_id %>">Saisir le classement</button>
+    </div>
+  <% }) %>
+  <% t.matchs.forEach(function(m) { %>
+    <div class="pilotage-occupant">
+      <div class="pilotage-occupant-titre">
+        <div><strong><%= m.type_bracket === 'haut' ? 'Haut' : 'Bas' %> · <%= m.tourLabel.replace(' de finale', '') %></strong> <span><%= m.categorie_nom %></span></div>
+        <form method="post" action="/tableaux/<%= m.tournoi_id %>/matchs/<%= m.id %>/table/retirer" hx-post="/tableaux/<%= m.tournoi_id %>/matchs/<%= m.id %>/table/retirer">
+          <input type="hidden" name="retour" value="/pilotage">
+          <button class="pilotage-retirer" type="submit" title="Libérer la table sans résultat" aria-label="Libérer la table sans résultat">✕</button>
+        </form>
+      </div>
+      <% if (m.joueur1_id && m.joueur2_id) { %><%- include('pilotage_vainqueur', { m }) %>
+      <% } else { %><p class="sous-titre">Un joueur n'est plus connu : libérez la table.</p><% } %>
+    </div>
+  <% }) %>
+
+  <% if (t.indisponible) { %>
+    <footer>
+      <form method="post" action="/tables/<%= t.numero %>/disponible" hx-post="/tables/<%= t.numero %>/disponible">
+        <input type="hidden" name="retour" value="/pilotage">
+        <button class="bouton petit secondaire" type="submit">Remettre en service</button>
+      </form>
+    </footer>
+  <% } else if (!occupee) { %>
+    <footer>
+      <% if (nbEnAttente) { %><button type="button" class="bouton petit" data-demarrer-table="<%= t.numero %>">▶ Démarrer ici</button><% } %>
+      <button type="button" class="pilotage-lien" data-ouvrir="dialog-indispo-<%= t.numero %>">🚫 Indisponible</button>
+    </footer>
+  <% } %>
+</article>

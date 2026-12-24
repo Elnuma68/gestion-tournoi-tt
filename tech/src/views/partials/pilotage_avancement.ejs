@@ -1,0 +1,89 @@
+<%
+// Ce qu'il reste a jouer, une ligne par categorie : ses poules une par une, et
+// chaque tour de ses deux tableaux. Les deux avancent en meme temps.
+// Une categorie masquee se reduit a une etiquette, qui signale ses matchs prets.
+// Attend : avancement (cf. avancementService.calculerAvancement, plus masquee),
+// masquable (faux quand il ne reste qu'une categorie affichee).
+const visibles = avancement.filter(function (c) { return !c.masquee; });
+const masquees = avancement.filter(function (c) { return c.masquee; });
+const totalPoules = visibles.reduce(function (n, c) { return n + c.poulesRestantes; }, 0);
+const totalMatchs = visibles.reduce(function (n, c) { return n + c.matchsRestants; }, 0);
+const compte = function (n, mot) { return n + ' ' + mot + (n > 1 ? 's' : ''); };
+const decrireReste = function (poules, matchs) { return [poules ? compte(poules, 'poule') : '', matchs ? compte(matchs, 'match') + ' de tableau' : ''].filter(Boolean).join(' et '); };
+const ETATS = { finie: 'terminée', 'en-cours': 'en cours', attente: 'à lancer' };
+%>
+<% if (avancement.length) { %>
+  <section class="carte pilotage-avancement">
+    <div class="section-titre">
+      <h2><%= totalPoules || totalMatchs ? 'Reste à jouer : ' + decrireReste(totalPoules, totalMatchs) : 'Tout est joué' %><% if (masquees.length) { %> <small>hors catégories masquées</small><% } %></h2>
+      <ul class="pilotage-legende">
+        <li class="fini">Terminé</li><li class="en-cours">En cours</li><li class="pret">Match prêt</li><li class="a-venir">À venir</li>
+      </ul>
+    </div>
+    <div class="pilotage-suivi">
+      <% visibles.forEach(function(c) { %>
+        <div class="pilotage-suivi-ligne">
+          <div class="pilotage-suivi-nom">
+            <div><strong><%= c.nom %></strong>
+              <% if (masquable) { %>
+                <form method="post" action="/poules/<%= c.tournoiId %>/navigation/basculer" hx-post="/poules/<%= c.tournoiId %>/navigation/basculer">
+                  <input type="hidden" name="retour" value="/pilotage">
+                  <button type="submit" class="onglet-oeil" title="Masquer cette catégorie" aria-label="Masquer <%= c.nom %>">👁️</button>
+                </form>
+              <% } %>
+            </div>
+            <% if (c.termine) { %><span class="badge succes">✓ Terminée</span><% } %></div>
+          <div class="pilotage-suivi-poules">
+            <div class="pilotage-suivi-titre"><strong>Poules</strong><span><%= c.poulesRestantes ? 'reste ' + c.poulesRestantes : 'terminées' %></span></div>
+            <div class="pilotage-jetons">
+              <% c.poules.forEach(function(p) { %>
+                <% const description = 'Poule ' + p.numero + ' : ' + ETATS[p.etat] + (p.tables.length ? ', table ' + p.tables.join(' et ') : ''); %>
+                <% if (p.etat === 'finie') { %><a class="pilotage-jeton finie" href="/poules?actif=<%= c.tournoiId %>" title="<%= description %>" aria-label="<%= description %>"><%= p.numero %></a>
+                <% } else { %><button type="button" class="pilotage-jeton <%= p.etat %>" data-ouvrir="dialog-classement-<%= p.id %>" title="<%= description %>" aria-label="<%= description %>"><%= p.numero %></button><% } %>
+              <% }) %>
+            </div>
+          </div>
+          <% ['haut', 'bas'].forEach(function(type) { %>
+            <% const t = c.tableaux.find(function (x) { return x.type === type; }); %>
+            <div class="pilotage-suivi-tableau <%= type %>">
+              <% if (t) { %>
+                <div class="pilotage-suivi-titre"><strong><%= type === 'haut' ? 'Haut' : 'Bas' %></strong>
+                  <span><%= t.reste ? 'reste ' + t.reste : 'terminé' %></span>
+                </div>
+                <div class="pilotage-tours">
+                  <% t.tours.forEach(function(r) { %>
+                    <% const detail = r.nomLong + ' : ' + r.joues + ' sur ' + r.total + ' joué' + (r.joues > 1 ? 's' : '') + (r.enCours ? ', ' + r.enCours + ' en cours' : '') + (r.prets ? ', ' + r.prets + (r.prets > 1 ? ' prêts' : ' prêt') : ''); %>
+                    <a class="pilotage-tour" href="/tableaux?actif=<%= c.tournoiId %>" title="<%= detail %>" aria-label="<%= detail %>">
+                      <span class="pilotage-tour-nom"><%= r.nom %></span>
+                      <span class="pilotage-tour-barre">
+                        <i class="fini" style="flex:<%= r.joues %>"></i><i class="en-cours" style="flex:<%= r.enCours %>"></i><i class="pret" style="flex:<%= r.prets %>"></i><i style="flex:<%= r.total - r.joues - r.enCours - r.prets %>"></i>
+                        <b><%= r.joues %>/<%= r.total %></b>
+                      </span>
+                    </a>
+                  <% }) %>
+                </div>
+              <% } %>
+            </div>
+          <% }) %>
+        </div>
+      <% }) %>
+    </div>
+    <% if (masquees.length) { %>
+      <div class="pilotage-masquees">
+        <span class="sous-titre">Masquée<%= masquees.length > 1 ? 's' : '' %> :</span>
+        <% masquees.forEach(function(c) { %>
+          <% const prets = c.tableaux.reduce(function (n, t) { return n + t.prets; }, 0); %>
+          <form method="post" action="/poules/<%= c.tournoiId %>/navigation/basculer" hx-post="/poules/<%= c.tournoiId %>/navigation/basculer">
+            <input type="hidden" name="retour" value="/pilotage">
+            <button type="submit" title="Réafficher cette catégorie">
+              <strong><%= c.nom %></strong>
+              <span><%= c.termine ? 'terminée' : 'reste ' + decrireReste(c.poulesRestantes, c.matchsRestants) %></span>
+              <% if (prets) { %><span class="pilotage-nouveau"><%= prets %> match<%= prets > 1 ? 's prêts' : ' prêt' %></span><% } %>
+              <u>Réafficher</u>
+            </button>
+          </form>
+        <% }) %>
+      </div>
+    <% } %>
+  </section>
+<% } %>

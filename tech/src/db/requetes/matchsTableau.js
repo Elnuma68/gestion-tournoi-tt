@@ -250,6 +250,23 @@ function listerMatchsPretsSansTableParPhase(phaseId) {
     .all(phaseId);
 }
 
+// Moment ou les deux joueurs d'un match ont ete connus : le dernier resultat
+// (classement de poule ou match gagne) qui a qualifie l'un des deux. Null sur
+// une base anterieure a ces horodatages.
+function obtenirPretDepuis(match) {
+  return db
+    .prepare(
+      `SELECT MAX(le) AS le FROM (
+         SELECT p.classee_le AS le FROM poules p JOIN poule_joueurs pj ON pj.poule_id = p.id
+         WHERE p.tournoi_id = @tournoi_id AND pj.joueur_id IN (@joueur1_id, @joueur2_id)
+         UNION ALL
+         SELECT m.resultat_le FROM matchs_tableau m JOIN tableaux t ON t.id = m.tableau_id
+         WHERE t.tournoi_id = @tournoi_id AND m.score1 IS NOT NULL AND m.vainqueur_id IN (@joueur1_id, @joueur2_id)
+       )`
+    )
+    .get({ tournoi_id: match.tournoi_id, joueur1_id: match.joueur1_id, joueur2_id: match.joueur2_id }).le;
+}
+
 // Matchs "imprimables" d'un tournoi (categorie) donne, tous tableaux
 // confondus (Haut + Bas) — les deux adversaires sont connus ET le match
 // n'est pas encore tranche (cf. feuilles de match vierges a imprimer avant
@@ -516,6 +533,7 @@ module.exports = {
   retirerTablesParPhaseEtGroupe,
   listerMatchsAvecTableParPhase,
   listerMatchsPretsSansTableParPhase,
+  obtenirPretDepuis,
   listerMatchsImprimablesTournoi,
   marquerFeuillesImprimees,
   listerJoueursActifsTournoi,

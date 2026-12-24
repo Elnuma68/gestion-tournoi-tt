@@ -12,11 +12,15 @@ const tableauxDb = require('../db/requetes/tableaux');
 const matchsTableauDb = require('../db/requetes/matchsTableau');
 const affectationsTableDb = require('../db/requetes/affectationsTable');
 const tableService = require('./tableService');
+const avancementService = require('./avancementService');
 const classementPouleService = require('./classementPouleService');
 const { nomTour } = require('./pdfService');
 const { nomComplet } = require('./texteService');
 
 const NB_DERNIERS_RESULTATS = 10;
+
+// Un match de tableau est signale "Nouveau" pendant ses premieres minutes.
+const DUREE_NOUVEAU_MATCH = 5;
 
 // Durees d'occupation (minutes) au-dela desquelles une table est signalee.
 const DUREE_MAX_MATCH = 45;
@@ -30,6 +34,26 @@ function dureeMaxTable(table) {
 
 function formaterDuree(minutes) {
   return minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')}`;
+}
+
+// Part de la duree d'alerte deja ecoulee (100 = duree de l'alerte atteinte).
+function calculerRythme(table) {
+  if ((!table.poules.length && !table.matchs.length) || table.chronoDepuisSecondes === null) return null;
+  const dureeMax = dureeMaxTable(table);
+  const pourcentage = Math.min(100, Math.round((table.chronoDepuisSecondes / 60 / dureeMax) * 100));
+  return { pourcentage, dureeMax: formaterDuree(dureeMax), etat: pourcentage >= 100 ? 'depasse' : pourcentage >= 80 ? 'proche' : 'normal' };
+}
+
+// Matchs de tableau dont les deux joueurs sont connus, le dernier arrive en
+// tete : ils peuvent demarrer meme si d'autres poules jouent encore.
+function listerMatchsPrets(matchs) {
+  return matchs
+    .map((m) => {
+      const secondes = tableService.secondesDepuis(matchsTableauDb.obtenirPretDepuis(m));
+      const minutes = secondes === null ? null : Math.floor(secondes / 60);
+      return { ...m, minutes, attente: minutes ? formaterDuree(minutes) : null, nouveau: minutes !== null && minutes < DUREE_NOUVEAU_MATCH };
+    })
+    .sort((a, b) => (a.minutes ?? Infinity) - (b.minutes ?? Infinity) || 0);
 }
 
 function decrireOccupants(table) {
@@ -131,7 +155,14 @@ function construireDonneesPilotage(phase, typeGroupe) {
   // poule de 3 (cf. tableService.choisirTablePourPoule).
   const partagePossible = grille.some((t) => !t.indisponible && !t.matchs.length && t.poules.length === 1 && t.poules[0].taille_poule === 3);
 
+  // Categorie masquee (meme reglage que l'oeil des pages Poules et Tableaux) :
+  // rien n'y est propose, mais ses matchs prets restent comptes. Ses tables
+  // occupees, ses alertes et ses resultats restent affiches.
+  const masquees = new Set(tournois.filter((t) => t.masque_navigation).map((t) => t.id));
+  const matchsVisibles = matchsPretsSansTable.filter((m) => !masquees.has(m.tournoi_id));
+
   const attenteParCategorie = tournois
+    .filter((t) => !masquees.has(t.id))
     .map((t) => ({
       nom: t.categorie_nom,
       poules: poulesEnAttente.filter((p) => p.tournoi_id === t.id),
@@ -139,12 +170,20 @@ function construireDonneesPilotage(phase, typeGroupe) {
     }))
     .filter((c) => c.poules.length || c.matchs.length);
 
+  const tablesParPoule = new Map();
+  grille.forEach((t) => t.poules.forEach((p) => tablesParPoule.set(p.poule_id, [...(tablesParPoule.get(p.poule_id) || []), t.numero])));
+
   return {
-    grille,
+    grille: grille.map((t) => ({ ...t, rythme: calculerRythme(t) })),
+    avancement: tournois
+      .filter((t) => poulesDb.tirageEstValide(t.id))
+      .map((t) => ({ ...avancementService.calculerAvancement(t, tablesParPoule), masquee: masquees.has(t.id) })),
+    masquable: tournois.length - masquees.size > 1,
+    matchsPrets: listerMatchsPrets(matchsVisibles),
     tablesLibres,
     partagePossible,
     attenteParCategorie,
-    nbEnAttente: poulesEnAttente.length + matchsPretsSansTable.length,
+    nbEnAttente: attenteParCategorie.reduce((total, c) => total + c.poules.length + c.matchs.length, 0),
     poulesAClasser,
     alertes: construireAlertes(tournois, grille, poulesAClasser),
     derniersResultats: listerDerniersResultats(phase.id, typeGroupe),
@@ -153,7 +192,8 @@ function construireDonneesPilotage(phase, typeGroupe) {
 
 // Donne une table libre a chaque poule et match en attente, dans l'ordre affiche
 // ("Prochains matchs"), tant qu'il en reste. Jamais de table partagee : c'est a
-// l'organisateur de le decider, au cas par cas.
+// l'organisateur de le decider, au cas par cas. Une categorie masquee n'est pas
+// servie.
 function remplirTablesLibres(phase, typeGroupe) {
   const { attenteParCategorie } = construireDonneesPilotage(phase, typeGroupe);
   const occupees = tableService.calculerTablesOccupeesGroupe(phase.id, typeGroupe);
