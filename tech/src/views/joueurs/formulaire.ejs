@@ -47,13 +47,20 @@
   </div>
   <div class="champ">
     <label for="classement">Classement (plus petit = plus fort)</label>
-    <select id="classement" name="classement" required>
+    <% // Bloque des que le joueur est dans un tirage valide de la saison (cf. routes/joueurs.js, verrouClassement). %>
+    <% const grise = tourBloquant && joueur.id && !corrigerClassement; %>
+    <select id="classement" name="classement" required <%= grise ? 'disabled' : '' %>>
       <% const femme = Boolean(joueur && joueur.sexe === 'F'); %>
       <% classementsValides.forEach(function(valeur) { %>
         <% const nc = valeur === 95 ? ' (NC)' : '', homme = valeur + nc, dame = formaterClassement('F', valeur) + nc; %>
         <option value="<%= valeur %>" data-homme="<%= homme %>" data-femme="<%= dame %>" <%= femme && valeur < classementFemininMin ? 'hidden' : '' %> <%= (joueur ? joueur.classement : 95) === valeur ? 'selected' : '' %>><%= femme ? dame : homme %></option>
       <% }) %>
     </select>
+    <% if (tourBloquant) { %>
+      <p class="sous-titre" style="margin:0.4rem 0 0">🔒 Bloqué depuis le <%= tourBloquant %> : un joueur ne change pas de classement entre deux tours.<br>
+        <label style="font-weight:normal"><input type="checkbox" name="corrigerClassement" <%= corrigerClassement ? 'checked' : '' %> <% if (joueur.id) { %>onchange="document.getElementById('classement').disabled = !this.checked"<% } %>> Corriger une erreur de saisie</label></p>
+      <p class="sous-titre" style="margin:0.2rem 0 0">Si la correction change sa catégorie, le tour déjà tiré garde l'ancienne catégorie et ses points. Le tour suivant prend la nouvelle.</p>
+    <% } %>
   </div>
   <div class="champ">
     <label for="anneeNaissance">Année de naissance <%= groupeActif === 'jeunes' ? '(obligatoire en jeunes)' : '(pour les catégories jeunes)' %></label>

@@ -4,6 +4,7 @@ Ce fichier résume les évolutions apportées à l'application, dans un langage 
 
 ## Non publié (en cours)
 
+- **Classement bloqué entre les deux tours** : dès qu'un joueur est dans un tirage validé, son classement ne change plus de la saison, ni sur sa fiche, ni par un import (les écarts du fichier sont listés). Un classement mal saisi se corrige en cochant « Corriger une erreur de saisie » sur la fiche. Son inscription suit alors la nouvelle catégorie, sauf dans un tour déjà tiré.
 - **Correctif — Écran salle** : avec plus de 12 poules dans une catégorie, les dernières sortaient de l'écran sans jamais apparaître. Elles se répartissent maintenant sur deux pages qui défilent (« Poules 1 à 10 sur 19 »), et chaque page tient entièrement à l'écran, y compris sur un petit projecteur.
 - **Classement d'une poule** : une fenêtre rappelle l'ordre des joueurs avant de l'enregistrer. Elle prévient si aucun joueur n'a été touché (c'est alors l'ordre du tirage), et si le tableau a déjà commencé (le classement devient alors définitif).
 - **Pilotage — matchs prêts** : dès qu'un match de tableau peut démarrer, il s'affiche en haut de la page avec la mention « Nouveau » et un bouton « Lancer », sans attendre la fin des poules.

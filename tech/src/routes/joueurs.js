@@ -299,6 +299,7 @@ function construireMessageEnregistrement(query) {
   const joueur = joueursDb.obtenirJoueur(query.enregistre);
   if (!joueur) return null;
   const nom = `${joueur.nom} ${joueur.prenom}`;
+  if (query.deplace) return `${nom} : fiche enregistrée${query.inscritEn ? ` et joueur inscrit (${query.inscritEn})` : ''}. Son inscription a changé de catégorie (${query.deplace}) : pointez-le à nouveau dans Émargement.`;
   if (query.inscritEn) return `${nom} : fiche enregistrée et joueur inscrit (${query.inscritEn}).`;
   if (query.sansCategorie === '1') return `${nom} : fiche enregistrée, mais joueur non inscrit (aucune catégorie de ce tournoi ne lui correspond).`;
   return `${nom} : fiche enregistrée.`;
@@ -321,7 +322,14 @@ function construireMessageImport(query) {
   if (ignorees) {
     message += `. ⚠ ${ignorees} ligne(s) du fichier ignorée(s) car non éligible(s) à ce groupe : ${ignoreesAge} pour cause d'âge, ${ignoreesClassement} pour un classement trop fort (hors des catégories définies), ${ignoreesInconnu} pour une cause indéterminée`;
   }
-  return `${message}.`;
+  message += '.';
+  const importes = importsEnAttente.recuperer(query.importes);
+  const bloques = (importes && importes.classementsBloques) || [];
+  if (bloques.length) {
+    const reste = bloques.length > 10 ? ` et ${bloques.length - 10} autre(s)` : '';
+    message += ` ⚠ ${bloques.length} classement(s) non modifié(s), car bloqué(s) pour les joueurs déjà tirés cette saison : ${bloques.slice(0, 10).join(', ')}${reste}. Si la fiche est fausse, corrigez-la dans la fiche du joueur.`;
+  }
+  return message;
 }
 
 function construireMessageInscriptionMasse(query) {
@@ -362,6 +370,8 @@ function afficherFormulaire(req, res, { joueur, erreur = null, ficheExistante = 
     erreur,
     ficheExistante,
     differences,
+    tourBloquant: verrouClassement(enregistre, resoudreSaisonReference(res.locals.phaseActif)),
+    corrigerClassement: req.body.corrigerClassement === 'on',
     messageFlash: message,
     messageFlashType: messageType,
   });
@@ -387,7 +397,7 @@ function joueurDepuisFormulaire(body, id = null) {
     nom: body.nom,
     prenom: body.prenom,
     sexe: body.sexe,
-    classement: Number(body.classement) || CLASSEMENTS_VALIDES[0],
+    classement: Number(body.classement) || (id && joueursDb.obtenirJoueur(id).classement) || CLASSEMENTS_VALIDES[0],
     club_id: body.clubId === '__nouveau__' ? '__nouveau__' : body.clubId ? Number(body.clubId) : null,
     club_nom_nouveau: body.nouveauClubNom || '',
     parent: body.parent || '',
@@ -440,6 +450,47 @@ function resoudreGroupeFamilial(body, existant, parent) {
   return existant ? existant.groupe_familial : null;
 }
 
+// --- Classement bloque en cours de saison (demande de l'organisateur : un
+// joueur ne change pas de classement entre les deux tours). Des qu'il figure
+// dans un tirage valide de la saison, seul un classement mal saisi se corrige,
+// en cochant la case prevue sur sa fiche ; un import ne le modifie jamais. Une
+// nouvelle saison repart libre.
+function verrouClassement(joueur, saison) {
+  return joueur && saison ? inscriptionsDb.premierTourTirageValide(joueur.id, saison.id) : null;
+}
+
+// Classement ou sexe : les deux determinent la categorie (cf. texteService,
+// XX-D). Un classement non transmis (liste grisee) n'est pas un changement.
+function classementModifie(joueur, sexe, classement) {
+  return sexe !== joueur.sexe || Boolean(Number(classement) && Number(classement) !== joueur.classement);
+}
+
+// Message de refus si la saisie change un classement bloque sans la case de
+// correction, ou null.
+function erreurClassementBloque(req, res, joueur) {
+  if (req.body.corrigerClassement === 'on' || !classementModifie(joueur, req.body.sexe, req.body.classement)) return null;
+  const tour = verrouClassement(joueur, resoudreSaisonReference(res.locals.phaseActif));
+  if (!tour) return null;
+  return `Le classement de ${joueur.nom} ${joueur.prenom} (${formaterClassement(joueur.sexe, joueur.classement)}) est bloqué depuis le ${tour} : il ne change pas entre deux tours. S'il a été mal saisi, cochez « Corriger une erreur de saisie ».`;
+}
+
+// Apres un changement de classement : les inscriptions adultes de la saison
+// suivent la nouvelle categorie, sauf la ou le tirage est deja valide (le
+// joueur y garde sa categorie et ses points). Retourne les tours concernes.
+function deplacerInscriptions(joueurId, saison) {
+  if (!saison) return [];
+  const categories = categoriesDb.listerCategories();
+  const [cible] = categorieService.calculerCategoriesJoueurPourGroupe(joueursDb.obtenirJoueur(joueurId), saison, categories, 'adultes');
+  if (!cible) return [];
+  return inscriptionsDb
+    .listerInscriptionsAdultesSaison(joueurId, saison.id)
+    .filter((i) => i.categorie_id !== cible.id && desinscrireSiPossible(i, i.phase_id))
+    .map((i) => {
+      inscriptionsDb.inscrireJoueur({ competitionId: i.competition_id, phaseId: i.phase_id, categorieId: cible.id, joueurId });
+      return i.phase_nom;
+    });
+}
+
 // Inscrit un joueur dans ses categories du groupe actif. Retourne celles
 // trouvees (aucune = non eligible) et le nombre d'inscriptions nouvelles.
 function inscrireAuTournoiActif(joueur, phase, groupe, categories, saison) {
@@ -452,13 +503,18 @@ function inscrireAuTournoiActif(joueur, phase, groupe, categories, saison) {
 
 // Suite de l'enregistrement selon le bouton clique : inscrire ou non, puis
 // revenir a la liste filtree ou enchainer sur un autre joueur du meme club.
-function terminerEnregistrement(req, res, joueurId) {
+// `ancien` : fiche avant modification, null pour un nouveau joueur.
+function terminerEnregistrement(req, res, joueurId, ancien = null) {
   const { action } = req.body;
   const phase = res.locals.phaseActif;
   const groupe = res.locals.groupeActif;
   const joueur = joueursDb.obtenirJoueur(joueurId);
   const params = new URLSearchParams(filtresRetour(req.body.retour));
   const suite = new URLSearchParams({ enregistre: joueurId });
+  if (ancien && classementModifie(ancien, joueur.sexe, joueur.classement)) {
+    const tours = deplacerInscriptions(joueurId, resoudreSaisonReference(phase));
+    if (tours.length) suite.set('deplace', tours.join(', '));
+  }
 
   if (['inscrire', 'inscrire-autre'].includes(action) && phase && groupe) {
     const { eligibles } = inscrireAuTournoiActif(joueur, phase, groupe, categoriesDb.listerCategories(), resoudreSaisonReference(phase));
@@ -570,13 +626,16 @@ router.post('/', (req, res) => {
     });
   }
 
+  const bloque = existant && erreurClassementBloque(req, res, existant);
+  if (bloque) return refuser(bloque);
+
   const parent = trouverParent(req.body);
   const champsJoueur = {
     numeroLicence,
     nom: nom.trim(),
     prenom: prenom.trim(),
     sexe,
-    classement: Number(classement) || undefined,
+    classement: Number(classement) || (existant && existant.classement) || undefined,
     clubId: resoudreClubId(req.body),
     groupeFamilial: resoudreGroupeFamilial(req.body, existant, parent),
     // Annee laissee vide (facultative en Adultes) alors que ce joueur en a deja
@@ -586,7 +645,7 @@ router.post('/', (req, res) => {
   };
   if (existant) joueursDb.modifierJoueur(existant.id, champsJoueur);
   const joueurId = existant ? existant.id : joueursDb.creerJoueur(champsJoueur);
-  terminerEnregistrement(req, res, joueurId);
+  terminerEnregistrement(req, res, joueurId, existant);
 });
 
 function messageLicenceUtilisee(numeroLicence, joueur) {
@@ -628,15 +687,23 @@ function appliquerDiffImport({ aCreer, aModifier, aDesinscrire }, autoriserDesin
     return Number(joueursDb.creerJoueur({ ...ligne, clubId }));
   });
   ids.push(...aModifier.map((ligne) => ligne.id));
+  const saison = resoudreSaisonReference(phase);
+  const classementsBloques = [];
   aModifier.forEach((ligne) => {
     // Une information absente du fichier n'efface JAMAIS celle de la fiche (ex.
     // l'annee de naissance, facultative dans un fichier Adultes, indispensable
     // cote Jeunes).
     const fiche = joueursDb.obtenirJoueur(ligne.id);
+    const bloque = classementModifie(fiche, ligne.sexe, ligne.classementLu && ligne.classement) && verrouClassement(fiche, saison);
+    if (bloque) {
+      const lu = formaterClassement(ligne.sexe, ligne.classementLu ? ligne.classement : fiche.classement);
+      classementsBloques.push(`${fiche.nom} ${fiche.prenom} (${formaterClassement(fiche.sexe, fiche.classement)}, fichier : ${lu})`);
+    }
     joueursDb.modifierJoueur(ligne.id, {
       ...ligne,
+      sexe: bloque ? fiche.sexe : ligne.sexe,
       clubId: clubsDb.obtenirOuCreerClubParNom(ligne.club) || fiche.club_id,
-      classement: ligne.classementLu ? ligne.classement : fiche.classement,
+      classement: ligne.classementLu && !bloque ? ligne.classement : fiche.classement,
       groupeFamilial: ligne.groupeFamilial || fiche.groupe_familial,
       anneeNaissance: ligne.anneeNaissance || fiche.annee_naissance,
     });
@@ -654,14 +721,14 @@ function appliquerDiffImport({ aCreer, aModifier, aDesinscrire }, autoriserDesin
     });
   });
 
-  return { ids, crees: aCreer.length, modifies: aModifier.length, desinscrits, conserves };
+  return { ids, crees: aCreer.length, modifies: aModifier.length, desinscrits, conserves, classementsBloques };
 }
 
 // Retour a la liste apres un import : seuls les joueurs du fichier y sont
 // affiches, deja coches (cf. GET /).
 function redirigerApresImport(res, resultat, { ignoreesAge = 0, ignoreesClassement = 0, ignoreesInconnu = 0, nbACorriger = 0 }) {
-  const { ids, crees, modifies, desinscrits, conserves } = resultat;
-  const importes = importsEnAttente.stocker({ ids });
+  const { ids, crees, modifies, desinscrits, conserves, classementsBloques } = resultat;
+  const importes = importsEnAttente.stocker({ ids, classementsBloques });
   res.redirect(
     `/joueurs?${new URLSearchParams({ import: 'ok', importes, crees, modifies, desinscrits, conserves, aCorriger: nbACorriger, ignoreesAge, ignoreesClassement, ignoreesInconnu })}`
   );
@@ -939,18 +1006,20 @@ router.post('/:id', (req, res) => {
   if (autreJoueur && autreJoueur.id !== joueurExistant.id) return refuser(messageLicenceUtilisee(numeroLicence, autreJoueur));
   const parent = trouverParent(req.body);
   if (parent && parent.id === joueurExistant.id) return refuser('Un joueur ne peut pas être son propre parent : choisissez un autre membre de sa famille.');
+  const bloque = erreurClassementBloque(req, res, joueurExistant);
+  if (bloque) return refuser(bloque);
 
   joueursDb.modifierJoueur(joueurExistant.id, {
     numeroLicence,
     nom: nom.trim(),
     prenom: prenom.trim(),
     sexe,
-    classement: Number(classement) || undefined,
+    classement: Number(classement) || joueurExistant.classement,
     clubId: resoudreClubId(req.body),
     groupeFamilial: resoudreGroupeFamilial(req.body, joueurExistant, parent),
     anneeNaissance: anneeNaissance ? Number(anneeNaissance) : null,
   });
-  terminerEnregistrement(req, res, joueurExistant.id);
+  terminerEnregistrement(req, res, joueurExistant.id, joueurExistant);
 });
 
 router.post('/:id/supprimer', (req, res) => {
