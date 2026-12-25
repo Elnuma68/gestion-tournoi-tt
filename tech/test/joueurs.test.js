@@ -180,3 +180,48 @@ test('clubs : pas de doublon a une majuscule pres, et fusion des anciens', async
     assert.match(await (await envoyer('/clubs', { nom: 'TT MONTFLEURY' })).text(), /existe déjà/);
   });
 });
+
+test('classement bloque apres un tirage valide, sauf correction volontaire', async () => {
+  const ids = creerJoueursPresents(8); // classes 90
+  const phases = require('../src/db/requetes/phases');
+  const tour2 = phases.obtenirPhaseDetaillee(phases.obtenirPhaseSuivante(tournoi.phase_id).id);
+  const id = ids[0];
+  const { numero_licence: numeroLicence, nom, prenom } = joueursDb.obtenirJoueur(id);
+  const saisie = (champs) => ({ numeroLicence, nom, prenom, sexe: 'H', ...champs });
+  const classement = () => joueursDb.obtenirJoueur(id).classement;
+  const codes = () => db.prepare('SELECT i.phase_id AS phase, c.nom FROM inscriptions i JOIN categories c ON c.id = i.categorie_id WHERE joueur_id = ? ORDER BY 1').all(id).map((i) => i.nom);
+
+  // Avant tout tirage : libre, et l'inscription suit la categorie.
+  await surJoueurs(async (envoyer) => {
+    await envoyer(`/joueurs/${id}`, saisie({ classement: '80' }));
+    assert.deepEqual([classement(), codes()], [80, ['80 - 75 - 70']]);
+    await envoyer(`/joueurs/${id}`, saisie({ classement: '90' }));
+    assert.deepEqual([classement(), codes()], [90, ['95 - 90 - 85']]);
+  });
+  await servir('/poules', require('../src/routes/poules'), locals, async (envoyer) => {
+    await envoyer(`/poules/${tournoi.id}/generer`, { nombrePoules: 2 });
+    await envoyer(`/poules/${tournoi.id}/valider`);
+  });
+  db.prepare('INSERT INTO inscriptions (competition_id, phase_id, categorie_id, joueur_id) VALUES (?, ?, ?, ?)').run(tour2.competition_id, tour2.id, tournoi.categorie_id, id);
+
+  await servir('/joueurs', require('../src/routes/joueurs'), { ...locals, phaseActif: tour2 }, async (envoyer, lire) => {
+    assert.match(await lire(`/joueurs/${id}/modifier`), /name="classement" required disabled/);
+    // Liste grisee : rien n'est transmis, le reste de la fiche s'enregistre.
+    await envoyer(`/joueurs/${id}`, saisie({ prenom: 'Autre' }));
+    assert.deepEqual([joueursDb.obtenirJoueur(id).prenom, classement()], ['Autre', 90]);
+    for (const change of [{ classement: '80' }, { sexe: 'F' }]) {
+      assert.match(await (await envoyer(`/joueurs/${id}`, saisie(change))).text(), /est bloqué depuis le/);
+    }
+    assert.deepEqual([classement(), joueursDb.obtenirJoueur(id).sexe], [90, 'H']);
+
+    // Import : le classement du fichier est ignore et signale.
+    const reponse = await importer(envoyer, classeur([['Licence', 'Nom', 'Prénom', 'Sexe', 'Classement'], ...ids.map((x) => { const j = joueursDb.obtenirJoueur(x); return [j.numero_licence, j.nom, j.prenom, 'H', x === id ? 80 : 90]; })]));
+    assert.equal(classement(), 90);
+    const page = await lire(reponse.headers.get('location'));
+    assert.match(page, /1 classement\(s\) non modifié\(s\)/);
+
+    // Correction : le 1er tour garde sa categorie, le 2nd suit la nouvelle.
+    await envoyer(`/joueurs/${id}`, saisie({ classement: '80', corrigerClassement: 'on' }));
+    assert.deepEqual([classement(), codes()], [80, ['95 - 90 - 85', '80 - 75 - 70']]);
+  });
+});

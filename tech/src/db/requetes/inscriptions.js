@@ -64,7 +64,42 @@ function listerInscriptionsParPhase(phaseId) {
     .all(phaseId);
 }
 
+// Nom du premier tour de la saison ou ce joueur figure dans un tirage valide,
+// ou null : a partir de la, son classement ne change plus de la saison (cf.
+// routes/joueurs.js, verrouClassement).
+function premierTourTirageValide(joueurId, saisonId) {
+  const ligne = db
+    .prepare(
+      `SELECT ph.nom FROM poule_joueurs pj
+       JOIN poules p ON p.id = pj.poule_id
+       JOIN tournois t ON t.id = p.tournoi_id
+       JOIN phases ph ON ph.id = t.phase_id
+       JOIN competitions co ON co.id = ph.competition_id
+       WHERE pj.joueur_id = ? AND p.valide = 1 AND co.saison_id = ?
+       ORDER BY ph.ordre LIMIT 1`
+    )
+    .get(joueurId, saisonId);
+  return ligne ? ligne.nom : null;
+}
+
+// Inscriptions adultes (categories de classement) du joueur sur la saison.
+function listerInscriptionsAdultesSaison(joueurId, saisonId) {
+  return db
+    .prepare(
+      `SELECT i.id AS inscription_id, i.joueur_id, i.categorie_id, i.phase_id, i.competition_id, ph.nom AS phase_nom
+       FROM inscriptions i
+       JOIN categories c ON c.id = i.categorie_id
+       JOIN phases ph ON ph.id = i.phase_id
+       JOIN competitions co ON co.id = i.competition_id
+       WHERE i.joueur_id = ? AND co.saison_id = ? AND c.type = 'classement'
+       ORDER BY ph.ordre`
+    )
+    .all(joueurId, saisonId);
+}
+
 module.exports = {
+  premierTourTirageValide,
+  listerInscriptionsAdultesSaison,
   inscrireJoueur,
   obtenirInscription,
   desinscrireJoueur,
